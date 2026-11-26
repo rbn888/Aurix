@@ -55,6 +55,9 @@ const TABLE = [
   ['1,23,456',         NaN,         NaN,         null,          null],
   ['1.2,3',            NaN,         NaN,         null,          null],
   ['1,5.3',            NaN,         NaN,         null,          null],
+  ['0,050.05',         NaN,         NaN,         null,          null],   // QA free 26-11: se guardaba 50,05 BTC
+  ['0.050,05',         NaN,         NaN,         null,          null],
+  ['0,050,000',        NaN,         NaN,         null,          null],
   ['12abc',            NaN,         NaN,         null,          null],
   ['€100',             NaN,         NaN,         null,          null],
   ['1e3',              NaN,         NaN,         null,          null],

@@ -4372,6 +4372,9 @@ body:not(.hero-active) #orb-canvas {
 @media (max-width: 768px) {
   .cat-card:not(.cat-card--empty) .cat-card-pct { display: none; }
 }
+/* QA free · «No incluido en el total» en la tarjeta de Inmuebles: no es un porcentaje que repita el
+   donut sino una aclaración del total, así que se ve en todos los tamaños. */
+.cat-card:not(.cat-card--empty) .cat-card-excluded { display: block; font-size: 12px; margin-top: 2px; }
 
 /* SPEC MOBILE-SUMMARY-CARDS-POSITION — mobile-only hierarchy (desktop >=769px is untouched, identical to
    v529): 1) category + market state, 2) amount (left), 3) return % under the amount (left), 4) "View

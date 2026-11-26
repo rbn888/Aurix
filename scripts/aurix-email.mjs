@@ -162,3 +162,25 @@ export function renderWelcomeEmail(lang = 'en') {
     signoff: c.signoff,
   });
 }
+
+// QA free (26-11-2026) · el código llegaba en inglés a quien se registraba en español. Una sola
+// plantilla de Supabase para los dos idiomas: login.html manda `data.lang` al pedir el código y
+// Go elige la variante. Sin `lang` (cuentas anteriores) sale el inglés de siempre, byte a byte.
+// `renderOtpEmail()` no cambia (es lo desplegado hoy); esto genera email/aurix-otp-code-i18n.html.
+export function renderOtpEmailI18n(codeVar = '{{ .Token }}') {
+  const es = renderEmail({
+    preheader: 'Tu código de verificación de Aurix.',
+    title: 'Tu código de verificación',
+    bodyParas: [
+      'Usa este código para acceder de forma segura a tu cuenta de Aurix.',
+      'No compartas este código con nadie.',
+    ],
+    actionBlock: otpCodeBlock(codeVar),
+    closing: '',
+    footerNote: '',
+    signoff: 'El equipo de Aurix',
+  }).replace('<html lang="en"', '<html lang="es"');
+  // printf: una cuenta sin `lang` da "<no value>" y compara texto con texto (un `eq` contra un valor
+  // ausente puede abortar la plantilla y dejar sin código a todas las cuentas anteriores).
+  return '{{ if eq (printf "%v" .Data.lang) "es" }}' + es + '{{ else }}' + renderOtpEmail(codeVar) + '{{ end }}\n';
+}

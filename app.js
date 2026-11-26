@@ -661,7 +661,7 @@ try { if (typeof window !== 'undefined') _aurixInstallDiagnosticsShare(window); 
 // APPJS_V y que el `app.js?v=` que index solicita. Si se queda atrás, `executedVersion`
 // nunca iguala a `expected`, la coherencia es imposible y el aviso "nueva versión
 // disponible" se queda fijo para siempre por muchas recargas que haga el usuario.
-try { if (typeof window !== 'undefined') window.__AURIX_APPJS_VERSION__ = '823'; } catch (_) {}
+try { if (typeof window !== 'undefined') window.__AURIX_APPJS_VERSION__ = '824'; } catch (_) {}
 
 // ── OWNER ÚNICO DEL AVISO "NUEVA VERSIÓN DISPONIBLE" ────────────────────────────
 // Esta app NO tiene Service Worker: todas las referencias a `navigator.serviceWorker` sólo
@@ -5405,7 +5405,7 @@ const T = {
     // Filters
     filterAll: 'Todos', filterCrypto: 'Cripto', filterStock: 'Acciones',
     filterEtf: 'ETF / Fondos', filterMetal: 'Metales', filterRE: 'Inmuebles',
-    reName: 'Nombre del inmueble', reValueLabel: 'Valor (en moneda base)',
+    reName: 'Nombre del inmueble', reValueLabel: 'Valor del inmueble',
     reRentLabel: 'Renta mensual', reRentHint: 'Opcional — dejar en 0 si no aplica',
     rentPerMonth: '/mes',
     // Chart range labels
@@ -5414,6 +5414,7 @@ const T = {
     backAll:  'Todos',
     viewHint: 'Ver activos →',
     catWeightLabel: 'Participación',
+    catNotInTotal:  'No incluido en el total',
     darAvgLabel:    'Precio medio de compra',
     darWeightLabel: 'Peso en categoría',
     darPnlLabel:    'Ganancia/Pérdida',
@@ -8594,7 +8595,7 @@ const T = {
     // CATEGORY-HERO-PREMIUM-FINAL: institutional metadata rail labels.
     // The new caption+value structure replaces the flat chips so the
     // hero reads like a Bloomberg-style identity card.
-    catHeroLabelPct:   'Del patrimonio total',
+    catHeroLabelPct:   'De tu cartera',
     catHeroLabelCount: 'Posiciones',
     catHeroLabelTop:   'Principal',
     catHeroValueCount: n => String(n),
@@ -8603,7 +8604,7 @@ const T = {
     // a single inline phrase ("13% cartera", "2 activos") that
     // reads less like a dashboard and more like a premium investing
     // product. Desktop keeps the formal caption above the value.
-    catHeroChipPctUnit:   'del patrimonio total',
+    catHeroChipPctUnit:   'de tu cartera',
     catHeroChipCountUnit: n => (n === 1 ? 'activo' : 'activos'),
     // CATEGORY-DETAIL-CHARTS-2 — premium category performance panel.
     categoryPerfTitle: name => `Rendimiento de ${name}`,
@@ -9128,6 +9129,7 @@ const T = {
     backAll:  'All',
     viewHint: 'View assets →',
     catWeightLabel: 'Allocation',
+    catNotInTotal:  'Not included in the total',
     darAvgLabel:    'Average buy price',
     darWeightLabel: 'Weight in category',
     darPnlLabel:    'Gain/Loss',
@@ -9181,7 +9183,7 @@ const T = {
     purchasePricePerOz: ' per oz',
     filterAll: 'All', filterCrypto: 'Crypto', filterStock: 'Stocks',
     filterEtf: 'ETF / Funds', filterMetal: 'Metals', filterRE: 'Real Estate',
-    reName: 'Property name', reValueLabel: 'Value (in base currency)',
+    reName: 'Property name', reValueLabel: 'Property value',
     reRentLabel: 'Monthly rent', reRentHint: 'Optional — leave 0 if not applicable',
     rentPerMonth: '/mo',
     // Bottom nav
@@ -11818,12 +11820,12 @@ const T = {
     catHeroPctChip:   pct => `${pct}% portfolio`,
     catHeroTopChip:   name => `Top: ${name}`,
     // CATEGORY-HERO-PREMIUM-FINAL: institutional metadata rail labels.
-    catHeroLabelPct:   'Of total wealth',
+    catHeroLabelPct:   'Of your portfolio',
     catHeroLabelCount: 'Positions',
     catHeroLabelTop:   'Primary',
     catHeroValueCount: n => String(n),
     // FINAL-MOBILE-POLISH-1 — consumer-premium chip units, mobile only.
-    catHeroChipPctUnit:   'of total wealth',
+    catHeroChipPctUnit:   'of your portfolio',
     catHeroChipCountUnit: n => (n === 1 ? 'asset' : 'assets'),
     // CATEGORY-DETAIL-CHARTS-2 — premium category performance panel.
     categoryPerfTitle: name => `${name} performance`,
@@ -15348,7 +15350,8 @@ function _aurixReadNumberText(str, langOpt) {
   const L = _aurixNumLang(langOpt);
   const grpSep = L === 'en' ? ',' : '.';
   const decSep = L === 'en' ? '.' : ',';
-  const grouped = (x, sep) => (sep === '.' ? /^\d{1,3}(\.\d{3})+$/ : /^\d{1,3}(,\d{3})+$/).test(x);
+  // El primer grupo de miles nunca empieza por 0: «0,050.05» es un error de tecleo, no 50,05.
+  const grouped = (x, sep) => (sep === '.' ? /^[1-9]\d{0,2}(\.\d{3})+$/ : /^[1-9]\d{0,2}(,\d{3})+$/).test(x);
   const nDot = (s.match(/\./g) || []).length;
   const nCom = (s.match(/,/g) || []).length;
   let ip = s, fp = '', ambiguous = null, alt = null;
@@ -15513,8 +15516,11 @@ function attachFormatter(input) {
 // ── Formatting ─────────────────────────────────────────────
 function formatCurrency(amount, currency) {
   const locale = lang === 'en' ? 'en-US' : 'es-ES';
+  // useGrouping 'always': es-ES no agrupa por defecto con 4 cifras enteras, así que una tarjeta decía
+  // «1777,90» al lado de otra con «164.655,00». Un motor sin el valor 'always' lo toma como true
+  // (el comportamiento de antes), así que nunca empeora.
   return new Intl.NumberFormat(locale, {
-    style: 'currency', currency,
+    style: 'currency', currency, useGrouping: 'always',
     minimumFractionDigits: 2, maximumFractionDigits: 2
   }).format(amount);
 }
@@ -62783,6 +62789,9 @@ function updateCategoryCards() {
         <div class="cat-card-bar"><span class="cat-card-bar-fill" style="width:${allocPct.toFixed(1)}%;background:${m.color}"></span></div>
       </div>`;
     const emptySub  = isEmpty ? `<span class="cat-card-pct">${t('emptyCatSub')}</span>` : '';
+    // QA free · sin marca, una tarjeta de 164.655 junto a un total de 19.477 parecía un error de suma.
+    // Sólo lo dice; el total no cambia (el inmueble sigue fuera por decisión de producto).
+    const excludedSub = (!isEmpty && dist.nonInvestable) ? `<span class="cat-card-pct cat-card-excluded">${t('catNotInTotal')}</span>` : '';
 
     // Zona de agarre: decorativa para el lector de pantalla (un control dentro de un <button>
     // no es válido); el teclado reordena con Alt+flechas sobre la propia tarjeta.
@@ -62797,6 +62806,7 @@ function updateCategoryCards() {
         <span class="cat-card-value" data-target="${isEmpty ? '' : dist.valueBase}">${isEmpty ? '—' : formatBase(dist.valueBase)}</span>
         ${catReturnMobileHtml}
         ${emptySub}
+        ${excludedSub}
         ${rentLineHtml}
         ${isEmpty ? hint : ''}
       </div>
@@ -63128,7 +63138,11 @@ function renderDetailHero(type, typeAssets) {
   // (or ticker) so the rail reads like an identity card, not a sentence.
   // Performance + analytical prose stay out — they live in the chart
   // panel and Workspace per the Aurix information hierarchy.
-  const portfolioTotal = totalValueBase();
+  // Misma base que el total del Dashboard (patrimonio INVERTIBLE): con totalValueBase() el
+  // inmueble entraba en el denominador y Cripto decía 3% donde el Dashboard implica 24%.
+  // El inmueble no forma parte de ese total, así que no publica porcentaje.
+  const isReType = type === 'real_estate';
+  const portfolioTotal = isReType ? 0 : investableValueBase();
   const allocPct = portfolioTotal > 0 ? (totalValue / portfolioTotal) * 100 : 0;
   const n        = Array.isArray(typeAssets) ? typeAssets.length : 0;
 
@@ -80872,6 +80886,10 @@ function enterRealEstateMode() {
   qtyGroup.style.display      = '';
   formPreviewEl.style.display = '';
   btnSubmitEl.style.display   = '';
+  // El botón es compartido: sin esto heredaba el texto y el estado del último flujo («Añadir oro a cartera»).
+  btnSubmitEl.textContent = t('addV2_title_re');
+  btnSubmitEl.disabled    = false;
+  btnSubmitEl.classList.remove('btn-submit--disabled');
   setLookupStatus('');
 
   const reNameInput = document.getElementById('reName');
@@ -92284,6 +92302,14 @@ try {
         // El idioma ya viene elegido (acceso o preferencia): se registra en el motor sin
         // pedirlo otra vez — antes lo hacía la pantalla LANGUAGE, que se retira.
         try { if (!Eng.getSnapshot().language && (lang === 'es' || lang === 'en')) Eng.setLanguage(lang); } catch (_) {}
+        // QA free · una cuenta NUEVA en español arrancaba en USD y pagaba en euros. Sólo aquí (el
+        // onboarding se estrena una vez, en una cuenta sin activos) y sólo si no hay moneda guardada
+        // —la de una cuenta existente ya está en BASE_KEY tras leer sus preferencias—: nunca cambia
+        // la de nadie. Es una preferencia de PRESENTACIÓN; los datos se guardan en su moneda nativa.
+        try {
+          let savedBase = null; try { savedBase = localStorage.getItem(BASE_KEY); } catch (_) {}
+          if (lang === 'es' && baseCurrency === 'USD' && savedBase == null) _applyCurrencyChange('EUR');
+        } catch (_) {}
         _openOnboardingOverlay();
       }
     } catch (err) {
