@@ -115,7 +115,8 @@ console.log('\nR2-10 — el arranque traduce también en español:');
 ok('applyI18n del arranque ya no depende de lang !== es', !/if \(lang !== 'es'\) applyI18n\(\);/.test(app));
 {
   const i = app.indexOf('(function initLangSwitcher()');
-  ok('initLangSwitcher llama a applyI18n sin condición', i >= 0 && /\n  applyI18n\(\);\n\}\)\(\);/.test(app.slice(i, i + 900)));
+  // R3-04 añadió detrás la traducción de lo posterior al script: la llamada incondicional sigue ahí.
+  ok('initLangSwitcher llama a applyI18n sin condición', i >= 0 && /\n  applyI18n\(\);\n/.test(app.slice(i, i + 1400)));
 }
 
 console.log(`\n${pass}/${pass + fail} ${fail ? 'FAIL' : 'PASS'}`);

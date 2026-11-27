@@ -1500,6 +1500,13 @@ body.modal-open {
 .modal:not([data-step="picker"]) > #addV2Picker {
   display: none;
 }
+/* `data-mode` sobrevive al cerrar el modal: al reabrirlo, la regla de escritorio
+   `.modal[data-mode="asset"] #assetForm.modal-body { display: grid }` ganaba a las de
+   arriba y la lista de tipos y el formulario se veían a la vez, con scroll interno. */
+.modal[data-step="picker"][data-mode] > #assetForm.modal-body,
+.modal[data-step="metal-picker"][data-mode] > #assetForm.modal-body {
+  display: none;
+}
 /* AURIX-METALS-ADD-SHEET-FIX — metal-picker step: same chrome hiding as the
    generic picker, and show ONLY the metal picker section on this step. */
 .modal[data-step="metal-picker"] > .modal-header,

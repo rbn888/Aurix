@@ -661,7 +661,7 @@ try { if (typeof window !== 'undefined') _aurixInstallDiagnosticsShare(window); 
 // APPJS_V y que el `app.js?v=` que index solicita. Si se queda atrás, `executedVersion`
 // nunca iguala a `expected`, la coherencia es imposible y el aviso "nueva versión
 // disponible" se queda fijo para siempre por muchas recargas que haga el usuario.
-try { if (typeof window !== 'undefined') window.__AURIX_APPJS_VERSION__ = '825'; } catch (_) {}
+try { if (typeof window !== 'undefined') window.__AURIX_APPJS_VERSION__ = '826'; } catch (_) {}
 
 // ── OWNER ÚNICO DEL AVISO "NUEVA VERSIÓN DISPONIBLE" ────────────────────────────
 // Esta app NO tiene Service Worker: todas las referencias a `navigator.serviceWorker` sólo
@@ -8609,6 +8609,9 @@ const T = {
     catHeroChipCountUnit: n => (n === 1 ? 'activo' : 'activos'),
     // CATEGORY-DETAIL-CHARTS-2 — premium category performance panel.
     categoryPerfTitle: name => `Rendimiento de ${name}`,
+    categoryPerfUnavailable: 'Rendimiento no disponible',
+    categoryPerfNoMarket:    'Sin rendimiento de mercado',
+    categoryPerfPartial:     'parcial',
     categoryPerfEmptyTitle: 'Histórico de categoría en construcción.',
     categoryPerfEmptyBody:  'A medida que registres movimientos verás la evolución temporal aquí.',
     catRange_1d:  '1D',
@@ -11831,6 +11834,9 @@ const T = {
     catHeroChipCountUnit: n => (n === 1 ? 'asset' : 'assets'),
     // CATEGORY-DETAIL-CHARTS-2 — premium category performance panel.
     categoryPerfTitle: name => `${name} performance`,
+    categoryPerfUnavailable: 'Performance unavailable',
+    categoryPerfNoMarket:    'No market return',
+    categoryPerfPartial:     'partial',
     categoryPerfEmptyTitle: 'Category history is still building.',
     categoryPerfEmptyBody:  'As you record more activity, the evolution over time will show up here.',
     catRange_1d:  '1D',
@@ -11980,20 +11986,25 @@ const T = {
 function t(key) { return T[lang][key]; }
 
 // Apply data-i18n attributes to static HTML
-function applyI18n() {
+function applyI18n(only) {
+  const skip = el => (typeof only === 'function' && !only(el));
   document.querySelectorAll('[data-i18n]').forEach(el => {
+    if (skip(el)) return;
     const v = T[lang][el.dataset.i18n];
     if (typeof v === 'string') el.textContent = v;
   });
   document.querySelectorAll('[data-i18n-ph]').forEach(el => {
+    if (skip(el)) return;
     const v = T[lang][el.dataset.i18nPh];
     if (typeof v === 'string') el.placeholder = v;
   });
   document.querySelectorAll('[data-i18n-title]').forEach(el => {
+    if (skip(el)) return;
     const v = T[lang][el.dataset.i18nTitle];
     if (typeof v === 'string') el.title = v;
   });
   document.querySelectorAll('[data-i18n-aria]').forEach(el => {
+    if (skip(el)) return;
     const v = T[lang][el.dataset.i18nAria];
     if (typeof v === 'string') el.setAttribute('aria-label', v);
   });
@@ -13139,6 +13150,11 @@ const emptyStateEl  = document.getElementById('emptyState');
 // generic activation copy used on the empty dashboard.
 function _applyEmptyStateForCategory(categoryType) {
   if (!emptyStateEl) return;
+  // Fuera del documento cuando applyI18n() pasa: sin esto chips y CTA secundaria seguían en el idioma anterior.
+  emptyStateEl.querySelectorAll('[data-i18n]').forEach(el => {
+    const v = T[lang][el.dataset.i18n];
+    if (typeof v === 'string') el.textContent = v;
+  });
   const titleEl = emptyStateEl.querySelector('.empty-state-title');
   const bodyEl  = emptyStateEl.querySelector('.empty-state-body');
   const ctaEl   = emptyStateEl.querySelector('[data-empty-action="add-asset"]');
@@ -23351,7 +23367,7 @@ let _ws4Draft   = null;    // WS.4 open workspace working copy (may be unsaved)
 let _ws4Dirty   = false;   // WS.4 pending changes flag
 
 function _wshReveal(container) {
-  try { const r = container.querySelector('.aurix-wsh'); if (r) requestAnimationFrame(() => r.classList.add('is-revealed')); } catch (_) {}
+  try { const r = container.querySelector('.aurix-wsh'); if (r) { r.setAttribute('data-wsh-lang', lang); requestAnimationFrame(() => r.classList.add('is-revealed')); } } catch (_) {}
   try { _wsWorkModeSync(); } catch (_) {}
 }
 // ════════════════════════════════════════════════════════════════════════════════════════════
@@ -23503,7 +23519,11 @@ function renderWorkspaceHome(container) {
   if (!container) return;
   _wshWireOnce();
   const cur   = container.querySelector('.aurix-wsh');
-  const shown = cur ? cur.getAttribute('data-wsh-view') : null;
+  let   shown = cur ? cur.getAttribute('data-wsh-view') : null;
+  // Pintada en otro idioma ⇒ se repinta (cambiar de idioma con Espacio abierto la dejaba igual).
+  // Herramienta y documento quedan fuera: llevan lo que el usuario está tecleando.
+  const curLang = cur ? cur.getAttribute('data-wsh-lang') : null;
+  if (curLang && curLang !== lang && shown !== 'tool' && shown !== 'workspace') shown = null;
 
   // ── LA PORTADA FREE ES UN GUARD, NO UNA PANTALLA DE BIENVENIDA ────────────
   // LO QUE HABÍA, y era el P0: la portada se mostraba UNA vez por sesión
@@ -58791,13 +58811,19 @@ function _aurixCategoryPerfTeardown() {
 // (last−first)/first snapshot-evolution %. It therefore reconciles to the cent with the individual rows.
 // categoryHistory is no longer the cost baseline for the headline number. `type` is the category key.
 function _aurixCategoryPerfUpdateHeader(panel, type) {
+  // El panel no se remonta al cambiar de idioma con la categoría abierta: el título se re-dice aquí.
+  try {
+    const titleEl = panel.querySelector('.category-perf-title');
+    const meta = (typeof TYPE_META !== 'undefined' && TYPE_META[type]) || { label: type };
+    if (titleEl) titleEl.textContent = t('categoryPerfTitle')(meta.label);
+  } catch (_) {}
   const changeEl = panel.querySelector('.category-perf-change');
   if (!changeEl) return;
   const key = String(type || '').toLowerCase();
   // Liquidity/cash: never fabricate investment performance (no yield/interest model exists).
   if (key === 'cash' || key === 'liquidity') {
     changeEl.className = 'category-perf-change is-flat';
-    changeEl.textContent = 'Sin rendimiento de mercado';
+    changeEl.textContent = t('categoryPerfNoMarket');
     return;
   }
   const src = (typeof activeAssets === 'function') ? activeAssets() : (typeof assets !== 'undefined' && Array.isArray(assets) ? assets : []);
@@ -58808,7 +58834,7 @@ function _aurixCategoryPerfUpdateHeader(panel, type) {
   // Missing data must never surface a fake number.
   if (!agg || agg.absolutePnL == null || agg.returnPct == null || agg.state === 'empty' || agg.state === 'missing_cost_basis' || agg.state === 'missing_price') {
     changeEl.className = 'category-perf-change';
-    changeEl.textContent = 'Rendimiento no disponible';
+    changeEl.textContent = t('categoryPerfUnavailable');
     return;
   }
   const abs  = agg.absolutePnL;
@@ -58817,7 +58843,7 @@ function _aurixCategoryPerfUpdateHeader(panel, type) {
   const tone = abs > 0 ? 'up' : abs < 0 ? 'down' : 'flat';
   changeEl.className = 'category-perf-change is-' + tone + (agg.state === 'partial' ? ' is-partial' : '');
   const absText = (typeof formatBase === 'function') ? formatBase(Math.abs(abs)) : Math.abs(abs).toFixed(2);
-  const partialTag = (agg.state === 'partial') ? ' · parcial' : '';
+  const partialTag = (agg.state === 'partial') ? ' · ' + t('categoryPerfPartial') : '';
   changeEl.textContent = `${sign}${absText} (${sign}${Math.abs(pct).toFixed(2)}%)${partialTag}`;
 }
 
@@ -61819,13 +61845,13 @@ function countUpTotalValue(targetBase) {
 // - Subsequent price tick        → smooth interpolation (450ms) + color flash
 // Cancelled and reset whenever the user leaves the category view.
 function _animateHeroValue(el, target) {
-  const wasAnimating = !!_heroRaf;
   if (_heroRaf) { cancelAnimationFrame(_heroRaf); _heroRaf = null; }
 
   const isFirstEntry = (_heroValueShown === null);
   // Cancelar una animación a medias con el mismo objetivo dejaba la cifra congelada en un valor intermedio.
+  // Mismo objetivo: se re-escribe igualmente (idempotente) para que un cambio de idioma lo re-formatee.
   if (!isFirstEntry && Math.abs((_heroValueShown || 0) - target) < 0.005) {
-    if (wasAnimating) el.textContent = formatBase(target);
+    el.textContent = formatBase(target);
     return;
   }
 
@@ -63063,7 +63089,9 @@ function _categoryInsightCopy(type, typeAssets, totalValue) {
 // category drill-down. Re-creates sparkline only when category changes.
 function renderDetailHero(type, typeAssets) {
   const m          = TYPE_META[type] || TYPE_META.other;
-  const dist       = _donutDist.find(d => d.type === type);
+  // Reparto FRESCO, no `_donutDist`: tras borrar desde el detalle del activo, render() llega
+  // antes que updateDonut() y la cabecera publicaba la cifra anterior (y un «216 %»).
+  const dist       = (getInvestableDistribution() || []).find(d => d.type === type);
   const totalValue = dist
     ? dist.valueBase
     : typeAssets.reduce(
@@ -86947,6 +86975,15 @@ setInterval(updateGoldTimestamps, 30_000);  // 30 s — lightweight text-only up
   // Siempre, también en ES: el HTML estático NO está entero en español (el menú dice
   // «Dashboard / Market / Workspace»), y una cuenta que ya arrancaba en ES lo conservaba.
   applyI18n();
+  // app.js se ejecuta a mitad del <body>: lo que va DETRÁS (Configuración, onboarding…) aún no
+  // existe aquí y se quedaba en el español del HTML. Se traduce sólo eso, al terminar el parseo,
+  // para no pisar nada que el arranque ya haya pintado por encima.
+  const _appScript = document.currentScript;
+  if (_appScript && document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', () => {
+      try { applyI18n(el => !!(_appScript.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING)); } catch (_) {}
+    }, { once: true });
+  }
 })();
 
 // ── DSH.MENU.02 — personal menu identity (display name + membership badge) ──

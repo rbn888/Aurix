@@ -106,8 +106,8 @@ ok('0 window.aurixCategoryPerformanceAudit exposed', /window\.aurixCategoryPerfo
 // ── 6 Liquidity: never shows fabricated investment performance ────────────────
 (function () {
   const hdr = fnSrc('_aurixCategoryPerfUpdateHeader');
-  ok('6 header short-circuits cash/liquidity to neutral copy', /key === 'cash' \|\| key === 'liquidity'/.test(hdr) && /Sin rendimiento de mercado/.test(hdr));
-  ok('6 header never renders a % for the liquidity branch', /is-flat[\s\S]{0,120}Sin rendimiento de mercado[\s\S]{0,40}return;/.test(hdr));
+  ok('6 header short-circuits cash/liquidity to neutral copy', /key === 'cash' \|\| key === 'liquidity'/.test(hdr) && /t\('categoryPerfNoMarket'\)/.test(hdr));   // R3-03: el texto pasó a i18n
+  ok('6 header never renders a % for the liquidity branch', /is-flat[\s\S]{0,120}t\('categoryPerfNoMarket'\)[\s\S]{0,40}return;/.test(hdr));
 })();
 
 // ── 7 rounding: displayed aggregate === displayed row sum within 0.01 ──────────
