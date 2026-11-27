@@ -661,7 +661,7 @@ try { if (typeof window !== 'undefined') _aurixInstallDiagnosticsShare(window); 
 // APPJS_V y que el `app.js?v=` que index solicita. Si se queda atrás, `executedVersion`
 // nunca iguala a `expected`, la coherencia es imposible y el aviso "nueva versión
 // disponible" se queda fijo para siempre por muchas recargas que haga el usuario.
-try { if (typeof window !== 'undefined') window.__AURIX_APPJS_VERSION__ = '824'; } catch (_) {}
+try { if (typeof window !== 'undefined') window.__AURIX_APPJS_VERSION__ = '825'; } catch (_) {}
 
 // ── OWNER ÚNICO DEL AVISO "NUEVA VERSIÓN DISPONIBLE" ────────────────────────────
 // Esta app NO tiene Service Worker: todas las referencias a `navigator.serviceWorker` sólo
@@ -5406,6 +5406,7 @@ const T = {
     filterAll: 'Todos', filterCrypto: 'Cripto', filterStock: 'Acciones',
     filterEtf: 'ETF / Fondos', filterMetal: 'Metales', filterRE: 'Inmuebles',
     reName: 'Nombre del inmueble', reValueLabel: 'Valor del inmueble',
+    reNameRequired: 'Escribe un nombre para el inmueble.',
     reRentLabel: 'Renta mensual', reRentHint: 'Opcional — dejar en 0 si no aplica',
     rentPerMonth: '/mes',
     // Chart range labels
@@ -9184,6 +9185,7 @@ const T = {
     filterAll: 'All', filterCrypto: 'Crypto', filterStock: 'Stocks',
     filterEtf: 'ETF / Funds', filterMetal: 'Metals', filterRE: 'Real Estate',
     reName: 'Property name', reValueLabel: 'Property value',
+    reNameRequired: 'Enter a name for the property.',
     reRentLabel: 'Monthly rent', reRentHint: 'Optional — leave 0 if not applicable',
     rentPerMonth: '/mo',
     // Bottom nav
@@ -61817,10 +61819,15 @@ function countUpTotalValue(targetBase) {
 // - Subsequent price tick        → smooth interpolation (450ms) + color flash
 // Cancelled and reset whenever the user leaves the category view.
 function _animateHeroValue(el, target) {
+  const wasAnimating = !!_heroRaf;
   if (_heroRaf) { cancelAnimationFrame(_heroRaf); _heroRaf = null; }
 
   const isFirstEntry = (_heroValueShown === null);
-  if (!isFirstEntry && Math.abs((_heroValueShown || 0) - target) < 0.005) return;
+  // Cancelar una animación a medias con el mismo objetivo dejaba la cifra congelada en un valor intermedio.
+  if (!isFirstEntry && Math.abs((_heroValueShown || 0) - target) < 0.005) {
+    if (wasAnimating) el.textContent = formatBase(target);
+    return;
+  }
 
   const start = isFirstEntry ? 0 : (_heroValueShown || 0);
   const dur   = isFirstEntry
@@ -67979,7 +67986,7 @@ function safePriceIn(val, ccy) {
   if (!c || c === 'USD') return safePrice(val);
   if (typeof val !== 'number' || isNaN(val)) return '—';
   const sign = _AURIX_MKT_CCY_SIGN[c] || (c + '\u00a0');
-  return `${sign}${fmtMktPrice(val)}`;
+  return fmtMktPrice(val, c, sign);
 }
 function safePrice(val) {
   if (typeof val !== 'number' || isNaN(val)) return '—';
@@ -67988,18 +67995,29 @@ function safePrice(val) {
   // route through toBase + dynamic symbol so EUR mode shows €, not mixed $.
   // fmtMktPrice precision behavior preserved (4-decimals for sub-$1 prices).
   const sym = baseCurrency === 'EUR' ? '€' : 'US$';   // nunca un «$» genérico
-  return `${sym}${fmtMktPrice(toBase(val, 'USD'))}`;
+  return fmtMktPrice(toBase(val, 'USD'), baseCurrency === 'EUR' ? 'EUR' : 'USD', sym);
 }
 function safeChange(val) {
   if (typeof val !== 'number' || isNaN(val)) return '—';
   return `${val >= 0 ? '+' : ''}${val.toFixed(2)}%`;
 }
 
-function fmtMktPrice(p) {
+// Con moneda, el número sigue el idioma como el panel («56.210,10 €» / «€56,210.10»); el símbolo
+// es siempre el inequívoco del llamador (US$, CA$, JP¥…), no el genérico de Intl.
+function fmtMktPrice(p, ccy, sign) {
   if (!p || isNaN(p)) return '—';
-  if (p < 1)    return p.toFixed(4);
-  if (p < 1000) return p.toFixed(2);
-  return p.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const frac = p < 1 ? 4 : 2;
+  if (ccy && sign) {
+    try {
+      const loc = (typeof lang !== 'undefined' && lang === 'en') ? 'en-US' : 'es-ES';
+      return new Intl.NumberFormat(loc, { style: 'currency', currency: ccy, useGrouping: 'always', minimumFractionDigits: frac, maximumFractionDigits: frac })
+        .formatToParts(p).map(x => (x.type === 'currency' ? sign.trim() : x.value)).join('');
+    } catch (_) {}
+  }
+  const n = p < 1 ? p.toFixed(4)
+          : p < 1000 ? p.toFixed(2)
+          : p.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return (sign || '') + n;
 }
 
 // ── Bottom nav ─────────────────────────────────────────────
@@ -78696,7 +78714,8 @@ function render(animate = false) {
   // total net worth for other surfaces and a future "patrimonio total" mode.
   countUpTotalValue(investableValueBase());
   updatePerformance();
-  assetCountEl.textContent = t('assetCount')(activeAssets().length);
+  // El inmueble no entra en el patrimonio del hero: tampoco en su recuento.
+  assetCountEl.textContent = t('assetCount')(activeAssets().filter(isInvestableAsset).length);
   // El marcador estático de index.html llega como skeleton (nunca un «0 activos» antes de leer la cartera).
   assetCountEl.classList.remove('skeleton'); assetCountEl.removeAttribute('aria-hidden');
 
@@ -78971,6 +78990,7 @@ function render(animate = false) {
     const darActionsHtml = `<button class="dar-manage" type="button" data-id="${asset.id}" data-i18n="ad.manage">${t('ad.manage')}</button>`;
 
     const txInfo = (() => {
+      if (isRE) return '';   // su «precio medio» sería siempre 1,00 (qty = valor)
       const buys = (asset.transactions || []).filter(tx => tx.type === 'buy');
       if (!buys.length) return '';
       const avg         = avgBuyPrice(asset);
@@ -78997,6 +79017,8 @@ function render(animate = false) {
         // nominal amount is already the primary dar-value, so repeating
         // it here would clutter the row.
         if (isCash)               return t('cashLabel');
+        // El inmueble se guarda como qty = valor × price 1: no son unidades, es su valor.
+        if (isRE)                 return typeLabelMap.real_estate;
         return `${formatQty(asset.qty)} ${t('units')}`;
       })();
       const priceStr = (!isCash && !isRE && asset.price > 0)
@@ -79773,8 +79795,17 @@ function _aurixRankSearchResults(items, query) {
     const m = _aurixSearchMatchScore(a, q);
     return m < 1000 ? 1000 - m : 0;
   };
+  // El metal se nombra «Oro (Gold)»: «oro» o «gold» ES su nombre, no un prefijo. Sin esto un ETF con
+  // ticker ORO y una cripto llamada ORO (coincidencias exactas por azar) lo dejaban tercero.
+  const _metalLift = a => {
+    if (String(a.type || '').toLowerCase() !== 'metal' || !q) return 0;
+    if (String(a.name || '').toLowerCase().split(/[^a-z0-9áéíóúñ]+/).indexOf(q) < 0) return 0;
+    const m = _aurixSearchMatchScore(a, q);
+    return m < 1000 ? 1000 - m : 0;
+  };
   const score = a => _aurixSearchMatchScore(a, q)
                    + _canonLift(a)
+                   + _metalLift(a)
                    + _aurixSearchAliasHit(a, q)
                    + _aurixSearchPopularity(a)
                    + _aurixSearchProviderWeight(a)
@@ -80431,7 +80462,7 @@ async function _gsRunSearch() {
       if (q && typeof q.price === 'number' && !Number.isNaN(q.price)) {
         const curr = q.currency || item.currency || 'USD';
         const provider = q.source || q.provider || '';
-        row.textContent = `${curr} ${q.price.toLocaleString('en-US', { maximumFractionDigits: 2 })}${provider ? ' · ' + provider : ''}`;
+        row.textContent = `${curr} ${q.price.toLocaleString(lang === 'en' ? 'en-US' : 'es-ES', { maximumFractionDigits: 2, useGrouping: 'always' })}${provider ? ' · ' + provider : ''}`;
       }
     }).catch(() => {});
   });
@@ -80893,7 +80924,7 @@ function enterRealEstateMode() {
   setLookupStatus('');
 
   const reNameInput = document.getElementById('reName');
-  if (reNameInput) { reNameInput.value = ''; reNameInput.focus(); }
+  if (reNameInput) { reNameInput.value = ''; _aurixNumHint(reNameInput, ''); reNameInput.focus(); }
 }
 
 // ── Search event listeners (two-phase: instant local + debounced API) ──
@@ -82082,7 +82113,17 @@ assetForm.addEventListener('submit', e => {
   if (isRealEstateMode) {
     const reNameInput = document.getElementById('reName');
     const name = (reNameInput?.value || '').trim();
-    if (!name) { reNameInput?.focus(); return; }
+    if (!name) {
+      if (reNameInput) {
+        _aurixNumHint(reNameInput, t('reNameRequired'), true);
+        if (!reNameInput.dataset.reqBound) {
+          reNameInput.dataset.reqBound = '1';
+          reNameInput.addEventListener('input', () => { if (reNameInput.value.trim()) _aurixNumHint(reNameInput, ''); });
+        }
+        reNameInput.focus();
+      }
+      return;
+    }
 
     const value = _aurixReadNumberInput(qtyInput);
     if (isNaN(value) || value <= 0) { qtyInput.focus(); return; }
@@ -86902,9 +86943,10 @@ setInterval(updateGoldTimestamps, 30_000);  // 30 s — lightweight text-only up
     btn.classList.toggle('active', btn.dataset.lang === lang);
     btn.addEventListener('click', () => switchLang(btn.dataset.lang));
   });
-  // Apply TYPE_META labels for current lang (HTML is already in ES, only override for EN)
   applyTypeMetaLabels();
-  if (lang !== 'es') applyI18n();
+  // Siempre, también en ES: el HTML estático NO está entero en español (el menú dice
+  // «Dashboard / Market / Workspace»), y una cuenta que ya arrancaba en ES lo conservaba.
+  applyI18n();
 })();
 
 // ── DSH.MENU.02 — personal menu identity (display name + membership badge) ──
@@ -93783,6 +93825,10 @@ function renderAurixSignal() {
     _aurixSignalVisibility = 'hidden:empty';
     sec.hidden = true;
     sec.removeAttribute('data-tone');
+    // `.hero-left .aurix-signal--health` fuerza display:block, así que la cápsula sigue a la
+    // vista: sin vaciar el texto, al borrar el último activo quedaba la Salud anterior.
+    const msgEl = document.getElementById('aurixSignalMsg');
+    if (msgEl) { msgEl.textContent = ''; msgEl.removeAttribute('title'); }
     return;
   }
   // DRILLDOWN-RACE-2 audit: Aurix Signal is a dashboard root widget.
