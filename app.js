@@ -661,7 +661,7 @@ try { if (typeof window !== 'undefined') _aurixInstallDiagnosticsShare(window); 
 // APPJS_V y que el `app.js?v=` que index solicita. Si se queda atrás, `executedVersion`
 // nunca iguala a `expected`, la coherencia es imposible y el aviso "nueva versión
 // disponible" se queda fijo para siempre por muchas recargas que haga el usuario.
-try { if (typeof window !== 'undefined') window.__AURIX_APPJS_VERSION__ = '826'; } catch (_) {}
+try { if (typeof window !== 'undefined') window.__AURIX_APPJS_VERSION__ = '827'; } catch (_) {}
 
 // ── OWNER ÚNICO DEL AVISO "NUEVA VERSIÓN DISPONIBLE" ────────────────────────────
 // Esta app NO tiene Service Worker: todas las referencias a `navigator.serviceWorker` sólo
@@ -61802,8 +61802,13 @@ function countUpTotalValue(targetBase) {
     if (totalValueEl && totalValueEl.textContent === _finalText) { _countUpCurrent = targetBase; return; }
   } catch (_) {}
 
-  // Skip if value hasn't changed
-  if (_countUpCurrent === targetBase) return;
+  // Mismo importe pero otro texto (cambió el idioma, o sea el formato): se re-escribe sin animar.
+  // Antes se salía sin tocar nada y la cifra se quedaba con el formato del idioma anterior.
+  // Con una animación en curso no hace falta: cada fotograma ya formatea en el idioma actual.
+  if (_countUpCurrent === targetBase) {
+    if (!_countUpRaf) { totalValueEl.textContent = formatBase(targetBase); _applyValueSizeClass(); }
+    return;
+  }
 
   if (_countUpRaf) cancelAnimationFrame(_countUpRaf);
 
@@ -62657,8 +62662,9 @@ function updateCategoryCards() {
         try { openModal(); } catch (_) {}
       });
     }
-    if (grid.dataset.sig !== 'empty') {
+    if (grid.dataset.sig !== 'empty' || grid.dataset.sigLang !== lang) {
       grid.dataset.sig = 'empty';
+      grid.dataset.sigLang = lang;
       grid.dataset.catN = '0';
       grid.innerHTML = `<div class="cat-empty">
         <p class="cat-empty-t">${_intccEsc(t('catEmptyTitle'))}</p>
@@ -62695,7 +62701,9 @@ function updateCategoryCards() {
   const sig = ALL_CATEGORIES
     .map(tp => `${tp}:${(distMap[tp]?.valueBase || 0) > 0 ? '1' : '0'}`)
     .join('|');
-  if (grid.dataset.sig === sig && grid.children.length === ALL_CATEGORIES.length) {
+  // El refresco en sitio sólo cambia cifras: nombres y rótulos se escribieron en el idioma del
+  // último montaje. Si el idioma cambió fuera del Panel, se reconstruye en vez de parchear.
+  if (grid.dataset.sig === sig && grid.dataset.sigLang === lang && grid.children.length === ALL_CATEGORIES.length) {
     grid.dataset.catN = String(ALL_CATEGORIES.length);
     ALL_CATEGORIES.forEach(type => {
       const dist = distMap[type] || { type, valueBase: 0, pct: 0 };
@@ -62738,6 +62746,7 @@ function updateCategoryCards() {
   // Mientras se arrastra, una reconstrucción arrancaría la tarjeta de la mano del usuario.
   if (_aurixReorderBusy === 'categoriesGrid') return;
   grid.dataset.sig = sig;
+  grid.dataset.sigLang = lang;
   // La instrucción de teclado que anuncian las tarjetas (aria-describedby), en el idioma actual.
   try {
     let hintEl = document.getElementById('dashReorderHint');
@@ -67901,7 +67910,11 @@ function renderMarketItem(item, idx) {
   // MK.F7 §4 — prefer a real feed name; if it's missing or just the ticker, fall
   // back to the curated display name. Empty when neither exists → no subline (§3).
   const _dataName = (item.name && item.name !== item.symbol) ? item.name : null;
-  const name    = _dataName || _MKT_DISPLAY_NAMES[normSym] || '';
+  // Oro y plata se nombran en el idioma activo, como en el resto de la app (getDisplayName). El
+  // catálogo los guarda como «Oro (Gold)» para que la búsqueda los encuentre en los dos idiomas.
+  const _metalName = String(item.type || '').toLowerCase() === 'metal'
+    ? (T[lang]?.metalNames?.[String(item.ticker || item.symbol || '').toUpperCase()] || null) : null;
+  const name    = _metalName || _dataName || _MKT_DISPLAY_NAMES[normSym] || '';
   const watched = isInWatchlist(normSym);
   // MARKET-V2-01 — VERDAD DEL MINI GRÁFICO. La fila ya NO pinta ninguna serie en su
   // HTML. Antes hacía `renderSparkline(generateSparkline(chg))`, y generateSparkline era

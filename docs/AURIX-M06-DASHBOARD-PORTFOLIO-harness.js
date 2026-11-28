@@ -264,7 +264,7 @@ console.log('\nD — last-known-good de Dashboard/Portfolio:');
      (app.match(/updatedRecently:/g) || []).length === 2 &&
      (app.match(/updatedNow:/g) || []).length === 2);
   ok('D.5 el refresco silencioso PARCHEA los valores en sitio en vez de reconstruir la rejilla',
-     /grid\.dataset\.sig === sig && grid\.children\.length === ALL_CATEGORIES\.length/.test(app) &&
+     /grid\.dataset\.sig === sig && (grid\.dataset\.sigLang === lang && )?grid\.children\.length === ALL_CATEGORIES\.length/.test(app) &&
      /does NOT replay the\n  \/\/ staggered entrance animation on every refresh/.test(app));
   ok('D.6 los agregadores del Dashboard son función PURA de `assets` (no leen cachés de usuario)',
      !/localStorage/.test(fnSrc('getInvestableDistribution')) &&
