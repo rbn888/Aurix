@@ -52,25 +52,29 @@ ok('el inmueble no publica precio medio de compra', /const txInfo = \(\(\) => \{
 ok('el modelo qty = valor × price 1 no cambia (cero migración)', /price:\s+1,\s+\/\/ qty × price = value; price never changes/.test(app));
 
 // ── R2-04 · formato de Mercado ──────────────────────────────────────────────
-console.log('\nR2-04 — precios de Mercado en el formato del idioma:');
+console.log('\nR2-04 — precios de Mercado en el formato del idioma (contrato R6: todo en la moneda elegida):');
 {
+  // R6 re-decide R2-04: con TODO el precio convertido a la moneda elegida ya no hay CA$/JP¥ en la columna
+  // que confundir con «$», así que Mercado usa el MISMO símbolo que el Panel (US$ en es, $ en en · O1).
   const cases = [
-    ['es', 'EUR', '61600.1', '56.209,60\u00a0€'], ['en', 'EUR', '61600.1', '€56,209.60'],
-    ['es', 'USD', '61600.1', '61.600,10\u00a0US$'], ['en', 'USD', '61600.1', 'US$61,600.10'],
+    ['es', 'EUR', '61600.1', '56.209,60 €'], ['en', 'EUR', '61600.1', '€56,209.60'],
+    ['es', 'USD', '61600.1', '61.600,10 US$'], ['en', 'USD', '61600.1', '$61,600.10'],
   ];
   for (const [lang, base, v, want] of cases) {
-    const ctx = { Intl, lang, baseCurrency: base, toBase: x => (base === 'EUR' ? x / 1.0959 : x) };
+    const ctx = { Intl, Math, lang, baseCurrency: base,
+                  toBase: (x, from) => (from === base ? x : from === 'USD' && base === 'EUR' ? x / 1.0959 : NaN),
+                  _aurixFxRate: () => null, _aurixFxDisplayRate: () => null };
     vm.createContext(ctx);
-    vm.runInContext(konstSrc('_AURIX_MKT_CCY_SIGN') + fnSrc('safePriceIn') + fnSrc('safePrice') + fnSrc('fmtMktPrice'), ctx);
+    vm.runInContext(konstSrc('_AURIX_MKT_CCY_SIGN') + fnSrc('_aurixMktIsIndex') + fnSrc('_aurixMktToBase') + fnSrc('safePriceIn') + fnSrc('safePrice') + fnSrc('_aurixMktFracDigits') + fnSrc('fmtMktPrice'), ctx);
     const got = ctx.safePrice(Number(v));
     ok(`${lang}+${base}: ${want}`, got === want, got);
     if (lang === 'es' && base === 'EUR') {
-      ok('es: CAD sigue en su moneda real, con su símbolo inequívoco', ctx.safePriceIn(4.15, 'CAD') === '4,15\u00a0CA$', ctx.safePriceIn(4.15, 'CAD'));
-      ok('es: JPY conserva «JP¥», no el «¥» genérico', ctx.safePriceIn(1500, 'JPY') === '1.500,00\u00a0JP¥', ctx.safePriceIn(1500, 'JPY'));
-      ok('sub-1 conserva 4 decimales', ctx.safePrice(0.5) === '0,4562\u00a0€', ctx.safePrice(0.5));
+      ok('es: sin tipo para CAD todavía, se muestra en su moneda real con su símbolo inequívoco', ctx.safePriceIn(4.15, 'CAD') === '4,15 CA$', ctx.safePriceIn(4.15, 'CAD'));
+      ok('es: JPY sin tipo conserva «JP¥», no el «¥» genérico', ctx.safePriceIn(1500, 'JPY') === '1.500,00 JP¥', ctx.safePriceIn(1500, 'JPY'));
+      ok('sub-1 conserva al menos 4 decimales', ctx.safePrice(0.5) === '0,4562 €', ctx.safePrice(0.5));
       ok('sin precio sigue siendo «—»', ctx.safePrice(null) === '—' && ctx.safePriceIn(NaN, 'CAD') === '—');
     }
-    if (lang === 'en' && base === 'USD') ok('en: nunca un «$» genérico', !/^\$/.test(got));
+    if (lang === 'en' && base === 'USD') ok('en: el mismo símbolo que el Panel (Intl en-US)', got === new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(61600.1));
   }
 }
 

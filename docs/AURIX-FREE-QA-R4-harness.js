@@ -47,7 +47,7 @@ console.log('\nA1 — nombre del metal en Mercado:');
 {
   const src = fnSrc('renderMarketItem');
   ok('la fila nombra oro/plata con metalNames del idioma activo',
-     /const _metalName = String\(item\.type \|\| ''\)\.toLowerCase\(\) === 'metal'\s*\? \(T\[lang\]\?\.metalNames\?\.\[String\(item\.ticker \|\| item\.symbol \|\| ''\)\.toUpperCase\(\)\] \|\| null\) : null;\s*const name    = _metalName \|\| _dataName/.test(src));
+     /const _metalName = String\(item\.type \|\| ''\)\.toLowerCase\(\) === 'metal'\s*\? \(T\[lang\]\?\.metalNames\?\.\[String\(item\.ticker \|\| item\.symbol \|\| ''\)\.toUpperCase\(\)\] \|\| null\) : null;[\s\S]{0,400}const name    = _metalName \|\| (_cmdName \|\| )?_dataName/.test(src));
   ok('metalNames en ES y EN', /metalNames: \{ XAU: 'Oro', XAG: 'Plata' \}/.test(app) && /metalNames: \{ XAU: 'Gold', XAG: 'Silver' \}/.test(app));
   ok('el catálogo de búsqueda conserva «Oro (Gold)» (encuentra «oro» y «gold»)', /\{ ticker: 'XAU', name: 'Oro \(Gold\)',/.test(app));
 }

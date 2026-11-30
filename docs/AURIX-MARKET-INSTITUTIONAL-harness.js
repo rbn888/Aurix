@@ -67,7 +67,7 @@ if (matcher) {
   ok('2.8 "Oro" recupera GLD, IAU, SGLN, PHAU y 4GLD', has('Oro', ['GLD', 'IAU', 'SGLN.L', 'PHAU.L', '4GLD.DE']));
 }
 ok('2.9 el catálogo entra por el MISMO punto del pipeline que el de fondos',
-   /for \(const item of \[\.\.\.curatedEtfs, \.\.\.funds, \.\.\.metals/.test(app));
+   /for \(const item of \[(\.\.\.primaries, )?\.\.\.curatedEtfs, \.\.\.funds, \.\.\.metals/.test(app));   // R6: las cotizaciones principales propias entran delante
 
 // ── 3. Deduplicación ────────────────────────────────────────────────────────
 console.log('\n3 — Deduplicación (§9): sin duplicados y sin fusionar lo que es distinto:');
@@ -125,7 +125,7 @@ const row = fnSource('renderMarketItem');
 ok('6.1 el título es el nombre completo, no el ticker', /const idTitle = \(name && name !== item\.symbol\) \? name : item\.symbol;/.test(row));
 ok('6.2 nombre truncado lleva title= con el nombre completo', /class="mkt-id-name" title="\$\{escHtml\(idTitle\)\}"/.test(row));
 ok('6.3 cada metadato se pinta SÓLO si el dato existe (nada deducido)',
-   /item\.issuer   \? .+ : '',/.test(row) && /item\.exchange \? .+ : '',/.test(row) && /item\.currency \? .+ : '',/.test(row));
+   /item\.issuer   \? .+ : '',/.test(row) && /item\.exchange \? .+ : '',/.test(row) && /\(item\.currency && [\s\S]{0,220}\? [\s\S]{0,160}: '',/.test(row));   // R6: la moneda de cotización sólo si existe Y es otra
 ok('6.4 el tipo usa etiqueta corta de instrumento, no el rótulo de la pestaña',
    /_aurixMktShortType\(item\.type\)/.test(row) && /function _aurixMktShortType\(/.test(app));
 ok('6.5 la gestora sale del dato del activo, nunca de una constante fija',
@@ -748,9 +748,10 @@ console.log('\n16 — Market V2 bloque 2B (header, precio y temporalidades):');
   // Identidad
   const pEtf = paint({ _aurixMktItem: { symbol: 'CSPX.L', ticker: 'CSPX.L', marketSymbol: 'CSPX.L', name: 'iShares Core S&P 500 UCITS ETF USD (Acc)', type: 'etfs', current_price: 540.25, currency: 'USD', exchange: 'LSE' }, _aurixMktRange: '1y', _aurixMktSeries: daily(370, 400, 0.4), _aurixMktMetaCur: { currency: 'USD', asOf: NOW } });
   ok('16.6 header con mercado y divisa cuando existen, con el separador de la lista',
-     pEtf.mktPrvSubMeta.hidden === false && pEtf.mktPrvSubMeta.textContent === 'LSE · USD');
+     // R6: el precio está en la moneda elegida (USD en este sandbox): una cotización en USD no se repite.
+     pEtf.mktPrvSubMeta.hidden === false && pEtf.mktPrvSubMeta.textContent === 'LSE');
   ok('16.7 el header OCULTA los campos unavailable en vez de dejar hueco',
-     p1m.mktPrvSubMeta.textContent === 'USD' &&      // cripto: no hay exchange, no se inventa
+     p1m.mktPrvSubMeta.hidden === true &&            // cripto: sin exchange y cotiza en la moneda elegida → nada que decir
      pNo.mktPrvFresh.hidden === true &&              // la fuente no publica frescura
      ids.every(k => typeof els[k].hidden === 'boolean'));
   ok('16.8 el logo canónico se pinta por el renderer único y sólo cae a iniciales si falta',

@@ -307,7 +307,8 @@ ok('8.4 no se han añadido proveedores ni endpoints nuevos',
   const named = /const _MKT_DISPLAY_NAMES = \{([\s\S]*?)\n\};/.exec(app);
   const idxNames = /const INDEX_NAMES\s*=\s*\{([\s\S]*?)\n\};/.exec(app);
   ok('8.5 los universos vivos sólo contienen listados con identidad detrás',
-     etfs.length > 0 && idx.length > 0 && comm.length === 3
+     // R6: Materias · Populares = el «popular» del catálogo curado (oro, plata, WTI, Brent, gas), cada uno con identidad en él.
+     etfs.length > 0 && idx.length > 0 && comm.length === 5 && comm.every(s => app.includes("ticker:'" + s + "'"))
      && etfs.every(s => app.includes("ticker:'" + s + "'") || (named && named[1].includes(s.replace(/\.[A-Z]{1,3}$/, ''))))
      && idx.every(s => !!idxNames && idxNames[1].includes("'" + s + "'")),
      'etfs=' + etfs.length + ' idx=' + idx.length);

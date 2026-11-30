@@ -73,7 +73,7 @@ console.log('1 — Universo visible por clase:');
 ok('1.1 ETF: al menos 20 listados reales (antes 5)', ETFS.length >= 20, 'n=' + ETFS.length);
 ok('1.2 Índices: al menos 10 (antes 3)', IDX.length >= 10, 'n=' + IDX.length);
 ok('1.3 Acciones: al menos 22 (antes 20)', STOCKS.length >= 22, 'n=' + STOCKS.length);
-ok('1.4 Materias primas: sin cambios (fuera del bloque)', COMMS.length === 3, 'n=' + COMMS.length);
+ok('1.4 Materias primas: el «popular» del catálogo curado (R6: + Brent y gas natural)', COMMS.length === 5, 'n=' + COMMS.length);
 
 // ── 2. Casos focales del SPEC ─────────────────────────────────────────────
 console.log('\n2 — Casos focales representados en el universo visible:');

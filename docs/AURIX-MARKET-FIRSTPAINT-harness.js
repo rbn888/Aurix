@@ -45,6 +45,8 @@ function fnSource(name) {
 const NEEDED = ['_mktHistoryCacheKey', '_mktHistoryCacheFresh', '_mktHistoryCacheUsable',
   '_mktHistorySeriesStamp', '_mktHistoryChangeForRow', '_mktHistoryEntryForCell',
   'renderMarketItem', 'safePrice', 'safeChange', 'fmtMktPrice',
+  // R6 — precio de Mercado: una sola regla (conversión a la moneda elegida, índices en puntos).
+  'safePriceIn', '_aurixMktIsIndex', '_aurixMktToBase', '_aurixMktFracDigits',
   // MARKET-CRYPTO-PREVIEW-P0 — el pintor del provisional entra al sandbox: la fila lo invoca
   // en su primer paint, así que sin él `renderMarketItem` ni siquiera es ejecutable.
   '_mktSparkPreviewSvg'];
@@ -67,6 +69,9 @@ const sandbox = {
   _AURIX_MKT_EAGER_ICONS: 4,
   baseCurrency: 'USD',
   toBase: v => v,
+  _aurixFxRate: () => 1,
+  _aurixFxDisplayRate: () => null,
+  _AURIX_MKT_CCY_SIGN: {},
 };
 sandbox.window = sandbox; sandbox.globalThis = sandbox;
 vm.createContext(sandbox);

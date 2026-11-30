@@ -661,7 +661,7 @@ try { if (typeof window !== 'undefined') _aurixInstallDiagnosticsShare(window); 
 // APPJS_V y que el `app.js?v=` que index solicita. Si se queda atrás, `executedVersion`
 // nunca iguala a `expected`, la coherencia es imposible y el aviso "nueva versión
 // disponible" se queda fijo para siempre por muchas recargas que haga el usuario.
-try { if (typeof window !== 'undefined') window.__AURIX_APPJS_VERSION__ = '827'; } catch (_) {}
+try { if (typeof window !== 'undefined') window.__AURIX_APPJS_VERSION__ = '828'; } catch (_) {}
 
 // ── OWNER ÚNICO DEL AVISO "NUEVA VERSIÓN DISPONIBLE" ────────────────────────────
 // Esta app NO tiene Service Worker: todas las referencias a `navigator.serviceWorker` sólo
@@ -5148,7 +5148,7 @@ const T = {
       other:       () => 'Otro activo',
     },
     // Subline
-    cashLabel:   'liquidez',
+    cashLabel:   'Liquidez',
     units:       'ud.',
     perUnit:     '/ud.',
     perTrOz:     '/tr.oz',
@@ -5324,6 +5324,7 @@ const T = {
     addToPortfolio:  'Añadir a cartera',
     mkt_owned_add:   'En cartera · Registrar compra',
     mkt_quote_na:    'Cotización no disponible',
+    mkt_quoted_in:   c => `Cotiza en ${c}`,
     ccyNotSupported: 'Esta moneda todavía no es compatible con la valoración total',
     ccyRatePending:  'Obteniendo el tipo de cambio de esta moneda. Inténtalo de nuevo en unos segundos.',
     mkt_owned_open:  'Ver posición',
@@ -5440,6 +5441,8 @@ const T = {
     bmDiff:      'Diferencia',
     // Metal asset names (single language, no parenthetical mixing)
     metalNames: { XAU: 'Oro', XAG: 'Plata' },
+    cashNames:  { EUR: 'Euros', USD: 'Dólares' },
+    commodityNames: { gold: 'Oro', silver: 'Plata', platinum: 'Platino', palladium: 'Paladio', wti: 'Petróleo (WTI)', brent: 'Petróleo (Brent)', natgas: 'Gas natural', heating: 'Gasóleo de calefacción', copper: 'Cobre', aluminium: 'Aluminio' },
     // ISIN / manual entry
     orLabel:          'o',
     isinLabel:        'ISIN',
@@ -8889,7 +8892,7 @@ const T = {
       other:       () => 'Other asset',
     },
     // Subline
-    cashLabel:   'liquidity',
+    cashLabel:   'Liquidity',
     units:       'units',
     perUnit:     '/unit',
     perTrOz:     '/tr.oz',
@@ -9052,6 +9055,7 @@ const T = {
     addToPortfolio:  'Add to portfolio',
     mkt_owned_add:   'In portfolio · Record a buy',
     mkt_quote_na:    'Quote not available',
+    mkt_quoted_in:   c => `Quoted in ${c}`,
     ccyNotSupported: 'This currency is not yet supported in the total valuation',
     ccyRatePending:  'Fetching the exchange rate for this currency. Try again in a few seconds.',
     mkt_owned_open:  'View position',
@@ -9158,6 +9162,8 @@ const T = {
     bmDiff:      'Difference',
     // Metal asset names (single language, no parenthetical mixing)
     metalNames: { XAU: 'Gold', XAG: 'Silver' },
+    cashNames:  { EUR: 'Euros', USD: 'US dollars' },
+    commodityNames: { gold: 'Gold', silver: 'Silver', platinum: 'Platinum', palladium: 'Palladium', wti: 'Crude oil (WTI)', brent: 'Crude oil (Brent)', natgas: 'Natural gas', heating: 'Heating oil', copper: 'Copper', aluminium: 'Aluminium' },
     // ISIN / manual entry
     orLabel:          'or',
     isinLabel:        'ISIN',
@@ -12807,6 +12813,44 @@ const ASSET_DB = [
   { ticker: 'NOVO',  name: 'Novo Nordisk',      type: 'stock',  marketSymbol: 'NVO' },
   { ticker: 'SAP',   name: 'SAP SE',            type: 'stock',  marketSymbol: 'SAP' },
   { ticker: 'ASML',  name: 'ASML Holding',      type: 'stock',  marketSymbol: 'ASML' },
+  // IBEX 35 · cotización PRINCIPAL (Bolsa de Madrid, EUR). El buscador del proveedor no siempre la
+  // devuelve (con «inditex» salían Toronto, Milán o Fráncfort y nunca ITX.MC): el mercado principal de
+  // cada empresa tiene que estar siempre. Cada símbolo se verificó contra /snapshot (precio en EUR).
+  { ticker: 'ACS.MC',   name: 'ACS',                                 type: 'stock',  marketSymbol: 'ACS.MC',   exchange: 'BME', currency: 'EUR', primaryListing: true },
+  { ticker: 'ACX.MC',   name: 'Acerinox',                            type: 'stock',  marketSymbol: 'ACX.MC',   exchange: 'BME', currency: 'EUR', primaryListing: true },
+  { ticker: 'AENA.MC',  name: 'Aena',                                type: 'stock',  marketSymbol: 'AENA.MC',  exchange: 'BME', currency: 'EUR', primaryListing: true },
+  { ticker: 'AMS.MC',   name: 'Amadeus',                             type: 'stock',  marketSymbol: 'AMS.MC',   exchange: 'BME', currency: 'EUR', primaryListing: true },
+  { ticker: 'ANA.MC',   name: 'Acciona',                             type: 'stock',  marketSymbol: 'ANA.MC',   exchange: 'BME', currency: 'EUR', primaryListing: true },
+  { ticker: 'ANE.MC',   name: 'Acciona Energía',                     type: 'stock',  marketSymbol: 'ANE.MC',   exchange: 'BME', currency: 'EUR', primaryListing: true },
+  { ticker: 'BBVA.MC',  name: 'BBVA',                                type: 'stock',  marketSymbol: 'BBVA.MC',  exchange: 'BME', currency: 'EUR', primaryListing: true },
+  { ticker: 'BKT.MC',   name: 'Bankinter',                           type: 'stock',  marketSymbol: 'BKT.MC',   exchange: 'BME', currency: 'EUR', primaryListing: true },
+  { ticker: 'CABK.MC',  name: 'CaixaBank',                           type: 'stock',  marketSymbol: 'CABK.MC',  exchange: 'BME', currency: 'EUR', primaryListing: true },
+  { ticker: 'CLNX.MC',  name: 'Cellnex Telecom',                     type: 'stock',  marketSymbol: 'CLNX.MC',  exchange: 'BME', currency: 'EUR', primaryListing: true },
+  { ticker: 'COL.MC',   name: 'Inmobiliaria Colonial',               type: 'stock',  marketSymbol: 'COL.MC',   exchange: 'BME', currency: 'EUR', primaryListing: true },
+  { ticker: 'ELE.MC',   name: 'Endesa',                              type: 'stock',  marketSymbol: 'ELE.MC',   exchange: 'BME', currency: 'EUR', primaryListing: true },
+  { ticker: 'ENG.MC',   name: 'Enagás',                              type: 'stock',  marketSymbol: 'ENG.MC',   exchange: 'BME', currency: 'EUR', primaryListing: true },
+  { ticker: 'FDR.MC',   name: 'Fluidra',                             type: 'stock',  marketSymbol: 'FDR.MC',   exchange: 'BME', currency: 'EUR', primaryListing: true },
+  { ticker: 'FER.MC',   name: 'Ferrovial',                           type: 'stock',  marketSymbol: 'FER.MC',   exchange: 'BME', currency: 'EUR', primaryListing: true },
+  { ticker: 'GRF.MC',   name: 'Grifols',                             type: 'stock',  marketSymbol: 'GRF.MC',   exchange: 'BME', currency: 'EUR', primaryListing: true },
+  { ticker: 'IAG.MC',   name: 'International Airlines Group (IAG)',  type: 'stock',  marketSymbol: 'IAG.MC',   exchange: 'BME', currency: 'EUR', primaryListing: true },
+  { ticker: 'IBE.MC',   name: 'Iberdrola',                           type: 'stock',  marketSymbol: 'IBE.MC',   exchange: 'BME', currency: 'EUR', primaryListing: true },
+  { ticker: 'IDR.MC',   name: 'Indra',                               type: 'stock',  marketSymbol: 'IDR.MC',   exchange: 'BME', currency: 'EUR', primaryListing: true },
+  { ticker: 'ITX.MC',   name: 'Inditex',                             type: 'stock',  marketSymbol: 'ITX.MC',   exchange: 'BME', currency: 'EUR', primaryListing: true },
+  { ticker: 'LOG.MC',   name: 'Logista',                             type: 'stock',  marketSymbol: 'LOG.MC',   exchange: 'BME', currency: 'EUR', primaryListing: true },
+  { ticker: 'MAP.MC',   name: 'Mapfre',                              type: 'stock',  marketSymbol: 'MAP.MC',   exchange: 'BME', currency: 'EUR', primaryListing: true },
+  { ticker: 'MRL.MC',   name: 'Merlin Properties',                   type: 'stock',  marketSymbol: 'MRL.MC',   exchange: 'BME', currency: 'EUR', primaryListing: true },
+  { ticker: 'MTS.MC',   name: 'ArcelorMittal',                       type: 'stock',  marketSymbol: 'MTS.MC',   exchange: 'BME', currency: 'EUR', primaryListing: true },
+  { ticker: 'NTGY.MC',  name: 'Naturgy',                             type: 'stock',  marketSymbol: 'NTGY.MC',  exchange: 'BME', currency: 'EUR', primaryListing: true },
+  { ticker: 'PUIG.MC',  name: 'Puig',                                type: 'stock',  marketSymbol: 'PUIG.MC',  exchange: 'BME', currency: 'EUR', primaryListing: true },
+  { ticker: 'RED.MC',   name: 'Redeia',                              type: 'stock',  marketSymbol: 'RED.MC',   exchange: 'BME', currency: 'EUR', primaryListing: true },
+  { ticker: 'REP.MC',   name: 'Repsol',                              type: 'stock',  marketSymbol: 'REP.MC',   exchange: 'BME', currency: 'EUR', primaryListing: true },
+  { ticker: 'ROVI.MC',  name: 'Laboratorios Rovi',                   type: 'stock',  marketSymbol: 'ROVI.MC',  exchange: 'BME', currency: 'EUR', primaryListing: true },
+  { ticker: 'SAB.MC',   name: 'Banco Sabadell',                      type: 'stock',  marketSymbol: 'SAB.MC',   exchange: 'BME', currency: 'EUR', primaryListing: true },
+  { ticker: 'SAN.MC',   name: 'Banco Santander',                     type: 'stock',  marketSymbol: 'SAN.MC',   exchange: 'BME', currency: 'EUR', primaryListing: true },
+  { ticker: 'SCYR.MC',  name: 'Sacyr',                               type: 'stock',  marketSymbol: 'SCYR.MC',  exchange: 'BME', currency: 'EUR', primaryListing: true },
+  { ticker: 'SLR.MC',   name: 'Solaria',                             type: 'stock',  marketSymbol: 'SLR.MC',   exchange: 'BME', currency: 'EUR', primaryListing: true },
+  { ticker: 'TEF.MC',   name: 'Telefónica',                          type: 'stock',  marketSymbol: 'TEF.MC',   exchange: 'BME', currency: 'EUR', primaryListing: true },
+  { ticker: 'UNI.MC',   name: 'Unicaja Banco',                       type: 'stock',  marketSymbol: 'UNI.MC',   exchange: 'BME', currency: 'EUR', primaryListing: true },
   // ETFs
   { ticker: 'SPY',   name: 'SPDR S&P 500 ETF',                   type: 'etf', marketSymbol: 'SPY' },
   { ticker: 'QQQ',   name: 'Invesco QQQ Trust',                   type: 'etf', marketSymbol: 'QQQ' },
@@ -12879,6 +12923,95 @@ const CLEAN_LOGO_OVERRIDE = {
   LINK:  'https://assets.coingecko.com/coins/images/877/large/chainlink-new-logo.png',
   AVAX:  'https://assets.coingecko.com/coins/images/12559/large/Avalanche_Circle_RedWhite_Trans.png',
   LTC:   'https://assets.coingecko.com/coins/images/2/large/litecoin.png',
+  // Logos oficiales (CoinGecko) del catálogo curado de Cripto, por ticker. Sin ellos la lista caía al
+  // repositorio público de iconos, que no tiene ARB, APT, OP, PEPE…, y pintaba una letra; la búsqueda sí
+  // traía el logo del proveedor, así que el mismo activo se veía distinto en cada pantalla.
+  TRX:    'https://coin-images.coingecko.com/coins/images/1094/large/photo_2026-04-13_09-59-16.png?1776048311',
+  WBTC:   'https://coin-images.coingecko.com/coins/images/7598/large/WBTCLOGO.png?1764496367',
+  SHIB:   'https://coin-images.coingecko.com/coins/images/11939/large/shiba.png?1696511800',
+  DAI:    'https://coin-images.coingecko.com/coins/images/9956/large/Badge_Dai.png?1696509996',
+  BCH:    'https://coin-images.coingecko.com/coins/images/780/large/bitcoin-cash-circle.png?1696501932',
+  UNI:    'https://coin-images.coingecko.com/coins/images/12504/large/uniswap-logo.png?1720676669',
+  XLM:    'https://coin-images.coingecko.com/coins/images/100/large/fmpFRHHQ_400x400.jpg?1735231350',
+  ATOM:   'https://coin-images.coingecko.com/coins/images/1481/large/cosmos_hub.png?1696502525',
+  OKB:    'https://coin-images.coingecko.com/coins/images/4463/large/WeChat_Image_20220118095654.png?1696505053',
+  XMR:    'https://coin-images.coingecko.com/coins/images/69/large/monero_logo.png?1696501460',
+  ETC:    'https://coin-images.coingecko.com/coins/images/453/large/ethereum-classic-logo.png?1696501717',
+  FIL:    'https://coin-images.coingecko.com/coins/images/12817/large/filecoin.png?1696512609',
+  HBAR:   'https://coin-images.coingecko.com/coins/images/3688/large/hbar.png?1696504364',
+  ICP:    'https://coin-images.coingecko.com/coins/images/14495/large/Internet_Computer_logo.png?1696514180',
+  VET:    'https://coin-images.coingecko.com/coins/images/1167/large/VET.png?1742383283',
+  APT:    'https://coin-images.coingecko.com/coins/images/26455/large/Aptos-Network-Profile-Picture_%281%29.png?1788259511',
+  NEAR:   'https://coin-images.coingecko.com/coins/images/10365/large/near.jpg?1696510367',
+  AAVE:   'https://coin-images.coingecko.com/coins/images/12645/large/aave-token-round.png?1720472354',
+  ARB:    'https://coin-images.coingecko.com/coins/images/16547/large/arb.jpg?1721358242',
+  OP:     'https://coin-images.coingecko.com/coins/images/25244/large/Token.png?1774456081',
+  ALGO:   'https://coin-images.coingecko.com/coins/images/4380/large/download.png?1696504978',
+  QNT:    'https://coin-images.coingecko.com/coins/images/3370/large/5ZOu7brX_400x400.jpg?1696504070',
+  GRT:    'https://coin-images.coingecko.com/coins/images/13397/large/Graph_Token.png?1696513159',
+  INJ:    'https://coin-images.coingecko.com/coins/images/12882/large/Other_200x200.png?1738782212',
+  FTM:    'https://coin-images.coingecko.com/coins/images/4001/large/Fantom_round.png?1696504642',
+  IMX:    'https://coin-images.coingecko.com/coins/images/17233/large/immutableX-symbol-BLK-RGB.png?1696516787',
+  THETA:  'https://coin-images.coingecko.com/coins/images/2538/large/theta-token-logo.png?1696503349',
+  XTZ:    'https://coin-images.coingecko.com/coins/images/976/large/Tezos-logo.png?1696502091',
+  FLOW:   'https://coin-images.coingecko.com/coins/images/13446/large/5f6294c0c7a8cda55cb1c936_Flow_Wordmark.png?1696513210',
+  SAND:   'https://coin-images.coingecko.com/coins/images/12129/large/sandbox_logo.jpg?1696511971',
+  MANA:   'https://coin-images.coingecko.com/coins/images/878/large/decentraland-mana.png?1696502010',
+  AXS:    'https://coin-images.coingecko.com/coins/images/13029/large/axie_infinity_logo.png?1696512817',
+  EOS:    'https://coin-images.coingecko.com/coins/images/738/large/CG_EOS_Icon.png?1731705232',
+  NEO:    'https://coin-images.coingecko.com/coins/images/480/large/NEO_512_512.png?1696501735',
+  KCS:    'https://coin-images.coingecko.com/coins/images/1047/large/sa9z79.png?1696502152',
+  MKR:    'https://coin-images.coingecko.com/coins/images/1364/large/Mark_Maker.png?1696502423',
+  CAKE:   'https://coin-images.coingecko.com/coins/images/12632/large/pancakeswap-cake-logo_%281%29.png?1696512440',
+  CRV:    'https://coin-images.coingecko.com/coins/images/12124/large/Curve.png?1696511967',
+  SNX:    'https://coin-images.coingecko.com/coins/images/3406/large/SNX.png?1696504103',
+  COMP:   'https://coin-images.coingecko.com/coins/images/10775/large/COMP.png?1696510737',
+  CHZ:    'https://coin-images.coingecko.com/coins/images/8834/large/CHZ_Token_updated.png?1696508986',
+  GALA:   'https://coin-images.coingecko.com/coins/images/12493/large/GALA_token_image_-_200PNG.png?1709725869',
+  ENJ:    'https://coin-images.coingecko.com/coins/images/1102/large/Symbol_Only_-_Purple.png?1709725966',
+  '1INCH': 'https://coin-images.coingecko.com/coins/images/13469/large/0x111111111117dc0aa78b770fa6a738034120c302_0x2b2c127f11a6604d4319c936334506b86c339a3773b6f2731db0ed4a4fb7fb72.jpg?1787890016',
+  LRC:    'https://coin-images.coingecko.com/coins/images/913/large/LRC.png?1696502034',
+  BAT:    'https://coin-images.coingecko.com/coins/images/677/large/basic-attention-token.png?1696501867',
+  ZIL:    'https://coin-images.coingecko.com/coins/images/2687/large/Zilliqa-logo.png?1696503475',
+  MIOTA:  'https://coin-images.coingecko.com/coins/images/692/large/IOTA_Thumbnail_%281%29.png?1743772896',
+  DASH:   'https://coin-images.coingecko.com/coins/images/19/large/dash-logo.png?1696501423',
+  ZEC:    'https://coin-images.coingecko.com/coins/images/486/large/Brandmark-Yellow_%281%29.png?1785810558',
+  WAVES:  'https://coin-images.coingecko.com/coins/images/425/large/waves.png?1696501700',
+  DCR:    'https://coin-images.coingecko.com/coins/images/329/large/dcr.png?1762890696',
+  XEM:    'https://coin-images.coingecko.com/coins/images/242/large/NEM_WC_Logo_200px.png?1696501595',
+  BSV:    'https://coin-images.coingecko.com/coins/images/6799/large/BSV.png?1696507128',
+  ONT:    'https://coin-images.coingecko.com/coins/images/3447/large/ONT.png?1696504138',
+  QTUM:   'https://coin-images.coingecko.com/coins/images/684/large/Qtum_Logo_blue_CG.png?1696501874',
+  ICX:    'https://coin-images.coingecko.com/coins/images/1060/large/ICON-symbol-coingecko_latest.png?1706638336',
+  LSK:    'https://coin-images.coingecko.com/coins/images/385/large/LSK-logo.png?1788508326',
+  NANO:   'https://coin-images.coingecko.com/coins/images/756/large/nano.png?1696501910',
+  SC:     'https://coin-images.coingecko.com/coins/images/289/large/shard_transparent_200.png?1752867579',
+  STORJ:  'https://coin-images.coingecko.com/coins/images/949/large/storj.png?1696502065',
+  OCEAN:  'https://coin-images.coingecko.com/coins/images/3687/large/ocean-protocol-logo.jpg?1696504363',
+  RNDR:   'https://coin-images.coingecko.com/coins/images/11636/large/rndr.png?1696511529',
+  SUI:    'https://coin-images.coingecko.com/coins/images/26375/large/sui-ocean-square.png?1727791290',
+  SEI:    'https://coin-images.coingecko.com/coins/images/28205/large/SEI_2x.png?1794394439',
+  TIA:    'https://coin-images.coingecko.com/coins/images/31967/large/tia.jpg?1696530772',
+  STRK:   'https://coin-images.coingecko.com/coins/images/26433/large/starknet.png?1696525507',
+  PYTH:   'https://coin-images.coingecko.com/coins/images/31924/large/pyth.png?1701245725',
+  JTO:    'https://coin-images.coingecko.com/coins/images/33228/large/jto.png?1701137022',
+  W:      'https://coin-images.coingecko.com/coins/images/35087/large/W_Token_%283%29.png?1758122686',
+  JUP:    'https://coin-images.coingecko.com/coins/images/34188/large/jup.png?1704266489',
+  PENDLE: 'https://coin-images.coingecko.com/coins/images/15069/large/Pendle_Logo_Normal-03.png?1696514728',
+  FLOKI:  'https://coin-images.coingecko.com/coins/images/16746/large/PNG_image.png?1696516318',
+  PEPE:   'https://coin-images.coingecko.com/coins/images/29850/large/pepe-token.jpeg?1696528776',
+  BONK:   'https://coin-images.coingecko.com/coins/images/28600/large/bonk.jpg?1696527587',
+  WIF:    'https://coin-images.coingecko.com/coins/images/33566/large/dogwifhat.jpg?1702499428',
+  OM:     'https://coin-images.coingecko.com/coins/images/102172151/large/OM_Token_Primary-1K.png?1771922964',
+  WLD:    'https://coin-images.coingecko.com/coins/images/31069/large/worldcoin.jpeg?1696529903',
+  BLUR:   'https://coin-images.coingecko.com/coins/images/28453/large/blur.png?1696527448',
+  DYDX:   'https://coin-images.coingecko.com/coins/images/32594/large/dydx.png?1698673495',
+  GMX:    'https://coin-images.coingecko.com/coins/images/18323/large/arbit.png?1696517814',
+  RPL:    'https://coin-images.coingecko.com/coins/images/2090/large/rocket_pool_%28RPL%29.png?1696503058',
+  LDO:    'https://coin-images.coingecko.com/coins/images/13573/large/Lido_DAO.png?1696513326',
+  FXS:    'https://coin-images.coingecko.com/coins/images/13423/large/FRAX_icon.png?1768982703',
+  CVX:    'https://coin-images.coingecko.com/coins/images/15585/large/convex.png?1696515221',
+  YFI:    'https://coin-images.coingecko.com/coins/images/11849/large/yearn.jpg?1696511720',
 };
 
 // One-time migration: backfill costBasis for existing assets that predate this field.
@@ -16002,6 +16135,71 @@ async function _aurixFxRefresh() {
   finally { try { _aurixFxSyncEur(); } catch (_) {} }
 }
 try { _aurixFxSyncEur(); } catch (_) {}   // al cargar: el último tipo fechado conocido, si lo hay
+
+// ── TIPOS SÓLO PARA MOSTRAR (Mercado) ────────────────────────────────────────
+// Mercado lista cotizaciones en monedas que la cartera todavía no admite (INR, SGD, MXN, SEK,
+// BRL…). Para expresarlas en la moneda elegida se usa el par INVERSO (USDINR=X): Yahoo da el
+// directo (INRUSD=X) redondeado a 4 decimales, que en IDR o KRW es un error de decenas de puntos.
+// Estos tipos NO entran en el motor de la cartera (_aurixFxRate): una moneda sin par sigue
+// bloqueada al dar de alta y el snapshot del servidor no cambia. Sólo convierten lo que se PINTA.
+const _AURIX_FX_DISPLAY_KEY = 'aurix_fx_display_v1';
+let _aurixFxDisplay = null;            // { rates: { ccy: usdPerUnit }, at: { ccy: ts } }
+const _aurixFxDisplayPending = new Set();
+let _aurixFxDisplayTimer = null;
+function _aurixFxDisplayLoad() {
+  if (_aurixFxDisplay) return _aurixFxDisplay;
+  try { const o = JSON.parse(localStorage.getItem(_AURIX_FX_DISPLAY_KEY)); if (o && o.rates) _aurixFxDisplay = o; } catch (_) {}
+  if (!_aurixFxDisplay) _aurixFxDisplay = { rates: {}, at: {} };
+  return _aurixFxDisplay;
+}
+function _aurixFxDisplayRate(ccy) {
+  const c = String(ccy || '').toUpperCase();
+  if (!/^[A-Z]{3}$/.test(c)) return null;
+  const d = _aurixFxDisplayLoad(), r = Number(d.rates[c]), at = Number(d.at[c]);
+  if (Number.isFinite(r) && r > 0) {
+    if (!(Date.now() - at < _AURIX_FX_TTL)) _aurixFxDisplayRequest(c);   // caducado: se pinta y se renueva
+    return r;
+  }
+  _aurixFxDisplayRequest(c);
+  return null;
+}
+function _aurixFxDisplayRequest(c) {
+  if (_aurixFxDisplayPending.has(c)) return;
+  _aurixFxDisplayPending.add(c);
+  if (_aurixFxDisplayTimer) return;
+  _aurixFxDisplayTimer = setTimeout(_aurixFxDisplayFetch, 50);   // un único lote por render
+}
+async function _aurixFxDisplayFetch() {
+  _aurixFxDisplayTimer = null;
+  const list = Array.from(_aurixFxDisplayPending);
+  if (!list.length || typeof PRICES_PROXY === 'undefined' || typeof fetch !== 'function') return;
+  let got = false;
+  try {
+    const res = await fetch(`${PRICES_PROXY}/snapshot?symbols=${encodeURIComponent(list.map(c => 'USD' + c + '=X').join(','))}`, { signal: AbortSignal.timeout(8000) });
+    if (res.ok) {
+      const json = await res.json(), d = _aurixFxDisplayLoad();
+      for (const p of (json && json.snapshot) || []) {
+        const m = /^USD([A-Z]{3})=X$/.exec(String(p.requested || p.symbol || ''));
+        if (m && Number.isFinite(p.price) && p.price > 0 && p.stale !== true) { d.rates[m[1]] = 1 / p.price; d.at[m[1]] = Date.now(); got = true; }
+      }
+      if (got) try { localStorage.setItem(_AURIX_FX_DISPLAY_KEY, JSON.stringify(d)); } catch (_) {}
+    }
+  } catch (_) {}
+  // Lo que no llegó se puede volver a pedir en el siguiente render (no en bucle: sólo al pintar).
+  setTimeout(() => list.forEach(c => _aurixFxDisplayPending.delete(c)), got ? 0 : 60000);
+  if (got && typeof currentTab !== 'undefined' && currentTab === 'market' && typeof renderCurrentMarketView === 'function') {
+    try { renderCurrentMarketView(); } catch (_) {}
+  }
+}
+// Un importe de Mercado en la moneda elegida: mismo motor que el Panel para las monedas que la
+// cartera admite; el tipo de sólo-mostrar para el resto. NaN si todavía no hay tipo.
+function _aurixMktToBase(amount, fromCurrency) {
+  const from = String(fromCurrency || 'USD').toUpperCase();
+  const v = toBase(amount, from);
+  if (Number.isFinite(v)) return v;
+  const fr = _aurixFxDisplayRate(from), br = _aurixFxRate(baseCurrency);
+  return (fr && Number.isFinite(br) && br > 0) ? amount * fr / br : NaN;
+}
 
 async function fetchExchangeRate() {
   // AURIX-FX-1 (F2-A): refresh the multi-currency rate cache (GBP/CHF/JPY) from
@@ -59472,7 +59670,9 @@ function _aurixMktRenderHead(vm, opts) {
   if (subEl) {
     const parts = [];
     if (id.exchange.state !== 'unavailable') parts.push(id.exchange.value);
-    if (id.currency.state !== 'unavailable') parts.push(id.currency.value);
+    // Mismo criterio que la fila: el precio está en la moneda elegida; la de cotización se dice como tal y sólo si es otra.
+    if (id.currency.state !== 'unavailable' && id.type.value !== 'index'
+        && String(id.currency.value).toUpperCase() !== String(baseCurrency).toUpperCase()) parts.push(t('mkt_quoted_in')(String(id.currency.value).toUpperCase()));
     if (parts.length) { subEl.textContent = parts.join(' · '); subEl.hidden = false; }
     else              { subEl.textContent = '';                subEl.hidden = true;  }
   }
@@ -59482,7 +59682,7 @@ function _aurixMktRenderHead(vm, opts) {
   if (priceEl) {
     const _pxOk = (pr.current.state !== 'unavailable' && typeof safePrice === 'function');
     // Sin cotización: el «—» se acompaña de su significado para lectores de pantalla.
-    if (_pxOk) priceEl.textContent = (typeof safePriceIn === 'function') ? safePriceIn(pr.current.value, (_aurixMktItem || {}).currency) : safePrice(pr.current.value);
+    if (_pxOk) priceEl.textContent = (typeof safePriceIn === 'function') ? safePriceIn(pr.current.value, (_aurixMktItem || {}).currency, (_aurixMktItem || {}).type) : safePrice(pr.current.value);
     else priceEl.innerHTML = '—<span class="intcc-sr-only">' + _intccEsc(t('mkt_quote_na')) + '</span>';
   }
 
@@ -65517,10 +65717,14 @@ function _aurixMktPatchInPlace(el, html) {
         // el motor después, no el string). Copiarla encima destruía en cada render un mini
         // gráfico ya montado para volver a crearlo acto seguido. Si la celda viva ya pinta este
         // mismo activo y temporalidad, se deja intacta: no hay diferencia que publicar.
+        // …salvo que cambie el SIGNO del número que la fila muestra: el color del mini gráfico sigue a ese
+        // número, y uno montado antes de que llegara la cotización se quedaba neutro junto a un −1,26 %.
+        const _tone = v => { const n = (v === '' || v == null) ? 0 : Number(v); return n > 0.005 ? 1 : n < -0.005 ? -1 : 0; };
         if (sel === '.col-chart'
             && _mktSparkCellHasChart(lc)
             && lc.dataset.sparkKey === fc.dataset.sparkKey
-            && lc.dataset.sparkTf  === fc.dataset.sparkTf) {
+            && lc.dataset.sparkTf  === fc.dataset.sparkTf
+            && _tone(lc.getAttribute('data-spark-change')) === _tone(fc.getAttribute('data-spark-change'))) {
           if (fc.hasAttribute('data-spark-change')) lc.setAttribute('data-spark-change', fc.getAttribute('data-spark-change'));
           continue;
         }
@@ -66039,25 +66243,23 @@ const _COMMODITIES_CATALOG = [
     { ticker:'BZ=F',    name:'Brent Crude',   manager:'Futures', type:'commodity', marketSymbol:'BZ=F',    currency:'USD' },
     { ticker:'NG=F',    name:'Natural Gas',   manager:'Futures', type:'commodity', marketSymbol:'NG=F',    currency:'USD' },
   ]},
+  // Cada materia UNA vez (oro spot y su futuro eran el mismo activo con dos precios) y sólo materias
+  // primas: ni acciones ni ETF (apalancados o no) en estas listas.
   { id:'precious_metals', items:[
     { ticker:'XAU/USD', name:'Gold (spot)',       manager:'Spot',    type:'commodity', marketSymbol:'XAU/USD', currency:'USD' },
     { ticker:'XAG/USD', name:'Silver (spot)',     manager:'Spot',    type:'commodity', marketSymbol:'XAG/USD', currency:'USD' },
-    { ticker:'GC=F',    name:'Gold Futures',      manager:'Futures', type:'commodity', marketSymbol:'GC=F',    currency:'USD' },
-    { ticker:'SI=F',    name:'Silver Futures',    manager:'Futures', type:'commodity', marketSymbol:'SI=F',    currency:'USD' },
     { ticker:'PL=F',    name:'Platinum Futures',  manager:'Futures', type:'commodity', marketSymbol:'PL=F',    currency:'USD' },
     { ticker:'PA=F',    name:'Palladium Futures', manager:'Futures', type:'commodity', marketSymbol:'PA=F',    currency:'USD' },
   ]},
   { id:'energy_commodities', items:[
     { ticker:'WTI',  name:'WTI Crude Oil',  manager:'Spot',    type:'commodity', marketSymbol:'WTI',  currency:'USD' },
-    { ticker:'CL=F', name:'WTI Futures',    manager:'Futures', type:'commodity', marketSymbol:'CL=F', currency:'USD' },
     { ticker:'BZ=F', name:'Brent Futures',  manager:'Futures', type:'commodity', marketSymbol:'BZ=F', currency:'USD' },
     { ticker:'NG=F', name:'Natural Gas',    manager:'Futures', type:'commodity', marketSymbol:'NG=F', currency:'USD' },
     { ticker:'HO=F', name:'Heating Oil',    manager:'Futures', type:'commodity', marketSymbol:'HO=F', currency:'USD' },
   ]},
   { id:'industrial_metals', items:[
-    { ticker:'HG=F', name:'Copper Futures',                  manager:'Futures', type:'commodity', marketSymbol:'HG=F', currency:'USD' },
-    { ticker:'DBB',  name:'Invesco DB Base Metals ETF',      manager:'ETF',     type:'etf',       marketSymbol:'DBB',  currency:'USD' },
-    { ticker:'COPX', name:'Global X Copper Miners ETF',      manager:'ETF',     type:'etf',       marketSymbol:'COPX', currency:'USD' },
+    { ticker:'HG=F',  name:'Copper Futures',    manager:'Futures', type:'commodity', marketSymbol:'HG=F',  currency:'USD' },
+    { ticker:'ALI=F', name:'Aluminium Futures', manager:'Futures', type:'commodity', marketSymbol:'ALI=F', currency:'USD' },
   ]},
 ];
 
@@ -66139,6 +66341,8 @@ function _renderDiscoveryCatalog(tabKey, data) {
         // cobertura ya no se mide sólo contra las 5/3/3 filas monitorizadas. Por eso
         // vuelven "Oro", "Emergentes" o "Bonos", ahora respaldados por el buscador.
         if (_aurixMktChipQuery(tabKey, c.id)) return true;
+        // Materias: cada subcategoría es una lista curada y cotizada (ver _aurixMktCommodityChipRows).
+        if (tabKey === 'commodities') return true;
         const cov = _aurixMktChipCoverage(c, rows, false);
         return cov > 0 && cov < rows.length;
       })
@@ -66694,7 +66898,6 @@ const _MKT_CHIP_QUERIES = {
     all_world: 'All World', emerging_markets: 'Emerging Markets',
     dividend: 'Dividend ETF', bonds: 'Bond ETF', europe: 'Europe ETF', gold: 'Gold ETF',
   },
-  commodities: { precious_metals: 'Gold', energy_commodities: 'Crude Oil', industrial_metals: 'Copper' },
   indices:     { us: 'S&P 500 index', europe: 'Euro Stoxx', asia: 'Nikkei', global: 'MSCI World index' },
 };
 function _aurixMktChipQuery(tabKey, chipId) {
@@ -66779,7 +66982,34 @@ function _aurixMktFilterTraditional(rows) {
 // MARKET-INSTITUTIONAL-V1 · §5 — la lista de una pestaña con subfiltro activo sale
 // del discovery cuando ese chip tiene consulta; si no, de la tabla ya cargada. Un solo
 // punto de decisión, para que chip y filas no puedan discrepar.
+// Materias · subcategorías = el catálogo curado (_COMMODITIES_CATALOG), cotizado por su propia identidad.
+// Antes cada chip lanzaba una BÚSQUEDA de texto («Gold», «Crude Oil», «Copper»), y el buscador devolvía
+// lo que encontrara: el oro otra vez con otro precio, una acción (Gold.com) y un ETF inverso apalancado
+// como única «energía». null ⇒ categoría por defecto (Populares, el universo vivo de siempre).
+const _aurixMktCmdRows = new Map();   // catId → { ts, items, loading }
+function _aurixMktCommodityChipRows() {
+  const reg = _DISCOVERY_CATALOGS.commodities;
+  const id = reg && reg.get();
+  if (!id || !Array.isArray(reg.catalog) || !reg.catalog.length || id === reg.catalog[0].id) return null;
+  const cat = reg.catalog.find(c => c.id === id);
+  if (!cat) return null;
+  let e = _aurixMktCmdRows.get(id);
+  if (!e || (!e.loading && Date.now() - e.ts > 60000)) {
+    const items = cat.items.map(x => Object.assign({}, x, { symbol: normalizeSymbol(x.ticker), ticker: x.ticker, name: x.name, _fromSearch: false }));   // mismo símbolo que Populares (XAUUSD)
+    e = { ts: Date.now(), items: (e && e.items) || items, loading: true };
+    _aurixMktCmdRows.set(id, e);
+    _aurixMktHydrateQuotes(items).then(done => {
+      _aurixMktCmdRows.set(id, { ts: Date.now(), items: done, loading: false });
+      if (currentTab === 'market' && currentMarketTab === 'commodities') { try { renderCurrentMarketView(); } catch (_) {} }
+    }, () => { e.loading = false; });
+  }
+  return e.items;
+}
 function _aurixMktChipListHtml(type, data) {
+  if (type === 'commodities') {
+    const rows = _aurixMktCommodityChipRows();
+    if (rows) return _aurixMktTableHeaderHtml() + rows.map(renderMarketItem).join('');
+  }
   const cq = _aurixMktActiveChipQuery();
   if (!cq) return renderFromCache(type, data);
   const tag = String(cq).toLowerCase();
@@ -67308,7 +67538,7 @@ const MARKET_INDICES     = [
   '^GSPC','^IXIC','^DJI','^RUT',
   '^STOXX50E','^GDAXI','^FTSE','^FCHI','^IBEX','^N225',
 ];
-const MARKET_COMMODITIES = ['XAU/USD','XAG/USD','WTI'];
+const MARKET_COMMODITIES = ['XAU/USD','XAG/USD','WTI','BZ=F','NG=F'];
 // Canonical live stock universe (resolved by the snapshot gateway registry).
 // MARKET-EXCELLENCE-B4 — misma petición batched, dos compañías focales que faltaban.
 const STOCKS_UNIVERSE = [
@@ -67347,6 +67577,9 @@ const INDEX_NAMES        = {
   '^RUT':      'Russell 2000',
 };
 const COMMODITY_NAMES    = { 'XAU/USD': 'Gold', 'XAG/USD': 'Silver', 'WTI': 'Oil (WTI)' };
+// Símbolo normalizado de una materia → clave de su nombre en el idioma activo (T[lang].commodityNames).
+const _AURIX_CMD_NAME_KEY = { XAUUSD: 'gold', 'GC=F': 'gold', XAGUSD: 'silver', 'SI=F': 'silver', 'PL=F': 'platinum', 'PA=F': 'palladium',
+  WTI: 'wti', 'CL=F': 'wti', 'BZ=F': 'brent', 'NG=F': 'natgas', 'HO=F': 'heating', 'HG=F': 'copper', 'ALI=F': 'aluminium' };
 
 // MARKET-EXCELLENCE-B4 — nombre institucional de un ETF del universo visible. La
 // fuente es el catálogo curado que YA existe (identidad verificada: nombre, gestora,
@@ -67366,11 +67599,12 @@ function _buildItem(symbol, data, fallbackMap, type) {
   const name = INDEX_NAMES[symbol] ?? COMMODITY_NAMES[symbol] ?? (_aurixEtfCatalogName(symbol) || symbol);
   if (data?.price) {
     const norm = normalizeSymbol(symbol);
-    _updatePriceCache({ symbol: norm, price: data.price, timestamp: Date.now(), source: 'twelve-data' });
+    _updatePriceCache({ symbol: norm, price: data.price, currency: data.currency, timestamp: Date.now(), source: 'twelve-data' });
     // La variación sólo viaja si el proveedor la envió (B4). `null` ⇒ la fila muestra
     // ausencia neutra; jamás un 0,00 % que se leería como "plano".
+    // La MONEDA también viaja: sin ella la fila se pintaba como si cotizara en USD (EUNL, SWDA, EQQQ…).
     return normalizeMarketData(
-      { name, price: data.price, percent_change_24h: (data.change24h ?? null), priceProvenance: 'live' },
+      { name, price: data.price, currency: data.currency, percent_change_24h: (data.change24h ?? null), priceProvenance: 'live' },
       type, symbol
     );
   }
@@ -67379,7 +67613,7 @@ function _buildItem(symbol, data, fallbackMap, type) {
     if (typeof AURIX_TELEMETRY !== 'undefined') AURIX_TELEMETRY.market.staleFallbackUses++;
     // Precio REAL que se descargó de verdad, sólo que no es el último: es pintable
     // (es la base de MARKET-FIRST-PAINT) y su procedencia queda declarada.
-    return normalizeMarketData({ name, price: cached.price, fallback: true, priceProvenance: 'cached' }, type, symbol);
+    return normalizeMarketData({ name, price: cached.price, currency: cached.currency, fallback: true, priceProvenance: 'cached' }, type, symbol);
   }
   // MARKET-ROW-PRICE-TRUTH — aquí ya NO hay precio: sólo quedaban los mapas ESTÁTICOS
   // (`FALLBACK_PRICES` / `INDEX_FALLBACKS`), números escritos a mano en 2024 que la fila
@@ -67495,10 +67729,13 @@ function normalizeMarketData(raw, type, symbol) {
   }
   const change = raw.percent_change_24h ?? raw.change24h ?? raw.change ?? null;
   const price  = raw.price ?? raw.close ?? null;
+  const ccy    = String(raw.currency || '').toUpperCase();
   return {
     symbol:   sym,
     name:     raw.name    || sym,
     price,
+    // Moneda ISO de la cotización (la del proveedor); ausente ⇒ USD, como siempre.
+    ...(/^[A-Z]{3}$/.test(ccy) ? { currency: ccy } : {}),
     change,
     change24h: change,
     type: normType,
@@ -67649,6 +67886,7 @@ function getCachedPrice(symbol) {
   return {
     symbol:     key,
     price:      entry.price,
+    currency:   entry.currency || null,
     timestamp:  entry.timestamp,
     source:     entry.source,
     confidence: age > 60000 ? 0.3 : (entry.confidence ?? 0.5),
@@ -67662,6 +67900,7 @@ function _updatePriceCache(item) {
   if (existing && Math.abs(item.price - existing.price) / existing.price > 0.5) return; // >50% jump — suspicious
   PRICE_CACHE[item.symbol] = {
     price:      item.price,
+    ...(/^[A-Z]{3}$/.test(String(item.currency || '')) ? { currency: item.currency } : {}),
     timestamp:  item.timestamp ?? Date.now(),
     source:     item.source ?? 'unknown',
     confidence: item.confidence ?? 0.5,
@@ -67914,8 +68153,10 @@ function renderMarketItem(item, idx) {
   // catálogo los guarda como «Oro (Gold)» para que la búsqueda los encuentre en los dos idiomas.
   const _metalName = String(item.type || '').toLowerCase() === 'metal'
     ? (T[lang]?.metalNames?.[String(item.ticker || item.symbol || '').toUpperCase()] || null) : null;
-  const name    = _metalName || _dataName || _MKT_DISPLAY_NAMES[normSym] || '';
-  const watched = isInWatchlist(normSym);
+  // Las materias primas también: «Oil (WTI)» / «Silver» salían en inglés con la app en español.
+  const _cmdName = /^commodit(y|ies)$/.test(String(item.type || '').toLowerCase())
+    ? (T[lang]?.commodityNames?.[_AURIX_CMD_NAME_KEY[normSym]] || null) : null;
+  const name    = _metalName || _cmdName || _dataName || _MKT_DISPLAY_NAMES[normSym] || '';
   // MARKET-V2-01 — VERDAD DEL MINI GRÁFICO. La fila ya NO pinta ninguna serie en su
   // HTML. Antes hacía `renderSparkline(generateSparkline(chg))`, y generateSparkline era
   // literalmente `Math.random()` sesgado por la variación: un gráfico financiero
@@ -67974,21 +68215,29 @@ function renderMarketItem(item, idx) {
   const _idChain    = (_idNeedsChain && item.chain) ? String(item.chain) : '';
   const _idContract = (_idNeedsChain && item.contract && typeof _aurixShortContract === 'function')
     ? _aurixShortContract(item.contract) : '';
+  // v838 — la representación tokenizada se etiqueta JUSTO tras el ticker (en móvil la línea se trunca).
+  const _idDerived = String(item.type || '').toLowerCase() === 'crypto' && /tokeni[sz]ed|\b[abx]stocks?\b|\bbacked\b|robinhood token|\bsecurities\)|\bdinari\b|\bbridged\b|binance-peg|\bwrapped\b|\(wormhole\)/i.test(String(item.name || ''));
+  // El Seguimiento se guarda por TICKER. Un token derivado, uno de otra red o uno con sufijo
+  // («BTC.B», que normalizado es «BTC») no es el activo de ese ticker: no hereda su estrella ni
+  // ofrece una que, al pulsarla, seguiría al activo principal en su lugar.
+  const _wlForeign = String(item.type || '').toLowerCase() === 'crypto' && (_idDerived || !!_idChain || !!_idContract || /\./.test(String(item.symbol || '')));
+  const watched = !_wlForeign && isInWatchlist(normSym);
   const idMeta = [
     `<span class="mkt-id-ticker">${escHtml(item.symbol)}</span>`,
-    // v838 — la representación tokenizada se etiqueta JUSTO tras el ticker (en móvil la línea se trunca).
-    (String(item.type || '').toLowerCase() === 'crypto' && /tokeni[sz]ed|\b[abx]stocks?\b|\bbacked\b|robinhood token|\bsecurities\)|\bdinari\b|\bbridged\b|binance-peg|\bwrapped\b|\(wormhole\)/i.test(String(item.name || '')))
-      ? `<span class="mkt-id-deriv">${escHtml(t('search_token_label'))}</span>` : '',
+    _idDerived ? `<span class="mkt-id-deriv">${escHtml(t('search_token_label'))}</span>` : '',
     _idChain
       ? `<span>${escHtml(_idChain)}</span>`
       : (item.type ? `<span>${escHtml(_aurixMktShortType(item.type))}</span>` : ''),
     _idContract ? `<span>${escHtml(_idContract)}</span>` : '',
     item.issuer   ? `<span>${escHtml(item.issuer)}</span>`   : '',
     item.exchange ? `<span>${escHtml(item.exchange)}</span>` : '',
-    item.currency ? `<span>${escHtml(item.currency)}</span>` : '',
+    // El precio ya está en la moneda elegida: la moneda de COTIZACIÓN sólo se dice si es otra, y
+    // diciendo lo que es («Cotiza en USD»), no como si fuera la del precio mostrado. Un índice no cotiza en moneda.
+    (item.currency && !_aurixMktIsIndex(item.type) && String(item.currency).toUpperCase() !== String(baseCurrency).toUpperCase())
+      ? `<span>${escHtml(t('mkt_quoted_in')(String(item.currency).toUpperCase()))}</span>` : '',
   ].filter(Boolean).join('<i class="mkt-id-sep" aria-hidden="true">·</i>');
   return `
-    <div class="market-row" data-symbol="${normSym}"${item.canonicalKey ? ` data-canon="${escHtml(String(item.canonicalKey))}"` : ''} role="button" tabindex="0" aria-label="${escHtml(item.symbol)}">
+    <div class="market-row" data-symbol="${normSym}" data-quote-key="${escHtml(_sparkKey)}"${item.canonicalKey ? ` data-canon="${escHtml(String(item.canonicalKey))}"` : ''} role="button" tabindex="0" aria-label="${escHtml(item.symbol)}">
       <div class="col col-asset">
         <div class="asset-wrapper">
           ${_assetIconHtml(item, item.symbol, 'asset-icon', typeof idx === 'number' && idx < _AURIX_MKT_EAGER_ICONS)}
@@ -67998,7 +68247,7 @@ function renderMarketItem(item, idx) {
           </div>
         </div>
       </div>
-      <div class="col col-price">${(typeof safePriceIn === 'function') ? safePriceIn(price, item.currency) : safePrice(price)}</div>
+      <div class="col col-price">${(typeof safePriceIn === 'function') ? safePriceIn(price, item.currency, item.type) : safePrice(price)}</div>
       <div class="col col-change ${isLoading ? 'is-loading' : (chg > 0 ? 'is-up' : chg < 0 ? 'is-down' : '')}" data-mkt-tf="${selectedTf}">
         ${isLoading
             ? '<span class="col-change-skeleton" aria-label="Loading"></span>'
@@ -68008,7 +68257,7 @@ function renderMarketItem(item, idx) {
       </div>
       <div class="col col-chart ${_chartCls}" ${_quoteNA ? '' : `data-spark-key="${_sparkKey}" `}data-spark-change="${chg ?? ''}" data-spark-tf="${selectedTf}">${_chartHtml}</div>
       <div class="col col-action">
-        <button type="button" class="watchlist-btn ${watched ? 'active' : ''}" data-symbol="${normSym}" aria-pressed="${watched ? 'true' : 'false'}" aria-label="${watched ? 'Unwatch' : 'Watch'} ${escHtml(item.symbol)}">${watched ? '★' : '☆'}</button>
+        ${_wlForeign ? '' : `<button type="button" class="watchlist-btn ${watched ? 'active' : ''}" data-symbol="${normSym}" aria-pressed="${watched ? 'true' : 'false'}" aria-label="${watched ? 'Unwatch' : 'Watch'} ${escHtml(item.symbol)}">${watched ? '★' : '☆'}</button>`}
       </div>
     </div>
   `;
@@ -68017,45 +68266,51 @@ function renderMarketItem(item, idx) {
 function safeNumber(val, fallback = '—') {
   return (typeof val === 'number' && !isNaN(val)) ? val : fallback;
 }
-// Cierre de moneda — el precio de una fila de Market en la MONEDA REAL de su cotización. Una
-// cotización en USD conserva el contrato de siempre (respeta la moneda base, `safePrice`); una en
-// otra moneda (APC.DE en EUR, MSFT.TO en CAD) se muestra tal cual con su símbolo inequívoco: antes
-// `safePrice` la trataba como USD y la pintaba con «$» (o la «convertía» como si fuera USD).
-const _AURIX_MKT_CCY_SIGN = { EUR: '€', GBP: '£', CAD: 'CA$', CHF: 'CHF\u00a0', JPY: 'JP¥', AUD: 'A$', HKD: 'HK$' };
-function safePriceIn(val, ccy) {
-  const c = String(ccy || '').toUpperCase();
-  if (!c || c === 'USD') return safePrice(val);
-  if (typeof val !== 'number' || isNaN(val)) return '—';
-  const sign = _AURIX_MKT_CCY_SIGN[c] || (c + '\u00a0');
-  return fmtMktPrice(val, c, sign);
+// PRECIO DE MERCADO — UNA SOLA REGLA para lista, búsqueda y ficha. Toda cotización se expresa en la
+// moneda elegida (EUR/USD), convertida desde la moneda REAL de su cotización: así la columna se puede
+// comparar y ordenar, y el mismo instrumento no tiene un precio por pantalla. Antes una cotización
+// no-USD se pintaba en su moneda (£, INR, SGD…) y, si la fila no traía moneda, se convertía como si
+// fuera USD (EUNL a 128,65 € salía 117,38 €). Un índice no es dinero: son puntos, sin símbolo y sin
+// convertir. Sólo si todavía no hay tipo para esa moneda se muestra en su moneda real, con su código.
+const _AURIX_MKT_CCY_SIGN = { EUR: '€', GBP: '£', CAD: 'CA$', CHF: 'CHF ', JPY: 'JP¥', AUD: 'A$', HKD: 'HK$' };
+function _aurixMktIsIndex(type) { return /^(index|indices|indice)$/.test(String(type || '').toLowerCase()); }
+function safePriceIn(val, ccy, type) {
+  if (typeof val !== 'number' || !Number.isFinite(val) || val <= 0) return '—';
+  if (_aurixMktIsIndex(type)) {
+    const loc = (typeof lang !== 'undefined' && lang === 'en') ? 'en-US' : 'es-ES';
+    return new Intl.NumberFormat(loc, { useGrouping: 'always', minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(val);
+  }
+  const c = /^[A-Z]{3}$/.test(String(ccy || '').toUpperCase()) ? String(ccy).toUpperCase() : 'USD';
+  const conv = _aurixMktToBase(val, c);
+  if (Number.isFinite(conv) && conv > 0) return fmtMktPrice(conv, baseCurrency);
+  return fmtMktPrice(val, c, _AURIX_MKT_CCY_SIGN[c] || (c + ' '));
 }
-function safePrice(val) {
-  if (typeof val !== 'number' || isNaN(val)) return '—';
-  // PR-7 hotfix C-1: market list / featured cards must honor the global
-  // baseCurrency toggle. Value is USD-canonical (source: snapshot gateway);
-  // route through toBase + dynamic symbol so EUR mode shows €, not mixed $.
-  // fmtMktPrice precision behavior preserved (4-decimals for sub-$1 prices).
-  const sym = baseCurrency === 'EUR' ? '€' : 'US$';   // nunca un «$» genérico
-  return fmtMktPrice(toBase(val, 'USD'), baseCurrency === 'EUR' ? 'EUR' : 'USD', sym);
-}
+function safePrice(val) { return safePriceIn(val, 'USD'); }
 function safeChange(val) {
   if (typeof val !== 'number' || isNaN(val)) return '—';
   return `${val >= 0 ? '+' : ''}${val.toFixed(2)}%`;
 }
 
-// Con moneda, el número sigue el idioma como el panel («56.210,10 €» / «€56,210.10»); el símbolo
-// es siempre el inequívoco del llamador (US$, CA$, JP¥…), no el genérico de Intl.
+// Con moneda, el número y el símbolo siguen el idioma exactamente como el Panel (formatCurrency:
+// «56.210,10 €» / «€56,210.10», «US$» en español y «$» en inglés). `sign` sólo lo pasa quien pinta
+// una moneda que NO es la elegida, para que su símbolo sea inequívoco (CA$, JP¥…).
+// Por debajo de 1 se muestran cifras significativas: BONK a 0,0000019 € no puede leerse «0,0000 €».
+function _aurixMktFracDigits(p) {
+  if (!(p > 0) || p >= 1) return [2, 2];
+  return [4, Math.min(10, Math.max(4, Math.ceil(-Math.log10(p)) + 3))];
+}
 function fmtMktPrice(p, ccy, sign) {
   if (!p || isNaN(p)) return '—';
-  const frac = p < 1 ? 4 : 2;
-  if (ccy && sign) {
+  const [minF, maxF] = _aurixMktFracDigits(p);
+  const frac = maxF;
+  if (ccy) {
     try {
       const loc = (typeof lang !== 'undefined' && lang === 'en') ? 'en-US' : 'es-ES';
-      return new Intl.NumberFormat(loc, { style: 'currency', currency: ccy, useGrouping: 'always', minimumFractionDigits: frac, maximumFractionDigits: frac })
-        .formatToParts(p).map(x => (x.type === 'currency' ? sign.trim() : x.value)).join('');
+      const parts = new Intl.NumberFormat(loc, { style: 'currency', currency: ccy, useGrouping: 'always', minimumFractionDigits: minF, maximumFractionDigits: maxF }).formatToParts(p);
+      return parts.map(x => (x.type === 'currency' && sign ? sign.trim() : x.value)).join('');
     } catch (_) {}
   }
-  const n = p < 1 ? p.toFixed(4)
+  const n = p < 1 ? p.toFixed(frac)
           : p < 1000 ? p.toFixed(2)
           : p.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   return (sign || '') + n;
@@ -79470,8 +79725,19 @@ function _aurixInstitutionalDisplayName(a) {
 }
 try { if (typeof window !== 'undefined') { window._aurixInstitutionalDisplayName = _aurixInstitutionalDisplayName; window._aurixStripLegalSuffix = _aurixStripLegalSuffix; } } catch (_) {}
 
+// Nombres que la APP pone a la liquidez al crearla (en cualquiera de sus idiomas). Se guardan como
+// texto, así que se reconocen al mostrar y se dicen en el idioma activo; el nombre que escribe el
+// usuario no está en esta lista y se respeta tal cual. Vale también para los registros ya guardados.
+const _AURIX_CASH_AUTO_NAMES = new Set(['Euros', 'Dólares', 'US dollars']);
 function getDisplayName(a) {
   if (!a) return '';
+  if (a.type === 'cash') {
+    const nm = String(a.name || '').trim();
+    if (!nm || _AURIX_CASH_AUTO_NAMES.has(nm)) {
+      const auto = T[lang]?.cashNames?.[String(a.assetCurrency || '').toUpperCase()];
+      if (auto) return auto;
+    }
+  }
   if (a.type === 'metal') {
     const translated = T[lang]?.metalNames?.[a.ticker?.toUpperCase()];
     if (translated) return translated;
@@ -79844,9 +80110,14 @@ function _aurixRankSearchResults(items, query) {
     const m = _aurixSearchMatchScore(a, q);
     return m < 1000 ? 1000 - m : 0;
   };
+  // Cotización PRINCIPAL de una empresa (catálogo propio: ITX.MC, SAN.MC…): si la consulta es su
+  // nombre o su ticker, va delante de sus otras bolsas (Toronto, Milán, NYSE, OTC…).
+  const _primaryLift = a => (a.primaryListing && q && (String(a.name || '').toLowerCase().includes(q)
+    || String(a.ticker || '').toLowerCase().replace(/\.[a-z]+$/, '') === q)) ? 400 : 0;
   const score = a => _aurixSearchMatchScore(a, q)
                    + _canonLift(a)
                    + _metalLift(a)
+                   + _primaryLift(a)
                    + _aurixSearchAliasHit(a, q)
                    + _aurixSearchPopularity(a)
                    + _aurixSearchProviderWeight(a)
@@ -80165,9 +80436,13 @@ async function searchAllAssets(query, signal, filter) {
       if (String(f.isin || '').toUpperCase() === isinQ && !f.marketSymbol) funds[i] = Object.assign({}, f, { marketSymbol: twin.marketSymbol });
     });
   }
+  // Cotizaciones principales del catálogo propio: entran SIEMPRE que coincidan (el proveedor no siempre
+  // las devuelve) y, ante el mismo ticker, ganan la dedupe con su identidad completa.
+  const primaries = ASSET_DB.filter(a => a.primaryListing
+    && (a.ticker.toLowerCase().startsWith(q) || a.name.toLowerCase().includes(q)));
   const seen = new Set();
   const merged = [];
-  for (const item of [...curatedEtfs, ...funds, ...metals, ...yItems, ...cryptoItems]) {
+  for (const item of [...primaries, ...curatedEtfs, ...funds, ...metals, ...yItems, ...cryptoItems]) {
     if (!item || !item.ticker) continue;
     // SPEC ASSET-DISCOVERY-IDENTITY.V1 — la cripto se deduplica por IDENTIDAD CANÓNICA, no por
     // ticker. La clave `TK:` de abajo fusionaba dos tokens distintos que comparten símbolo (USD Coin
@@ -83009,8 +83284,10 @@ function openLiquidityModal() {
     }
   } catch (_) {}
   liquidityForm.reset();
-  liquidityCurrIn.value = 'EUR';
-  liqBtns.forEach(b => b.classList.toggle('active', b.dataset.curr === 'EUR'));
+  // Se abre en la moneda elegida por el usuario (antes, siempre EUR aunque la cuenta estuviera en USD).
+  const _liqDef = Array.from(liqBtns).some(b => b.dataset.curr === baseCurrency) ? baseCurrency : 'EUR';
+  liquidityCurrIn.value = _liqDef;
+  liqBtns.forEach(b => b.classList.toggle('active', b.dataset.curr === _liqDef));
   // ADD-FLOW-ARCHITECTURE-2: reset the optional source row to the
   // "Sin especificar" default so each open starts clean.
   try {
@@ -88989,11 +89266,30 @@ function _mktHistoryApplyToRow(item, range, entry, gen) {
   const list = document.getElementById('marketList');
   if (!list) return;
   const sym = normalizeSymbol(item.symbol);
-  const rows = list.querySelectorAll(`.market-row[data-symbol="${sym}"]`);
+  // IDENTIDAD, NO TICKER. Varias filas comparten `data-symbol` (XRP, el ETF de XRP y los tokens
+  // puente «XRP»; BTC y «BTC.B»): buscar por símbolo pegaba la variación y el mini gráfico de XRP
+  // en filas sin precio propio. Sólo recibe este histórico la fila cuya clave de cotización es la suya.
+  const qkey = (typeof _aurixMktQuoteKey === 'function') ? _aurixMktQuoteKey(item) : sym;
+  // Una fila SIN cotización propia (celda declarada vacía) tampoco recibe variación: un 24 h sin precio
+  // no se publica.
+  const rows = Array.from(list.querySelectorAll(`.market-row[data-symbol="${sym}"]`))
+    .filter(r => !r.hasAttribute('data-quote-key') || r.getAttribute('data-quote-key') === qkey)
+    .filter(r => !r.querySelector('.col-chart.col-chart--none'));
   if (!rows.length) return;
+  // En 24H la celda ya muestra la variación del proveedor (contra el cierre anterior / 24 h): la
+  // serie del mini gráfico (primer punto → último) es OTRA medida, y sustituirla hacía que el mismo
+  // activo cambiara de signo entre pantallas o quedara en «+0,00 %» con una serie plana. Sólo rellena
+  // la celda cuando el proveedor no dio variación, y en el resto de periodos, donde es la medida.
+  const is24 = range === (_MKT_HISTORY_RANGE_MAP['24H'] || '24h');
   rows.forEach(row => {
     const cell = row.querySelector('.col-change');
-    if (cell) {
+    const chartCell = row.querySelector('.col-chart');
+    const liveRaw = chartCell ? chartCell.getAttribute('data-spark-change') : null;
+    const live = (liveRaw === null || liveRaw === '') ? null : Number(liveRaw);
+    const keepLive = is24 && Number.isFinite(live);
+    const shown = keepLive ? live : entry.changePct;
+    if (!keepLive && chartCell && Number.isFinite(entry.changePct)) chartCell.setAttribute('data-spark-change', String(entry.changePct));
+    if (cell && !keepLive) {
       cell.classList.remove('is-loading');
       const v = entry.changePct;
       if (v == null || !Number.isFinite(v)) {
@@ -89029,7 +89325,8 @@ function _mktHistoryApplyToRow(item, range, entry, gen) {
         }
         sparkCell.innerHTML = '';
         try {
-          const v = entry.changePct == null ? 0 : entry.changePct;
+          // El color sigue al número que la fila MUESTRA (mismo criterio que el primer pintado).
+          const v = (shown == null || !Number.isFinite(shown)) ? 0 : shown;
           const ctrl = window.AurixCharts.createSparkline(sparkCell, {
             colorMode: v > 0.005 ? 'positive' : v < -0.005 ? 'negative' : 'neutral',
             height:    sparkCell.clientHeight || 32,

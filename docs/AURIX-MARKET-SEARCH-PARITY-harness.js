@@ -55,7 +55,7 @@ ok('1.6 catalog retrieval (ETF + fondos curados) dentro del motor, antes del mer
    // yItems = yEnriched con el ISIN estampado en consultas ISIN (AURIX-ISIN-ADD-WATCHLIST); el contrato
    // —curados primero en el merge— no cambia.
    && /let yItems = yEnriched;/.test(engine)
-   && /\[\.\.\.curatedEtfs, \.\.\.funds, \.\.\.metals, \.\.\.yItems, \.\.\.cryptoItems\]/.test(engine));
+   && /\[(\.\.\.primaries, )?\.\.\.curatedEtfs, \.\.\.funds, \.\.\.metals, \.\.\.yItems, \.\.\.cryptoItems\]/.test(engine));   // R6: cotizaciones principales propias delante
 ok('1.7 dedupe por identidad canónica para cripto (nunca por símbolo)',
    /_aurixCanonicalAssetKey\(item\)/.test(engine) && /'CANON:'/.test(engine));
 ok('1.8 dedupe ISIN-first + ticker exacto para el resto',
@@ -97,7 +97,8 @@ const seg = (() => {
   const pre = (i0 >= 0 && i1 > i0) ? row.slice(i0, i1) : null;
   if (!m || !pre) return null;
   try {
-    return new Function('item', 'escHtml', '_aurixMktShortType', '_aurixShortContract',
+    // R6: la moneda de cotización se dice como tal y sólo si no es la elegida (aquí EUR).
+    return new Function('item', 'escHtml', '_aurixMktShortType', '_aurixShortContract', '_aurixMktIsIndex', 'baseCurrency', 't', 'isInWatchlist', 'normSym',
       pre + '\nconst idMeta = [' + m[1] + '].filter(Boolean);\nreturn idMeta.join(" · ");')
       .bind(null);
   } catch (_) { return null; }
@@ -105,7 +106,8 @@ const seg = (() => {
 const esc = s => String(s);
 const shortC = a => { const s = String(a || ''); return s.length <= 12 ? s : s.slice(0, 6) + '…' + s.slice(-4); };
 const shortT = t => ({ crypto: 'Cripto', stock: 'Acción', etf: 'ETF' })[String(t).toLowerCase()] || String(t);
-const line = it => seg ? seg(it, esc, shortT, shortC).replace(/<[^>]+>/g, '') : null;
+const tStub = k => (k === 'mkt_quoted_in' ? c => 'Cotiza en ' + c : k);
+const line = it => seg ? seg(it, esc, shortT, shortC, ty => /^(index|indices)$/.test(String(ty || '')), 'EUR', tStub, () => false, String(it.symbol || '')).replace(/<[^>]+>/g, '') : null;
 ok('3.7 la línea de identidad es ejecutable', typeof seg === 'function');
 if (typeof seg === 'function') {
   const usdcMain    = { symbol: 'USDC', type: 'crypto', currency: 'USD', symbolCollision: true };
@@ -123,20 +125,20 @@ if (typeof seg === 'function') {
      line(usdcBeam) !== line(usdcAnubis) && line(usdcBeam) !== line(usdcMain),
      line(usdcBeam) + ' / ' + line(usdcAnubis) + ' / ' + line(usdcMain));
   ok('3.9 USDC puenteado muestra red y contrato abreviado',
-     line(usdcBeam) === 'USDC · Beam · 0x76bf…cdef · USD', line(usdcBeam));
+     line(usdcBeam) === 'USDC · Beam · 0x76bf…cdef · Cotiza en USD', line(usdcBeam));
   ok('3.10 el USDC canónico (sin red publicada) conserva la etiqueta de tipo de siempre',
-     line(usdcMain) === 'USDC · Cripto · USD', line(usdcMain));
+     line(usdcMain) === 'USDC · Cripto · Cotiza en USD', line(usdcMain));
   ok('3.11 HYPE: Hyperliquid se distingue de los demás HYPE',
      line(hypeLiquid) !== line(hypeBolic) && /Hyperliquid/.test(line(hypeLiquid)),
      line(hypeLiquid) + ' / ' + line(hypeBolic));
   ok('3.12 un resultado por CONTRATO muestra red + contrato',
-     line(byContract) === 'USDC · Ethereum · 0xA0b8…eB48 · USD', line(byContract));
+     line(byContract) === 'USDC · Ethereum · 0xA0b8…eB48 · Cotiza en USD', line(byContract));
   ok('3.13 BTC y ETH (sin colisión) siguen EXACTAMENTE igual que antes',
-     line(btc) === 'BTC · Cripto · USD' && line(eth) === 'ETH · Cripto · USD',
+     line(btc) === 'BTC · Cripto · Cotiza en USD' && line(eth) === 'ETH · Cripto · Cotiza en USD',
      line(btc) + ' / ' + line(eth));
   ok('3.14 VOO / VWCE (no cripto) intactos: ticker · tipo · gestora · mercado · divisa',
-     line(voo) === 'VOO · ETF · Vanguard · NYSE Arca · USD'
-     && line(vwce) === 'VWCE.DE · ETF · Vanguard · XETRA · EUR',
+     line(voo) === 'VOO · ETF · Vanguard · NYSE Arca · Cotiza en USD'
+     && line(vwce) === 'VWCE.DE · ETF · Vanguard · XETRA',   // cotiza en EUR = la moneda elegida: no se repite
      line(voo) + ' / ' + line(vwce));
   ok('3.15 sin datos de identidad extendida no aparece ningún segmento vacío',
      !/·\s*·/.test(line(usdcMain)) && !/·\s*$/.test(line(btc)));
