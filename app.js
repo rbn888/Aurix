@@ -661,7 +661,7 @@ try { if (typeof window !== 'undefined') _aurixInstallDiagnosticsShare(window); 
 // APPJS_V y que el `app.js?v=` que index solicita. Si se queda atrás, `executedVersion`
 // nunca iguala a `expected`, la coherencia es imposible y el aviso "nueva versión
 // disponible" se queda fijo para siempre por muchas recargas que haga el usuario.
-try { if (typeof window !== 'undefined') window.__AURIX_APPJS_VERSION__ = '828'; } catch (_) {}
+try { if (typeof window !== 'undefined') window.__AURIX_APPJS_VERSION__ = '829'; } catch (_) {}
 
 // ── OWNER ÚNICO DEL AVISO "NUEVA VERSIÓN DISPONIBLE" ────────────────────────────
 // Esta app NO tiene Service Worker: todas las referencias a `navigator.serviceWorker` sólo
@@ -61184,7 +61184,7 @@ async function searchCoinFallback(_query) {
 // auto-stamp the user's asset.assetCurrency from provider metadata.
 // resolveSymbolPrice stays as the historical thin wrapper (number | null)
 // for any callsite that doesn't care about currency.
-async function resolveSymbolQuote(symbol) {
+async function resolveSymbolQuote(symbol, ctx) {
   if (!symbol) return null;
   try {
     const url = `${PRICES_PROXY}/snapshot?symbols=${encodeURIComponent(symbol)}`;
@@ -61205,7 +61205,7 @@ async function resolveSymbolQuote(symbol) {
     // Cierre de listados con bolsa: sólo la cotización EXACTA del listado pedido. Antes se aceptaba
     // el símbolo recortado («MSFT» para «MSFT.TO»), y la posición nacía con el precio y la moneda de
     // otro listado. Sin cotización exacta, el alta dice que no hay cotización (estado existente).
-    const hit = (json?.snapshot ?? []).find(p => _aurixListingQuoteOk(p, want));
+    const hit = (json?.snapshot ?? []).find(p => _aurixListingQuoteOk(p, want) && _aurixQuoteVenueOk(ctx && ctx.exchange, p));
     if (!Number.isFinite(hit?.price)) return null;
     // Validate to strict ISO-4217 shape (3 uppercase letters) so we never
     // stamp something like Yahoo's "GBp" pence form onto an asset.
@@ -65205,7 +65205,7 @@ async function _aurixWlResolve(key) {
   try {
     // Catálogo curado primero: su ticker (FID-WLD) no lo encuentra una búsqueda de texto.
     const curated = [
-      ...((typeof _AURIX_FUND_DB !== 'undefined') ? _AURIX_FUND_DB.map(f => Object.assign({ type: 'fund', marketSymbol: null }, f)) : []),
+      ...((typeof _AURIX_FUND_DB !== 'undefined') ? _AURIX_FUND_DB.map(f => Object.assign({ type: 'fund', marketSymbol: f.navSymbol || null }, f)) : []),
       ...((typeof _AURIX_ETF_DB !== 'undefined') ? _AURIX_ETF_DB.map(e => Object.assign({ type: 'etf' }, e)) : []),
     ];
     let r = curated.find(x => normalizeSymbol(x.ticker) === key) || null;
@@ -66714,6 +66714,17 @@ function _aurixMktQuoteFamily(t) {
 // ¿Esta respuesta de /snapshot es la cotización EXACTA del listado pedido? La petición tiene que ser
 // la misma y el proveedor tiene que haber servido ese símbolo (o la respuesta ser esa misma entrada
 // canónica). «MSFT» servido para «MSFT.TO» NO lo es. Un único criterio para Market, alta y cartera.
+// BOLSA DEL INSTRUMENTO. El servidor resuelve algunos tickers «desnudos» a su cotización canónica de
+// otra bolsa (EQQQ → EQQQ.L, la UCITS de Invesco en Londres). Para la fila curada eso es correcto, pero un
+// instrumento que declara cotizar en EE. UU. (ProShares EQQQ · NASDAQ) recibía así el precio, la moneda y
+// la variación de OTRO producto. Una cotización estadounidense en Yahoo nunca lleva sufijo de bolsa: si el
+// proveedor sirvió un símbolo con sufijo, no es la suya. Sin bolsa declarada no se juzga (curados).
+const _AURIX_US_VENUE_RE = /\b(nasdaq|nyse|nysearca|amex|bats|cboe|otc|arca|nms|ngm|ncm|nyq|pcx)\b/i;
+function _aurixQuoteVenueOk(exchange, hit) {
+  if (!exchange || !_AURIX_US_VENUE_RE.test(String(exchange))) return true;
+  const pid = String((hit && hit.providerId) || '').toUpperCase();
+  return !/\.[A-Z]{1,3}$/.test(pid);
+}
 function _aurixListingQuoteOk(hit, want) {
   const w = String(want || '').toUpperCase();
   if (!hit || !w) return false;
@@ -66733,7 +66744,7 @@ function _aurixMktQuoteMatches(it, hit, req) {
   if (!want) return false;
   if (String(hit.requested || '').toUpperCase() && String(hit.requested).toUpperCase() !== want) return false;
   // El símbolo que DE VERDAD sirvió el proveedor, o la misma entrada pedida (nunca la recortada).
-  return _aurixListingQuoteOk(hit, want);
+  return _aurixListingQuoteOk(hit, want) && _aurixQuoteVenueOk(it.exchange, hit);
 }
 async function _aurixMktHydrateQuotes(items, signal) {
   if (!Array.isArray(items) || !items.length) return items;
@@ -66804,6 +66815,26 @@ async function _aurixMktHydrateQuotes(items, signal) {
 // Ejecuta el pipeline canónico para una consulta y deja el resultado listo para
 // pintar. Una sola petición en vuelo: la anterior se aborta (reutiliza el patrón
 // de cancelación que ya emplea Add Asset).
+// DISPONIBILIDAD de los resultados de Mercado (no relevancia: el orden del motor se conserva dentro de
+// cada grupo). (1) Un token cripto SIN cotización, SIN ningún rango de capitalización del proveedor y que no
+// se buscó por su contrato es ruido —memecoins, puentes muertos— y no se lista. Un token con rango, aunque
+// sea de cola larga (Brett, Satoshi Nakamoto), es un listado real que alguien puede buscar: se queda. Lo que
+// coincide EXACTO con la consulta nunca se oculta. (2) Lo que no tiene cotización va detrás de lo que sí:
+// una lista que empieza por «—» no sirve para decidir. Si NINGUNA fila cotizó (fallo del proveedor), no se
+// juzga nada: la lista se publica entera, como antes, y no se cachea recortada.
+function _aurixMktDiscAvailability(rows, query) {
+  if (!Array.isArray(rows)) return [];
+  const q = String(query || '').toLowerCase().trim();
+  const priced = r => Number(r && (r.current_price ?? r.price)) > 0;
+  // Ticker exacto sólo protege a una moneda NATIVA: un token emitido en otra red con ticker «XRP» no es XRP.
+  const exact = r => q && (String(r.name || '').toLowerCase() === q
+    || (String(r.symbol || r.ticker || '').toLowerCase() === q && !r.chain && !r.contract));
+  if (!rows.some(priced)) return rows.slice();
+  const junk = r => String(r.type || '').toLowerCase() === 'crypto' && !priced(r) && r.matchedBy !== 'contract'
+    && !(Number(r.marketCapRank) > 0) && !exact(r);
+  const kept = rows.filter(r => r && !junk(r));
+  return kept.filter(priced).concat(kept.filter(r => !priced(r)));
+}
 async function _aurixMktDiscover(query, opts) {
   const q = String(query || '').trim();
   const tag = q.toLowerCase();
@@ -66838,8 +66869,9 @@ async function _aurixMktDiscover(query, opts) {
       .filter(Boolean);
     await _aurixMktHydrateQuotes(rows, ctrl ? ctrl.signal : undefined);
     if (ctrl && ctrl.signal.aborted) return _mktDiscResults;
-    _mktDiscResults = rows; _mktDiscState = 'ready';
-    _mktDiscCache.set(tag, rows);
+    const shown = _aurixMktDiscAvailability(rows, q);
+    _mktDiscResults = shown; _mktDiscState = 'ready';
+    _mktDiscCache.set(tag, shown);
     if (_mktDiscCache.size > _MKT_DISC_CACHE_MAX) {
       try { _mktDiscCache.delete(_mktDiscCache.keys().next().value); } catch (_) {}
     }
@@ -79837,22 +79869,24 @@ const _AURIX_FUND_MANAGER_LABEL = {
 const _AURIX_FUND_KEYWORDS = ['fund','fondo','fondos','index','índice','indice','indexado','indexados','ucits','sicav','msci world','s&p 500','sp 500','acc','dist','nav'];
 // Curated DISCOVERY seed of popular UCITS funds (MyInvestor / Indexa / Trade Republic /
 // DEGIRO). SEARCH-ONLY. `ticker` is a short discovery handle (not a market ticker);
-// `isin` is shown only when present; `marketSymbol` is intentionally omitted so selection
-// uses the existing manual-NAV path. Extend freely — data only, no logic depends on size.
+// `isin` is shown only when present. `navSymbol` (R7) is the official NAV (Morningstar 0P…) that the
+// provider returns for THAT isin — the same symbol the add path already resolved by ISIN — verified
+// against /snapshot (EUR, assetType fund). Absent ⇒ the add path resolves by ISIN / manual NAV as before.
+// Extend freely — data only, no logic depends on size.
 // SPEC 53B — LAUNCH CATALOG FINAL. `name` is the SHORT market-recognised commercial name
 // (matches MyInvestor / Trade Republic / DEGIRO usage). Full legal name + share class live in
 // `legalName` / `shareClass` (metadata only — no code reads them). `currency` + `isin` surface
 // in the existing subtitle (SPEC 48 _aurixSearchSubtitle). One share class per product (no
 // functional duplicates); every ISIN authoritative + check-digit valid (SPEC 49/50/53). DATA ONLY.
 const _AURIX_FUND_DB = [
-  { ticker:'VG-WLD',  name:'Vanguard Global Stock Index',            legalName:'Vanguard Global Stock Index Fund',                shareClass:'EUR Acc',         manager:'Vanguard',           currency:'EUR', isin:'IE00B03HD191', aliases:['vanguard global stock','global stock index','vanguard world','vanguard msci world','msci world'] },
-  { ticker:'VG-500',  name:'Vanguard US 500 Stock Index',           legalName:'Vanguard U.S. 500 Stock Index Fund',              shareClass:'Investor EUR Acc', manager:'Vanguard',          currency:'EUR', isin:'IE0032620787', aliases:['vanguard us 500','vanguard s&p 500','vanguard sp500','sp 500 index','s&p 500'] },
-  { ticker:'VG-EM',   name:'Vanguard Emerging Markets Stock Index',  legalName:'Vanguard Emerging Markets Stock Index Fund',      shareClass:'Investor EUR Acc', manager:'Vanguard',          currency:'EUR', isin:'IE0031786142', aliases:['vanguard emerging','emerging markets index','msci emerging'] },
-  { ticker:'VG-EUR',  name:'Vanguard Eurozone Stock Index',          legalName:'Vanguard Eurozone Stock Index Fund',             shareClass:'Investor EUR Acc', manager:'Vanguard',          currency:'EUR', isin:'IE0008248795', aliases:['vanguard eurozone','eurozone stock index','msci emu'] },
-  { ticker:'VG-GB',   name:'Vanguard Global Bond Index (EUR Hedged)',legalName:'Vanguard Global Bond Index Fund',                shareClass:'EUR Hedged Acc',  manager:'Vanguard',           currency:'EUR', isin:'IE00B18GC888', aliases:['vanguard global bond','global bond index','global aggregate'] },
-  { ticker:'IS-DW',   name:'iShares Developed World Index',          legalName:'iShares Developed World Index Fund (IE)',        shareClass:'D Acc EUR',       manager:'iShares',            currency:'EUR', isin:'IE00BD0NCM55', aliases:['ishares developed world','ishares world index','ishares msci world index','developed world'] },
-  { ticker:'AM-WLD',  name:'Amundi MSCI World',                      legalName:'Amundi Index Solutions – Amundi Index MSCI World',shareClass:'AE-C',           manager:'Amundi',             currency:'EUR', isin:'LU0996182563', aliases:['amundi msci world','amundi world','amundi index world'] },
-  { ticker:'AM-EM',   name:'Amundi MSCI Emerging Markets',           legalName:'Amundi Index Solutions – Amundi Index MSCI Emerging Markets', shareClass:'AE-C', manager:'Amundi',      currency:'EUR', isin:'LU0996177134', aliases:['amundi emerging','amundi index emerging','amundi msci em'] },
+  { ticker:'VG-WLD',  name:'Vanguard Global Stock Index',            legalName:'Vanguard Global Stock Index Fund',                shareClass:'EUR Acc',         manager:'Vanguard',           currency:'EUR', isin:'IE00B03HD191', navSymbol:'0P00000WLG.F', aliases:['vanguard global stock','global stock index','vanguard world','vanguard msci world','msci world'] },
+  { ticker:'VG-500',  name:'Vanguard US 500 Stock Index',           legalName:'Vanguard U.S. 500 Stock Index Fund',              shareClass:'Investor EUR Acc', manager:'Vanguard',          currency:'EUR', isin:'IE0032620787', navSymbol:'0P00000G12.F', aliases:['vanguard us 500','vanguard s&p 500','vanguard sp500','sp 500 index','s&p 500'] },
+  { ticker:'VG-EM',   name:'Vanguard Emerging Markets Stock Index',  legalName:'Vanguard Emerging Markets Stock Index Fund',      shareClass:'Investor EUR Acc', manager:'Vanguard',          currency:'EUR', isin:'IE0031786142', navSymbol:'0P000060MS.F', aliases:['vanguard emerging','emerging markets index','msci emerging'] },
+  { ticker:'VG-EUR',  name:'Vanguard Eurozone Stock Index',          legalName:'Vanguard Eurozone Stock Index Fund',             shareClass:'Investor EUR Acc', manager:'Vanguard',          currency:'EUR', isin:'IE0008248795', navSymbol:'0P00000W6B.F', aliases:['vanguard eurozone','eurozone stock index','msci emu'] },
+  { ticker:'VG-GB',   name:'Vanguard Global Bond Index (EUR Hedged)',legalName:'Vanguard Global Bond Index Fund',                shareClass:'EUR Hedged Acc',  manager:'Vanguard',           currency:'EUR', isin:'IE00B18GC888', navSymbol:'0P00012I69.F', aliases:['vanguard global bond','global bond index','global aggregate'] },
+  { ticker:'IS-DW',   name:'iShares Developed World Index',          legalName:'iShares Developed World Index Fund (IE)',        shareClass:'D Acc EUR',       manager:'iShares',            currency:'EUR', isin:'IE00BD0NCM55', navSymbol:'0P0001AINF.F', aliases:['ishares developed world','ishares world index','ishares msci world index','developed world'] },
+  { ticker:'AM-WLD',  name:'Amundi MSCI World',                      legalName:'Amundi Index Solutions – Amundi Index MSCI World',shareClass:'AE-C',           manager:'Amundi',             currency:'EUR', isin:'LU0996182563', navSymbol:'0P00012PP6.F', aliases:['amundi msci world','amundi world','amundi index world'] },
+  { ticker:'AM-EM',   name:'Amundi MSCI Emerging Markets',           legalName:'Amundi Index Solutions – Amundi Index MSCI Emerging Markets', shareClass:'AE-C', manager:'Amundi',      currency:'EUR', isin:'LU0996177134', navSymbol:'0P00012TNM.F', aliases:['amundi emerging','amundi index emerging','amundi msci em'] },
   { ticker:'PC-MEGA', name:'Pictet Global Megatrend Selection',      legalName:'Pictet – Global Megatrend Selection',            shareClass:'P EUR',           manager:'Pictet',             currency:'EUR', isin:'LU0386882277', aliases:['pictet megatrend','pictet global megatrend'] },
   { ticker:'PC-WATER',name:'Pictet Water',                           legalName:'Pictet – Water',                                 shareClass:'P EUR',           manager:'Pictet',             currency:'EUR', isin:'LU0104884860', aliases:['pictet water'] },
   { ticker:'PC-SEC',  name:'Pictet Security',                        legalName:'Pictet – Security',                              shareClass:'P EUR',           manager:'Pictet',             currency:'EUR', isin:'LU0270904781', aliases:['pictet security'] },
@@ -79860,18 +79894,18 @@ const _AURIX_FUND_DB = [
   { ticker:'FT-TECH', name:'Franklin Technology',                    legalName:'Franklin Technology Fund',                       shareClass:'A (acc) USD',     manager:'Franklin Templeton', currency:'USD', isin:'LU0109392836', aliases:['franklin technology'] },
   { ticker:'TP-GBOND',name:'Templeton Global Bond',                  legalName:'Templeton Global Bond Fund',                     shareClass:'A (acc) USD',     manager:'Franklin Templeton', currency:'USD', isin:'LU0252652382', aliases:['templeton global bond'] },
   { ticker:'BGF-WT',  name:'BlackRock World Technology',             legalName:'BGF World Technology Fund',                      shareClass:'A2 USD',          manager:'BlackRock',          currency:'USD', isin:'LU0056508442', aliases:['blackrock world technology','bgf world technology'] },
-  { ticker:'FID-WLD', name:'Fidelity MSCI World',                    legalName:'Fidelity Funds – MSCI World Index Fund',         shareClass:'P Acc EUR',       manager:'Fidelity',           currency:'EUR', isin:'IE00BYX5NX33', aliases:['fidelity world index','fidelity msci world'] },
+  { ticker:'FID-WLD', name:'Fidelity MSCI World',                    legalName:'Fidelity Funds – MSCI World Index Fund',         shareClass:'P Acc EUR',       manager:'Fidelity',           currency:'EUR', isin:'IE00BYX5NX33', navSymbol:'0P0001CLDK.F', aliases:['fidelity world index','fidelity msci world'] },
   { ticker:'JPM-GF',  name:'JPMorgan Global Focus',                  legalName:'JPMorgan Funds – Global Focus Fund',             shareClass:'A (acc) EUR',     manager:'J.P. Morgan',        currency:'EUR', isin:'LU0210534227', aliases:['jpmorgan global focus','jpm global focus'] },
   { ticker:'INV-CT',  name:'Invesco Global Consumer Trends',         legalName:'Invesco Funds – Global Consumer Trends Fund',    shareClass:'A (acc) USD',     manager:'Invesco',            currency:'USD', isin:'LU0052864419', aliases:['invesco consumer trends'] },
   // SPEC 53B additions — top-demand index funds
-  { ticker:'FID-500', name:'Fidelity S&P 500 Index',                 legalName:'Fidelity Funds – S&P 500 Index Fund',            shareClass:'P Acc EUR',       manager:'Fidelity',           currency:'EUR', isin:'IE00BYX5MX67', aliases:['fidelity s&p 500','fidelity sp500','fidelity s&p500','s&p 500 index'] },
-  { ticker:'MI-NDX',  name:'MyInvestor Nasdaq 100',                  legalName:'MyInvestor Nasdaq 100 FI',                       shareClass:'FI',              manager:'MyInvestor',         currency:'EUR', isin:'ES0165265002', aliases:['myinvestor nasdaq','nasdaq 100','nasdaq index'] },
+  { ticker:'FID-500', name:'Fidelity S&P 500 Index',                 legalName:'Fidelity Funds – S&P 500 Index Fund',            shareClass:'P Acc EUR',       manager:'Fidelity',           currency:'EUR', isin:'IE00BYX5MX67', navSymbol:'0P0001CLDM.F', aliases:['fidelity s&p 500','fidelity sp500','fidelity s&p500','s&p 500 index'] },
+  { ticker:'MI-NDX',  name:'MyInvestor Nasdaq 100',                  legalName:'MyInvestor Nasdaq 100 FI',                       shareClass:'FI',              manager:'MyInvestor',         currency:'EUR', isin:'ES0165265002', navSymbol:'0P0001MRGW.F', aliases:['myinvestor nasdaq','nasdaq 100','nasdaq index'] },
   // SPEC 53B additions — money-market funds (fondos monetarios)
-  { ticker:'GRP-TRES',name:'Groupama Trésorerie',                    legalName:'Groupama Trésorerie',                            shareClass:'IC',              manager:'Groupama AM',        currency:'EUR', isin:'FR0000989626', category:'money_market', aliases:['groupama tresorerie','groupama','monetario','money market','treasury'] },
-  { ticker:'AXA-TCT', name:'AXA Trésor Court Terme',                 legalName:'AXA Trésor Court Terme',                         shareClass:'C',               manager:'AXA IM',             currency:'EUR', isin:'FR0000447823', category:'money_market', aliases:['axa tresor','axa court terme','monetario','money market'] },
-  { ticker:'AM-LIQ',  name:'Amundi Euro Liquidity SRI',              legalName:'Amundi Euro Liquidity-Rated SRI',                shareClass:'—',               manager:'Amundi',             currency:'EUR', isin:'FR0007038138', category:'money_market', aliases:['amundi liquidity','amundi euro liquidity','monetario','money market'] },
-  { ticker:'BNP-IC',  name:'BNP Paribas InstiCash EUR',              legalName:'BNP Paribas InstiCash EUR 3M',                   shareClass:'Classic Cap',     manager:'BNP Paribas',        currency:'EUR', isin:'LU0423950210', category:'money_market', aliases:['bnp insticash','insticash','monetario','money market'] },
-  { ticker:'BLK-ICS', name:'BlackRock ICS Euro Liquidity',           legalName:'BlackRock ICS Euro Liquidity Fund',              shareClass:'—',               manager:'BlackRock',          currency:'EUR', isin:'IE00B3ZJFC95', category:'money_market', aliases:['blackrock ics','ics euro liquidity','monetario','money market'] },
+  { ticker:'GRP-TRES',name:'Groupama Trésorerie',                    legalName:'Groupama Trésorerie',                            shareClass:'IC',              manager:'Groupama AM',        currency:'EUR', isin:'FR0000989626', navSymbol:'0P00000LRT.F', category:'money_market', aliases:['groupama tresorerie','groupama','monetario','money market','treasury'] },
+  { ticker:'AXA-TCT', name:'AXA Trésor Court Terme',                 legalName:'AXA Trésor Court Terme',                         shareClass:'C',               manager:'AXA IM',             currency:'EUR', isin:'FR0000447823', navSymbol:'0P00000F24.F', category:'money_market', aliases:['axa tresor','axa court terme','monetario','money market'] },
+  { ticker:'AM-LIQ',  name:'Amundi Euro Liquidity SRI',              legalName:'Amundi Euro Liquidity-Rated SRI',                shareClass:'—',               manager:'Amundi',             currency:'EUR', isin:'FR0007038138', navSymbol:'0P00000CFH.F', category:'money_market', aliases:['amundi liquidity','amundi euro liquidity','monetario','money market'] },
+  { ticker:'BNP-IC',  name:'BNP Paribas InstiCash EUR',              legalName:'BNP Paribas InstiCash EUR 3M',                   shareClass:'Classic Cap',     manager:'BNP Paribas',        currency:'EUR', isin:'LU0423950210', navSymbol:'0P0000K7B7.F', category:'money_market', aliases:['bnp insticash','insticash','monetario','money market'] },
+  { ticker:'BLK-ICS', name:'BlackRock ICS Euro Liquidity',           legalName:'BlackRock ICS Euro Liquidity Fund',              shareClass:'—',               manager:'BlackRock',          currency:'EUR', isin:'IE00B3ZJFC95', navSymbol:'0P0000UF71.F', category:'money_market', aliases:['blackrock ics','ics euro liquidity','monetario','money market'] },
 ];
 // Parse manager + quote currency directly from a fund's DISPLAY NAME (no external data),
 // so Yahoo-sourced MUTUALFUND results can also show a manager/currency chip.
@@ -79975,7 +80009,9 @@ function _aurixSearchFundsLocal(query) {
       || mgr.indexOf(q) >= 0
       || f.ticker.toLowerCase().indexOf(q) >= 0
       || (Array.isArray(f.aliases) && f.aliases.some(a => a.indexOf(q) >= 0 || q.indexOf(a) >= 0));
-    if (hit) out.push({ ticker: f.ticker, name: f.name, type: 'fund', marketSymbol: null, isin: f.isin || null, manager: f.manager || null, assetCurrency: f.currency || null, shareClass: f.shareClass || null });
+    // `navSymbol`: el valor liquidativo oficial (código Morningstar 0P…) resuelto por el ISIN de ESA clase y
+    // verificado contra /snapshot. Sin él la fila curada no tenía qué cotizar y salía «—» en la lista.
+    if (hit) out.push({ ticker: f.ticker, name: f.name, type: 'fund', marketSymbol: f.navSymbol || null, isin: f.isin || null, manager: f.manager || null, assetCurrency: f.currency || null, shareClass: f.shareClass || null });
   }
   return out;
 }
@@ -80771,7 +80807,7 @@ async function _gsRunSearch() {
   items.forEach((item, i) => {
     const sym = item.marketSymbol || item.ticker;
     if (!sym) return;
-    resolveSymbolQuote(sym).then(q => {
+    resolveSymbolQuote(sym, item).then(q => {
       if (ctrl.signal.aborted) return;
       const row = _GLOBAL_SEARCH.results?.querySelector(`[data-gs-index="${i}"] .gs-row-meta`);
       if (!row) return;
@@ -81062,7 +81098,7 @@ async function selectAsset(entry) {
         // MC-6D: use resolveSymbolQuote so we can stamp the real provider
         // quote currency onto the asset at push time. Falls back to legacy
         // fallback data (USD) if the gateway returned nothing.
-        const quote = await resolveSymbolQuote(entry.marketSymbol);
+        const quote = await resolveSymbolQuote(entry.marketSymbol, entry);
         if (quote) {
           price = quote.price;
           if (quote.currency) pendingCurrency = quote.currency;
