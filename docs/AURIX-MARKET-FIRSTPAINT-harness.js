@@ -57,6 +57,7 @@ const sandbox = {
   console,
   _MKT_HISTORY_RANGE_MAP: { '24H': '24h', '7D': '7d', '1M': '30d', '1Y': '1y', 'ALL': 'all' },
   _MKT_HISTORY_TTL: { '24h': 60000, '7d': 300000, '30d': 1800000, '1y': 21600000, 'all': 86400000 },
+  _mktRenderedItems: null,   // R7-01 — registro de filas pintadas (null fuera de un render de Market)
   _marketHistoryCache: new Map(),
   _aurixMktTimeframe: '7D',
   normalizeSymbol: s => String(s || '').toUpperCase(),

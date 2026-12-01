@@ -661,7 +661,7 @@ try { if (typeof window !== 'undefined') _aurixInstallDiagnosticsShare(window); 
 // APPJS_V y que el `app.js?v=` que index solicita. Si se queda atrás, `executedVersion`
 // nunca iguala a `expected`, la coherencia es imposible y el aviso "nueva versión
 // disponible" se queda fijo para siempre por muchas recargas que haga el usuario.
-try { if (typeof window !== 'undefined') window.__AURIX_APPJS_VERSION__ = '829'; } catch (_) {}
+try { if (typeof window !== 'undefined') window.__AURIX_APPJS_VERSION__ = '830'; } catch (_) {}
 
 // ── OWNER ÚNICO DEL AVISO "NUEVA VERSIÓN DISPONIBLE" ────────────────────────────
 // Esta app NO tiene Service Worker: todas las referencias a `navigator.serviceWorker` sólo
@@ -59746,6 +59746,21 @@ function _aurixMktResetHead() {
   if (changeEl) { changeEl.textContent = ''; changeEl.className = 'mkt-prv-change'; changeEl.removeAttribute('data-change-state'); }
 }
 
+// Ronda 7 · R7-01 — la cotización con bolsa de una fila de LISTA cuyo símbolo se normalizó al
+// componerla (`IWDA.AS → IWDA`, `EQQQ.L → EQQQ`, `BRK.B → BRK`), o null. ÚNICO owner: lo leen el
+// adaptador del histórico (qué se pide) y la clave de la fila (dónde se guarda y qué celda lo pinta);
+// si divergieran, la Invesco de Londres y la ProShares de NASDAQ compartirían serie. Un resultado de
+// búsqueda ya trae su propia identidad y no se reinterpreta.
+function _aurixMktListedSymbol(item) {
+  const it = item || {};
+  if (it._fromSearch || !/^(etf|etfs|stock|stocks)$/.test(String(it.type || '').toLowerCase())) return null;
+  const bare = String(it.marketSymbol || it.symbol || it.ticker || '').toUpperCase();
+  if (!bare || /\.[A-Z]{1,3}$/.test(bare)) return null;
+  try {
+    return [].concat(typeof MARKET_ETFS !== 'undefined' ? MARKET_ETFS : [], typeof STOCKS_UNIVERSE !== 'undefined' ? STOCKS_UNIVERSE : [])
+      .find(x => x !== bare && normalizeSymbol(x) === bare) || null;
+  } catch (_) { return null; }
+}
 function _aurixMktPickAdapter(item) {
   const it = item || {};
   const tp = String(it.type || '').toLowerCase();
@@ -59790,6 +59805,9 @@ function _aurixMktPickAdapter(item) {
     const bare = String(sym).toUpperCase();
     if (/^[A-Z0-9]{2,10}$/.test(bare)) sym = bare + '-USD';
   }
+  // Ronda 7 · R7-01 — una fila de lista con el símbolo normalizado pide la cotización con bolsa de la que
+  // salió su precio (Yahoo da 404 con IWDA, y con EQQQ devuelve OTRO producto). Ver _aurixMktListedSymbol.
+  { const listed = (typeof _aurixMktListedSymbol === 'function') ? _aurixMktListedSymbol(it) : null; if (listed) sym = listed; }
   if (!sym) return null;
   return { kind: 'yahoo', args: { symbol: String(sym).toUpperCase() } };
 }
@@ -65741,6 +65759,7 @@ function _aurixMktPatchInPlace(el, html) {
   }
 }
 
+let _mktRenderedItems = null;   // filas pintadas por el render de Market en curso (null fuera de él)
 function renderCurrentMarketView() {
   const el = document.getElementById('marketList');
   if (!el) return;
@@ -65773,6 +65792,11 @@ function renderCurrentMarketView() {
   if (!_marketSearchQuery) { try { _aurixPreloadMarketIcons(data); } catch (_) {} }
 
   let html;
+  // Ronda 7 · R7-01 — el histórico se pide para las filas QUE SE PINTAN, no para el universo base de
+  // la pestaña: búsqueda y listas por chip pintan filas que no están en MARKET_DATA, y su mini gráfico
+  // se quedaba en el provisional gris para siempre (nadie pedía su serie). `renderMarketItem` anota
+  // aquí cada fila con cotización propia mientras dura ESTE render.
+  _mktRenderedItems = [];
   if (_marketSearchQuery) {
     // MARKET-INSTITUTIONAL-V1 · §2 — la lista de búsqueda YA NO sale de filtrar
     // MARKET_DATA (que sólo contenía los 5/3/3 símbolos monitorizados): sale del
@@ -65855,7 +65879,10 @@ function renderCurrentMarketView() {
   // data. Concurrency-limited, cache-aware, generation-token-guarded.
   try {
     const _histData = (currentMarketTab === 'watchlist' && !_marketSearchQuery && _aurixWlExtraShown.length) ? data.concat(_aurixWlExtraShown) : data;
-    _mktHistoryFetchVisible(_histData);
+    // Superconjunto, nunca una porción: el universo de la pestaña (la ordenación por periodo lo
+    // necesita entero) MÁS las filas pintadas que no están en él (búsqueda, chips). La cola deduplica.
+    const _painted = _mktRenderedItems; _mktRenderedItems = null;
+    _mktHistoryFetchVisible(_painted && _painted.length ? _histData.concat(_painted) : _histData);
   } catch (e) { console.warn('[mkt-history] fetch fail:', e && e.message); }
   // MARKET-V2-01: una celda de mini gráfico sólo puede acabar en gráfico real o en vacío
   // honesto. Este cierre acotado garantiza que ningún esqueleto se quede parpadeando.
@@ -66830,8 +66857,16 @@ function _aurixMktDiscAvailability(rows, query) {
   const exact = r => q && (String(r.name || '').toLowerCase() === q
     || (String(r.symbol || r.ticker || '').toLowerCase() === q && !r.chain && !r.contract));
   if (!rows.some(priced)) return rows.slice();
-  const junk = r => String(r.type || '').toLowerCase() === 'crypto' && !priced(r) && r.matchedBy !== 'contract'
-    && !(Number(r.marketCapRank) > 0) && !exact(r);
+  const isCrypto = r => String(r && r.type || '').toLowerCase() === 'crypto';
+  const tk = r => String(r && (r.symbol || r.ticker) || '').toUpperCase();
+  // Ronda 7 — un token emitido en OTRA red con el ticker de una moneda nativa que SÍ cotiza en esta
+  // misma lista (memecoins como HarryPotterObamaPacMan8Inu = «XRP» en Ethereum, y también puentes de
+  // una sola red como un «Bridged USDC») no es ese activo y no trae cotización propia: el rango no lo
+  // mantiene en la búsqueda por texto. Quien lo tenga lo encuentra por su contrato o su nombre exacto.
+  const nativePriced = new Set(rows.filter(r => r && isCrypto(r) && priced(r) && !r.chain && !r.contract).map(tk).filter(Boolean));
+  const squat = r => (r.chain || r.contract) && nativePriced.has(tk(r));
+  const junk = r => isCrypto(r) && !priced(r) && r.matchedBy !== 'contract'
+    && (!(Number(r.marketCapRank) > 0) || squat(r)) && !exact(r);
   const kept = rows.filter(r => r && !junk(r));
   return kept.filter(priced).concat(kept.filter(r => !priced(r)));
 }
@@ -68227,6 +68262,7 @@ function renderMarketItem(item, idx) {
   // Cierre P1 — un RESULTADO DE BÚSQUEDA sin cotización de su propia identidad no pinta tendencia ni
   // gráfico (ni el de otro instrumento con su símbolo): celda vacía declarada y texto accesible.
   const _quoteNA   = !!item._fromSearch && _noPrice;
+  if (!_quoteNA && _mktRenderedItems) _mktRenderedItems.push(item);
   const _sparkKey  = (typeof _aurixMktQuoteKey === 'function') ? _aurixMktQuoteKey(item) : normSym;
   const _chartCls  = _quoteNA ? 'col-chart--none' : (_histHasSeries ? '' : 'col-chart--preview');
   const _chartHtml = _quoteNA ? `<span class="intcc-sr-only">${escHtml(t('mkt_quote_na'))}</span>` : (_histHasSeries ? '' : _mktSparkPreviewSvg(normSym));
@@ -88785,6 +88821,8 @@ function _aurixMktQuoteKey(item) {
   if (/^(stock|stocks|etf|etfs|fund|funds)$/.test(tp)) {
     const exact = String(item.marketSymbol || item.symbol || '').toUpperCase();
     if (exact && /\.[A-Z]{1,3}$/.test(exact)) return exact;
+    const listed = (typeof _aurixMktListedSymbol === 'function') ? _aurixMktListedSymbol(item) : null;   // misma identidad que pide el adaptador del histórico
+    if (listed) return listed;
   }
   return base;
 }

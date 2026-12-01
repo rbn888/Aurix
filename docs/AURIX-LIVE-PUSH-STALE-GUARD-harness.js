@@ -164,7 +164,7 @@ const writes = s => s.ops.filter(x => x.op === 'upsert' || x.op === 'update').le
 
   // ── D · filas de Seguimiento fuera del universo ──
   ok('D.1 el histórico del Seguimiento incluye las filas extra',
-     /const _histData = \(currentMarketTab === 'watchlist' && !_marketSearchQuery && _aurixWlExtraShown\.length\) \? data\.concat\(_aurixWlExtraShown\) : data;\s*_mktHistoryFetchVisible\(_histData\);/.test(app));
+     /const _histData = \(currentMarketTab === 'watchlist' && !_marketSearchQuery && _aurixWlExtraShown\.length\) \? data\.concat\(_aurixWlExtraShown\) : data;[\s\S]{0,400}_mktHistoryFetchVisible\(_painted && _painted\.length \? _histData\.concat\(_painted\) : _histData\);/.test(app));
   ok('D.2 la ficha se abre con la identidad recordada si no está en MARKET_DATA',
      /_findMktItem\(symbol, MARKET_DATA\) : null; \} catch \(_\) \{\}\s*\/\/[^\n]*\n\s*if \(!item\) \{ try \{ item = _aurixWlExtra\.get\(normalizeSymbol\(symbol\)\) \|\| null; \} catch \(_\) \{\} \}/.test(app));
   const d = { console: { log() {} }, Math, JSON, Array, Object, String, Number, Date, Map, Set, Promise };
