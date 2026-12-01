@@ -661,7 +661,7 @@ try { if (typeof window !== 'undefined') _aurixInstallDiagnosticsShare(window); 
 // APPJS_V y que el `app.js?v=` que index solicita. Si se queda atrás, `executedVersion`
 // nunca iguala a `expected`, la coherencia es imposible y el aviso "nueva versión
 // disponible" se queda fijo para siempre por muchas recargas que haga el usuario.
-try { if (typeof window !== 'undefined') window.__AURIX_APPJS_VERSION__ = '830'; } catch (_) {}
+try { if (typeof window !== 'undefined') window.__AURIX_APPJS_VERSION__ = '831'; } catch (_) {}
 
 // ── OWNER ÚNICO DEL AVISO "NUEVA VERSIÓN DISPONIBLE" ────────────────────────────
 // Esta app NO tiene Service Worker: todas las referencias a `navigator.serviceWorker` sólo
@@ -59761,6 +59761,25 @@ function _aurixMktListedSymbol(item) {
       .find(x => x !== bare && normalizeSymbol(x) === bare) || null;
   } catch (_) { return null; }
 }
+// Arreglo v870 — el símbolo con el que Yahoo conoce el activo CANÓNICO de una fila de lista, o null. La
+// fila se identifica (clave, celda, caché) por su símbolo de mercado; sólo la petición del histórico se
+// traduce, y sólo con `_ASSET_REGISTRY.providerKeys.yahoo`. Pedido tal cual, Yahoo daba 404 (XAUUSD, XAGUSD,
+// BRK.B) o la serie de OTRO valor (WTI es W&T Offshore). Sólo cuando el símbolo ES el del registro y la clase
+// coincide: la acción GOLD de una búsqueda no es el oro, y un resultado de búsqueda trae su propia identidad.
+function _aurixMktYahooSymbol(item, sym) {
+  const it = item || {};
+  if (it._fromSearch || typeof resolveAsset !== 'function') return null;
+  const fam = t => /^(stock|stocks)$/.test(t) ? 'stock' : /^(etf|etfs)$/.test(t) ? 'etf'
+    : /^(commodity|commodities|metal)$/.test(t) ? 'commodity' : '';
+  const f = fam(String(it.type || '').toLowerCase());
+  const s = String(sym || '').toUpperCase();
+  if (!f || !s) return null;
+  const reg = resolveAsset(s);
+  if (!reg || fam(String(reg.type || '').toLowerCase()) !== f) return null;
+  if (String(reg.symbol || '').toUpperCase().replace('/', '') !== s.replace('/', '')) return null;
+  const y = reg.providerKeys && reg.providerKeys.yahoo ? String(reg.providerKeys.yahoo).toUpperCase() : '';
+  return y && y !== s ? y : null;
+}
 function _aurixMktPickAdapter(item) {
   const it = item || {};
   const tp = String(it.type || '').toLowerCase();
@@ -59808,6 +59827,8 @@ function _aurixMktPickAdapter(item) {
   // Ronda 7 · R7-01 — una fila de lista con el símbolo normalizado pide la cotización con bolsa de la que
   // salió su precio (Yahoo da 404 con IWDA, y con EQQQ devuelve OTRO producto). Ver _aurixMktListedSymbol.
   { const listed = (typeof _aurixMktListedSymbol === 'function') ? _aurixMktListedSymbol(it) : null; if (listed) sym = listed; }
+  // Arreglo v870 — y se pide con la NOTACIÓN DE YAHOO de ese activo (XAUUSD → GC=F, BRK.B → BRK-B, WTI → CL=F).
+  { const ysym = (typeof _aurixMktYahooSymbol === 'function') ? _aurixMktYahooSymbol(it, sym) : null; if (ysym) sym = ysym; }
   if (!sym) return null;
   return { kind: 'yahoo', args: { symbol: String(sym).toUpperCase() } };
 }
@@ -80840,18 +80861,27 @@ async function _gsRunSearch() {
 
   // Hydrate prices for the visible rows in parallel via the canonical
   // resolveSymbolQuote path — no new provider, no pricing logic added.
+  // Arreglo v870 — cada fila con SU precio, con el formato de Mercado (fmtMktPrice). Una cripto se cotiza
+  // por su coinId (fetchLivePrices, como Mercado): pedida por ticker a la cotización de acciones, los
+  // cuatro tokens «GOLD» recibían el precio de la acción GOLD. Sin coinId o sin precio, se queda en «—».
+  const paint = (i, price, curr) => {
+    if (ctrl.signal.aborted || !(typeof price === 'number' && price > 0)) return;
+    const row = _GLOBAL_SEARCH.results?.querySelector(`[data-gs-index="${i}"] .gs-row-meta`);
+    if (row) row.textContent = fmtMktPrice(price, curr);
+  };
+  const isCrypto = it => String(it && it.type || '').toLowerCase() === 'crypto';
+  const coinIds = [...new Set(items.filter(it => isCrypto(it) && it.coinId).map(it => String(it.coinId)))];
+  if (coinIds.length) {
+    fetchLivePrices(coinIds).then(px => {
+      items.forEach((item, i) => { if (isCrypto(item) && item.coinId) paint(i, px?.[String(item.coinId)]?.usd, 'USD'); });
+    }).catch(() => {});
+  }
   items.forEach((item, i) => {
+    if (isCrypto(item)) return;
     const sym = item.marketSymbol || item.ticker;
     if (!sym) return;
     resolveSymbolQuote(sym, item).then(q => {
-      if (ctrl.signal.aborted) return;
-      const row = _GLOBAL_SEARCH.results?.querySelector(`[data-gs-index="${i}"] .gs-row-meta`);
-      if (!row) return;
-      if (q && typeof q.price === 'number' && !Number.isNaN(q.price)) {
-        const curr = q.currency || item.currency || 'USD';
-        const provider = q.source || q.provider || '';
-        row.textContent = `${curr} ${q.price.toLocaleString(lang === 'en' ? 'en-US' : 'es-ES', { maximumFractionDigits: 2, useGrouping: 'always' })}${provider ? ' · ' + provider : ''}`;
-      }
+      if (q) paint(i, q.price, q.currency || item.currency || 'USD');
     }).catch(() => {});
   });
 }
@@ -88818,6 +88848,11 @@ function _aurixMktQuoteKey(item) {
   const base = normalizeSymbol(item.symbol || item.ticker || '');
   const tp = String(item.type || '').toLowerCase();
   if ((tp === 'crypto' || tp === 'cryptos') && item.coinId && item.canonicalKey) return 'C:' + String(item.coinId);
+  // Arreglo v870 — si el adaptador traduce la petición (WTI → CL=F), la clave es la traducida: si no, el
+  // crudo de Materias y la acción W&T Offshore de una búsqueda compartirían «WTI|rango».
+  { const listed0 = (typeof _aurixMktListedSymbol === 'function') ? _aurixMktListedSymbol(item) : null;
+    const ysym = (typeof _aurixMktYahooSymbol === 'function') ? _aurixMktYahooSymbol(item, listed0 || item.marketSymbol || item.symbol || item.ticker || '') : null;
+    if (ysym) return ysym; }
   if (/^(stock|stocks|etf|etfs|fund|funds)$/.test(tp)) {
     const exact = String(item.marketSymbol || item.symbol || '').toUpperCase();
     if (exact && /\.[A-Z]{1,3}$/.test(exact)) return exact;

@@ -36,7 +36,7 @@ console.log('\nR7-01b — el histórico de la fila sale de la MISMA cotización 
   ok('IWDA de la lista → IWDA.AS', sym({ symbol: 'IWDA', type: 'etfs' }) === 'IWDA.AS', sym({ symbol: 'IWDA', type: 'etfs' }));
   ok('CNDX → CNDX.L · VWCE → VWCE.DE · 4GLD → 4GLD.DE', sym({ symbol: 'CNDX', type: 'etfs' }) === 'CNDX.L' && sym({ symbol: 'VWCE', type: 'etfs' }) === 'VWCE.DE' && sym({ symbol: '4GLD', type: 'etfs' }) === '4GLD.DE');
   ok('EQQQ de la lista es la Invesco de Londres, no la ProShares de NASDAQ', sym({ symbol: 'EQQQ', type: 'etfs' }) === 'EQQQ.L');
-  ok('BRK de la lista → BRK.B', sym({ symbol: 'BRK', type: 'stocks' }) === 'BRK.B');
+  ok('BRK de la lista → su listado BRK.B (la notación de Yahoo, BRK-B, la pone el registro: ARREGLO-V870)', sym({ symbol: 'BRK', type: 'stocks' }) === 'BRK.B');
   ok('un símbolo de EE. UU. sin sufijo no cambia (SPY, AAPL)', sym({ symbol: 'SPY', type: 'etfs' }) === 'SPY' && sym({ symbol: 'AAPL', type: 'stocks' }) === 'AAPL');
   ok('un resultado de búsqueda conserva SU identidad (ProShares EQQQ)', sym({ symbol: 'EQQQ', marketSymbol: 'EQQQ', type: 'etf', exchange: 'NASDAQ', _fromSearch: true }) === 'EQQQ');
   ok('un símbolo que ya trae bolsa no se toca (SAN.MC)', sym({ symbol: 'SAN', marketSymbol: 'SAN.MC', type: 'stock' }) === 'SAN.MC');
