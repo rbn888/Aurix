@@ -10828,9 +10828,26 @@ body.workspace-active:not(.ws-cover) .app {
 /* Header: sin padding lateral del .app, le damos su propio gutter para que
    logo/menu no queden pegados al borde. Coincide con el gutter del workspace
    para mantener alineación visual vertical. */
+/* PREMIUM v871 · E — la cabecera ocupa la MISMA caja que en el resto de pestañas (la del
+   .app: 1216 px de contenido desde 1024 px, gutter de 32 px; 16 px en móvil). Antes, con el
+   .app liberado, iba a todo el ancho: el logo saltaba a la izquierda y la línea inferior
+   cruzaba la pantalla al pasar de Panel a Espacio. */
 body.workspace-active:not(.ws-cover) .header {
-  padding-left: clamp(16px, 2.5vw, 36px);
-  padding-right: clamp(16px, 2.5vw, 36px);
+  padding-left: 0;
+  padding-right: 0;
+  margin-left: auto;
+  margin-right: auto;
+  width: calc(100% - 2 * var(--space-6));
+  max-width: calc(1080px - 2 * var(--space-6));
+}
+@media (min-width: 1024px) {
+  body.workspace-active:not(.ws-cover) .header { max-width: calc(1280px - 2 * var(--space-6)); }
+}
+@media (max-width: 640px) {
+  body.workspace-active:not(.ws-cover) .header { width: calc(100% - 2 * var(--space-4)); }
+}
+@media (max-width: 560px) {
+  body.workspace-active:not(.ws-cover) .header { width: calc(100% - 24px); }
 }
 
 @media (min-width: 1024px) {
@@ -26523,6 +26540,9 @@ html[data-aurix-premium-ui="off"] .settings-body--nav .settings-panes > .setting
 /* El enlace de soporte reutiliza la caja de .settings-action; sólo se neutraliza
    la decoración propia del <a> para que no se distinga de los botones vecinos. */
 #acSupportLink { text-decoration: none; }
+/* PREMIUM v871 · E — los cuatro enlaces de Ayuda con el MISMO estilo (los tres legales heredaban
+   el subrayado por defecto del <a>; sólo el de soporte lo quitaba por id). */
+.settings-action { text-decoration: none; }
 
 /* ════════ MARKET-MOBILE-V2 — pulido de composición (sólo móvil) ═════════════
    AUDITORÍA contra Dashboard móvil, medida a 390px:
@@ -33090,3 +33110,15 @@ html:has(.wsbud-ed.is-open) { overflow: hidden; }
   .categories-grid .cat-card { padding-left: 31px; padding-right: 28px; }
   .categories-grid .cat-card .market-status { right: 26px; }
 }
+
+/* PREMIUM v871 · A — hora de la lectura de Inteligencia, la misma que el Panel. */
+.intcc-hero-asof { margin: 8px 0 0; font-size: 12px; line-height: 1.4; color: var(--text-muted, #8b96ab); }
+/* PREMIUM v871 · B — plantilla con datos de muestra: se dice, no se confunde con datos reales. */
+.wsh-bar-sample { display: inline-block; margin-right: 8px; padding: 1px 8px; border-radius: 999px; font-size: 11px; font-weight: 600; letter-spacing: .02em; line-height: 18px; color: #f5d48a; background: rgba(245, 212, 138, 0.12); border: 1px solid rgba(245, 212, 138, 0.35); vertical-align: middle; }
+/* PREMIUM v871 · E — cada icono de la barra inferior lleva su nombre (el de la pestaña). Cabe
+   en los 60 px de la barra: no cambia su altura ni la reserva del contenido. */
+.bottom-nav .item { padding-top: 2px; padding-bottom: 2px; min-width: 56px; }
+.bottom-nav .item-label { margin-top: 3px; font-size: 10.5px; line-height: 13px; font-weight: 500; letter-spacing: .01em; color: #a9b5c9; white-space: nowrap; }
+.bottom-nav .item.active .item-label { color: #ffffff; }
+.bottom-nav .item.active::after { margin-top: 3px; }
+.plan-card[hidden] { display: none !important; }

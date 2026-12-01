@@ -40,7 +40,7 @@ console.log('\nA — Copy del recorrido:');
     ['fintelTitle', "'Tu primer análisis está listo.'", "'Your first analysis is ready.'"],
     ['fintelDesc', "'AURIX ya ha analizado tus inversiones. Descubre qué revelan sobre tu patrimonio y qué merece tu atención.'", "'AURIX has analyzed your investments. Discover what they reveal about your wealth and what deserves your attention.'"],
     ['fintelCta', "'Ver mi análisis'", "'View my analysis'"],
-    ['fintelLater', "'Ahora no, ir a mi Dashboard'", "'Not now, go to my Dashboard'"],
+    ['fintelLater', "'Ahora no, ir a mi Panel'", "'Not now, go to my Dashboard'"],   // PREMIUM v871 · D — «Panel» en español
     ['fintelClose', "'Cerrar'", "'Close'"],
   ];
   for (const [k, es, en] of pairs) ok(`A.1 ${k} ES/EN exactos`, app.includes(k + ':') && app.includes(es) && app.includes(en), k);

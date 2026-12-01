@@ -102,8 +102,8 @@
     //     app.js) is detectable: if tickCount freezes, the event loop is blocked.
     //   • a second visible stamp line confirms the timer was actually registered.
     (function() {
-      var BUILD = 'v871-arreglo-v870';
-      var APPJS_V = '831';
+      var BUILD = 'v872-premium-v871';
+      var APPJS_V = '832';
       var HTML_TS = '2026-07-09T00:00:00Z';
       var T0 = (new Date()).getTime();
       window.AURIX_BUILD = BUILD;
@@ -480,7 +480,7 @@
        reshaping (FOUT) when the real font swaps in. -->
   <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;900&display=swap">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=831">
+  <link rel="stylesheet" href="styles.css?v=832">
 </head>
 <body style="background:#040507">
 
@@ -609,7 +609,7 @@
           <!-- ACCOUNT-CENTER-V1 — seis destinos, cada uno abre DIRECTAMENTE su sección
                del modal de configuración ya existente (data-account-section = data-pane).
                Sin pantalla intermedia: no hay una opción "Configuración" genérica. -->
-          <button class="menu-item" data-account-section="account"       role="menuitem" data-i18n="acProfile">Perfil</button>
+          <button class="menu-item" data-account-section="account"       role="menuitem" data-i18n="acProfile">Cuenta</button>
           <button class="menu-item" data-account-section="notifications" role="menuitem" data-i18n="acNotifications">Notificaciones</button>
           <button class="menu-item" data-account-section="prefs"         role="menuitem" data-i18n="acPreferences">Preferencias</button>
           <!-- M.04 — ACCOUNT-CENTER-V1 publicó seis destinos y dejó fuera `plan`: la
@@ -617,7 +617,7 @@
                su tarjeta, pero ninguna entrada del menú la abría. Posición decidida por
                el founder: después de Preferencias, igual que en el rail. -->
           <button class="menu-item" data-account-section="plan"          role="menuitem" data-i18n="settingsPlanTitle">Membresía</button>
-          <button class="menu-item" data-account-section="data"          role="menuitem" data-i18n="acSecurity">Seguridad</button>
+          <button class="menu-item" data-account-section="data"          role="menuitem" data-i18n="acSecurity">Datos y seguridad</button>
           <button class="menu-item" data-account-section="help"          role="menuitem" data-i18n="acHelp">Ayuda y soporte</button>
           <div class="menu-divider"></div>
           <button id="menuExit" class="menu-item menu-item--danger" data-i18n="menuLogout" role="menuitem">Cerrar sesión</button>
@@ -1003,18 +1003,23 @@
     <nav class="bottom-nav" id="bottomNav">
       <div class="item active" data-tab="home">
         <svg viewBox="0 0 24 24"><path d="M4 11L12 4l8 7"/><path d="M6 10v8h4v-5h4v5h4v-8"/></svg>
+        <span class="item-label" data-i18n="navDashboard">Panel</span>
       </div>
       <div class="item" data-tab="market">
         <svg viewBox="0 0 24 24"><path d="M4 16l5-5 4 3 7-8"/><path d="M20 6v4h-4"/></svg>
+        <span class="item-label" data-i18n="navMarket">Mercado</span>
       </div>
       <div class="item" data-tab="search" title="Search" data-i18n-title="tipSearch">
         <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20.5 20.5l-4.6-4.6"/></svg>
+        <span class="item-label" data-i18n="tipSearch">Buscar</span>
       </div>
       <div class="item" data-tab="intelligence" title="Intelligence" data-i18n-title="tipIntelligence">
         <svg viewBox="0 0 24 24"><path d="M5 21V13"/><path d="M12 21V6"/><path d="M19 21V10"/></svg>
+        <span class="item-label" data-i18n="navIntelligence">Inteligencia</span>
       </div>
       <div class="item" data-tab="workspace" title="Workspace" data-i18n-title="tipWorkspace">
         <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+        <span class="item-label" data-i18n="navWorkspace">Espacio</span>
       </div>
     </nav>
 
@@ -1795,7 +1800,7 @@
   <script defer src="services/portfolio-net-worth.js?v=4"></script>
   <script defer src="services/portfolio-reconstruction-adapter.js?v=1"></script>
   <script>try{if(window.__AURIX_BOOT){window.__AURIX_BOOT.appJsRequested=true;window.__AURIX_BOOT.mark('app_js_requested');}}catch(_){}</script>
-  <script src="app.js?v=831"
+  <script src="app.js?v=832"
     onload="try{if(window.__AURIX_BOOT){window.__AURIX_BOOT.appJsLoaded=true;window.__AURIX_BOOT.mark('app_js_loaded');}}catch(_){}"
     onerror="try{if(window.__AURIX_BOOT){window.__AURIX_BOOT.appJsLoadError=true;window.__AURIX_BOOT.mark('app_js_load_error');window.__AURIX_BOOT.errors.push('app.js failed to load (network/404/parse)');}}catch(_){}"></script>
   <!-- AURIX-WEALTH-ENGINE-1: pure derived-financials façade (window.wealthEngine).

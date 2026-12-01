@@ -108,7 +108,7 @@ console.log('\n2 · Volver a donde se venía:');
     templates:  { es: ['Volver a Plantillas', 'Plantillas'],     en: ['Back to Templates', 'Templates'] },
     space:      { es: ['Volver a Mi espacio', 'Mi espacio'],     en: ['Back to My space', 'My space'] },
     internal:   { es: ['Volver a Interno', 'Interno'],           en: ['Back to Internal', 'Internal'] },
-    dashboard:  { es: ['Volver al Dashboard', 'Dashboard'],      en: ['Back to Dashboard', 'Dashboard'] },
+    dashboard:  { es: ['Volver al Panel', 'Panel'],              en: ['Back to Dashboard', 'Dashboard'] },   // PREMIUM v871 · D
   };
   ['es', 'en'].forEach(lg => {
     const c = ctx(lg);
