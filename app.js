@@ -661,7 +661,7 @@ try { if (typeof window !== 'undefined') _aurixInstallDiagnosticsShare(window); 
 // APPJS_V y que el `app.js?v=` que index solicita. Si se queda atrás, `executedVersion`
 // nunca iguala a `expected`, la coherencia es imposible y el aviso "nueva versión
 // disponible" se queda fijo para siempre por muchas recargas que haga el usuario.
-try { if (typeof window !== 'undefined') window.__AURIX_APPJS_VERSION__ = '833'; } catch (_) {}
+try { if (typeof window !== 'undefined') window.__AURIX_APPJS_VERSION__ = '834'; } catch (_) {}
 
 // ── OWNER ÚNICO DEL AVISO "NUEVA VERSIÓN DISPONIBLE" ────────────────────────────
 // Esta app NO tiene Service Worker: todas las referencias a `navigator.serviceWorker` sólo
@@ -5106,6 +5106,7 @@ const T = {
     fxHeroApprox:    ' · valor aproximado',   // estado breve y neutro (≥768 px); el detalle está en Ajustes
     fxBadgeApprox:   'Variación aproximada mientras se actualiza el tipo de cambio.',
     chartReturnSince: d => `desde ${d}`,
+    chartHistoryDays: n => n === 1 ? '1 día de historia' : `${n} días de historia`,
     chartValueChange: 'Variación del valor',
     catVsCost: 'vs coste',
     chartValueSinceNote: d => `Variación del valor desde el ${d}, primera fecha con valoración comparable. La curva conserva toda tu historia.`,
@@ -8861,6 +8862,7 @@ const T = {
     fxHeroApprox:    ' · approximate value',
     fxBadgeApprox:   'Approximate change while the exchange rate updates.',
     chartReturnSince: d => `since ${d}`,
+    chartHistoryDays: n => n === 1 ? '1 day of history' : `${n} days of history`,
     chartValueChange: 'Value change',
     catVsCost: 'vs cost',
     chartValueSinceNote: d => `Value change since ${d}, the first date with a comparable valuation. The chart keeps your full history.`,
@@ -44941,8 +44943,28 @@ function _aurixHistoryPresentationBadge(emg, surface) {
   }
   // Todo estado terminal comparte el mismo tratamiento visual que ya tenía «Historial parcial»:
   // texto estático, tono plano, cero color direccional, cero porcentaje. Sin CSS nuevo.
-  return { html: '<span class="wsc-metric-val">' + _aurixReturnPresentationText(pres) + '</span>',
+  // v874 — un rango más largo que la historia dice CUÁNTA historia hay (por qué 7D/30D/1A coinciden).
+  // Es un hecho, no una promesa: no se anuncia fecha, porque otras puertas pueden seguir bloqueando.
+  let _days = '';
+  try {
+    const _n = (typeof _aurixRangeHistoryDays === 'function') ? _aurixRangeHistoryDays(emg) : null;
+    if (_n) _days = '<span class="wsc-metric-since"><span class="wsc-metric-since-sep"> · </span>' + t('chartHistoryDays')(_n) + '</span>';
+  } catch (_) { _days = ''; }
+  return { html: '<span class="wsc-metric-val">' + _aurixReturnPresentationText(pres) + '</span>' + _days,
            className: 'chart-change flat', pres: pres };
+}
+// Días de historia real que dibuja la línea, sólo cuando el rango pide MÁS de los que hay. 24H nunca.
+function _aurixRangeHistoryDays(emg) {
+  try {
+    const r = String((emg && emg.range) || '').toLowerCase();
+    if (!emg || r === '24h' || !Number.isFinite(emg.firstTs) || !Number.isFinite(emg.lastTs)) return null;
+    const spanMs = emg.lastTs - emg.firstTs;
+    const req = (typeof _AURIX_EMG_RANGE_MS !== 'undefined' && _AURIX_EMG_RANGE_MS) ? _AURIX_EMG_RANGE_MS[r] : null;
+    const allMin = (typeof _AURIX_ALL_MIN_TRUST_SPAN_MS === 'number') ? _AURIX_ALL_MIN_TRUST_SPAN_MS : 21 * 864e5;
+    if (r === 'all' ? !(spanMs < allMin) : !(Number.isFinite(req) && spanMs < 0.8 * req)) return null;
+    const n = Math.floor(spanMs / 864e5);
+    return n >= 1 ? n : null;
+  } catch (_) { return null; }
 }
 // ── P0-FINAL-UI-DOM-BINDING-FIX ──────────────────────────────────────────────────
 // The SINGLE canonical return-badge painter — shared by desktop (#chartChange) and mobile
@@ -46439,6 +46461,28 @@ function buildProductionPortfolioChart(range) {
       out.partialReturnPct = per.returnPct; out.partialReturnValue = per.returnValue; out.partialReturnColor = per.color;
       out.partialReturnTrusted = true;
     }
+    // v874 · 7D/30D/1A CON MENOS HISTORIA QUE EL PERIODO. La línea ya dibuja TODA la historia real, así
+    // que su rentabilidad es la de TOTAL sobre el mismo intervalo: se publica la de TOTAL, con sus mismas
+    // puertas (madurez, puntos, construcción, flujos), declarada «desde fecha» para que nunca se lea como
+    // el periodo completo. Sólo si la línea arranca y acaba en los mismos puntos que la de TOTAL y si la
+    // rentabilidad PROPIA del rango sobre ese intervalo ya era fiable (su banda, sus puertas) y sólo faltaba
+    // cobertura; si no, se queda el estado honesto de siempre. 24H y TOTAL no cambian.
+    if (_finiteRange && r !== '24h' && out.historyTooShortForRange && out.coverageSuppressed === true && out.partialReturnTrusted === true && !out.__durableColdStart) {
+      try {
+        const _all = buildProductionPortfolioChart('all');
+        if (_all && _all.state === 'ready' && _all.returnState === 'ok' && Number.isFinite(_all.returnPct)
+            && _all.firstTs === pts[0].ts && _all.currentTs === last.ts) {
+          out.returnState = 'ok';
+          out.returnPct = _all.returnPct; out.badgeReturnPct = _all.returnPct;
+          out.returnValue = _all.returnValue; out.color = _all.color; out.netFlows = _all.netFlows;
+          out.baselineTs = _all.baselineTs; out.baselineValue = _all.baselineValue; out.baselineSnapshot = _all.baselineSnapshot;
+          out.returnSinceTs = Number.isFinite(_all.returnSinceTs) ? _all.returnSinceTs : _all.baselineTs;
+          out.rangeReturnFromAll = true;
+          out.returnSuppressedReason = null; out.coverageSuppressed = false;
+          out.reason = 'range_return_since_history_start';
+        }
+      } catch (_) {}
+    }
     // SPEC DATA-TRUTH.01 (Fase 2) — LINE honesty state (data/debug only; no visible copy invented).
     // A finite range whose real history does not cover it is "partial_history": the line is available
     // history, NOT a mature requested-period chart. Consumers/audit read this; the badge stays neutral.
@@ -46516,9 +46560,10 @@ function buildProductionPortfolioChart(range) {
     if (out.returnState === 'ok') {
       // SPEC.48 — when a 24H recent-run return was already published above, its post-construction %/colour/
       // netFlows stand (do NOT re-overwrite with the full-range `per`). Otherwise the standard full-range %.
+      // v874 — un rango que ya heredó la cifra de TOTAL tampoco se pisa con su `per` propio.
       if (!out.partial24hPublished) {
-        out.returnPct = per.returnPct; out.badgeReturnPct = per.returnPct;
-        out.returnValue = per.returnValue; out.color = per.color;
+        if (!out.rangeReturnFromAll) { out.returnPct = per.returnPct; out.badgeReturnPct = per.returnPct;
+        out.returnValue = per.returnValue; out.color = per.color; }
       }
     } else {
       // Honest state — line (wealth) is shown, but there is no trustworthy REAL requested-period return.
@@ -49145,7 +49190,8 @@ function _aurixReadChartDom(surface) {
     if (!badge && !host) return out;
     out.domAvailable = true;
     if (badge) {
-      out.visibleBadgeText = (badge.textContent || '').replace(/\s+/g, ' ').trim();
+      const _bv = badge.querySelector('.wsc-metric-val');   // la cifra o el estado, sin etiqueta ni sufijo
+      out.visibleBadgeText = ((_bv || badge).textContent || '').replace(/\s+/g, ' ').trim();
       out.visibleBadgeClass = (typeof badge.className === 'string') ? badge.className : (badge.getAttribute ? badge.getAttribute('class') : null);
     }
     if (host) {
