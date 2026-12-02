@@ -5106,6 +5106,11 @@ const T = {
     fxHeroApprox:    ' · valor aproximado',   // estado breve y neutro (≥768 px); el detalle está en Ajustes
     fxBadgeApprox:   'Variación aproximada mientras se actualiza el tipo de cambio.',
     chartReturnSince: d => `desde ${d}`,
+    chartValueChange: 'Variación del valor',
+    chartValueSinceNote: d => `Variación del valor desde el ${d}, primera fecha con valoración comparable. La curva conserva toda tu historia.`,
+    dshRet24: (p) => `Rentabilidad 24 h: ${p}`,
+    dshRet24Money: (p, m) => `Rentabilidad 24 h: ${p} · ${m}`,
+    dshRet24Help: 'Sin contar aportaciones ni retiradas. La misma cifra que en Inteligencia.',
     chartReturnSinceNote: d => `Rentabilidad desde el ${d}, primera fecha con valoración comparable. La curva conserva toda tu historia.`,
     chartReturnFlowNote: 'La curva muestra tu patrimonio, que también sube o baja con lo que añades o retiras. El porcentaje es la rentabilidad sin esas aportaciones ni retiradas.',
     fxBadgeBasis:    d => `Sin variación comparable en este periodo: la valoración en euros es homogénea desde el ${d}.`,
@@ -8855,6 +8860,11 @@ const T = {
     fxHeroApprox:    ' · approximate value',
     fxBadgeApprox:   'Approximate change while the exchange rate updates.',
     chartReturnSince: d => `since ${d}`,
+    chartValueChange: 'Value change',
+    chartValueSinceNote: d => `Value change since ${d}, the first date with a comparable valuation. The chart keeps your full history.`,
+    dshRet24: (p) => `24 h return: ${p}`,
+    dshRet24Money: (p, m) => `24 h return: ${p} · ${m}`,
+    dshRet24Help: 'Excluding contributions and withdrawals. The same figure as in Intelligence.',
     chartReturnSinceNote: d => `Return since ${d}, the first date with a comparable valuation. The chart keeps your full history.`,
     chartReturnFlowNote: 'The chart shows your wealth, which also rises or falls with what you add or withdraw. The percentage is the return excluding those contributions and withdrawals.',
     fxBadgeBasis:    d => `No comparable change for this period: euro valuations are consistent from ${d}.`,
@@ -16056,7 +16066,11 @@ function _aurixReturnContextNote(published) {
     if (!published || typeof published !== 'object' || published.returnState !== 'ok') return '';
     const pct = Number(published.badgeReturnPct != null ? published.badgeReturnPct : published.returnPct);
     if (!Number.isFinite(pct)) return '';
-    if (Number.isFinite(published.returnSinceTs)) return t('chartReturnSinceNote')(_aurixReturnSinceDate(published.returnSinceTs));
+    // PREMIUM v871 · 0 — con «Variación del valor» la cifra ES la de la línea: nada que explicar por
+    // flujos, y el «desde» habla de variación, no de rentabilidad.
+    const _vc = (typeof _aurixChartValueChange === 'function') ? _aurixChartValueChange(published) : null;
+    if (Number.isFinite(published.returnSinceTs)) return t(_vc ? 'chartValueSinceNote' : 'chartReturnSinceNote')(_aurixReturnSinceDate(published.returnSinceTs));
+    if (_vc) return '';
     // Sólo si la curva visible y el % miden la MISMA ventana: con otra base (prefijo de servidor, 24H
     // parcial) la diferencia no se debe a los flujos y la frase sería falsa.
     if (published.firstTs !== published.baselineTs || published.lastTs !== published.currentTs) return '';
@@ -50339,14 +50353,56 @@ function _aurixAuditTemporalWindowCore(options, deps) {
 }
 try { if (typeof window !== 'undefined') window._aurixAuditTemporalWindowCore = _aurixAuditTemporalWindowCore; } catch (_) {}
 
+// PREMIUM v871 · 0 — «VARIACIÓN DEL VALOR». El badge pasa a decir lo que cambió el patrimonio
+// en el MISMO intervalo que ya medía (baseline → actual del frame), aportaciones y retiradas
+// incluidas: es lo que dibuja la línea. La rentabilidad sin flujos se publica UNA vez, bajo el
+// total, con la cifra de Inteligencia. Sólo presentación: el motor y `returnPct` no cambian,
+// y el badge sigue publicándose sólo cuando el contrato del motor lo permite.
+function _aurixChartValueChange(emg) {
+  try {
+    if (!emg) return null;
+    // Sólo sobre el intervalo que DIBUJA la línea (o el anclado «desde», que el sufijo declara). Un
+    // 24H parcial arranca después de un escalón de capital: su base deja fuera la aportación y la
+    // cifra no sería la variación del valor en 24 h. Ahí se queda la cifra del motor, sin etiqueta.
+    if (emg.partial24hPublished) return null;
+    if (!Number.isFinite(emg.returnSinceTs) && Number.isFinite(emg.firstTs) && Number.isFinite(emg.baselineTs) && emg.firstTs !== emg.baselineTs) return null;
+    // Y sólo si el intervalo cubre el rango (el mismo 0,8 del motor). No depende de banderas que un
+    // frame LKG restaurado no conserva: se mide con campos que sí guarda (rango, base, actual).
+    const _span = (typeof _AURIX_EMG_RANGE_MS !== 'undefined' && _AURIX_EMG_RANGE_MS) ? _AURIX_EMG_RANGE_MS[String(emg.range || '').toLowerCase()] : null;
+    if (!Number.isFinite(emg.returnSinceTs) && String(emg.range || '').toLowerCase() !== 'all' && Number.isFinite(_span) && _span > 0
+        && !((Number(emg.currentTs) - Number(emg.baselineTs)) / _span >= 0.8)) return null;
+    const a = Number(emg.baselineValue), b = Number(emg.currentValue);
+    if (!Number.isFinite(a) || !Number.isFinite(b) || !(a > 0)) return null;
+    const value = b - a, pct = (value / a) * 100;
+    if (!Number.isFinite(pct)) return null;
+    return { value, pct, color: pct > 0.05 ? 'up' : (pct < -0.05 ? 'down' : 'flat') };
+  } catch (_) { return null; }
+}
 // Emergency badge text/tone from the emergency chart object (honours %/€ mode).
 function _aurixEmergencyBadgeText(emg) {
   try {
+    const vc = (typeof _aurixChartValueChange === 'function') ? _aurixChartValueChange(emg) : null;
+    const pct = vc ? vc.pct : emg.returnPct, val = vc ? vc.value : emg.returnValue;
     const mode = (typeof activePerfMode !== 'undefined' && activePerfMode === 'curr') ? 'curr' : 'pct';
-    if (mode === 'curr') return ((typeof _dshFmtMoney0 === 'function') ? _dshFmtMoney0(emg.returnValue) : ((emg.returnValue >= 0 ? '+' : '') + Math.round(emg.returnValue))) + _aurixReturnSinceSuffix(emg);
-    const pf = (typeof _dshFmtPct === 'function') ? _dshFmtPct(emg.returnPct) : null;
-    return (pf ? pf.text : ((emg.returnPct >= 0 ? '+' : '') + emg.returnPct.toFixed(2) + '%')) + _aurixReturnSinceSuffix(emg);
+    if (mode === 'curr') return ((typeof _dshFmtMoney0 === 'function') ? _dshFmtMoney0(val) : ((val >= 0 ? '+' : '') + Math.round(val))) + _aurixReturnSinceSuffix(emg);
+    const pf = (typeof _dshFmtPct === 'function') ? _dshFmtPct(pct) : null;
+    return (pf ? pf.text : ((pct >= 0 ? '+' : '') + pct.toFixed(2) + '%')) + _aurixReturnSinceSuffix(emg);
   } catch (_) { return ''; }
+}
+// Badge completo: etiqueta «Variación del valor» + cifra. Sin variación medible, la cifra sola.
+function _aurixEmergencyBadgeHtml(emg) {
+  let lab = '';
+  try {
+    if ((typeof _aurixChartValueChange === 'function') && _aurixChartValueChange(emg) && typeof t === 'function') {
+      const l = t('chartValueChange');
+      if (typeof l === 'string' && l && l !== 'chartValueChange') lab = '<span class="wsc-metric-lab">' + l + '</span>';
+    }
+  } catch (_) { lab = ''; }
+  return lab + '<span class="wsc-metric-val">' + _aurixEmergencyBadgeText(emg) + '</span>';
+}
+function _aurixEmergencyBadgeTone(emg, fallback) {
+  const vc = (typeof _aurixChartValueChange === 'function') ? _aurixChartValueChange(emg) : null;
+  return vc ? vc.color : fallback;
 }
 // TOTAL anclado «desde fecha fiable»: el % dice desde cuándo, para no leerse como toda la historia.
 function _aurixReturnSinceDate(ts) {
@@ -50412,8 +50468,9 @@ function _aurixEmergencyPaintBadgeNode(el, emg, surface) {
       const contract = _aurixResolveChartReturnContract(vs, emg && emg.range, _ctxC);
       if (typeof _aurixMarkReturnPainted === 'function') _aurixMarkReturnPainted(el, contract.state === 'ok');
       if (contract.state === 'ok') {
-        el.innerHTML = '<span class="wsc-metric-val">' + _aurixEmergencyBadgeText(emg) + '</span>';
-        el.className = 'chart-change ' + (contract.colorState === 'positive' ? 'up' : (contract.colorState === 'negative' ? 'down' : 'flat'));
+        el.innerHTML = (typeof _aurixEmergencyBadgeHtml === 'function') ? _aurixEmergencyBadgeHtml(emg) : '<span class="wsc-metric-val">' + _aurixEmergencyBadgeText(emg) + '</span>';
+        const _tone0 = contract.colorState === 'positive' ? 'up' : (contract.colorState === 'negative' ? 'down' : 'flat');
+        el.className = 'chart-change ' + ((typeof _aurixEmergencyBadgeTone === 'function') ? _aurixEmergencyBadgeTone(emg, _tone0) : _tone0);
       } else if (contract.state === 'neutral') {
         el.innerHTML = '<span class="wsc-metric-val">' + (_fxPrep() ? _fxPrepText() : _aurixReturnInsufficientText()) + '</span>';
         el.className = 'chart-change flat';
@@ -50434,8 +50491,8 @@ function _aurixEmergencyPaintBadgeNode(el, emg, surface) {
     // ── v495 fallback (flag OFF) ──
     if (typeof _aurixMarkReturnPainted === 'function') _aurixMarkReturnPainted(el, !!(emg && emg.state === 'ready' && Number.isFinite(emg.returnPct)));
     if (emg && emg.state === 'ready' && Number.isFinite(emg.returnPct)) {
-      el.innerHTML = '<span class="wsc-metric-val">' + _aurixEmergencyBadgeText(emg) + '</span>';
-      el.className = 'chart-change ' + emg.color;
+      el.innerHTML = (typeof _aurixEmergencyBadgeHtml === 'function') ? _aurixEmergencyBadgeHtml(emg) : '<span class="wsc-metric-val">' + _aurixEmergencyBadgeText(emg) + '</span>';
+      el.className = 'chart-change ' + ((typeof _aurixEmergencyBadgeTone === 'function') ? _aurixEmergencyBadgeTone(emg, emg.color) : emg.color);
     } else if (emg && emg.state === 'ready' && emg.returnState === 'insufficient_return_history') {
       el.innerHTML = '<span class="wsc-metric-val">' + _aurixReturnInsufficientText() + '</span>';
       el.className = 'chart-change flat';
@@ -63255,7 +63312,47 @@ function updatePerformance() {
   // only "what is my portfolio worth and is it synced/healthy?". This kills
   // the split where the hero showed the amount and the chart showed the %.
   // The element is kept in the DOM (a clean revert point) but stays hidden.
-  if (summaryPerfEl) summaryPerfEl.style.display = 'none';
+  // PREMIUM v871 · 0 — vuelve con UNA sola cifra: la rentabilidad 24 h de Inteligencia (sin
+  // aportaciones ni retiradas), con su mismo owner y su misma puerta de frescura. El gráfico
+  // ya no la repite: él dice «Variación del valor». Sin cifra certificada no se pinta nada.
+  if (!summaryPerfEl) return;
+  const r = (typeof _aurixPanelRet24 === 'function') ? _aurixPanelRet24() : null;
+  if (!r) { summaryPerfEl.style.display = 'none'; summaryPerfEl.textContent = ''; summaryPerfEl.removeAttribute('title'); summaryPerfEl.className = 'summary-perf'; return; }
+  // El MISMO formateador que «Hoy» en Inteligencia: mismo redondeo y mismo signo.
+  const pf = (typeof _intv21Pct === 'function') ? _intv21Pct(r.pct, 2, true) : _dshFmtPct(r.pct).text;
+  summaryPerfEl.textContent = r.money != null ? t('dshRet24Money')(pf, _dshFmtMoney0(r.money)) : t('dshRet24')(pf);
+  summaryPerfEl.title = t('dshRet24Help');
+  summaryPerfEl.className = 'summary-perf ' + (r.pct > 0 ? 'positive' : (r.pct < 0 ? 'negative' : ''));
+  summaryPerfEl.setAttribute('data-ret24', String(r.pct));
+  summaryPerfEl.style.display = '';
+}
+// La rentabilidad 24 h que publica Inteligencia («Hoy»), con su MISMA puerta: ventana válida,
+// cubre las 24 h y acaba ahora (último dato de ≤ 6 h, nunca en el futuro). El importe sólo se
+// da cuando es exacto: sin ningún flujo en la ventana y con el % igual a fin/inicio − 1 a la
+// precisión publicada; si no, sólo el %. Memo corto: el Panel se repinta en cada tick.
+let _aurixPanelRet24Memo = null;
+function _aurixPanelRet24() {
+  try {
+    const now = (typeof _aurixNow === 'function') ? _aurixNow() : Date.now();
+    const key = String(typeof baseCurrency !== 'undefined' ? baseCurrency : '') + '|' + String(typeof lastRefreshAt !== 'undefined' ? lastRefreshAt : '');
+    let p;
+    if (_aurixPanelRet24Memo && _aurixPanelRet24Memo.key === key && now - _aurixPanelRet24Memo.at < 4000) p = _aurixPanelRet24Memo.p;
+    else {
+      p = (typeof _aurixInvestablePerformance === 'function') ? _aurixInvestablePerformance('24h') : null;
+      _aurixPanelRet24Memo = { key, at: now, p };
+    }
+    if (!(p && p.valid && Number.isFinite(p.returnPct) && p.coversNominal !== false
+        && Number.isFinite(p.endAt) && now - p.endAt <= 6 * 3600e3 && p.endAt <= now + 6e5
+        // Inteligencia además falla cerrado con el reloj por detrás del último dato (`_aurixTodayDataStale`).
+        && p.endAt <= now)) return null;
+    let money = null;
+    const noFlows = !p.flowCount && !p.externalFlowCount && !p.tradeFlowCount && !p.unmatchedFlows;
+    if (noFlows && p.startValue > 0 && Number.isFinite(p.endValue)) {
+      const simple = (p.endValue / p.startValue - 1) * 100;
+      if (Math.abs(simple - p.returnPct) < 0.005) money = p.endValue - p.startValue;
+    }
+    return { pct: p.returnPct, money };
+  } catch (_) { return null; }
 }
 
 // ── Detail View ────────────────────────────────────────────
@@ -72689,6 +72786,30 @@ function _intelDiscoveryHeadline(d) {
   }
   return _intelDiscoveryText(d);
 }
+// PREMIUM v871 · 0 — el total invertible EN VIVO del Panel (`investableValueBase`, el del hero),
+// sólo si la valoración está completa y el último refresco fue bueno: con un precio o un tipo sin
+// cargar, o con el refresco fallido, no se presenta como «en vivo» y se queda el último punto.
+function _intv872LiveTotal() {
+  try {
+    if (!(typeof lastRefreshAt === 'number' && lastRefreshAt > 0)) return null;
+    const st = (typeof _lastUpdateState !== 'undefined') ? _lastUpdateState : null;
+    if (st === 'error' || st === 'rate_limit') return null;
+    // Con el EUR/USD no actual el total es «valor aproximado» en el Panel: no se presenta como vivo.
+    if (typeof _aurixFxEurState === 'function' && _aurixFxEurState().status !== 'live' && typeof _aurixFxEurExposureNative === 'function' && _aurixFxEurExposureNative() > 0) return null;
+    const val = (typeof _aurixAssessValuationCompleteness === 'function') ? _aurixAssessValuationCompleteness() : null;
+    if (!val || !val.totalActive || !val.complete) return null;
+    const v = (typeof investableValueBase === 'function') ? investableValueBase() : null;
+    if (!(Number.isFinite(v) && v > 0)) return null;
+    return { value: v, at: lastRefreshAt };
+  } catch (_) { return null; }
+}
+function _intv872AsOfText() {
+  try {
+    const fn = t('updatedNow');
+    if (typeof fn !== 'function' || !(typeof lastRefreshAt === 'number' && lastRefreshAt > 0)) return '';
+    return fn(new Date(lastRefreshAt).toLocaleTimeString(lang === 'en' ? 'en-GB' : 'es-ES', { hour: '2-digit', minute: '2-digit', hour12: false }));
+  } catch (_) { return ''; }
+}
 // PREMIUM v871 · A — «Actualizado a las HH:MM» con la MISMA hora y el mismo texto que el Panel
 // (`lastRefreshAt`, `updatedNow`). Sin refresco fiable no se inventa una hora: no se pinta.
 function _intv872AsOfHtml(esc) {
@@ -76609,7 +76730,15 @@ function _intv22WinLead(win, startTs) {
 }
 // Inicio · Actual · Cambio, con la unidad de cada métrica (pp para pesos).
 function _intv22Stats(metric, s) {
-  const a = s.pts[0], b = s.pts[s.pts.length - 1];
+  const a = s.pts[0];
+  let b = s.pts[s.pts.length - 1];
+  // PREMIUM v871 · 0 — en «Valor», «Último valor» es el total EN VIVO del Panel (con su hora);
+  // el cambio y el titular salen de esa misma cifra. Sin total vivo fiable, el último punto.
+  let live = false;
+  if (metric === 'value') {
+    const lv = (typeof _intv872LiveTotal === 'function') ? _intv872LiveTotal() : null;
+    if (lv && lv.at >= b.ts) { b = { ts: lv.at, v: lv.value }; live = true; }
+  }
   // CIERRE FINAL · coherencia de redondeo. Inicio, final y cambio salen de los MISMOS
   // valores originales; si a un decimal se leen iguales pero difieren, las tres cifras
   // pasan a dos decimales (nunca «3,4 → 3,4, cambio −0,1») y el titular dice «apenas».
@@ -76627,7 +76756,7 @@ function _intv22Stats(metric, s) {
   else { const dd = b.v - a.v; delta = sgn(dd, dp) + _intv21Fixed(dd, dp) + ' pp'; }
   // V7 · ¿se movió entre medias? (a la MISMA precisión publicada; ningún umbral nuevo)
   const moved = s.pts.slice(1, -1).some(p => val(p.v) !== val(a.v));
-  return { a, b, start: val(a.v), now: val(b.v), delta, moved, slight: dp === 2 };
+  return { a, b, start: val(a.v), now: val(b.v), delta, moved, slight: dp === 2, live };
 }
 // El titular RESUME y los KPIs llevan las cifras: sin repetir Inicio/Último dato/
 // Cambio ni paréntesis. La dirección sale de las MISMAS cifras que se pintan (a la
@@ -76963,7 +77092,7 @@ function _intv22EvoModuleHtml(esc) {
       </div>
       <dl class="intv22-stats">
         <div><dt>${esc(kl[0])}</dt><dd>${esc(st.start)}</dd></div>
-        <div><dt>${esc(kl[1])}</dt><dd title="${esc(lastDay)}"${stale ? '' : ` aria-label="${esc(st.now + ' · ' + lastDay)}"`}>${esc(st.now)}${stale ? `<span class="intv7-asof">${esc(_intv4T('intv7_k_asof', lastDay))}</span>` : ''}</dd></div>
+        <div><dt>${esc(kl[1])}</dt>${st.live ? `<dd data-live="1">${esc(st.now)}<span class="intv7-asof">${esc(_intv872AsOfText())}</span></dd>` : `<dd title="${esc(lastDay)}"${stale ? '' : ` aria-label="${esc(st.now + ' · ' + lastDay)}"`}>${esc(st.now)}${stale ? `<span class="intv7-asof">${esc(_intv4T('intv7_k_asof', lastDay))}</span>` : ''}</dd>`}</div>
         <div><dt${peakHelp ? ` title="${esc(peakHelp)}"` : ''}>${esc(kl[2])}${peakHelp ? `<span class="intcc-sr-only">. ${esc(peakHelp)}</span>` : ''}</dt><dd class="is-${tone}">${esc(st.delta)}</dd></div>
       </dl>
       <div class="intv21-evo-plot${anim ? ' is-anim' : ''}${g.bars ? ' is-bars' : ''}" data-chart="${g.bars ? 'bars' : 'line'}" tabindex="0" role="img"

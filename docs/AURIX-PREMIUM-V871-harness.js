@@ -11,6 +11,8 @@
 //   D  Un idioma por interfaz: etiquetas del buscador, línea del tipo, «Panel», menú = Ajustes.
 //   E  Cabecera de Espacio en la caja común, enlaces de Ayuda iguales, nombres en la barra inferior.
 //   F  Membresía con acceso concedido: Premium, sin tarjeta de venta ni pie de pago.
+//   0  «¿Cómo va mi dinero hoy?»: una sola rentabilidad 24 h (la de Inteligencia) bajo el total del
+//      Panel; el gráfico dice «Variación del valor» (aportaciones incluidas); «Último valor» en vivo.
 const fs = require('fs'), vm = require('vm'), path = require('path');
 const root = path.join(__dirname, '..');
 const app  = fs.readFileSync(process.env.AURIX_APP || path.join(root, 'app.js'), 'utf8');
@@ -211,6 +213,111 @@ console.log('\nF — Membresía: con acceso Premium se ve como Premium:');
   ok('insignia PREMIUM, la misma que el menú (no «FREE · ACCESO PREMIUM»)', /chip\.textContent = 'PREMIUM'; chip\.setAttribute\('data-access', 'granted'\)/.test(pop) && !/'FREE · ' \+ _settingsT\('settingsAccessGranted'\)/.test(app));
   ok('la descripción sigue explicando en una línea que el plan contratado es Free', /settingsPlanDescGranted/.test(pop));
   ok('la ventana Premium no muestra pie de pago cuando no hay suscripción', /\$\{grantedOnly \? '' : `<p class="aurix-premium-trust-1">/.test(app));
+}
+
+console.log('\n0 — una sola rentabilidad 24 h; el gráfico dice «Variación del valor»:');
+{
+  const ctx = {
+    lang: 'es', activePerfMode: 'pct',
+    t: (k) => ({ chartValueChange: 'Variación del valor' })[k] || k,
+    _dshFmtPct: (p) => ({ text: (p > 0 ? '+' : (p < 0 ? '-' : '')) + Math.abs(p).toFixed(2) + '%' }),
+    _dshFmtMoney0: (n) => (n > 0 ? '+' : '') + Math.round(n) + ' €',
+    _aurixReturnSinceSuffix: () => '',
+  };
+  vm.createContext(ctx);
+  vm.runInContext(fnSrc('_aurixChartValueChange') + fnSrc('_aurixEmergencyBadgeText') + fnSrc('_aurixEmergencyBadgeHtml') + fnSrc('_aurixEmergencyBadgeTone')
+    + '; this.vc = _aurixChartValueChange; this.txt = _aurixEmergencyBadgeText; this.html = _aurixEmergencyBadgeHtml; this.tone = _aurixEmergencyBadgeTone;', ctx);
+  // Aportación de 100 € en una cartera de 1.000 € que además ganó 4 €: rentabilidad +0,40 %, valor +10,40 %.
+  const emg = { baselineValue: 1000, currentValue: 1104, returnPct: 0.4, returnValue: 4, color: 'up' };
+  ok('el badge publica la variación del VALOR (baseline → actual del mismo frame), no la rentabilidad', ctx.txt(emg) === '+10.40%', ctx.txt(emg));
+  ok('y la etiqueta lo dice: «Variación del valor»', ctx.html(emg) === '<span class="wsc-metric-lab">Variación del valor</span><span class="wsc-metric-val">+10.40%</span>', ctx.html(emg));
+  ctx.activePerfMode = 'curr';
+  ok('en modo € el importe es la variación del valor (+104 €), no el resultado sin flujos', ctx.txt(emg) === '+104 €', ctx.txt(emg));
+  ctx.activePerfMode = 'pct';
+  ok('el color sigue a la cifra visible: una retirada que baja el valor se pinta en rojo aunque la rentabilidad suba',
+     ctx.tone({ baselineValue: 1000, currentValue: 900, returnPct: 0.4 }, 'up') === 'down');
+  ok('24H parcial (base tras un escalón de capital): sin «Variación del valor», la cifra del motor como antes',
+     ctx.vc(Object.assign({}, emg, { partial24hPublished: true })) === null && ctx.txt(Object.assign({}, emg, { partial24hPublished: true })) === '+0.40%');
+  ok('base distinta del inicio de la línea y sin «desde»: tampoco', ctx.vc(Object.assign({}, emg, { firstTs: 1, baselineTs: 2 })) === null
+     && !!ctx.vc(Object.assign({}, emg, { firstTs: 1, baselineTs: 2, returnSinceTs: 2 })));
+  ctx._AURIX_EMG_RANGE_MS = { '24h': 864e5, '7d': 6048e5 };
+  ok('frame LKG restaurado sin bandera de parcial: 15 h de 24 H no cubren el rango ⇒ sin etiqueta',
+     ctx.vc(Object.assign({}, emg, { range: '24h', firstTs: 0, baselineTs: 0, currentTs: 15 * 3600e3 })) === null
+     && !!ctx.vc(Object.assign({}, emg, { range: '24h', firstTs: 0, baselineTs: 0, currentTs: 864e5 })));
+  delete ctx._AURIX_EMG_RANGE_MS;
+  ok('sin baseline medible no se inventa: cifra del motor, sin etiqueta',
+     ctx.html({ returnPct: 0.4, returnValue: 4 }) === '<span class="wsc-metric-val">+0.40%</span>' && ctx.tone({ returnPct: 0.4 }, 'up') === 'up');
+  ok('el motor no cambia: el badge sólo se pinta cuando su contrato lo permite (misma rama `ok`)',
+     /if \(contract\.state === 'ok'\) \{\s*el\.innerHTML = \(typeof _aurixEmergencyBadgeHtml === 'function'\)/.test(fnSrc('_aurixEmergencyPaintBadgeNode'))
+     && /out\.grossPct = startV !== 0/.test(fnSrc('_aurixComputePeriodReturn')) && /out\.returnPct = \+neutralPct\.toFixed\(4\);/.test(fnSrc('_aurixComputePeriodReturn')));
+  {
+    const c2 = { t: (k) => k === 'chartValueSinceNote' ? (d => 'VS ' + d) : (k === 'chartReturnSinceNote' ? (d => 'RS ' + d) : k), _aurixReturnSinceDate: (x) => 'D' + x };
+    vm.createContext(c2);
+    vm.runInContext(fnSrc('_aurixChartValueChange') + fnSrc('_aurixReturnContextNote') + '; this.n = _aurixReturnContextNote;', c2);
+    const pub = { returnState: 'ok', returnPct: 2, firstTs: 1, baselineTs: 1, lastTs: 9, currentTs: 9, firstValue: 60000, lastValue: 50400, baselineValue: 60000, currentValue: 50400, netFlows: -10000 };
+    ok('la burbuja ya no dice «el porcentaje es la rentabilidad sin aportaciones» sobre una variación del valor', c2.n(pub) === '');
+    ok('y el «desde» de TOTAL habla de variación del valor, no de rentabilidad', c2.n(Object.assign({}, pub, { returnSinceTs: 5 })) === 'VS D5');
+    ok('sin variación medible (24H parcial) la burbuja original se mantiene', c2.n(Object.assign({}, pub, { partial24hPublished: true, returnSinceTs: 5 })) === 'RS D5');
+  }
+  ok('la etiqueta existe en los dos idiomas', val('es', 'chartValueChange') === 'Variación del valor' && val('en', 'chartValueChange') === 'Value change');
+}
+{
+  const NOW = 1.8e12;
+  const ctx = { _aurixNow: () => NOW, baseCurrency: 'EUR', lastRefreshAt: NOW - 6e4, P: null, calls: [] };
+  ctx._aurixInvestablePerformance = (r) => { ctx.calls.push(r); return ctx.P; };
+  vm.createContext(ctx);
+  vm.runInContext('let _aurixPanelRet24Memo = null;' + fnSrc('_aurixPanelRet24') + '; this.r = () => { _aurixPanelRet24Memo = null; return _aurixPanelRet24(); };', ctx);
+  const base = { valid: true, returnPct: 0.4231, coversNominal: true, endAt: NOW - 6e4, startValue: 1000, endValue: 1004.231, flowCount: 0, externalFlowCount: 0, tradeFlowCount: 0, unmatchedFlows: 0 };
+  ctx.P = Object.assign({}, base);
+  const a = ctx.r();
+  ok('Panel = la rentabilidad 24 h de Inteligencia (mismo owner, misma ventana)', a && a.pct === 0.4231 && ctx.calls.every(c => c === '24h'), JSON.stringify(a));
+  ok('sin flujos y con el % igual a fin/inicio − 1, el importe es exacto (+4,23)', a && Math.abs(a.money - 4.231) < 1e-9);
+  ctx.P = Object.assign({}, base, { flowCount: 1, externalFlowCount: 1 });
+  ok('con una aportación en la ventana: sólo el %, nunca un importe que la mezcle', (r => r && r.money === null)(ctx.r()));
+  ctx.P = Object.assign({}, base, { returnPct: 0.5 });
+  ok('si el % encadenado no cuadra con fin/inicio a la precisión publicada: sólo el %', (r => r && r.money === null && r.pct === 0.5)(ctx.r()));
+  ctx.P = Object.assign({}, base, { endAt: NOW - 7 * 3600e3 });
+  ok('con el último dato de hace más de 6 h no se publica (las «24 h» no acabarían ahora)', ctx.r() === null);
+  ctx.P = Object.assign({}, base, { endAt: NOW + 3600e3 });
+  ok('un último dato en el futuro (reloj atrasado) tampoco', ctx.r() === null);
+  ctx.P = Object.assign({}, base, { endAt: NOW + 3 * 6e4 });
+  ok('ni 3 min por delante: Inteligencia falla cerrado con el reloj atrasado y el Panel también', ctx.r() === null);
+  ctx.P = Object.assign({}, base, { coversNominal: false });
+  ok('una ventana que no cubre las 24 h no se publica', ctx.r() === null);
+  ctx.P = Object.assign({}, base, { valid: false });
+  ok('sin rentabilidad válida, nada (ni un cero inventado)', ctx.r() === null);
+  const today = fnSrc('_intv21TodayItems'), panel = fnSrc('_aurixPanelRet24');
+  ok('la puerta del Panel es la de «Hoy» en Inteligencia (cobertura, ≤ 6 h, no futuro)',
+     ['p.coversNominal !== false', 'now - p.endAt <= 6 * 3600e3', 'p.endAt <= now + 6e5'].every(x => today.includes(x) && panel.includes(x)));
+  const up = fnSrc('updatePerformance');
+  ok('el Panel la pinta bajo el total y la oculta sin cifra', /_aurixPanelRet24\(\)/.test(up) && /summaryPerfEl\.style\.display = 'none'/.test(up) && /summaryPerfEl\.style\.display = ''/.test(up));
+  ok('mismo formateador que Inteligencia (mismo redondeo y signo)', /_intv21Pct\(r\.pct, 2, true\)/.test(up));
+  ok('textos del Panel en los dos idiomas', /dshRet24: \(p\) => `Rentabilidad 24 h: \$\{p\}`/.test(app) && /dshRet24: \(p\) => `24 h return: \$\{p\}`/.test(app));
+}
+{
+  const ctx = {
+    lastRefreshAt: 1.8e12, _lastUpdateState: 'ok', complete: true, total: 1603.07,
+    _aurixAssessValuationCompleteness: () => ({ totalActive: 3, complete: ctx.complete }),
+    investableValueBase: () => ctx.total,
+    _intv4Money: (v) => v.toFixed(2) + ' €',
+  };
+  vm.createContext(ctx);
+  vm.runInContext(fnSrc('_intv21Fixed') + fnSrc('_intv21Pct') + fnSrc('_intv872LiveTotal') + fnSrc('_intv22Stats') + '; this.st = _intv22Stats;', ctx);
+  const s = { pts: [{ ts: 1.8e12 - 7 * 864e5, v: 1000 }, { ts: 1.8e12 - 36e5, v: 1010 }] };
+  const a = ctx.st('value', s);
+  ok('«Último valor» = el total en vivo del Panel, y el cambio sale de esa misma cifra', a.live && a.now === '1603.07 €' && /^\+603\.07 €/.test(a.delta), a.now + ' / ' + a.delta);
+  ctx._lastUpdateState = 'error';
+  ok('con el último refresco fallido no se presenta como «en vivo»: el último punto', (b => !b.live && b.now === '1010.00 €')(ctx.st('value', s)));
+  ctx._lastUpdateState = 'ok'; ctx.complete = false;
+  ok('con una valoración parcial (un precio o un tipo sin cargar), tampoco', !ctx.st('value', s).live);
+  ctx.complete = true;
+  ctx._aurixFxEurState = () => ({ status: 'approx' }); ctx._aurixFxEurExposureNative = () => 500;
+  ok('con el EUR/USD no actual (Panel: «valor aproximado») no se presenta como vivo', !ctx.st('value', s).live);
+  ctx._aurixFxEurExposureNative = () => 0;
+  ok('sin exposición EUR el tipo no afecta: sigue en vivo', ctx.st('value', s).live);
+  ok('las métricas de rentabilidad y estructura no se tocan', !ctx.st('return', { pts: [{ ts: 1, v: 0 }, { ts: 2, v: 1 }] }).live);
+  ok('el KPI dice su hora, la del Panel («Actualizado a las HH:MM»)', /st\.live \? `<dd data-live="1">\$\{esc\(st\.now\)\}<span class="intv7-asof">\$\{esc\(_intv872AsOfText\(\)\)\}/.test(app)
+     && /t\('updatedNow'\)/.test(fnSrc('_intv872AsOfText')));
 }
 
 console.log('\n' + (fail ? '✗' : '✓') + ' AURIX-PREMIUM-V871 — ' + pass + '/' + (pass + fail) + ' PASS');
