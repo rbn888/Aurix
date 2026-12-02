@@ -68746,6 +68746,9 @@ function _applyTab(tab) {
   if (typeof _mktPosReturn !== 'undefined' && tab !== 'market' && !(tab === 'home' && _mktPosOpenId)) _mktPosReturn = null;
   if (typeof _pgwReturnY !== 'undefined' && _pgwReturnY != null && tab !== _pgwDest) { _pgwReturnY = null; _pgwDest = null; }
   currentTab = tab;
+  // v874 · 2.7 — la pestaña se recuerda en ESTA pestaña del navegador (sessionStorage): recargar vuelve
+  // a ella; una visita nueva empieza en el Resumen. Sólo el nombre de la pestaña, ningún dato.
+  try { sessionStorage.setItem(_AURIX_TAB_RESTORE_KEY, tab); } catch (_) {}
   if (_loopInterval)   { clearInterval(_loopInterval);   _loopInterval   = null; }
   if (_marketInterval) { clearInterval(_marketInterval); _marketInterval = null; }
   // AW-6.1: opt the workspace tab out of the .app shell constraints so the
@@ -85367,7 +85370,28 @@ function _aurixMaybeFinishBoot(force) {
   if (force || allReady) {
     _aurixBootFinished = true;
     _aurixHideLoader();
+    try { setTimeout(_aurixRestoreTabAfterBoot, 0); } catch (_) {}
   }
+}
+// v874 · 2.7 — AL RECARGAR, LA MISMA PESTAÑA. Una sola vez, cuando el arranque ya pintó el Resumen.
+// Va por `switchTab`, así que cada pestaña aplica sus propias puertas (Free/Premium) como en un toque.
+// No se restaura con el onboarding o un modal abiertos, ni si el usuario ya navegó por su cuenta.
+const _AURIX_TAB_RESTORE_KEY = 'aurix_last_tab_v1';
+const _AURIX_TAB_RESTORABLE = ['market', 'intelligence', 'workspace'];
+let _aurixTabRestoreDone = false;
+function _aurixRestoreTabAfterBoot() {
+  if (_aurixTabRestoreDone) return;
+  _aurixTabRestoreDone = true;
+  try {
+    let tab = null;
+    try { tab = sessionStorage.getItem(_AURIX_TAB_RESTORE_KEY); } catch (_) { tab = null; }
+    if (_AURIX_TAB_RESTORABLE.indexOf(tab) < 0) return;
+    if (typeof currentTab !== 'undefined' && currentTab !== 'home') return;
+    if (document.body.classList.contains('modal-open')) return;
+    const onb = document.getElementById('onboardingOverlay');
+    if (onb && onb.classList.contains('open')) return;
+    if (typeof switchTab === 'function') switchTab(tab);
+  } catch (_) {}
 }
 window.__aurixMaybeFinishBoot = _aurixMaybeFinishBoot;
 // FAILSAFE: never let the splash hang. If any boot step stalls (slow auth, the
