@@ -5106,6 +5106,7 @@ const T = {
     fxHeroApprox:    ' · valor aproximado',   // estado breve y neutro (≥768 px); el detalle está en Ajustes
     fxBadgeApprox:   'Variación aproximada mientras se actualiza el tipo de cambio.',
     chartReturnSince: d => `desde ${d}`,
+    chartRet24Label: 'Rentabilidad 24 h',
     chartHistoryDays: n => n === 1 ? '1 día de historia' : `${n} días de historia`,
     chartValueChange: 'Variación del valor',
     catVsCost: 'vs coste',
@@ -8864,6 +8865,7 @@ const T = {
     fxHeroApprox:    ' · approximate value',
     fxBadgeApprox:   'Approximate change while the exchange rate updates.',
     chartReturnSince: d => `since ${d}`,
+    chartRet24Label: '24 h return',
     chartHistoryDays: n => n === 1 ? '1 day of history' : `${n} days of history`,
     chartValueChange: 'Value change',
     catVsCost: 'vs cost',
@@ -50456,9 +50458,32 @@ function _aurixChartValueChange(emg) {
     return { value, pct, color: pct > 0.05 ? 'up' : (pct < -0.05 ? 'down' : 'flat') };
   } catch (_) { return null; }
 }
+// v875 · P0-02 — EN 24H EL TÍTULO ES LA CIFRA DE HOY. Con 24H elegido, el título del gráfico dice lo
+// mismo que «Rentabilidad 24 h» bajo el total (mismo owner, `_aurixPanelRet24`), con su mismo color: dos
+// cifras de «hoy» distintas en la misma pantalla eran el fallo. Sin esa cifra, lo de siempre.
+function _aurixBadgeRet24(emg) {
+  try {
+    if (String((emg && emg.range) || '').toLowerCase() !== '24h' || typeof _aurixPanelRet24 !== 'function') return null;
+    const r = _aurixPanelRet24();
+    return (r && Number.isFinite(r.pct)) ? r : null;
+  } catch (_) { return null; }
+}
+// Los demás periodos se NOMBRAN: «30D · Variación del valor», para que el título diga de qué habla.
+function _aurixBadgeRangeTag(emg) {
+  const r = String((emg && emg.range) || '').toLowerCase();
+  if (r === '1y') return t('range1y');
+  if (r === 'all') return t('rangeAll');
+  return r ? r.toUpperCase() : '';
+}
 // Emergency badge text/tone from the emergency chart object (honours %/€ mode).
 function _aurixEmergencyBadgeText(emg) {
   try {
+    const r24 = (typeof _aurixBadgeRet24 === 'function') ? _aurixBadgeRet24(emg) : null;
+    if (r24) {
+      const curr = (typeof activePerfMode !== 'undefined' && activePerfMode === 'curr') && Number.isFinite(r24.money);
+      if (curr) return (typeof _dshFmtMoney2 === 'function') ? _dshFmtMoney2(r24.money) : String(r24.money);
+      return (typeof _intv21Pct === 'function') ? _intv21Pct(r24.pct, 2, true) : ((r24.pct >= 0 ? '+' : '') + r24.pct.toFixed(2) + '%');
+    }
     const vc = (typeof _aurixChartValueChange === 'function') ? _aurixChartValueChange(emg) : null;
     const pct = vc ? vc.pct : emg.returnPct, val = vc ? vc.value : emg.returnValue;
     const mode = (typeof activePerfMode !== 'undefined' && activePerfMode === 'curr') ? 'curr' : 'pct';
@@ -50471,14 +50496,21 @@ function _aurixEmergencyBadgeText(emg) {
 function _aurixEmergencyBadgeHtml(emg) {
   let lab = '';
   try {
-    if ((typeof _aurixChartValueChange === 'function') && _aurixChartValueChange(emg) && typeof t === 'function') {
+    const r24 = (typeof _aurixBadgeRet24 === 'function') ? _aurixBadgeRet24(emg) : null;
+    if (r24 && typeof t === 'function') {
+      const l = t('chartRet24Label');
+      if (typeof l === 'string' && l && l !== 'chartRet24Label') lab = '<span class="wsc-metric-lab">' + l + '</span>';
+    } else if ((typeof _aurixChartValueChange === 'function') && _aurixChartValueChange(emg) && typeof t === 'function') {
       const l = t('chartValueChange');
-      if (typeof l === 'string' && l && l !== 'chartValueChange') lab = '<span class="wsc-metric-lab">' + l + '</span>';
+      const tag = (typeof _aurixBadgeRangeTag === 'function') ? _aurixBadgeRangeTag(emg) : '';
+      if (typeof l === 'string' && l && l !== 'chartValueChange') lab = '<span class="wsc-metric-lab">' + (tag ? tag + ' · ' : '') + l + '</span>';
     }
   } catch (_) { lab = ''; }
   return lab + '<span class="wsc-metric-val">' + _aurixEmergencyBadgeText(emg) + '</span>';
 }
 function _aurixEmergencyBadgeTone(emg, fallback) {
+  const r24 = (typeof _aurixBadgeRet24 === 'function') ? _aurixBadgeRet24(emg) : null;
+  if (r24) return r24.pct > 0 ? 'up' : (r24.pct < 0 ? 'down' : 'flat');   // mismo umbral que la línea del Panel
   const vc = (typeof _aurixChartValueChange === 'function') ? _aurixChartValueChange(emg) : null;
   return vc ? vc.color : fallback;
 }
@@ -63441,8 +63473,14 @@ function updatePerformance() {
   summaryPerfEl.textContent = r.money != null ? t('dshRet24Money')(pf, _dshFmtMoney2(r.money).replace('-', '−')) : t('dshRet24')(pf);
   summaryPerfEl.title = t('dshRet24Help');
   summaryPerfEl.className = 'summary-perf ' + (r.pct > 0 ? 'positive' : (r.pct < 0 ? 'negative' : ''));
+  const _prev = summaryPerfEl.getAttribute('data-ret24');
   summaryPerfEl.setAttribute('data-ret24', String(r.pct));
   summaryPerfEl.style.display = '';
+  // v875 · P0-02 — si la cifra de hoy cambia con 24H elegido, el título del gráfico la sigue. Sólo
+  // cuando CAMBIA: el repintado del badge vuelve a pasar por aquí con la misma cifra y se detiene.
+  if (_prev !== String(r.pct) && typeof activeRange !== 'undefined' && String(activeRange).toLowerCase() === '24h' && typeof _aurixPaintReturnBadge === 'function') {
+    try { _aurixPaintReturnBadge(document.getElementById('chartChange'), 'desktop'); _aurixPaintReturnBadge(document.getElementById('chartChangeMobile'), 'mobile'); } catch (_) {}
+  }
 }
 // La rentabilidad 24 h que publica Inteligencia («Hoy»), con su MISMA puerta: ventana válida,
 // cubre las 24 h y acaba ahora (último dato de ≤ 6 h, nunca en el futuro). El importe sólo se
