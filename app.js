@@ -661,7 +661,7 @@ try { if (typeof window !== 'undefined') _aurixInstallDiagnosticsShare(window); 
 // APPJS_V y que el `app.js?v=` que index solicita. Si se queda atrás, `executedVersion`
 // nunca iguala a `expected`, la coherencia es imposible y el aviso "nueva versión
 // disponible" se queda fijo para siempre por muchas recargas que haga el usuario.
-try { if (typeof window !== 'undefined') window.__AURIX_APPJS_VERSION__ = '832'; } catch (_) {}
+try { if (typeof window !== 'undefined') window.__AURIX_APPJS_VERSION__ = '833'; } catch (_) {}
 
 // ── OWNER ÚNICO DEL AVISO "NUEVA VERSIÓN DISPONIBLE" ────────────────────────────
 // Esta app NO tiene Service Worker: todas las referencias a `navigator.serviceWorker` sólo
@@ -5107,6 +5107,7 @@ const T = {
     fxBadgeApprox:   'Variación aproximada mientras se actualiza el tipo de cambio.',
     chartReturnSince: d => `desde ${d}`,
     chartValueChange: 'Variación del valor',
+    catVsCost: 'vs coste',
     chartValueSinceNote: d => `Variación del valor desde el ${d}, primera fecha con valoración comparable. La curva conserva toda tu historia.`,
     dshRet24: (p) => `Rentabilidad 24 h: ${p}`,
     dshRet24Money: (p, m) => `Rentabilidad 24 h: ${p} · ${m}`,
@@ -8861,6 +8862,7 @@ const T = {
     fxBadgeApprox:   'Approximate change while the exchange rate updates.',
     chartReturnSince: d => `since ${d}`,
     chartValueChange: 'Value change',
+    catVsCost: 'vs cost',
     chartValueSinceNote: d => `Value change since ${d}, the first date with a comparable valuation. The chart keeps your full history.`,
     dshRet24: (p) => `24 h return: ${p}`,
     dshRet24Money: (p, m) => `24 h return: ${p} · ${m}`,
@@ -12131,6 +12133,15 @@ function switchLang(newLang) {
     const af = document.querySelector('.filter-btn.active')?.dataset.filter || 'all';
     searchInput.placeholder = T[lang].searchPH[af] || T[lang].searchPH.all;
   }
+  // AUDITORÍA v872 · 2.6 — el badge del gráfico y la línea de 24 h del Panel se escriben fuera de
+  // `data-i18n`: cambiando el idioma desde otra pestaña, al volver seguía «Value change». Se
+  // repintan siempre con el MISMO owner (el frame publicado; ningún cálculo nuevo).
+  try {
+    if (typeof _aurixPaintReturnBadge === 'function') {
+      _aurixPaintReturnBadge(document.getElementById('chartChange'), 'desktop');
+      _aurixPaintReturnBadge(document.getElementById('chartChangeMobile'), 'mobile');
+    }
+  } catch (_) {}
 }
 
 // ── State ──────────────────────────────────────────────────
@@ -35150,6 +35161,15 @@ function _dshFmtMoney0(n) {
   }
 }
 
+// AUDITORÍA v872 · 2.9 — importe con signo y DOS decimales (badge en modo € y línea de 24 h),
+// como el resto de cifras: «−24 €» parecía redondeado a mano.
+function _dshFmtMoney2(n) {
+  const locale = (typeof lang !== 'undefined' && lang === 'en') ? 'en-US' : 'es-ES';
+  try {
+    return new Intl.NumberFormat(locale, { style: 'currency', currency: baseCurrency, minimumFractionDigits: 2, maximumFractionDigits: 2, signDisplay: 'exceptZero' }).format(n);
+  } catch (_) { return (n >= 0 ? '+' : '') + formatBase(n); }
+}
+
 // Currency token + placement, derived once from Intl so the compact formatter
 // uses the SAME representation as the hero (no "$1.86M" vs "1.86M US$" mismatch).
 function _dshCurParts() {
@@ -35439,7 +35459,7 @@ function _dshPaintPerfSnapshot(root, doCountUp) {
         const c = ins.contributor.contribBase;
         blocks.push(block(ins.contributor.name, t('insContributor'), `<span class="perf-block-sub ${c >= 0 ? 'pos' : 'neg'}">${c >= 0 ? '+' : ''}${_dshMoneyCompact(c)}</span>`));
       }
-      if (ins.exposure) blocks.push(block(ins.exposure.name, t('insExposure'), `<span class="perf-block-sub perf-block-neutral">${ins.exposure.pct.toFixed(1)}%</span>`));
+      if (ins.exposure) blocks.push(block(ins.exposure.name, t('insExposure'), `<span class="perf-block-sub perf-block-neutral">${((typeof _aurixPctDigits === 'function') ? _aurixPctDigits(ins.exposure.pct, 1) : (ins.exposure.pct).toFixed(1))}%</span>`));
       if (ins.worst) blocks.push(block(ins.worst.name, t('insWorst'), pctSub(ins.worst.ch)));
     }
     const insightsHtml = blocks.length ? `<div class="perf-insights-grid">${blocks.join('')}</div>` : '';
@@ -50384,7 +50404,7 @@ function _aurixEmergencyBadgeText(emg) {
     const vc = (typeof _aurixChartValueChange === 'function') ? _aurixChartValueChange(emg) : null;
     const pct = vc ? vc.pct : emg.returnPct, val = vc ? vc.value : emg.returnValue;
     const mode = (typeof activePerfMode !== 'undefined' && activePerfMode === 'curr') ? 'curr' : 'pct';
-    if (mode === 'curr') return ((typeof _dshFmtMoney0 === 'function') ? _dshFmtMoney0(val) : ((val >= 0 ? '+' : '') + Math.round(val))) + _aurixReturnSinceSuffix(emg);
+    if (mode === 'curr') return ((typeof _dshFmtMoney2 === 'function') ? _dshFmtMoney2(val) : (typeof _dshFmtMoney0 === 'function') ? _dshFmtMoney0(val) : ((val >= 0 ? '+' : '') + Math.round(val))) + _aurixReturnSinceSuffix(emg);
     const pf = (typeof _dshFmtPct === 'function') ? _dshFmtPct(pct) : null;
     return (pf ? pf.text : ((pct >= 0 ? '+' : '') + pct.toFixed(2) + '%')) + _aurixReturnSinceSuffix(emg);
   } catch (_) { return ''; }
@@ -52577,6 +52597,9 @@ function _aurixPaintReturnBadge(el, surface) {
       _aurixEmergencyPaintBadgeNode(el, _pub || buildProductionPortfolioChart(_r), surface);
       // La nota del tipo lee el MISMO resultado publicado que acaba de pintarse.
       if (typeof _aurixFxMarkBadge === 'function') _aurixFxMarkBadge(el, _pub || ((typeof _aurixPublishedChartFor === 'function') ? _aurixPublishedChartFor(_r) : null));
+      // AUDITORÍA v872 · 2.1 — la línea «Rentabilidad 24 h» sólo se pintaba en `render()`: si la
+      // historia canónica llegaba después, faltaba hasta recargar. Se repinta con el badge.
+      try { if (typeof updatePerformance === 'function') updatePerformance(); } catch (_) {}
       return;
     }
     const snap = (typeof computePerformanceSnapshot === 'function') ? computePerformanceSnapshot(typeof activeRange !== 'undefined' ? activeRange : '24h') : null;
@@ -63166,14 +63189,17 @@ function updateCategoryCards() {
     // SPEC DASHBOARD-SUMMARY-CARDS — category return % directly UNDER the market indicator (desktop only;
     // CSS hides it on mobile). Same number/format/sign/color as the category detail header.
     const catReturn = isEmpty ? null : _aurixCatReturnDisplay(type);
+    // AUDITORÍA v872 · 2.2 — este % es ganancia frente al COSTE de compra, no la variación de 24 h:
+    // sin decirlo, Cripto en verde junto a un Bitcoin que baja hoy parecía un error. Se rotula.
+    const _vsCost = `<span class="cat-card-return-lab">${t('catVsCost')}</span>`;
     const catReturnHtml = catReturn
-      ? `<span class="cat-card-return ${catReturn.tone}" aria-hidden="true">${catReturn.text}</span>`
+      ? `<span class="cat-card-return ${catReturn.tone}" aria-hidden="true">${catReturn.text}${_vsCost}</span>`
       : '';
     // SPEC MOBILE-SUMMARY-CARDS — a MOBILE-ONLY twin of the return %, rendered in the content column directly
     // under the amount (left-aligned). Same data/text/tone as the desktop foot %; CSS shows exactly one per
     // breakpoint (this one on mobile, the foot one on desktop) so DESKTOP stays byte-identical to v529.
     const catReturnMobileHtml = catReturn
-      ? `<span class="cat-card-return-m ${catReturn.tone}" aria-hidden="true">${catReturn.text}</span>`
+      ? `<span class="cat-card-return-m ${catReturn.tone}" aria-hidden="true">${catReturn.text}${_vsCost}</span>`
       : '';
 
     // AURIX-DESKTOP-ALLOCATION-HUB-1: proportional allocation bar. The smart
@@ -63320,7 +63346,8 @@ function updatePerformance() {
   if (!r) { summaryPerfEl.style.display = 'none'; summaryPerfEl.textContent = ''; summaryPerfEl.removeAttribute('title'); summaryPerfEl.className = 'summary-perf'; return; }
   // El MISMO formateador que «Hoy» en Inteligencia: mismo redondeo y mismo signo.
   const pf = (typeof _intv21Pct === 'function') ? _intv21Pct(r.pct, 2, true) : _dshFmtPct(r.pct).text;
-  summaryPerfEl.textContent = r.money != null ? t('dshRet24Money')(pf, _dshFmtMoney0(r.money)) : t('dshRet24')(pf);
+  // Mismo signo menos (−) en el % y en el importe de la misma línea.
+  summaryPerfEl.textContent = r.money != null ? t('dshRet24Money')(pf, _dshFmtMoney2(r.money).replace('-', '−')) : t('dshRet24')(pf);
   summaryPerfEl.title = t('dshRet24Help');
   summaryPerfEl.className = 'summary-perf ' + (r.pct > 0 ? 'positive' : (r.pct < 0 ? 'negative' : ''));
   summaryPerfEl.setAttribute('data-ret24', String(r.pct));
@@ -63339,7 +63366,8 @@ function _aurixPanelRet24() {
     if (_aurixPanelRet24Memo && _aurixPanelRet24Memo.key === key && now - _aurixPanelRet24Memo.at < 4000) p = _aurixPanelRet24Memo.p;
     else {
       p = (typeof _aurixInvestablePerformance === 'function') ? _aurixInvestablePerformance('24h') : null;
-      _aurixPanelRet24Memo = { key, at: now, p };
+      // Sólo se memoriza una cifra válida: una espera (historia aún sin llegar) se re-pregunta.
+      _aurixPanelRet24Memo = (p && p.valid) ? { key, at: now, p } : null;
     }
     if (!(p && p.valid && Number.isFinite(p.returnPct) && p.coversNominal !== false
         && Number.isFinite(p.endAt) && now - p.endAt <= 6 * 3600e3 && p.endAt <= now + 6e5
@@ -73033,7 +73061,13 @@ function _intv5Reading(core, score, snap, intel, findingCount) {
     }
     case 'attention_material_fact':
       // El subtítulo genérico («algunos puntos que conviene mirar») no añadía nada: fuera.
-      title = _intv4T('intcc_read_attention'); sub = ''; break;
+      // AUDITORÍA v872 · 2.3 — el mismo principio que en la bandeja: con Salud en banda positiva
+      // («Estable») el veredicto «requiere atención» contradice al anillo de al lado. El titular
+      // habla del HECHO nuevo (un cambio medido, o una novedad) y no juzga el conjunto.
+      if (_AURIX_INTEL_HEALTH_POSITIVE.indexOf(String((score && score.band) || '')) !== -1) {
+        title = _intv4T((hasMaterialChange || (_anchorIns && _anchorIns.severity === _AURIX_AI_SEVERITY.NOTABLE_CHANGE)) ? 'intel_now_material' : 'intel_now_novelty');
+      } else title = _intv4T('intcc_read_attention');
+      sub = ''; break;
     case 'context_needed':
       title = _intv4T('intel_now_context'); sub = _intelQuestionText(q).why || _intv4T('intcc_sub_balanced'); break;
     case 'insufficient_history':
@@ -77082,11 +77116,12 @@ function _intv22EvoModuleHtml(esc) {
          data-points="${g.pts.length}" data-gaps="${g.gaps || 0}" data-dir="${esc(dir)}" data-evo-fact="${esc('evo_' + sel.metric + '_' + sel.win)}"${held ? ' data-hist-held="1"' : ''}${stable.held.some(m => m !== 'value' && m !== 'return') ? ' data-mem-held="1"' : ''}>
       <p class="intv15-stable-head intv22-head" data-evo-family="${esc(sel.metric)}" data-evo-key="${esc('evo_' + sel.metric + '_' + sel.win)}" data-period="${esc(sel.win)}"><span class="intv4-mem-what">${esc(head)}</span></p>
       <div class="intv21-evo-ctrl">
-        <div class="intv21-seg" role="group" aria-label="${esc(_intv4T('intv21_evo_metric_aria'))}">${sel.metrics.map(m => `
+        ${/* AUDITORÍA v872 · 2.4 — un selector con UNA sola opción parecía un botón que no hace nada: no se pinta. */ ''}
+        <div class="intv21-seg" role="group" aria-label="${esc(_intv4T('intv21_evo_metric_aria'))}"${sel.metrics.length < 2 ? ' hidden' : ''}>${sel.metrics.map(m => `
           <button type="button" class="intv21-chip${m === sel.metric ? ' is-on' : ''}" data-intv21-evo-metric="${esc(m)}" aria-pressed="${m === sel.metric ? 'true' : 'false'}" aria-label="${esc(_intv4T('intv22_m_' + m + '_aria'))}"${_intv4T('intv22_note_' + m) ? ` title="${esc(_intv4T('intv22_note_' + m))}" aria-describedby="intv7-evo-note-${esc(m)}"` : ''}>${esc(_intv4T('intv22_m_' + m))}</button>`).join('')}
         </div>
         ${/* La explicación de «Reparto» existe UNA vez en el documento; el chip la referencia. */ sel.metrics.filter(m => _intv4T('intv22_note_' + m)).map(m => `<span class="intcc-sr-only" id="intv7-evo-note-${esc(m)}">${esc(_intv4T('intv22_note_' + m))}</span>`).join('')}
-        <div class="intv21-seg is-win" role="group" aria-label="${esc(_intv4T('intv21_evo_win_aria'))}">${sel.wins.map(w => `
+        <div class="intv21-seg is-win" role="group" aria-label="${esc(_intv4T('intv21_evo_win_aria'))}"${sel.wins.length < 2 ? ' hidden' : ''}>${sel.wins.map(w => `
           <button type="button" class="intv21-chip${w === sel.win ? ' is-on' : ''}" data-intv21-evo-win="${esc(w)}" aria-pressed="${w === sel.win ? 'true' : 'false'}">${esc(_intv4T('intv21_win_' + w))}</button>`).join('')}
         </div>
       </div>
@@ -83583,6 +83618,9 @@ function _applyCurrencyChange(currency) {
   } else if (currentTab === 'market' && typeof renderMarket === 'function') {
     renderMarket();
   }
+  // AUDITORÍA v872 · 2.5 — Inteligencia formatea al pintarse y su firma de repintado no incluye
+  // la moneda: seguía en € tras pasar a USD. Mismo mecanismo que el cambio de breakpoint.
+  try { if (_intelRefreshSig != null) { _intelRefreshSig = '\u0000ccy'; _aurixIntelScheduleRefresh(); } } catch (_) {}
 }
 
 document.querySelectorAll('.menu-curr-btn').forEach(btn => {
@@ -84433,9 +84471,10 @@ function _adsHistoryRow(ev) {
 }
 function _adsInsightText(i) {
   switch (i.kind) {
-    case 'costVsMarket':   return t('insAvg')(formatBase(i.avgBase), i.ticker, formatBase(i.currentBase), i.pct.toFixed(1), i.dir);
+    // AUDITORÍA v872 · 2.8 — los % de la ficha con el separador del idioma (antes «0.5%» en español).
+    case 'costVsMarket':   return t('insAvg')(formatBase(i.avgBase), i.ticker, formatBase(i.currentBase), ((typeof _aurixPctDigits === 'function') ? _aurixPctDigits(i.pct, 1) : (i.pct).toFixed(1)), i.dir);
     case 'realized':       return t('insRealized')(formatBase(i.amountBase), i.name);
-    case 'weightCategory': return t('insWeight')(i.ticker, i.pct.toFixed(1), i.category);
+    case 'weightCategory': return t('insWeight')(i.ticker, ((typeof _aurixPctDigits === 'function') ? _aurixPctDigits(i.pct, 1) : (i.pct).toFixed(1)), i.category);
     default:               return t('ad.insufficient');
   }
 }
@@ -84457,11 +84496,11 @@ function renderAssetDetail() {
   if (glEl) {
     if (p.gainLoss) {
       const pos = p.gainLoss.abs.base >= 0;
-      glEl.textContent = `${pos ? '+' : '−'}${formatBase(Math.abs(p.gainLoss.abs.base))} (${pos ? '+' : '−'}${Math.abs(p.gainLoss.pct || 0).toFixed(1)}%)`;
+      glEl.textContent = `${pos ? '+' : '−'}${formatBase(Math.abs(p.gainLoss.abs.base))} (${pos ? '+' : '−'}${((typeof _aurixPctDigits === 'function') ? _aurixPctDigits(Math.abs(p.gainLoss.pct || 0), 1) : (Math.abs(p.gainLoss.pct || 0)).toFixed(1))}%)`;
       glEl.className   = 'ad2-v ' + (pos ? 'up' : 'down');
     } else { glEl.textContent = '—'; glEl.className = 'ad2-v'; }
   }
-  if ($('adsWeight')) $('adsWeight').textContent = (p.weightInCategory != null) ? p.weightInCategory.toFixed(1) + '%' : '—';
+  if ($('adsWeight')) $('adsWeight').textContent = (p.weightInCategory != null) ? ((typeof _aurixPctDigits === 'function') ? _aurixPctDigits(p.weightInCategory, 1) : (p.weightInCategory).toFixed(1)) + '%' : '—';
   const hist = $('adsHistory');
   if (hist) {
     const evs = (WL && WL.eventsForAsset) ? WL.eventsForAsset(id).slice().reverse() : [];

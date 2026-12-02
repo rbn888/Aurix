@@ -24786,6 +24786,9 @@ body.aurix-skeleton #totalValue::after {
   .mobile-slide-chart .perf-unit-block .chart-change .wsc-metric-since-sep { display: none; }
   .mobile-slide-chart .perf-unit-block .chart-change .wsc-metric-lab { display: block; margin-right: 0; white-space: normal; font-size: 10px; line-height: 1.25; letter-spacing: 0; }
   .mobile-slide-chart .range-toggle { flex: 1; min-width: 0; }
+  /* AUDITORÍA v872 · 2.9 — la tilde de «EVOLUCIÓN» sobresale de su línea de 11 px y el slider
+     (overflow:hidden) la cortaba justo en su borde superior. 3 px de aire la devuelven. */
+  .portfolio-mobile-slider .mobile-slide-chart .chart-title { padding-top: 3px; }
 
   /* PART 6 — give the plot breathing room (slightly taller).
      SPEC MOBILE-ABOVE-THE-FOLD-COMPRESSION — this scoped min-height is the TRUE
@@ -30885,6 +30888,9 @@ body.onb-addflow #liquidityOverlay .btn-submit { background: linear-gradient(180
 [data-explain-kind="info"]:focus-visible { outline-color: #8fb6ff; }
 /* TOTAL «desde fecha fiable»: la fecha acompaña al %, en tono neutro (no hereda verde/rojo). */
 .wsc-metric-since { color: var(--text-muted); font-weight: 500; white-space: nowrap; }
+.intv21-seg[hidden] { display: none !important; }
+/* AUDITORÍA v872 · 2.2 — el % de la tarjeta de categoría dice que es frente al coste. */
+.cat-card-return-lab { margin-left: 4px; font-size: 0.85em; font-weight: 500; color: var(--text-muted); }
 /* PREMIUM v871 · 0 — el badge dice QUÉ mide: «Variación del valor» (aportaciones incluidas). */
 .chart-change .wsc-metric-lab { color: var(--text-muted); font-weight: 500; margin-right: 6px; white-space: nowrap; }
 .aurix-fx-bubble { position: fixed; z-index: 2147482000; padding: 10px 12px; border-radius: 10px; font-size: 13px; line-height: 1.45;
