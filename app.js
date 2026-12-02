@@ -5888,7 +5888,7 @@ const T = {
     intel_dock_label:      'Para conocerte mejor',
     intel_h_v_weak:        'Débil',
     intel_h_v_watch:       'A vigilar',
-    intel_h_v_stable:      'Estable',
+    intel_h_v_stable:      'Mejorable',   // v875 · P0-08 (INT-01) — antes «Estable»: junto a un anillo ámbar y «Concentración elevada» se leía como «todo bien»
     intel_h_v_balanced:    'Equilibrada',
     intel_h_v_solid:       'Sólida',
     intel_h_v_excellent:   'Excelente',
@@ -9563,7 +9563,7 @@ const T = {
     intel_dock_label:      'To know you better',
     intel_h_v_weak:        'Weak',
     intel_h_v_watch:       'Worth watching',
-    intel_h_v_stable:      'Stable',
+    intel_h_v_stable:      'Could improve',
     intel_h_v_balanced:    'Balanced',
     intel_h_v_solid:       'Solid',
     intel_h_v_excellent:   'Excellent',
@@ -70150,7 +70150,8 @@ function _intccHealthScore(snap, drivers, intel) {   // eslint-disable-line no-u
   //                      se reparten entre sí, y el texto dice el hecho para que la
   //                      cifra y la palabra no puedan contradecirse a ningún valor.
   //   weight_in_few    → A VIGILAR  (<40)
-  //   weight_uneven    → ESTABLE    (40–60)
+  //   weight_uneven    → MEJORABLE  (40–60) — v875 · P0-08: el MISMO tramo y la misma clave; sólo cambia
+  //                      la palabra, que decía «Estable» sobre un anillo ámbar y una concentración elevada
   //   weight_spread    → EQUILIBRADA(≥60)
   // LAS BANDAS 40/60 GOBIERNAN N≥3. N=1 y N=2 son estados DEFINICIONALES y no
   // pasan por ellas: es lo que evita que un 75/25 se llame «equilibrada» sólo
