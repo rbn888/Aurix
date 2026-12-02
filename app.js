@@ -6828,6 +6828,7 @@ const T = {
     // §C — los parámetros comunes, las dos causas de la diferencia y el rango.
     wsb_params_title:  'Parámetros de la comparación',
     wsb_p_base:        'Patrimonio de partida',
+    wsb_base_from_at:  'Total del Panel · {d}',
     wsb_p_years:       'Horizonte',
     wsb_p_ret:         'Rentabilidad supuesta',
     wsb_need_inputs:   'Los resultados aparecen cuando declares el patrimonio de partida y el horizonte.',
@@ -10226,6 +10227,7 @@ const T = {
     wsb_concl_flat:    'With these parameters the scenarios do not separate appreciably.',
     wsb_params_title:  'Comparison parameters',
     wsb_p_base:        'Starting wealth',
+    wsb_base_from_at:  'Dashboard total · {d}',
     wsb_p_years:       'Horizon',
     wsb_p_ret:         'Assumed return',
     wsb_need_inputs:   'Results appear once you declare your starting wealth and the horizon.',
@@ -27975,7 +27977,7 @@ function _wsbAssumptionsListHtml(cmp) {
     t('wstool_asm_timing_end'),
     String(t('wsb_asm_common') || '').replace('{yl}', _wsbYl(cmp.years)),
     cmp.base.source === 'imported' ? String(t('wsb_asm_base_imported') || '').replace('{d}', _intccDate(cmp.base.at))
-      : cmp.base.source === 'portfolio' ? String(t('wsb_asm_base_portfolio') || '').replace('{d}', _intccDate(cmp.base.at))
+      : cmp.base.source === 'portfolio' ? String(t('wsb_asm_base_portfolio') || '').replace('{d}', _intccDateTime(cmp.base.at))
       : cmp.base.known ? t('wsb_asm_base_declared') : t('wsb_asm_base_unknown'),
   ];
   return rows.filter(Boolean).map(r => `<li>${esc(r)}</li>`).join('');
@@ -28305,7 +28307,7 @@ function _renderScenarioBuilder() {
     <section class="wsh-card wsb-params">
       <header class="wsh-head"><h3 class="wsh-title">${esc(t('wsb_params_title'))}</h3></header>
       <div class="wsb-params-grid">
-        <label class="ws4-field"><span class="ws4-field-name">${esc(t('wsb_p_base'))}</span><span class="ws4-field-input"><input class="ws4-num" type="text" inputmode="decimal" autocomplete="off" data-wsb-param="baseManual" value="${esc(_wsFormatInputNumber(params.baseManual))}">${_wsFieldUnitHtml('€')}</span></label>
+        <label class="ws4-field"><span class="ws4-field-name">${esc(t('wsb_p_base'))}</span><span class="ws4-field-input"><input class="ws4-num" type="text" inputmode="decimal" autocomplete="off" data-wsb-param="baseManual" value="${esc(_wsFormatInputNumber(params.baseManual))}">${_wsFieldUnitHtml('€')}</span>${(params.baseFrom === 'portfolio' && Number.isFinite(Number(params.baseFromAt)) && params.baseFromAt) ? `<span class="ws4-field-sub" data-wsb-base-at>${esc(String(t('wsb_base_from_at') || '').replace('{d}', _intccDateTime(Number(params.baseFromAt))))}</span>` : ''}</label>
         <label class="ws4-field"><span class="ws4-field-name">${esc(t('wsb_p_years'))}</span><span class="ws4-field-input"><input class="ws4-num" type="text" inputmode="decimal" autocomplete="off" data-wsb-param="years" value="${esc(_wsFormatInputNumber(params.years))}">${_wsFieldUnitHtml(t('wstool_unit_years'))}</span></label>
         <label class="ws4-field"><span class="ws4-field-name">${esc(t('wsb_p_ret'))}</span><span class="ws4-field-input"><input class="ws4-num" type="text" inputmode="decimal" autocomplete="off" data-wsb-param="ret" value="${esc(_wsFormatInputNumber(params.ret))}">${_wsFieldUnitHtml('%')}</span></label>
       </div>
@@ -59816,13 +59818,46 @@ function _aurixMktSnapshotOf(item) {
   return has ? s : null;
 }
 
+// v875 · P0-01 — UN PRECIO VIVO POR ACTIVO. La lista de Mercado, la ficha y el alta leen el MISMO
+// registro: el último que dejó el refresco de Mercado (consenso de proveedores). Busca por símbolo y,
+// si se conoce, por tipo, en los datos visibles y en la caché de cada pestaña. Sin registro ⇒ null.
+function _aurixLiveMarketItem(sym, type) {
+  try {
+    const norm = normalizeSymbol(sym || '');
+    if (!norm) return null;
+    const ty = String(type || '').toLowerCase();
+    const pools = [MARKET_DATA].concat(Object.keys(MARKET_CACHE || {}).map(k => MARKET_CACHE[k]));
+    let any = null;
+    for (const pool of pools) {
+      if (!Array.isArray(pool)) continue;
+      for (const d of pool) {
+        if (!d || normalizeSymbol(d.canonicalSymbol || d.symbol || '') !== norm) continue;
+        const px = Number(d.current_price != null ? d.current_price : d.price);
+        if (!(Number.isFinite(px) && px > 0)) continue;
+        if (!ty || String(d.type || '').toLowerCase() === ty) return d;
+        if (!any) any = d;
+      }
+    }
+    return ty ? null : any;
+  } catch (_) { return null; }
+}
+// La ficha abierta toma precio, cambio y sello del registro vivo; el resto sigue siendo el suyo.
+function _aurixMktLiveItem(item) {
+  if (!item) return item;
+  const live = _aurixLiveMarketItem(item.ticker || item.symbol, item.type);
+  if (!live || live === item) return item;
+  const out = Object.assign({}, item);
+  ['current_price', 'price', 'change24h', 'timestamp', 'stale', 'confidence'].forEach(k => { if (live[k] != null) out[k] = live[k]; });
+  return out;
+}
 function _aurixMktCurrentVM() {
+  const _live = (typeof _aurixMktLiveItem === 'function') ? _aurixMktLiveItem(_aurixMktItem) : _aurixMktItem;
   return _aurixMktBuildDetailVM({
-    item:     _aurixMktItem,
+    item:     _live,
     range:    _aurixMktRange,
     series:   _aurixMktSeries,
     meta:     _aurixMktMetaCur,
-    snapshot: _aurixMktSnapshotOf(_aurixMktItem),
+    snapshot: _aurixMktSnapshotOf(_live),
     nowMs:    Date.now(),
   }, _aurixMktVmDeps());
 }
@@ -67491,6 +67526,8 @@ async function refreshMarketInBackground(tab) {
       case 'commodities': await _refreshGeneric(tab, MARKET_COMMODITIES, COMMODITY_FALLBACKS,  'Materias');   break;
     }
     MARKET_CACHE_TS[tab] = Date.now();
+    // v875 · P0-01 — con una ficha abierta, su precio sigue al de la lista recién refrescada.
+    try { if (_aurixMktItem && typeof _aurixMktRenderHead === 'function') _aurixMktRenderHead(_aurixMktCurrentVM(), { pending: !_aurixMktSeries }); } catch (_) {}
   } finally {
     _LOADING[tab] = false;
   }
@@ -81516,7 +81553,11 @@ async function selectAsset(entry) {
 
     if (entry.type === 'crypto' && entry.coinId) {
       pendingCoinId = entry.coinId;
-      const data    = await fetchLivePrices([entry.coinId]);
+      // v875 · P0-01 — si Mercado tiene un precio reciente de esta cripto, es ESE (el de la lista y la
+      // ficha); sólo sin él se pide uno nuevo al proveedor.
+      const _live = (Date.now() - (MARKET_CACHE_TS.crypto || 0) < 2 * MARKET_CACHE_TTL) ? _aurixLiveMarketItem(entry.ticker, 'crypto') : null;
+      const _livePx = _live ? Number(_live.current_price != null ? _live.current_price : _live.price) : NaN;
+      const data    = (Number.isFinite(_livePx) && _livePx > 0) ? { [entry.coinId]: { usd: _livePx } } : await fetchLivePrices([entry.coinId]);
       price         = data[entry.coinId]?.usd ?? null;
       // Some coins return 0 as price (stablecoin edge cases) — treat as valid
       if (price === null || price === undefined) price = null;

@@ -22346,6 +22346,7 @@ body.gs-open { overflow: hidden; }
    Lo vio la captura; ningún assert geométrico preguntaba por la alineación de una fila. */
 .ws4-field > .ws4-field-input { margin-top: auto; }
 .ws4-field-name { font-size: 12px; color: var(--text-muted); }
+.ws4-field-sub { font-size: 12px; color: var(--text-muted); }   /* v875 · P0-01 — de dónde y cuándo sale la cifra */
 .ws4-field-input { position: relative; display: block; }
 .ws4-num {
   /* ── OBJETIVO TÁCTIL DE 44px (SPEC · Bloque 3) ──────────────────────────────
@@ -29112,6 +29113,8 @@ input.ws4-num.is-invalid {
 /* Dos columnas ya en móvil: tres campos apilados eran 218 px de editor. */
 .wsb-params-grid { grid-template-columns: 1fr 1fr; }
 @media (min-width: 560px) { .wsb-params-grid { grid-template-columns: repeat(3, 1fr); } }
+/* v875 · P0-01 — la hora de la base alarga su celda: las demás no se estiran con ella. */
+.wsb-params-grid { align-items: start; }
 .wsb-note.is-warn {
   margin-top: 10px; padding: 9px 11px; border-radius: 10px;
   font-size: 12px; line-height: 1.45; color: rgba(225,196,122,0.92);
