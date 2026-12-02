@@ -33172,3 +33172,7 @@ html:has(.wsbud-ed.is-open) { overflow: hidden; }
 .ws4-num-hint { margin: 4px 0 0; font-size: 12px; line-height: 1.35; color: rgba(225,196,122,0.95); }
 .ws4-num-hint.is-block { color: #f0897f; }
 .ws4-num.is-invalid { border-color: rgba(240,137,127,0.7) !important; }
+
+/* v875 · P0-07 — «Tus planes»: tarjetas de igual altura en cada fila y moneda propia del plan, dicha. */
+.wspl-grid { align-items: stretch; }
+.wspl-ccy { margin-left: 6px; font-size: 11px; font-weight: 600; color: var(--text-muted); white-space: nowrap; }

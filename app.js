@@ -7185,6 +7185,8 @@ const T = {
     wspl_spend:           'Reparto de gastos',
     wspl_share_contrib:   'aportado',
     wspl_share_invested:  'invertido',
+    wspl_share_invested_help: 'Lo que pusiste tú (capital inicial y aportaciones) sobre el capital final. El resto es crecimiento.',
+    wspl_in_ccy:          c => `en ${c}`,
     wspl_share_growth:    'crecimiento',
     wspl_share_principal: 'capital',
     wspl_share_interest:  'intereses',
@@ -10563,6 +10565,8 @@ const T = {
     wspl_spend:           'Spending breakdown',
     wspl_share_contrib:   'contributed',
     wspl_share_invested:  'invested',
+    wspl_share_invested_help: 'What you put in (starting capital and contributions) out of the final amount. The rest is growth.',
+    wspl_in_ccy:          c => `in ${c}`,
     wspl_share_growth:    'growth',
     wspl_share_principal: 'principal',
     wspl_share_interest:  'interest',
@@ -26295,7 +26299,9 @@ function _wsPlanShareHtml(sh) {
   // mostrando las cifras de otro documento, y por eso se retiró `_wsProjPreviewHtml`.
   // El rótulo va FUERA del `role="img"`: dentro, un lector de pantalla no lo leería y el
   // `aria-label` lo sustituiría.
-  return '<span class="wspl-viz">'
+  // v875 · P0-07 — «% invertido» se explica al pasar por encima (lo que pusiste tú frente al resto).
+  const _help = (typeof t === 'function') ? t(sh.ka + '_help') : '';
+  return '<span class="wspl-viz"' + (_help && _help !== sh.ka + '_help' ? ' title="' + esc(_help) + '"' : '') + '>'
     + '<span class="wspl-share" role="img" aria-label="' + esc(lbl) + '">'
     + '<span class="wspl-share-a" style="width:' + pa.toFixed(2) + '%"></span>'
     + '<span class="wspl-share-b"></span></span>'
@@ -26612,6 +26618,16 @@ function _renderDashboardPlans() {
     const sig = nm + '|' + mets.map(x => x.v).join('|') + '|' + share;
     const enter = _wsplSigs[it.kind + ':' + p.id] !== sig; _wsplSigs[it.kind + ':' + p.id] = sig;
     const ref = it.kind + ':' + p.id;
+    // v875 · P0-07 (PAN-W-13) — el nombre se MUESTRA con mayúscula inicial («primera vivienda» ⇒
+    // «Primera vivienda»); el guardado no se toca. Y si el plan está en otra moneda que la del Panel,
+    // se dice («en US$»): sus cifras son las de su documento, no una conversión.
+    const nmShow = nm ? String(nm).charAt(0).toLocaleUpperCase() + String(nm).slice(1) : nm;
+    let ccyTag = '';
+    try {
+      const dc = goal ? _wsgCcy(p) : _wsDocCurrencyOf(p);
+      if (dc && typeof baseCurrency !== 'undefined' && String(dc).toUpperCase() !== String(baseCurrency).toUpperCase())
+        ccyTag = `<span class="wspl-ccy">${esc(t('wspl_in_ccy')(String(dc).toUpperCase()))}</span>`;
+    } catch (_) { ccyTag = ''; }
     // CINCO FRANJAS SIEMPRE, aunque alguna vaya vacía: en escritorio son las filas de una
     // subrejilla compartida, así que cabecera, cifra, visual, métricas y CTA quedan a la misma
     // altura en toda la fila sin estirar ninguna tarjeta con huecos.
@@ -26624,7 +26640,7 @@ function _renderDashboardPlans() {
           <button type="button" class="dash-grip" title="${esc(t('dash_grip'))}" aria-label="${esc(t('dash_grip') + ' — ' + nm)}" aria-describedby="dashReorderHintPlans">
             <svg viewBox="0 0 10 16" aria-hidden="true"><circle cx="2.5" cy="3" r="1.3"/><circle cx="7.5" cy="3" r="1.3"/><circle cx="2.5" cy="8" r="1.3"/><circle cx="7.5" cy="8" r="1.3"/><circle cx="2.5" cy="13" r="1.3"/><circle cx="7.5" cy="13" r="1.3"/></svg>
           </button>
-          <span class="wspl-card-txt"><span class="wspl-name" title="${esc(nm)}">${esc(nm)}</span>${(!goal && p.inputs && /^\d{4}-\d{2}$/.test(String(p.inputs.periodKey || ''))) ? `<span class="wspl-period">${esc(_wsPeriodLabelShort(p.inputs.periodKey))}</span>` : '<span class="wspl-period" aria-hidden="true"></span>'}</span>
+          <span class="wspl-card-txt"><span class="wspl-name" title="${esc(nmShow)}">${esc(nmShow)}</span>${ccyTag}${(!goal && p.inputs && /^\d{4}-\d{2}$/.test(String(p.inputs.periodKey || ''))) ? `<span class="wspl-period">${esc(_wsPeriodLabelShort(p.inputs.periodKey))}</span>` : '<span class="wspl-period" aria-hidden="true"></span>'}</span>
           <button type="button" class="wspl-menu" data-wspl-menu="${esc(p.id)}" data-wspl-mkind="${esc(it.kind)}"
             aria-haspopup="true" aria-expanded="false"
             title="${esc(t('wspl_menu'))}" aria-label="${esc(t('wspl_menu') + ' — ' + nm)}">
