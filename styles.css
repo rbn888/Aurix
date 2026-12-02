@@ -33176,3 +33176,6 @@ html:has(.wsbud-ed.is-open) { overflow: hidden; }
 /* v875 · P0-07 — «Tus planes»: tarjetas de igual altura en cada fila y moneda propia del plan, dicha. */
 .wspl-grid { align-items: stretch; }
 .wspl-ccy { margin-left: 6px; font-size: 11px; font-weight: 600; color: var(--text-muted); white-space: nowrap; }
+/* v875 · P0-10 — con «Rentabilidad (sin aportaciones)» son cuatro cifras: rejilla 2×2. */
+.intv22-stats:has(> div:nth-child(4)) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.intv22-evo .intv22-stats:has(> div:nth-child(4)) > div:last-child { grid-column: auto; }

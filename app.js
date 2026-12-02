@@ -6102,7 +6102,9 @@ const T = {
     intv22_h_topx_flat: l => `${l}, el peso de tu mayor inversión se mantuvo.`,
     intv6_k_at_start: n => `${n} al inicio`, intv6_k_at_end: n => `${n} al final`, intv6_k_top_peak: 'Cambio del peso máximo', intv6_k_weight_chg: 'Cambio de peso',
     intv6_k_eff_start: 'Posiciones efectivas al inicio', intv6_k_liq_start: 'Liquidez al inicio', intv6_k_liq_end: 'Liquidez al final',
-    intv6_k_val_start: 'Valor inicial', intv6_k_val_end: 'Último valor', intv6_k_val_chg: 'Cambio de valor',
+    intv6_k_val_start: 'Valor inicial', intv6_k_val_end: 'Último valor', intv6_k_val_chg: 'Cambio de valor (con aportaciones)',
+    intv875_k_ret: 'Rentabilidad (sin aportaciones)', intv875_ret_na: 'No disponible',
+    intv875_k_ret_help: 'Lo que ganaron o perdieron tus inversiones en este periodo, sin contar el dinero que añadiste o retiraste.',
     intv22_h_liq_up: l => `${l}, tu liquidez ganó peso en la cartera.`,
     intv22_h_liq_down: l => `${l}, tu liquidez perdió peso en la cartera.`,
     intv22_h_liq_flat: l => `${l}, el peso de tu liquidez se mantuvo.`,
@@ -9725,7 +9727,9 @@ const T = {
     intv22_h_topx_flat: l => `${l}, the weight of your largest investment held steady.`,
     intv6_k_at_start: n => `${n} at start`, intv6_k_at_end: n => `${n} at end`, intv6_k_top_peak: 'Top weight change', intv6_k_weight_chg: 'Weight change',
     intv6_k_eff_start: 'Effective positions at start', intv6_k_liq_start: 'Cash at start', intv6_k_liq_end: 'Cash at end',
-    intv6_k_val_start: 'Starting value', intv6_k_val_end: 'Latest value', intv6_k_val_chg: 'Value change',
+    intv6_k_val_start: 'Starting value', intv6_k_val_end: 'Latest value', intv6_k_val_chg: 'Value change (incl. contributions)',
+    intv875_k_ret: 'Return (excl. contributions)', intv875_ret_na: 'Not available',
+    intv875_k_ret_help: 'What your investments gained or lost in this period, not counting money you added or withdrew.',
     intv22_h_liq_up: l => `${l}, cash took up more of your portfolio.`,
     intv22_h_liq_down: l => `${l}, cash took up less of your portfolio.`,
     intv22_h_liq_flat: l => `${l}, the weight of your cash held steady.`,
@@ -77409,6 +77413,20 @@ function _intv22EvoModuleHtml(esc) {
   // distintas: se explica una vez, accesible (lectores de pantalla y puntero).
   const peakHelp = (sel.metric === 'top' && st.a.note && st.b.note && st.a.note !== st.b.note) ? _intv4T('intv7_k_top_peak_help', st.a.note, st.b.note) : '';
   const held = !_intv22HistoryPublishable();
+  // v875 · P0-10 (INT-08) — «VALOR» SEPARA LO APORTADO DE LO GANADO. El cambio de valor incluye
+  // aportaciones y retiradas (se rotula); al lado va la RENTABILIDAD sin ellas, de la MISMA ventana y
+  // por el MISMO owner que la métrica «Rentabilidad» (`_intv21EvoSeries('return', win)`: TWR, con su
+  // puerta de validez y cobertura, y la misma retención mientras la historia no está confirmada).
+  // Dar de alta un activo es un flujo: no la sube. Sin cifra fiable, «No disponible», nunca un cero.
+  let evoRet = '';
+  if (sel.metric === 'value') {
+    let rs = null;
+    // Con la historia aún sin confirmar (`held`) la pestaña «Rentabilidad» no publica: esto tampoco.
+    try { rs = (!held && typeof _intv21EvoSeries === 'function') ? _intv21EvoSeries('return', sel.win) : null; } catch (_) { rs = null; }
+    const rv = rs && rs.pts && rs.pts.length ? rs.pts[rs.pts.length - 1].v : null;
+    const rTone = Number.isFinite(rv) ? (rv > 0 ? 'up' : (rv < 0 ? 'down' : 'flat')) : 'neutral';
+    evoRet = `<div data-evo-ret><dt title="${esc(_intv4T('intv875_k_ret_help'))}">${esc(_intv4T('intv875_k_ret'))}</dt><dd class="is-${rTone}">${esc(Number.isFinite(rv) ? _intv21Pct(rv, 2, true) : _intv4T('intv875_ret_na'))}</dd></div>`;
+  }
   // Liquidez ausente: su causa queda en el marcado (QA) y, si es el linaje aún no leído,
   // el refresco la incorpora al llegar SIN cambiar la métrica elegida.
   const liqWhy = (sel.metrics.indexOf('liquidity') === -1) ? _intv11LiqReason() : '';
@@ -77430,7 +77448,7 @@ function _intv22EvoModuleHtml(esc) {
       <dl class="intv22-stats">
         <div><dt>${esc(kl[0])}</dt><dd>${esc(st.start)}</dd></div>
         <div><dt>${esc(kl[1])}</dt>${st.live ? `<dd data-live="1">${esc(st.now)}<span class="intv7-asof">${esc(_intv872AsOfText())}</span></dd>` : `<dd title="${esc(lastDay)}"${stale ? '' : ` aria-label="${esc(st.now + ' · ' + lastDay)}"`}>${esc(st.now)}${stale ? `<span class="intv7-asof">${esc(_intv4T('intv7_k_asof', lastDay))}</span>` : ''}</dd>`}</div>
-        <div><dt${peakHelp ? ` title="${esc(peakHelp)}"` : ''}>${esc(kl[2])}${peakHelp ? `<span class="intcc-sr-only">. ${esc(peakHelp)}</span>` : ''}</dt><dd class="is-${tone}">${esc(st.delta)}</dd></div>
+        <div><dt${peakHelp ? ` title="${esc(peakHelp)}"` : ''}>${esc(kl[2])}${peakHelp ? `<span class="intcc-sr-only">. ${esc(peakHelp)}</span>` : ''}</dt><dd class="is-${tone}">${esc(st.delta)}</dd></div>${evoRet}
       </dl>
       <div class="intv21-evo-plot${anim ? ' is-anim' : ''}${g.bars ? ' is-bars' : ''}" data-chart="${g.bars ? 'bars' : 'line'}" tabindex="0" role="img"
            aria-label="${esc([head, _intv4T('intv22_plot_aria')].filter(Boolean).join(' '))}"${note ? ` aria-describedby="intv7-evo-note-${esc(sel.metric)}"` : ''} data-sparse="${sparse ? '1' : '0'}"
