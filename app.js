@@ -63367,9 +63367,12 @@ function updateCategoryCards() {
       // silent price refresh (same detail calc). CSS shows exactly one per breakpoint.
       const rt = (dist.valueBase > 0) ? _aurixCatReturnDisplay(type) : null;
       const rtEl = card.querySelector('.cat-card-return');
-      if (rtEl) { if (rt) { rtEl.className = 'cat-card-return ' + rt.tone; rtEl.textContent = rt.text; rtEl.style.display = ''; } else { rtEl.textContent = ''; rtEl.style.display = 'none'; } }
+      // v875 — el refresco silencioso conserva el rótulo «vs coste» (AUDITORÍA v872 · 2.2): escribir sólo
+      // el texto lo borraba en cuanto llegaban precios nuevos.
+      const _vsCost = `<span class="cat-card-return-lab">${t('catVsCost')}</span>`;
+      if (rtEl) { if (rt) { rtEl.className = 'cat-card-return ' + rt.tone; rtEl.innerHTML = escHtml(rt.text) + _vsCost; rtEl.style.display = ''; } else { rtEl.textContent = ''; rtEl.style.display = 'none'; } }
       const rtmEl = card.querySelector('.cat-card-return-m');
-      if (rtmEl) { if (rt) { rtmEl.className = 'cat-card-return-m ' + rt.tone; rtmEl.textContent = rt.text; rtmEl.style.display = ''; } else { rtmEl.textContent = ''; rtmEl.style.display = 'none'; } }
+      if (rtmEl) { if (rt) { rtmEl.className = 'cat-card-return-m ' + rt.tone; rtmEl.innerHTML = escHtml(rt.text) + _vsCost; rtmEl.style.display = ''; } else { rtmEl.textContent = ''; rtmEl.style.display = 'none'; } }
     });
     return;
   }
