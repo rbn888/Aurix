@@ -2331,7 +2331,7 @@ let _aurixBackendHydrateInFlight = false;        // dedupe concurrent loads → 
 let _aurixBackendHydrateAttempts = 0;            // backoff counter (reset to 0 on success)
 let _aurixBackendHydrateRetryTimer = null;       // single pending retry
 function _aurixBackendAuthClientReady() { try { return !!(typeof currentUser !== 'undefined' && currentUser && currentUser.id && typeof supabaseClient !== 'undefined' && supabaseClient); } catch (_) { return false; } }
-function _aurixSetBackendSnapshotsState(s) { _aurixBackendSnapshotsState = s; try { if (typeof window !== 'undefined') window.aurixBackendSnapshotsState = s; } catch (_) {} }
+function _aurixSetBackendSnapshotsState(s) { _aurixBackendSnapshotsState = s; try { if (typeof window !== 'undefined') window.aurixBackendSnapshotsState = s; } catch (_) {} try { if (typeof _aurixChartHoldSyncFailed === 'function') _aurixChartHoldSyncFailed(); } catch (_) {} }
 function _aurixForceMergedChartRepaint() {
   // Invalidate the frontend-only visual memo so the painter cannot skip the repaint as "no visual change".
   try { if (typeof _aurixLastVisualSig !== 'undefined' && _aurixLastVisualSig) { Object.keys(_aurixLastVisualSig).forEach(function (k) { _aurixLastVisualSig[k] = null; }); } } catch (_) {}
@@ -5045,6 +5045,8 @@ const T = {
     // Sólo cuando la causa CERTIFICADA es el cambio de base del tipo (EUR a 0,92 → tipo fechado).
     chartReturnPreparing:     'Rentabilidad en preparación',
     chartHoldSlow:            'Tu evolución está tardando más de lo habitual',
+    chartHoldFailed:          'No hemos podido cargar tu evolución.',
+    chartHoldRetry:           'Reintentar',
     chartTipValue:   'Valor cartera',
     perfSnapshotTitle: 'Resumen de rendimiento',
     perfMax:         'Máximo',
@@ -5107,7 +5109,7 @@ const T = {
     fxBadgeApprox:   'Variación aproximada mientras se actualiza el tipo de cambio.',
     chartReturnSince: d => `desde ${d}`,
     chartRet24Label: 'Rentabilidad 24 h',
-    chartHistoryDays: n => n === 1 ? '1 día de historia' : `${n} días de historia`,
+    chartDataSince: d => `Datos desde el ${d}`,
     chartValueChange: 'Variación del valor',
     catVsCost: 'vs coste',
     chartValueSinceNote: d => `Variación del valor desde el ${d}, primera fecha con valoración comparable. La curva conserva toda tu historia.`,
@@ -8809,6 +8811,8 @@ const T = {
     chartReturnUnavailable:   'Return not calculable',
     chartReturnPreparing:     'Return being prepared',
     chartHoldSlow:            'Your history is taking longer than usual',
+    chartHoldFailed:          "We couldn't load your history.",
+    chartHoldRetry:           'Retry',
     chartTipValue:   'Portfolio value',
     perfSnapshotTitle: 'Performance snapshot',
     perfMax:         'High',
@@ -8866,7 +8870,7 @@ const T = {
     fxBadgeApprox:   'Approximate change while the exchange rate updates.',
     chartReturnSince: d => `since ${d}`,
     chartRet24Label: '24 h return',
-    chartHistoryDays: n => n === 1 ? '1 day of history' : `${n} days of history`,
+    chartDataSince: d => `Data since ${d}`,
     chartValueChange: 'Value change',
     catVsCost: 'vs cost',
     chartValueSinceNote: d => `Value change since ${d}, the first date with a comparable valuation. The chart keeps your full history.`,
@@ -12141,6 +12145,8 @@ function switchLang(newLang) {
     const af = document.querySelector('.filter-btn.active')?.dataset.filter || 'all';
     searchInput.placeholder = T[lang].searchPH[af] || T[lang].searchPH.all;
   }
+  // v875 · P0-03 — el aviso de historia fallida se vuelve a escribir en el idioma nuevo.
+  try { document.querySelectorAll('.wsc-hold-failed').forEach(b => b.remove()); if (typeof _aurixChartHoldSyncFailed === 'function') _aurixChartHoldSyncFailed(); } catch (_) {}
   // AUDITORÍA v872 · 2.6 — el badge del gráfico y la línea de 24 h del Panel se escriben fuera de
   // `data-i18n`: cambiando el idioma desde otra pestaña, al volver seguía «Value change». Se
   // repintan siempre con el MISMO owner (el frame publicado; ningún cálculo nuevo).
@@ -44788,13 +44794,43 @@ function _aurixDashboardFirstRenderPending() {
 // de la retención no lo reinicia ni parpadea) y lo sustituye el primer frame definitivo.
 // Si la espera se alarga, una nota discreta aparece SOLO por CSS (sin timer ni estado): la retención se
 // libera sola cuando las fuentes asientan (ver `_aurixChartPublicationSourcesPending`).
-const _AURIX_CHART_HOLD_SVG = '<svg class="chart-loading-skin__line" viewBox="0 0 100 40" preserveAspectRatio="none"><path class="chart-loading-skin__area" d="M0,30 C14,26 24,31 38,23 C52,15 66,20 80,15 C88,12 94,14 100,13 L100,40 L0,40 Z"/><path class="chart-loading-skin__stroke" d="M0,30 C14,26 24,31 38,23 C52,15 66,20 80,15 C88,12 94,14 100,13"/></svg>';
+const _AURIX_CHART_HOLD_SVG = '<svg class="chart-loading-skin__line" viewBox="0 0 100 40" preserveAspectRatio="none"><path class="chart-loading-skin__area" d="M0,24 L100,24 L100,40 L0,40 Z"/><path class="chart-loading-skin__stroke" d="M0,24 L100,24"/></svg>';
 function _aurixChartHoldSkeleton(hostEl) {
   if (!hostEl) return;
   try { if (hostEl.querySelector('.chart-loading-skin.wsc-hold')) return; } catch (_) {}
   let slow = 'Tu evolución está tardando más de lo habitual';
   try { if (typeof _aurixChartStateI18n === 'function') slow = _aurixChartStateI18n('chartHoldSlow', slow); } catch (_) {}
   try { hostEl.innerHTML = '<div class="chart-loading-skin wsc-hold" aria-hidden="true">' + _AURIX_CHART_HOLD_SVG + '<div class="wsc-hold-slow">' + slow + '</div></div>'; } catch (_) {}
+  try { if (typeof _aurixChartHoldSyncFailed === 'function') _aurixChartHoldSyncFailed(); } catch (_) {}
+}
+// v875 · P0-03 — SI LA HISTORIA NO LLEGA, SE DICE. Con la lectura de la historia del servidor
+// FALLIDA la retención es la correcta (no se publica una serie incompleta), pero el usuario veía una
+// caja vacía o un esqueleto con «está tardando», indefinidamente. Ahora cada retención visible dice
+// «No hemos podido cargar tu evolución» con «Reintentar» (el mismo lector, a mano). Al volver a cargar
+// o al llegar la historia, el aviso se retira solo y el primer frame definitivo lo sustituye.
+function _aurixChartHoldSyncFailed() {
+  if (typeof document === 'undefined') return;
+  const failed = (typeof _aurixBackendSnapshotsState !== 'undefined' && _aurixBackendSnapshotsState === 'failed');
+  document.querySelectorAll('.chart-loading-skin.wsc-hold').forEach(h => {
+    let box = h.querySelector('.wsc-hold-failed');
+    if (!failed) { if (box) box.remove(); h.classList.remove('is-failed'); h.setAttribute('aria-hidden', 'true'); return; }
+    if (box) return;
+    box = document.createElement('div');
+    box.className = 'wsc-hold-failed';
+    box.setAttribute('role', 'status');
+    const msg = document.createElement('span');
+    msg.textContent = (typeof _aurixChartStateI18n === 'function') ? _aurixChartStateI18n('chartHoldFailed', 'No hemos podido cargar tu evolución.') : 'No hemos podido cargar tu evolución.';
+    const btn = document.createElement('button');
+    btn.type = 'button'; btn.className = 'wsc-hold-retry';
+    btn.textContent = (typeof _aurixChartStateI18n === 'function') ? _aurixChartStateI18n('chartHoldRetry', 'Reintentar') : 'Reintentar';
+    btn.addEventListener('click', e => {
+      e.preventDefault(); e.stopPropagation();
+      try { if (_aurixBackendHydrateRetryTimer) { clearTimeout(_aurixBackendHydrateRetryTimer); _aurixBackendHydrateRetryTimer = null; } } catch (_) {}
+      try { _aurixHydrateBackendSnapshots('manual_retry'); } catch (_) {}
+    });
+    box.appendChild(msg); box.appendChild(btn);
+    h.appendChild(box); h.classList.add('is-failed'); h.removeAttribute('aria-hidden');
+  });
 }
 function _aurixReturnPendingHTML() {
   const _txt  = (typeof _aurixChartStateI18n === 'function') ? _aurixChartStateI18n('chartCalculating', _AURIX_RETURN_PENDING_TEXT) : _AURIX_RETURN_PENDING_TEXT;
@@ -44959,12 +44995,18 @@ function _aurixHistoryPresentationBadge(emg, surface) {
   // texto estático, tono plano, cero color direccional, cero porcentaje. Sin CSS nuevo.
   // v874 — un rango más largo que la historia dice CUÁNTA historia hay (por qué 7D/30D/1A coinciden).
   // Es un hecho, no una promesa: no se anuncia fecha, porque otras puertas pueden seguir bloqueando.
-  let _days = '';
+  // v875 · P0-03 (PAN-M-03, IDI-01) — UN SOLO ESTADO: la línea real y «Datos desde el dd/mm». Un aviso
+  // («Historial insuficiente», «Rentabilidad no calculable») encima de una línea dibujada se leía como
+  // contradicción; la fecha dice lo mismo sin negar lo que se ve. Igual en los dos idiomas.
   try {
     const _n = (typeof _aurixRangeHistoryDays === 'function') ? _aurixRangeHistoryDays(emg) : null;
-    if (_n) _days = '<span class="wsc-metric-since"><span class="wsc-metric-since-sep"> · </span>' + t('chartHistoryDays')(_n) + '</span>';
-  } catch (_) { _days = ''; }
-  return { html: '<span class="wsc-metric-val">' + _aurixReturnPresentationText(pres) + '</span>' + _days,
+    if (_n && Number.isFinite(emg.firstTs)) {
+      const loc = (typeof lang !== 'undefined' && lang === 'en') ? 'en-GB' : 'es-ES';
+      const d = new Date(emg.firstTs).toLocaleDateString(loc, { day: '2-digit', month: '2-digit' });
+      return { html: '<span class="wsc-metric-val">' + t('chartDataSince')(d) + '</span>', className: 'chart-change flat', pres: pres };
+    }
+  } catch (_) {}
+  return { html: '<span class="wsc-metric-val">' + _aurixReturnPresentationText(pres) + '</span>',
            className: 'chart-change flat', pres: pres };
 }
 // Días de historia real que dibuja la línea, sólo cuando el rango pide MÁS de los que hay. 24H nunca.
@@ -44977,7 +45019,7 @@ function _aurixRangeHistoryDays(emg) {
     const allMin = (typeof _AURIX_ALL_MIN_TRUST_SPAN_MS === 'number') ? _AURIX_ALL_MIN_TRUST_SPAN_MS : 21 * 864e5;
     if (r === 'all' ? !(spanMs < allMin) : !(Number.isFinite(req) && spanMs < 0.8 * req)) return null;
     const n = Math.floor(spanMs / 864e5);
-    return n >= 1 ? n : null;
+    return spanMs >= 0 ? Math.max(1, n) : null;   // menos de un día también es «datos desde hoy»
   } catch (_) { return null; }
 }
 // ── P0-FINAL-UI-DOM-BINDING-FIX ──────────────────────────────────────────────────

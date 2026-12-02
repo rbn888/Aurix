@@ -94,8 +94,8 @@ vm.runInContext(fn('_aurixRangeHistoryDays'), sb);
   ok('g 7D que ya cubre su periodo ⇒ nada', D('7d', 6) === null);
   ok('h 24H nunca', D('24h', 0.5) === null);
   ok('i TOTAL joven ⇒ días; TOTAL maduro ⇒ nada', D('all', 4) === 4 && D('all', 60) === null);
-  ok('j no se promete ninguna fecha', !/chartReturnAvailableOn|_aurixReturnAvailableTs/.test(src));
-  ok('k textos es/en', /chartHistoryDays: n => n === 1 \? '1 día de historia' : `\$\{n\} días de historia`/.test(src) && /chartHistoryDays: n => n === 1 \? '1 day of history' : `\$\{n\} days of history`/.test(src)); }
+  ok('j no se promete ninguna fecha futura', !/chartReturnAvailableOn|_aurixReturnAvailableTs/.test(src));
+  ok('k un solo estado «Datos desde el dd/mm» (es/en), sin aviso contradictorio', /chartDataSince: d => `Datos desde el \$\{d\}`/.test(src) && /chartDataSince: d => `Data since \$\{d\}`/.test(src) && /t\('chartDataSince'\)\(d\)/.test(src)); }
 
 console.log('\n' + (fail ? 'FAIL' : 'PASS') + ' — ' + pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);

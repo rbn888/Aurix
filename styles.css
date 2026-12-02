@@ -3948,6 +3948,21 @@ body:not(.hero-active) #orb-canvas {
 }
 @keyframes wscHoldSlow { to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .wsc-hold-slow { animation-duration: 0s; } }
+/* v875 · P0-03 — historia fallida: aviso claro y «Reintentar», visibles al instante y pulsables. */
+.wsc-hold.is-failed .wsc-hold-slow,
+.wsc-hold.is-failed .chart-loading-skin__line { display: none; }
+.wsc-hold-failed {
+  position: absolute; left: 0; right: 0; top: 50%; transform: translateY(-50%);
+  display: flex; flex-direction: column; align-items: center; gap: 10px;
+  padding: 0 16px; text-align: center; font-size: 13px; line-height: 1.4;
+  color: var(--text-secondary, #b8bfcc); pointer-events: auto; z-index: 2;
+}
+.wsc-hold-retry {
+  min-height: 36px; padding: 0 16px; border-radius: 10px; cursor: pointer;
+  font: inherit; font-weight: 600; color: var(--text-primary, #fff);
+  background: rgba(74,130,240,0.18); border: 1px solid rgba(138,166,255,0.35);
+}
+.wsc-hold-retry:hover { background: rgba(74,130,240,0.28); }
 
 /* Very calm breathing so it feels alive without an aggressive shimmer. */
 @keyframes chart-ghost-breathe {
