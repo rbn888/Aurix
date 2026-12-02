@@ -5363,7 +5363,8 @@ const T = {
     settingsSessionNone:    'Sin sesión',
     settingsPlanDescFree:   'Seguimiento completo de tu patrimonio. Sin límite de activos.',
     settingsPlanDescPremium:'Acceso completo a todas las herramientas premium.',
-    settingsPlanDescGranted:'Tu plan contratado es Free, pero tienes acceso Premium concedido a todas las herramientas.',
+    settingsPlanDescGranted:'Acceso Premium concedido, sin fecha de fin. No hay suscripción ni pagos que gestionar.',
+    settingsPlanDescGrantedUntil: d => `Acceso Premium concedido hasta el ${d}. No hay suscripción ni pagos que gestionar.`,
     settingsAccessGranted:  'ACCESO PREMIUM',
     settingsResetDoneToast: 'Cartera reiniciada',
     settingsResetFailToast: 'No se pudo completar el reinicio. Reintenta.',
@@ -8259,7 +8260,7 @@ const T = {
     pw_active_title:   'Tu plan Premium está activo',
     pw_active_note:    'Gestiona tu método de pago o cancela cuando quieras.',
     pw_granted_title:  'Tienes acceso Premium concedido',
-    pw_granted_note:   'Tu plan contratado es Free: no hay suscripción ni método de pago que gestionar.',
+    pw_granted_note:   'Sin fecha de fin. No hay suscripción ni pagos que gestionar.',
     pw_unavailable:    'La compra todavía no está disponible. Vuelve en unos minutos.',
     pw_problem_title:  'Hay un problema con tu suscripción',
     pw_past_due_note:  'No hemos podido cobrar tu último pago. Actualiza tu método de pago o cancela desde el portal.',
@@ -9114,7 +9115,8 @@ const T = {
     settingsSessionNone:    'No session',
     settingsPlanDescFree:   'Full wealth tracking. No asset limit.',
     settingsPlanDescPremium:'Full access to every premium tool.',
-    settingsPlanDescGranted:'Your contracted plan is Free, but you have been granted Premium access to every tool.',
+    settingsPlanDescGranted:'Premium access granted, with no end date. There is no subscription or payment to manage.',
+    settingsPlanDescGrantedUntil: d => `Premium access granted until ${d}. There is no subscription or payment to manage.`,
     settingsAccessGranted:  'PREMIUM ACCESS',
     settingsResetDoneToast: 'Portfolio reset',
     settingsResetFailToast: 'Reset could not complete. Try again.',
@@ -11560,7 +11562,7 @@ const T = {
     pw_active_title:   'Your Premium plan is active',
     pw_active_note:    'Manage your payment method or cancel whenever you want.',
     pw_granted_title:  'You have been granted Premium access',
-    pw_granted_note:   'Your contracted plan is Free: there is no subscription or payment method to manage.',
+    pw_granted_note:   'No end date. There is no subscription or payment to manage.',
     pw_unavailable:    'Purchasing is not available yet. Please check back in a few minutes.',
     pw_problem_title:  'There is a problem with your subscription',
     pw_past_due_note:  "We couldn't take your last payment. Update your payment method or cancel from the portal.",
@@ -91239,6 +91241,13 @@ function _settingsPopulate() {
       : (_aurixAccessGranted() ? 'settingsPlanDescGranted' : 'settingsPlanDescFree');
     try { descEl.setAttribute('data-i18n', descKey); } catch (_) {}
     descEl.textContent = _settingsT(descKey);
+    // v875 · P0-09 (MEM-01) — UN SOLO ESTADO: con acceso concedido la tarjeta dice Premium y la
+    // descripción ya no afirma «tu plan contratado es Free» (dos planes «actuales» en la misma
+    // tarjeta). Si el acceso tiene fin, se dice hasta cuándo.
+    try {
+      const d = (descKey === 'settingsPlanDescGranted') ? _aurixGrantedUntilText() : '';
+      if (d) { descEl.removeAttribute('data-i18n'); descEl.textContent = t('settingsPlanDescGrantedUntil')(d); }
+    } catch (_) {}
   }
 
   // M.04 — la tarjeta de oferta era un cartel de "Próximamente" de cuando no había
@@ -91329,6 +91338,15 @@ function _settingsPopulate() {
   _settingsPaintProfile();
 }
 
+// Fecha de fin del acceso concedido, legible; '' si no tiene fin o no se sabe.
+function _aurixGrantedUntilText() {
+  try {
+    const vu = (typeof _aurixEnt !== 'undefined' && _aurixEnt) ? _aurixEnt.validUntil : null;
+    const d = vu ? new Date(vu) : null;
+    if (!d || isNaN(d.getTime())) return '';
+    return d.toLocaleDateString((typeof lang !== 'undefined' && lang === 'en') ? 'en-GB' : 'es-ES', { day: 'numeric', month: 'long', year: 'numeric' });
+  } catch (_) { return ''; }
+}
 function _settingsPaintProfile() {
   const profile = (typeof _aurixInvestorProfile === 'function')
     ? _aurixInvestorProfile()
@@ -92703,7 +92721,7 @@ try {
       ? `<div class="aurix-premium-plans is-managed" data-access="granted">
            <div class="aurix-premium-plan aurix-premium-standard is-featured">
              <h3 class="aurix-premium-plan-title">${esc(t('pw_granted_title'))}</h3>
-             <p class="aurix-premium-plan-note">${esc(t('pw_granted_note'))}</p>
+             <p class="aurix-premium-plan-note">${esc((typeof _aurixGrantedUntilText === 'function' && _aurixGrantedUntilText()) ? t('settingsPlanDescGrantedUntil')(_aurixGrantedUntilText()) : t('pw_granted_note'))}</p>
            </div>
          </div>`
       : managed
