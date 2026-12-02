@@ -5624,6 +5624,7 @@ const T = {
     numHintGroup:      (v, alt) => `Se lee como ${v}. Si es un decimal, escribe ${alt}.`,
     numHintDecimal:    (v, alt) => `Se lee como ${v}. Si son miles, escribe ${alt}.`,
     numHintInvalid:    'Número no válido. Usa sólo cifras y una coma para los decimales.',
+    numHintPositive:   'Debe ser mayor que 0.',
     numConfirmGroup:   (v, alt) => `¿Seguro que son ${v}? Pulsa otra vez para confirmar, o escribe ${alt} si es un decimal.`,
     errQtyMustPositive:'La cantidad debe ser positiva.',
     // Insights
@@ -9357,6 +9358,7 @@ const T = {
     numHintGroup:      (v, alt) => `Read as ${v}. For a decimal, type ${alt}.`,
     numHintDecimal:    (v, alt) => `Read as ${v}. For thousands, type ${alt}.`,
     numHintInvalid:    'Not a valid number. Use digits and a dot for decimals.',
+    numHintPositive:   'Must be greater than 0.',
     numConfirmGroup:   (v, alt) => `Is it really ${v}? Press again to confirm, or type ${alt} for a decimal.`,
     errQtyMustPositive:'The quantity must be positive.',
     // Insights
@@ -15602,6 +15604,12 @@ function _aurixSetNumberInput(el, n) {
   delete el.dataset.numAmbig; delete el.dataset.numAmbigOk; delete el.dataset.numAmbigFor;
   _aurixNumHint(el, '');
 }
+// Envío rechazado por cantidad vacía o ≤ 0: el campo dice por qué, en vez de sólo recibir el foco.
+function _aurixNumSubmitReject(el) {
+  if (!el) return;
+  try { _aurixNumHint(el, String(el.value || '').trim() === '' ? t('numHintPositive') : '', true); if (String(el.value || '').trim() !== '') _aurixNumHintFor(el); } catch (_) {}
+  try { el.focus(); } catch (_) {}
+}
 function _aurixNumUntouched(el) { return !!(el && el.dataset.numExact != null && el.dataset.numText === el.value); }
 
 // La pista vive al final del grupo del campo (no junto al input: hay filas flex).
@@ -15629,6 +15637,7 @@ function _aurixNumHintFor(el) {
     if (/^-?[\d.,]*[.,]$/.test(String(el.value).replace(/\s/g, '')) && document.activeElement === el) return _aurixNumHint(el, '');
     return _aurixNumHint(el, t('numHintInvalid'), true);
   }
+  if (el.dataset.numPositive === '1' && !(r.value > 0)) return _aurixNumHint(el, t('numHintPositive'), true);
   if (r.ambiguous === 'group')   return _aurixNumHint(el, t('numHintGroup')(_aurixFormatNumberInput(r.value, L), r.alt));
   if (r.ambiguous === 'decimal') return _aurixNumHint(el, t('numHintDecimal')(_aurixFormatNumberInput(r.value, L), r.alt));
   return _aurixNumHint(el, '');
@@ -15658,6 +15667,7 @@ function attachFormatter(input) {
   if (!input || input.__aurixNum) return;
   input.__aurixNum = true;
   input.addEventListener('input', () => {
+    if (input.dataset.numPositive === '1' && /-/.test(input.value)) input.value = input.value.replace(/-/g, '');
     const v = input.value;
     const clean = v.replace(/[^\d.,\-]/g, '');
     if (clean !== v) {
@@ -82900,7 +82910,7 @@ assetForm.addEventListener('submit', e => {
     }
 
     const value = _aurixReadNumberInput(qtyInput);
-    if (isNaN(value) || value <= 0) { qtyInput.focus(); return; }
+    if (isNaN(value) || value <= 0) { _aurixNumSubmitReject(qtyInput); return; }
 
     const rent = _aurixReadNumberInput(document.getElementById('reRent')) || 0;
     const ticker = name.replace(/[^a-zA-Z]/g, '').slice(0, 4).toUpperCase() || 'INMU';
@@ -82953,7 +82963,7 @@ assetForm.addEventListener('submit', e => {
     if (!nameVal) { document.getElementById('manualName')?.focus(); return; }
 
     const qty = _aurixReadNumberInput(qtyInput);
-    if (isNaN(qty) || qty <= 0) { qtyInput.focus(); return; }
+    if (isNaN(qty) || qty <= 0) { _aurixNumSubmitReject(qtyInput); return; }
     if (!_aurixNumAmbiguityGate(qtyInput)) return;   // unidades: «1.000» se confirma, no se adivina
 
     const price  = _aurixReadNumberInput(document.getElementById('manualPrice')) || 0;
@@ -83034,7 +83044,7 @@ assetForm.addEventListener('submit', e => {
     } }
 
   const qty = _aurixReadNumberInput(qtyInput);
-  if (isNaN(qty) || qty <= 0) { qtyInput.focus(); return; }
+  if (isNaN(qty) || qty <= 0) { _aurixNumSubmitReject(qtyInput); return; }
   if (!_aurixNumAmbiguityGate(qtyInput)) return;   // unidades: «1.000» se confirma, no se adivina
 
   // PURCHASE-PRICE-V1 — optional real purchase price → sourced into the first Buy
@@ -83731,6 +83741,11 @@ const liqBtns           = document.querySelectorAll('.liq-btn');
  document.getElementById('txQty'), document.getElementById('txPrice'),   // sus const se declaran más abajo
  document.getElementById('manualPrice'), document.getElementById('assetPurchasePrice'),
  document.getElementById('reRent')].forEach(el => attachFormatter(el));
+// v875 · P0-05 — cantidades e importes de cartera SÓLO positivos: el signo menos no se puede teclear
+// y el 0 se avisa en el propio campo. La renta del inmueble (puede ser 0) queda fuera.
+[qtyInput, reduceQtyInput, addQtyInput, liquidityQtyInput,
+ document.getElementById('txQty'), document.getElementById('txPrice'),
+ document.getElementById('manualPrice'), document.getElementById('assetPurchasePrice')].forEach(el => { if (el) el.dataset.numPositive = '1'; });
 
 function openLiquidityModal() {
   // ADD-FLOW-ARCH-1: claim liquidity context and force-close any open
@@ -83807,7 +83822,7 @@ liquidityForm.addEventListener('submit', e => {
   if (!liquidityOverlay.classList.contains('open')) return;
   const curr = liquidityCurrIn.value || 'EUR';
   const qty  = _aurixReadNumberInput(liquidityQtyInput);
-  if (isNaN(qty) || qty <= 0) { liquidityQtyInput.focus(); return; }
+  if (isNaN(qty) || qty <= 0) { _aurixNumSubmitReject(liquidityQtyInput); return; }
   // ADD-FLOW-ARCHITECTURE-2: optional source label — informational
   // only, never feeds valuation. Allowed values are constrained so a
   // stale DOM can't smuggle arbitrary strings into stored assets.
