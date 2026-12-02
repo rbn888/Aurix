@@ -7507,6 +7507,10 @@ const T = {
     wsloan_donut_aria:  'Capital vs intereses',
     wsloan_insights_title: 'Lectura rápida Aurix',
     wsloan_ins_interest: pct => `Más del ${pct}% del coste total serán intereses.`,
+    wsnum_malformed:   'Número no válido. Usa una sola coma para los decimales.',
+    wsnum_negative:    'No puede ser negativo.',
+    wsnum_over100:     'Debe estar entre 0 y 100 %.',
+    wsnum_unrealistic: 'Poco realista: más del 30 % al año.',
     wsloan_ins_term:    (y, amt) => `Reducir ${y} años el plazo ahorra aproximadamente ${amt}.`,
     // §G — «un punto porcentual», no «un 1 %»: la simulación suma 1 pp al tipo
     // (3,5 → 4,5), no lo multiplica por 1,01. Son dos cosas distintas y la frase
@@ -10854,6 +10858,10 @@ const T = {
     wsloan_donut_aria:  'Principal vs interest',
     wsloan_insights_title: 'Aurix quick read',
     wsloan_ins_interest: pct => `More than ${pct}% of the total cost will be interest.`,
+    wsnum_malformed:   'Not a valid number. Use a single dot for decimals.',
+    wsnum_negative:    'Cannot be negative.',
+    wsnum_over100:     'Must be between 0 and 100%.',
+    wsnum_unrealistic: 'Unrealistic: more than 30% a year.',
     wsloan_ins_term:    (y, amt) => `Cutting ${y} years off the term saves about ${amt}.`,
     wsloan_ins_rate:    (amt, a, b) => `One percentage point more on the rate (${a} → ${b}) raises the payment by ${amt}/mo.`,
     wsloan_ct_title:    'Which loan is being simulated',
@@ -24199,6 +24207,23 @@ function _wshWireOnce() {
   //     mueve el cursor en algunos motores);
   //   · si hay separadores, el cursor se recoloca descontando los que había
   //     ANTES de él, que es su posición equivalente en el texto sin agrupar.
+  // v875 · P0-06 (ESP-M-03/07/10, D-04) — UN VALIDADOR PARA TODAS LAS CALCULADORAS. Va en CAPTURA,
+  // antes que el despachador de cada herramienta: un valor IMPOSIBLE (número mal escrito como
+  // «3,268,5», negativo, o un % por encima de 100) no llega al cálculo —el resultado se queda en el
+  // último válido— y el campo dice por qué en rojo. Un % por encima del 30 anual sí calcula, con aviso.
+  document.addEventListener('input', e => {
+    const el = e.target;
+    if (!_wsFmtTarget(el)) return;
+    const v = _wsNumIssue(el);
+    _wsNumIssueHint(el, v);
+    if (v && v.block) e.stopImmediatePropagation();
+  }, true);
+  document.addEventListener('focusout', e => {
+    const el = e.target;
+    if (!_wsFmtTarget(el)) return;
+    const v = _wsNumIssue(el);
+    if (v && v.block) e.stopImmediatePropagation();   // no se «formatea» un número mal escrito
+  }, true);
   document.addEventListener('focusin', e => {
     const el = e.target;
     if (!_wsFmtTarget(el)) return;
@@ -29792,6 +29817,55 @@ function _wsFieldUnit(u) {
   const raw = (u == null) ? '' : String(u);
   if (raw === '€') { try { return _wsToolCcy(); } catch (_) { return raw; } }
   return raw;
+}
+// v875 · P0-06 — ¿qué le pasa a este número? { block: 'malformed'|'negative'|'over100' } impide
+// calcular; { warn: 'unrealistic' } calcula con aviso; null = correcto o vacío. Un campo es de % si
+// su sufijo es «%». Separadores: uno solo vale (como hasta ahora); repetidos, sólo como miles bien
+// agrupados del idioma («1.000.000» en es, «1,000,000» en en), con decimales opcionales detrás.
+function _wsNumIssue(el) {
+  const raw = String((el && el.value) || '').trim().replace(/\s/g, '');
+  if (!raw) return null;
+  if (/-/.test(raw)) return { block: 'negative' };
+  const en = (typeof lang !== 'undefined' && lang === 'en');
+  const seps = (raw.match(/[.,]/g) || []).length;
+  if (seps > 1) {
+    const ok = en ? /^\d{1,3}(,\d{3})+(\.\d+)?$/.test(raw) : /^\d{1,3}(\.\d{3})+(,\d+)?$/.test(raw);
+    if (!ok) return { block: 'malformed' };
+  }
+  let pct = false;
+  try { const u = el.parentNode && el.parentNode.querySelector('.ws4-field-unit'); pct = !!(u && u.textContent.trim() === '%'); } catch (_) {}
+  if (!pct) return null;
+  const n = _wsNumOrNull(raw);
+  if (n == null) return null;
+  if (n > 100) return { block: 'over100' };
+  if (n > 30) return { warn: 'unrealistic' };
+  return null;
+}
+function _wsNumIssueHint(el, v) {
+  // Los avisos van DEBAJO de la rejilla de campos, una línea por campo: dentro del campo alargaban su
+  // celda y la rejilla (alineada abajo para casar etiquetas de distinto alto) descolocaba las vecinas.
+  // El campo afectado se marca con su borde; la línea lo nombra.
+  try {
+    const field = el.closest && el.closest('.ws4-field');
+    const grid = field && field.parentNode;
+    if (!grid) return;
+    if (!el.__wsHintId) el.__wsHintId = 'h' + Math.random().toString(36).slice(2, 9);
+    let box = grid.nextElementSibling && grid.nextElementSibling.classList && grid.nextElementSibling.classList.contains('ws4-num-hints') ? grid.nextElementSibling : null;
+    let h = box ? box.querySelector('[data-for="' + el.__wsHintId + '"]') : null;
+    if (!v) {
+      if (h) h.remove();
+      if (box && !box.children.length) box.remove();
+      el.removeAttribute('aria-invalid'); el.classList.remove('is-invalid');
+      return;
+    }
+    if (!box) { box = document.createElement('div'); box.className = 'ws4-num-hints'; box.setAttribute('aria-live', 'polite'); grid.parentNode.insertBefore(box, grid.nextSibling); }
+    if (!h) { h = document.createElement('p'); h.className = 'ws4-num-hint'; h.setAttribute('data-for', el.__wsHintId); box.appendChild(h); }
+    const name = (field.querySelector('.ws4-field-name') || {}).textContent || '';
+    h.textContent = (name ? name + ': ' : '') + t('wsnum_' + (v.block || v.warn));
+    h.classList.toggle('is-block', !!v.block);
+    if (v.block) { el.setAttribute('aria-invalid', 'true'); el.classList.add('is-invalid'); }
+    else { el.removeAttribute('aria-invalid'); el.classList.remove('is-invalid'); }
+  } catch (_) {}
 }
 // ── §27 · EL SUFIJO DE UN CAMPO TIENE UN OWNER ────────────────────────────
 // Estaba escrito a mano en DIECINUEVE sitios, siempre igual, y la hoja reservaba para él

@@ -33166,3 +33166,9 @@ html:has(.wsbud-ed.is-open) { overflow: hidden; }
   font: inherit; font-size: 13px; color: var(--text-secondary, #b8bfcc); background: transparent;
   border: 1px dashed rgba(138,166,255,0.28);
 }
+
+/* v875 · P0-06 — aviso de los campos de las calculadoras: rojo si impide calcular, ámbar si sólo avisa. */
+.ws4-num-hints { margin-top: 8px; }
+.ws4-num-hint { margin: 4px 0 0; font-size: 12px; line-height: 1.35; color: rgba(225,196,122,0.95); }
+.ws4-num-hint.is-block { color: #f0897f; }
+.ws4-num.is-invalid { border-color: rgba(240,137,127,0.7) !important; }
