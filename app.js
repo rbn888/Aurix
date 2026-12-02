@@ -5562,6 +5562,8 @@ const T = {
     empty_watchlist_helper: 'Añade activos con la estrella para monitorizarlos aquí.',
     empty_watchlist_cta:    'Explorar activos',
     market_no_results: 'Sin resultados',
+    mkt_unverified_more: n => n === 1 ? 'Mostrar 1 resultado sin precio verificado' : `Mostrar ${n} resultados sin precio verificado`,
+    mkt_unverified_title: 'Sin precio verificado',
     stale:             'sin actualizar',
     // Navigation labels (desktop header tabs)
     navDashboard:      'Panel',
@@ -9303,6 +9305,8 @@ const T = {
     empty_watchlist_helper: 'Star assets to monitor them here.',
     empty_watchlist_cta:    'Explore assets',
     market_no_results: 'No results',
+    mkt_unverified_more: n => n === 1 ? 'Show 1 result without a verified price' : `Show ${n} results without a verified price`,
+    mkt_unverified_title: 'No verified price',
     stale:             'stale data',
     // Navigation labels (desktop header tabs)
     navDashboard:      'Dashboard',
@@ -65367,6 +65371,7 @@ function renderMarket() {
   const screen = container.querySelector('.market-screen');
   if (screen) {
     screen.addEventListener('click', e => {
+      if (e.target.closest('[data-mkt-show-unpriced]')) { _mktDiscShowUnpriced = _mktDiscQuery; renderCurrentMarketView(); return; }
       const btn = e.target.closest('.watchlist-btn');
       if (btn) {
         e.stopPropagation();
@@ -65614,7 +65619,17 @@ async function _aurixWlResolve(key) {
     let r = curated.find(x => normalizeSymbol(x.ticker) === key) || null;
     if (!r) {
       const found = await searchAllAssets(key) || [];
-      r = found.find(x => x && normalizeSymbol(x.ticker || x.symbol) === key) || null;
+      // v875 · P0-04 (MER-W-01) — la PRIMERA coincidencia de texto no es el activo marcado: con «APPLE»
+      // o «BTC» llegaban tokens de otra red, derivados o memecoins sin listing («HarryPotter…Inu»), y
+      // esa fila basura se pintaba en Seguimiento. Sólo vale el activo PRINCIPAL de ese ticker: nada de
+      // otra red, contrato, sufijo ni token derivado, y en cripto, con listing real del proveedor.
+      const _foreign = x => String(x.type || '').toLowerCase() === 'crypto' && (!!x.chain || !!x.contract || !!x.networkId
+        || /\./.test(String(x.ticker || x.symbol || ''))
+        || /tokeni[sz]ed|\b[abx]stocks?\b|\bbacked\b|robinhood token|\bsecurities\)|\bdinari\b|\bbridged\b|binance-peg|\bwrapped\b|\(wormhole\)/i.test(String(x.name || '')));
+      const _cands = found.filter(x => x && normalizeSymbol(x.ticker || x.symbol) === key && !_foreign(x));
+      // Con listing real primero; una cripto sin rango (el catálogo canónico llega así) sólo si no hay
+      // otra, y aun entonces tiene que cotizar (abajo).
+      r = _cands.find(x => String(x.type || '').toLowerCase() !== 'crypto' || Number(x.marketCapRank) > 0) || _cands[0] || null;
     }
     if (!r) return;
     const row = _searchResultToMarketItem(r);
@@ -65626,6 +65641,8 @@ async function _aurixWlResolve(key) {
     row.displayName = (typeof getDisplayName === 'function') ? getDisplayName(r) : (r.name || row.symbol);
     row._fromSearch = true;
     await _aurixMktHydrateQuotes([row]);
+    // v875 · P0-04 — una cripto sin cotización no es un activo que se pueda seguir: no se pinta.
+    if (row.type === 'crypto' && !(Number(row.current_price ?? row.price) > 0)) return;
     row._wlTs = Date.now();
     _aurixWlExtra.set(key, row);
     _aurixWlMiss.delete(key);
@@ -66197,8 +66214,20 @@ function renderCurrentMarketView() {
       // El orden lo decide el selector; "Relevancia" respeta el ranking canónico
       // tal y como llega de _aurixRankSearchResults (no se reordena).
       const results = _aurixMktDiscSort(_aurixMktFilterTraditional(_mktDiscResults));
-      html = results.length
-        ? results.map(renderMarketItem).join('')
+      // v875 · P0-04 (MER-01, D-11) — una cripto SIN PRECIO no compite con activos que cotizan: se
+      // oculta, y un enlace al final la muestra (atenuada, «sin precio verificado») para quien la busque.
+      // Sólo si algo de la lista cotiza: sin ninguna cotización (red caída) no se oculta nada.
+      const _px = r => Number(r && (r.current_price ?? r.price)) > 0;
+      const _hide = r => String(r && r.type || '').toLowerCase() === 'crypto' && !_px(r) && r.matchedBy !== 'contract';
+      const hidden = results.some(_px) ? results.filter(_hide) : [];
+      const shown = results.filter(r => hidden.indexOf(r) < 0);
+      const showAll = hidden.length && _mktDiscShowUnpriced === _mktDiscQuery;
+      html = shown.length || hidden.length
+        ? shown.map(renderMarketItem).join('')
+          + (!hidden.length ? ''
+            : showAll ? `<div class="mkt-unverified-sep">${escHtml(t('mkt_unverified_title'))}</div>`
+                + hidden.map(r => renderMarketItem(r).replace('<div class="market-row"', '<div class="market-row is-unverified"')).join('')
+            : `<button type="button" class="mkt-unverified-more" data-mkt-show-unpriced>${escHtml(t('mkt_unverified_more')(hidden.length))}</button>`)
         : `<div class="market-empty">${t('market_no_results')}</div>`;
     }
   } else if (currentMarketTab === 'watchlist') {
@@ -67101,6 +67130,7 @@ function _aurixMktMobileCategoryFilter() {
 // Xtrackers). No se fabrica ninguno: si el buscador no lo devuelve, no aparece.
 let _mktDiscQuery   = '';        // consulta a la que pertenecen los resultados
 let _mktDiscResults = [];        // filas de Market ya normalizadas
+let _mktDiscShowUnpriced = '';   // v875 · P0-04 — consulta para la que se pidió ver lo que no cotiza
 let _mktDiscState   = 'idle';    // idle | loading | ready | error
 let _mktDiscAbort   = null;      // AbortController de la petición en vuelo
 let _mktDiscTimer    = null;     // debounce
@@ -81194,6 +81224,11 @@ function _gsInit() {
   // Preview chart (SEARCH-1, reuses _aurixMktOpenSymbol with an item
   // override). "Add" routes through the existing Add Asset flow.
   _GLOBAL_SEARCH.results?.addEventListener('click', e => {
+    if (e.target.closest('[data-gs-show-unpriced]')) {
+      _GLOBAL_SEARCH.results.querySelectorAll('.gs-row.is-unverified').forEach(li => { li.hidden = false; });
+      const m = _GLOBAL_SEARCH.results.querySelector('.gs-unverified-more'); if (m) m.remove();
+      return;
+    }
     const btn = e.target.closest('[data-gs-action]');
     if (!btn) return;
     const row  = btn.closest('[data-gs-ticker]');
@@ -81354,6 +81389,21 @@ async function _gsRunSearch() {
   if (coinIds.length) {
     fetchLivePrices(coinIds).then(px => {
       items.forEach((item, i) => { if (isCrypto(item) && item.coinId) paint(i, px?.[String(item.coinId)]?.usd, 'USD'); });
+      // v875 · P0-04 (MER-01, D-11) — la cripto que se queda SIN precio se oculta (con un enlace para
+      // verla atenuada). Sólo si la cotización respondió con algo: con la red caída no se oculta nada.
+      try {
+        if (ctrl.signal.aborted) return;
+        const has = i => { const v = px?.[String(items[i].coinId || '')]?.usd; return typeof v === 'number' && v > 0; };
+        const idx = items.map((it, i) => i).filter(i => isCrypto(items[i]));
+        if (!idx.some(has)) return;
+        const hide = idx.filter(i => !has(i) && items[i].matchedBy !== 'contract');
+        if (!hide.length || !_GLOBAL_SEARCH.results) return;
+        hide.forEach(i => { const li = _GLOBAL_SEARCH.results.querySelector(`[data-gs-index="${i}"]`); if (li) { li.hidden = true; li.classList.add('is-unverified'); } });
+        const more = document.createElement('li');
+        more.className = 'gs-unverified-more';
+        more.innerHTML = `<button type="button" data-gs-show-unpriced>${_gsEscape(t('mkt_unverified_more')(hide.length))}</button>`;
+        _GLOBAL_SEARCH.results.appendChild(more);
+      } catch (_) {}
     }).catch(() => {});
   }
   items.forEach((item, i) => {

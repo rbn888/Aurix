@@ -33149,3 +33149,20 @@ html:has(.wsbud-ed.is-open) { overflow: hidden; }
 .bottom-nav .item.active .item-label { color: #ffffff; }
 .bottom-nav .item.active::after { margin-top: 3px; }
 .plan-card[hidden] { display: none !important; }
+
+/* v875 · P0-04 (MER-01, D-11) — resultados sin precio: ocultos tras un enlace; al mostrarse, atenuados. */
+.mkt-unverified-more {
+  display: block; width: 100%; margin: 8px 0 4px; padding: 12px; border-radius: 12px; cursor: pointer;
+  font: inherit; font-size: 13px; color: var(--text-secondary, #b8bfcc); text-align: center;
+  background: transparent; border: 1px dashed rgba(138,166,255,0.28);
+}
+.mkt-unverified-more:hover { color: var(--text-primary, #fff); border-color: rgba(138,166,255,0.5); }
+.mkt-unverified-sep { margin: 14px 4px 6px; font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--text-muted); }
+.market-row.is-unverified { opacity: .6; }
+.gs-row.is-unverified { opacity: .6; }
+.gs-unverified-more { list-style: none; }
+.gs-unverified-more button {
+  display: block; width: 100%; margin: 8px 0; padding: 12px; border-radius: 12px; cursor: pointer;
+  font: inherit; font-size: 13px; color: var(--text-secondary, #b8bfcc); background: transparent;
+  border: 1px dashed rgba(138,166,255,0.28);
+}
