@@ -33361,3 +33361,8 @@ html:has(.wsbud-ed.is-open) { overflow: hidden; }
   .wsloan-yr-row.is-month { padding: 8px 12px 8px 26px; }
   .wsloan-yr-row.is-month .wsloan-yr-n { padding-left: 0; }
 }
+
+/* v876 · P1-19 — periodo del Comparador sin rentabilidad certificada: visible, atenuado y con
+   su explicación al pasar (title). No es `disabled` para que siga recibiendo foco y tooltip. */
+button.intv14-cmp-range.is-off { opacity: .42; cursor: not-allowed; }
+button.intv14-cmp-range.is-off:hover { background: var(--elev-2); border-color: rgba(var(--aurix-blue-rgb), 0.18); color: rgba(197, 214, 245, 0.78); }

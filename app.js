@@ -6418,6 +6418,7 @@ const T = {
     // mitad de una superficie oscura, sin buscador y sin forma de agrupar 54
     // instrumentos. Se sustituye por un combobox propio.
     cmp_pick_none: 'Elegir comparador',
+    cmp_range_off: 'Aún no hay rentabilidad certificada para este periodo',
     cmp_pick_search: 'Buscar por nombre o símbolo',
     cmp_pick_close: 'Cerrar',
     cmp_pick_empty: 'Ningún instrumento coincide con esa búsqueda.',
@@ -10038,6 +10039,7 @@ const T = {
     cmp_a11y: (mine, other) => `Performance comparison between ${mine} and ${other}, rebased to 100 at the first common date.`,
     cmp_b_sp500: 'S&P 500', cmp_b_ndx100: 'Nasdaq 100', cmp_b_btc: 'Bitcoin', cmp_b_gold: 'Gold',
     cmp_pick_none: 'Choose comparator',
+    cmp_range_off: 'No certified return for this period yet',
     cmp_pick_search: 'Search by name or symbol',
     cmp_pick_close: 'Close',
     cmp_pick_empty: 'No instrument matches that search.',
@@ -75661,10 +75663,21 @@ function _intv14ComparatorHtml(esc, cmp) {
   if (!_aurixCmpEnabled()) return '';
   if (!cmp || cmp.state === _AURIX_CMP_STATE.OFF) return '';
   const st = _intv14CmpState();
-  const rangeBtns = _AURIX_CMP_RANGES.map(r =>
-    `<button type="button" class="intv14-cmp-range${r === st.range ? ' is-active' : ''}"
-       data-cmp-range="${esc(r)}" aria-pressed="${r === st.range ? 'true' : 'false'}">${
-      esc(_intv4T('cmp_range_' + r))}</button>`).join('');
+  // v876 · P1-19 — un periodo sin rentabilidad certificada se ve DESACTIVADO y dice por qué, en
+  // vez de llevar a un estado vacío. El selector se queda entero (los seis periodos) y el activo
+  // nunca se desactiva, para que nadie quede atrapado. Es la misma consulta por rango que ya
+  // hacen el periodo por defecto y el aviso de periodos disponibles; aquí se hace una vez.
+  const _offTip = _intv4T('cmp_range_off');
+  const _rangeOff = r => {
+    if (r === st.range) return false;
+    try { return _aurixComparisonSync(r).state !== _AURIX_CMP_STATE.READY; } catch (_) { return false; }
+  };
+  const rangeBtns = _AURIX_CMP_RANGES.map(r => {
+    const off = _rangeOff(r);
+    return `<button type="button" class="intv14-cmp-range${r === st.range ? ' is-active' : ''}${off ? ' is-off' : ''}"
+       data-cmp-range="${esc(r)}" aria-pressed="${r === st.range ? 'true' : 'false'}"${
+      off ? ` aria-disabled="true" title="${esc(_offTip)}"` : ''}>${
+      esc(_intv4T('cmp_range_' + r))}</button>`; }).join('');
   // ── CHECKPOINT I.3 · LA LISTA DEL SELECTOR PROPIO ──────────────────────
   // Agrupada por naturaleza y en el orden declarado. Todo local: el catálogo
   // vive en el bundle, así que abrir el selector no descarga nada, no llama a
@@ -79143,6 +79156,7 @@ if (!_intv14CmpWired) {
       e.preventDefault();
       const r = rb.getAttribute('data-cmp-range');
       if (_AURIX_CMP_RANGES.indexOf(r) === -1) return;   // un rango inventado no entra
+      if (rb.getAttribute('aria-disabled') === 'true') return;   // P1-19: periodo sin rentabilidad certificada
       if (_intv14CmpSetState({ range: r })) repaint();
       return;
     }
