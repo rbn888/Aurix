@@ -27110,8 +27110,12 @@ summary:focus-visible,
    the category palette back toward the 3:1 floor (crypto 3.61 → 3.04) and lower the
    negative-return red on the content plane — a "more contrast" mode that degrades
    the data marks would be a contradiction. Edges carry the separation instead. */
+/* v876 · P2-03 — el refuerzo de bordes sigue al sistema (prefers-contrast: more) salvo que el
+   usuario elija en Preferencias: «Reforzados» lo activa a mano y «Estándar» lo apaga aunque el
+   sistema lo pida. Además de los tokens, alcanza a las superficies que pintan su borde con un
+   literal (tarjetas del Panel, Inteligencia, Mercado, Espacio y modales). */
 @media (prefers-contrast: more) {
-  :root {
+  :root:not([data-contrast="standard"]) {
     --border-subtle:        rgba(255,255,255,0.22);   /* 0.10 → 0.22 */
     --border-strong:        rgba(255,255,255,0.30);   /* 0.13 → 0.30 */
     --color-border-subtle:  rgba(255,255,255,0.22);   /* kept in step with its alias */
@@ -27119,6 +27123,27 @@ summary:focus-visible,
     --asset-well-ring:      rgba(255,255,255,0.30);   /* the icon well's disc reads harder */
     --focus-ring-color:     rgba(var(--aurix-blue-rgb), 0.90);
     --focus-ring-width:     3px;
+  }
+}
+:root[data-contrast="more"] {
+    --border-subtle:        rgba(255,255,255,0.22);   /* 0.10 → 0.22 */
+    --border-strong:        rgba(255,255,255,0.30);   /* 0.13 → 0.30 */
+    --color-border-subtle:  rgba(255,255,255,0.22);   /* kept in step with its alias */
+    --color-border-default: rgba(255,255,255,0.30);
+    --asset-well-ring:      rgba(255,255,255,0.30);   /* the icon well's disc reads harder */
+    --focus-ring-color:     rgba(var(--aurix-blue-rgb), 0.90);
+    --focus-ring-width:     3px;
+}
+:root[data-contrast="more"] :is(.dashboard-top, .cat-card, .market-section, .aurix-signal, .intcc-hero, .intcc-card,
+  .intcc-hero-score, .intcc-hero-intel, .intv11-dock, .intv22-scn-block, .wsh-tabs, .wsh-card, .wsh-tool, .wsh-toolcover,
+  .wstool-res-main, .wstool-res-cell, .modal, .settings-section, .menu-panel, .add-v2-card) {
+  border-color: rgba(190, 212, 255, 0.40) !important;
+}
+@media (prefers-contrast: more) {
+  :root:not([data-contrast="standard"]) :is(.dashboard-top, .cat-card, .market-section, .aurix-signal, .intcc-hero, .intcc-card,
+    .intcc-hero-score, .intcc-hero-intel, .intv11-dock, .intv22-scn-block, .wsh-tabs, .wsh-card, .wsh-tool, .wsh-toolcover,
+    .wstool-res-main, .wstool-res-cell, .modal, .settings-section, .menu-panel, .add-v2-card) {
+    border-color: rgba(190, 212, 255, 0.40) !important;
   }
 }
 

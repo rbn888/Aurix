@@ -518,6 +518,10 @@
   <div class="boot-wordmark">AURIX</div>
 </div>
 <script>
+  // v876 · P2-03 — «Bordes reforzados» (Preferencias) se aplica antes de la primera pintura.
+  try { var _ct = localStorage.getItem('aurix_pref_contrast'); if (_ct === 'more' || _ct === 'standard') document.documentElement.setAttribute('data-contrast', _ct); } catch (_) {}
+</script>
+<script>
   (function() {
     // Keep the document language in sync for a11y; the splash itself is
     // now text-only (just the wordmark) so there is no status copy to set.
@@ -2035,6 +2039,13 @@
           <div class="menu-pref-opts" role="group" aria-label="Moneda base" data-i18n-aria="ariaCurrencyGroup">
             <button type="button" class="menu-curr-btn menu-pref-opt" data-currency="USD" aria-pressed="true">USD</button>
             <button type="button" class="menu-curr-btn menu-pref-opt" data-currency="EUR" aria-pressed="false">EUR</button>
+          </div>
+        </div>
+        <div class="settings-row">
+          <span class="settings-row-label" data-i18n="settingsContrast">Bordes</span>
+          <div class="menu-pref-opts" role="group" aria-label="Bordes" data-i18n-aria="settingsContrast">
+            <button type="button" class="menu-pref-opt menu-contrast-btn" data-contrast-choice="standard" aria-pressed="true" data-i18n="settingsContrastStd">Estándar</button>
+            <button type="button" class="menu-pref-opt menu-contrast-btn" data-contrast-choice="more" aria-pressed="false" data-i18n="settingsContrastMore">Reforzados</button>
           </div>
         </div>
         <!-- Procedencia del tipo EUR/USD: valor, fuente y fecha; o su ausencia. Lo pinta _aurixFxNoteRender(). -->

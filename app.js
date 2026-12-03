@@ -8438,6 +8438,9 @@ const T = {
     settingsPrefs:            'Preferencias',
     settingsLang:             'Idioma',
     settingsCurrency:         'Moneda base',
+    settingsContrast:         'Bordes',
+    settingsContrastStd:      'Estándar',
+    settingsContrastMore:     'Reforzados',
     // SETTINGS-INVESTOR-PROFILE-1 — investor profile section copy.
     // Tone: tuning, not banking. No "risk tolerance assessment" wording.
     settingsProfileTitle:        'Perfil inversor',
@@ -11745,6 +11748,9 @@ const T = {
     settingsPrefs:            'Preferences',
     settingsLang:             'Language',
     settingsCurrency:         'Base currency',
+    settingsContrast:         'Borders',
+    settingsContrastStd:      'Standard',
+    settingsContrastMore:     'Enhanced',
     settingsProfileTitle:        'Investor profile',
     settingsPrefsTitle:          'Preferences',
     settingsProfileSub:          'Adjust how Aurix interprets your portfolio signals.',
@@ -84309,7 +84315,29 @@ function _aurixSyncLangCurrencyButtons() {
       b.classList.toggle('active', on);
       b.setAttribute('aria-pressed', on ? 'true' : 'false');
     });
+    // v876 · P2-03 — sin elección guardada manda el sistema (prefers-contrast: more).
+    const _ct = _aurixContrastChoice();
+    document.querySelectorAll('.menu-contrast-btn').forEach(b => {
+      const on = b.dataset.contrastChoice === _ct;
+      b.classList.toggle('active', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
   } catch (_) {}
+}
+// v876 · P2-03 — «Bordes reforzados»: preferencia de PANTALLA de este dispositivo (como el
+// ajuste del sistema que replica), así que vive en localStorage y no se sincroniza.
+var _AURIX_CONTRAST_KEY = 'aurix_pref_contrast';   // var: el sincronizador puede correr antes de esta línea
+function _aurixContrastChoice() {
+  let v = null;
+  try { v = localStorage.getItem(_AURIX_CONTRAST_KEY); } catch (_) {}
+  if (v === 'more' || v === 'standard') return v;
+  try { return (window.matchMedia && window.matchMedia('(prefers-contrast: more)').matches) ? 'more' : 'standard'; } catch (_) { return 'standard'; }
+}
+function _aurixApplyContrast(choice) {
+  const v = (choice === 'more') ? 'more' : 'standard';
+  try { localStorage.setItem(_AURIX_CONTRAST_KEY, v); } catch (_) {}
+  try { document.documentElement.setAttribute('data-contrast', v); } catch (_) {}
+  _aurixSyncLangCurrencyButtons();
 }
 if (typeof document !== 'undefined') {
   document.addEventListener('click', e => {
@@ -84319,6 +84347,8 @@ if (typeof document !== 'undefined') {
       _aurixSyncLangCurrencyButtons();
       return;
     }
+    const ctBtn = e.target.closest && e.target.closest('.menu-contrast-btn');
+    if (ctBtn && ctBtn.dataset.contrastChoice) { _aurixApplyContrast(ctBtn.dataset.contrastChoice); return; }
     const curBtn = e.target.closest && e.target.closest('.menu-curr-btn');
     if (curBtn && curBtn.dataset.currency) {
       if (typeof _applyCurrencyChange === 'function') _applyCurrencyChange(curBtn.dataset.currency);
