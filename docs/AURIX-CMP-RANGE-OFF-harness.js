@@ -56,5 +56,9 @@ ok('8 · el clic en un periodo desactivado no cambia nada', /if \(rb\.getAttribu
 ok('9 · textos en es y en', /cmp_range_off: 'Aún no hay rentabilidad certificada para este periodo'/.test(app) && /cmp_range_off: 'No certified return for this period yet'/.test(app));
 ok('10 · el estado inicial sigue sin comparación', /const def = \{ range: 'all', benchmarkId: null \};/.test(fnSrc('_intv14CmpState')) && /return \{ range: _intv14CmpDefaultRange\(\), benchmarkId: null \};/.test(fnSrc('_intv14CmpState')));
 
+ok('11 · la ayuda no cuenta índices: el catálogo trae también ETF, acciones, cripto y oro',
+  /wscmp_sub:\s*'[^']*Todas las referencias se publican como rentabilidad de precio/.test(app)
+  && /wscmp_sub:\s*'[^']*All benchmarks are published as price return/.test(app)
+  && !/Los cuatro índices|All four are published/.test(app));
 console.log('\n' + pass + ' passed, ' + fail + ' failed');
 if (fail) process.exit(1);

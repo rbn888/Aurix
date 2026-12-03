@@ -7507,7 +7507,7 @@ const T = {
     // porque mezclar price return con total return sería comparar dos cosas
     // distintas y llamarlo comparación.
     wscmp_n:            'Comparador de rentabilidad',
-    wscmp_sub:          'Compara la rentabilidad de tu patrimonio con la de un índice de referencia. Los cuatro índices se publican como rentabilidad de precio, sin dividendos.',
+    wscmp_sub:          'Compara la rentabilidad de tu patrimonio con la de un índice de referencia. Todas las referencias se publican como rentabilidad de precio, sin dividendos.',
     wscmp_off:          'El comparador está desactivado en este dispositivo.',
     wsloan_save:        'Guardar simulación',
     wsloan_in_amount:   'Importe solicitado',
@@ -10894,7 +10894,7 @@ const T = {
     wsloan_n:           'Loan simulator',
     wsloan_sub:         'Simulate any financing and understand its real cost.',
     wscmp_n:            'Return comparator',
-    wscmp_sub:          'Compare your portfolio return against a benchmark index. All four are published as price return, without dividends.',
+    wscmp_sub:          'Compare your portfolio return against a benchmark index. All benchmarks are published as price return, without dividends.',
     wscmp_off:          'The comparator is switched off on this device.',
     wsloan_save:        'Save simulation',
     wsloan_in_amount:   'Loan amount',
