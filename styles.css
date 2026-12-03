@@ -33208,3 +33208,7 @@ html:has(.wsbud-ed.is-open) { overflow: hidden; }
 /* v876 · P1-21 — «+ Nuevo plan» en la cabecera de Tus planes (enlace discreto, 44 px de toque). */
 .wspl-new { background: none; border: 0; padding: 10px 4px; min-height: 44px; color: var(--accent-primary, #5c9cff); font: 600 13px/1 inherit; cursor: pointer; white-space: nowrap; }
 .wspl-new:hover { text-decoration: underline; }
+
+/* v876 · P1-22 — la lupa es 3 px más alta a propósito; sin compensar, su etiqueta quedaba más baja que
+   las demás. Se absorbe la diferencia sin cambiar el tamaño del icono. */
+.bottom-nav .item[data-tab="search"] svg { margin-top: -1.5px; margin-bottom: -1.5px; }
