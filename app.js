@@ -91740,6 +91740,13 @@ function _settingsSelectPane(pane) {
   document.querySelectorAll('.settings-panes > .settings-section').forEach(sec => {
     sec.classList.toggle('is-active', visibles.indexOf(sec.dataset.pane) >= 0);
   });
+  // v876 · P1-10 — el título dice la sección abierta («Membresía», «Preferencias»…), no siempre
+  // «Configuración». Se reasigna también su clave i18n para que cambiar de idioma lo conserve.
+  try {
+    const _TITLE_KEY = { account: 'acProfile', notifications: 'acNotifications', prefs: 'acPreferences', plan: 'settingsPlanTitle', data: 'acSecurity', help: 'acHelp' };
+    const tEl = document.getElementById('settingsTitle'), k = _TITLE_KEY[pane];
+    if (tEl && k && typeof t === 'function' && typeof t(k) === 'string') { tEl.setAttribute('data-i18n', k); tEl.textContent = t(k); }
+  } catch (_) {}
   // Reset the pane scroll so each section opens from the top.
   const panes = document.querySelector('.settings-panes');
   if (panes) { try { panes.scrollTop = 0; } catch (_) {} }
@@ -92363,6 +92370,8 @@ function exportPortfolioBackup() {
     const toggle = document.getElementById('menuToggle');
     if (panel)  panel.classList.remove('open');
     if (toggle) { toggle.classList.remove('open'); toggle.setAttribute('aria-expanded', 'false'); }
+    // v876 · P1-04 — y el velo del menú móvil, que se cierra por aquí al navegar a una sección.
+    try { document.querySelectorAll('.menu-backdrop.open').forEach(b => b.classList.remove('open')); } catch (_) {}
   }
   document.addEventListener('click', e => {
     const trigger = e.target.closest && e.target.closest('[data-account-section]');
