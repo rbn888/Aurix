@@ -5633,6 +5633,10 @@ const T = {
     numHintDecimal:    (v, alt) => `Se lee como ${v}. Si son miles, escribe ${alt}.`,
     numHintInvalid:    'Número no válido. Usa sólo cifras y una coma para los decimales.',
     numHintPositive:   'Debe ser mayor que 0.',
+    numHintStrippedNeg:   'Sólo cantidades positivas: se ha quitado el signo «−».',
+    numHintStrippedChars: 'Sólo cifras: se han quitado letras o símbolos.',
+    numHintMax:           'Máximo superado: demasiadas cifras.',
+    numPh2:               '0,00',
     numConfirmGroup:   (v, alt) => `¿Seguro que son ${v}? Pulsa otra vez para confirmar, o escribe ${alt} si es un decimal.`,
     errQtyMustPositive:'La cantidad debe ser positiva.',
     // Insights
@@ -9389,6 +9393,10 @@ const T = {
     numHintDecimal:    (v, alt) => `Read as ${v}. For thousands, type ${alt}.`,
     numHintInvalid:    'Not a valid number. Use digits and a dot for decimals.',
     numHintPositive:   'Must be greater than 0.',
+    numHintStrippedNeg:   'Positive amounts only: the “−” sign was removed.',
+    numHintStrippedChars: 'Digits only: letters or symbols were removed.',
+    numHintMax:           'Maximum exceeded: too many digits.',
+    numPh2:               '0.00',
     numConfirmGroup:   (v, alt) => `Is it really ${v}? Press again to confirm, or type ${alt} for a decimal.`,
     errQtyMustPositive:'The quantity must be positive.',
     // Insights
@@ -15656,6 +15664,10 @@ function _aurixNumSubmitReject(el) {
   try { _aurixNumHint(el, String(el.value || '').trim() === '' ? t('numHintPositive') : '', true); if (String(el.value || '').trim() !== '') _aurixNumHintFor(el); } catch (_) {}
   try { el.focus(); } catch (_) {}
 }
+// v876 · P0-11 — más de 15 cifras enteras ya no se representan con exactitud: máximo superado.
+function _aurixNumTooLong(el) {
+  try { return (String((el && el.value) || '').replace(/\s/g, '').split(/[.,](?=\d{0,2}$)/)[0] || '').replace(/\D/g, '').length > 15; } catch (_) { return false; }
+}
 function _aurixNumUntouched(el) { return !!(el && el.dataset.numExact != null && el.dataset.numText === el.value); }
 
 // La pista vive al final del grupo del campo (no junto al input: hay filas flex).
@@ -15675,7 +15687,15 @@ function _aurixNumHint(el, msg, warn) {
   h.textContent = msg; h.hidden = false; h.classList.toggle('is-warn', !!warn);
 }
 function _aurixNumHintFor(el) {
-  if (!el || _aurixNumUntouched(el) || String(el.value || '').trim() === '') return _aurixNumHint(el, '');
+  if (!el || _aurixNumUntouched(el)) return _aurixNumHint(el, '');
+  // v876 · P0-11 — qué se ha quitado, aunque el campo quede vacío.
+  const _strip = el.dataset.numStripped;
+  if (_strip === 'neg') return _aurixNumHint(el, t('numHintStrippedNeg'), true);
+  if (_strip === 'chars') return _aurixNumHint(el, t('numHintStrippedChars'), true);
+  if (String(el.value || '').trim() === '') return _aurixNumHint(el, '');
+  // v876 · P0-11 — demasiadas cifras: no es «número no válido» sino un máximo superado (más de 15
+  // cifras enteras ya no se representan con exactitud).
+  if (_aurixNumTooLong(el)) return _aurixNumHint(el, t('numHintMax'), true);
   const L = el.dataset.numLang;
   const r = _aurixReadNumberText(String(el.value), L);
   if (!Number.isFinite(r.value)) {
@@ -15713,9 +15733,14 @@ function attachFormatter(input) {
   if (!input || input.__aurixNum) return;
   input.__aurixNum = true;
   input.addEventListener('input', () => {
-    if (input.dataset.numPositive === '1' && /-/.test(input.value)) input.value = input.value.replace(/-/g, '');
+    // v876 · P0-11 — lo que se quita se DICE (antes «−5» o una letra desaparecían en silencio).
+    // El aviso se queda mientras se sigue tecleando («−5» ⇒ «5» con el aviso); se limpia al vaciar el campo
+    // o al volver a entrar en él.
+    if (String(input.value || '') === '') delete input.dataset.numStripped;
+    if (input.dataset.numPositive === '1' && /-/.test(input.value)) { input.value = input.value.replace(/-/g, ''); input.dataset.numStripped = 'neg'; }
     const v = input.value;
     const clean = v.replace(/[^\d.,\-]/g, '');
+    if (clean !== v) input.dataset.numStripped = 'chars';
     if (clean !== v) {
       const pos = (typeof input.selectionStart === 'number') ? input.selectionStart : v.length;
       const keep = v.slice(0, pos).replace(/[^\d.,\-]/g, '').length;
@@ -15728,6 +15753,7 @@ function attachFormatter(input) {
     }
     _aurixNumHintFor(input);
   });
+  input.addEventListener('focus', () => { if (input.dataset.numStripped) { delete input.dataset.numStripped; _aurixNumHintFor(input); } });
   input.addEventListener('blur', () => {
     if (_aurixNumUntouched(input) || String(input.value || '').trim() === '') return;
     if (input.dataset.numAmbigFor === input.value) return;   // ya canónico y sin tocar desde entonces
@@ -83245,7 +83271,7 @@ assetForm.addEventListener('submit', e => {
     }
 
     const value = _aurixReadNumberInput(qtyInput);
-    if (isNaN(value) || value <= 0) { _aurixNumSubmitReject(qtyInput); return; }
+    if (isNaN(value) || value <= 0 || _aurixNumTooLong(qtyInput)) { _aurixNumSubmitReject(qtyInput); return; }
 
     const rent = _aurixReadNumberInput(document.getElementById('reRent')) || 0;
     const ticker = name.replace(/[^a-zA-Z]/g, '').slice(0, 4).toUpperCase() || 'INMU';
@@ -83298,7 +83324,7 @@ assetForm.addEventListener('submit', e => {
     if (!nameVal) { document.getElementById('manualName')?.focus(); return; }
 
     const qty = _aurixReadNumberInput(qtyInput);
-    if (isNaN(qty) || qty <= 0) { _aurixNumSubmitReject(qtyInput); return; }
+    if (isNaN(qty) || qty <= 0 || _aurixNumTooLong(qtyInput)) { _aurixNumSubmitReject(qtyInput); return; }
     if (!_aurixNumAmbiguityGate(qtyInput)) return;   // unidades: «1.000» se confirma, no se adivina
 
     const price  = _aurixReadNumberInput(document.getElementById('manualPrice')) || 0;
@@ -83379,7 +83405,7 @@ assetForm.addEventListener('submit', e => {
     } }
 
   const qty = _aurixReadNumberInput(qtyInput);
-  if (isNaN(qty) || qty <= 0) { _aurixNumSubmitReject(qtyInput); return; }
+  if (isNaN(qty) || qty <= 0 || _aurixNumTooLong(qtyInput)) { _aurixNumSubmitReject(qtyInput); return; }
   if (!_aurixNumAmbiguityGate(qtyInput)) return;   // unidades: «1.000» se confirma, no se adivina
 
   // PURCHASE-PRICE-V1 — optional real purchase price → sourced into the first Buy
@@ -84157,7 +84183,7 @@ liquidityForm.addEventListener('submit', e => {
   if (!liquidityOverlay.classList.contains('open')) return;
   const curr = liquidityCurrIn.value || 'EUR';
   const qty  = _aurixReadNumberInput(liquidityQtyInput);
-  if (isNaN(qty) || qty <= 0) { _aurixNumSubmitReject(liquidityQtyInput); return; }
+  if (isNaN(qty) || qty <= 0 || _aurixNumTooLong(liquidityQtyInput)) { _aurixNumSubmitReject(liquidityQtyInput); return; }
   // ADD-FLOW-ARCHITECTURE-2: optional source label — informational
   // only, never feeds valuation. Allowed values are constrained so a
   // stale DOM can't smuggle arbitrary strings into stored assets.
