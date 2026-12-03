@@ -15737,7 +15737,9 @@ function _aurixNumUntouched(el) { return !!(el && el.dataset.numExact != null &&
 function _aurixNumHint(el, msg, warn) {
   if (!el) return;
   let h = el.__aurixNumHint;
-  if (!msg) { if (h) { h.hidden = true; h.textContent = ''; h.classList.remove('is-warn'); } return; }
+  // v876 · P1-01 — el campo se marca con su error (borde rojo) y se desmarca al resolverse.
+  if (!msg) { if (h) { h.hidden = true; h.textContent = ''; h.classList.remove('is-warn'); } try { el.removeAttribute('aria-invalid'); } catch (_) {} return; }
+  try { if (warn) el.setAttribute('aria-invalid', 'true'); else el.removeAttribute('aria-invalid'); } catch (_) {}
   if (!h) {
     h = document.createElement('span');
     h.className = 'input-hint num-hint';
@@ -15832,8 +15834,10 @@ function attachFormatter(input) {
       if (input.dataset.numAmbigOk === input.value) input.dataset.numAmbigOk = txt;
     }
     input.value = txt;
-    _aurixNumHint(input, r.ambiguous === 'group' ? t('numHintGroup')(txt, r.alt)
-      : r.ambiguous === 'decimal' ? t('numHintDecimal')(txt, r.alt) : '');
+    // v876 · P1-01 — sin ambigüedad, al salir se conserva el aviso que corresponda («Debe ser mayor que 0»).
+    if (r.ambiguous === 'group' || r.ambiguous === 'decimal') _aurixNumHint(input, r.ambiguous === 'group' ? t('numHintGroup')(txt, r.alt) : t('numHintDecimal')(txt, r.alt));
+    else if (input.dataset.numPositive === '1' && !(r.value > 0)) _aurixNumHint(input, t('numHintPositive'), true);
+    else _aurixNumHint(input, '');
   });
   if (input.form) input.form.addEventListener('reset', () => {
     ['numExact', 'numText', 'numAmbig', 'numAmbigOk', 'numAmbigFor', 'numAmbigValue', 'numAmbigAlt'].forEach(k => { delete input.dataset[k]; });

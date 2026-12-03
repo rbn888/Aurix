@@ -3128,7 +3128,9 @@ body.modal-open {
 /* LOTE 1 · P0 integridad numérica — cómo se ha leído una entrada ambigua o inválida. */
 .num-hint { display: block; margin-top: 6px; font-size: 12px; line-height: 1.4; }
 .num-hint[hidden] { display: none; }
-.num-hint.is-warn { color: var(--danger); }
+.num-hint.is-warn { color: #f0897f; }   /* v876 · P1-01: `--danger` no existía y el aviso salía blanco; el mismo rojo legible que los avisos de Espacio */
+/* v876 · P1-01 — el campo con error se marca en rojo, como en Espacio */
+input[aria-invalid="true"] { border-color: rgba(240,137,127,0.75) !important; }
 
 /* ── Reduce: asset info chip ───────────────────────────── */
 .reduce-asset-info {
