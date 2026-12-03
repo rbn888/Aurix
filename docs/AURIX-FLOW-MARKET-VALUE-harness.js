@@ -12,7 +12,7 @@ console.log('AURIX-FLOW-MARKET-VALUE — v876 · P0-09 + P0-10\n');
 const flows = [];
 const ctx = { flows, Number, Object, Math, isFinite, window: {},
   _aurixJournalAppend: () => {}, _nativeToUSD: (v, c) => (c === 'EUR' ? v * 1.1 : v),
-  _aurixCaptureFlow: (kind, usd, ts, id, note, src, extra) => flows.push({ kind, usd, id, intent: extra && extra.intent }) };
+  _aurixCaptureFlow: (kind, usd, ts, id, note, src, extra) => flows.push({ kind, usd, id, intent: extra && extra.intent, costUSD: extra && extra.costUSD }) };
 vm.createContext(ctx);
 const OZ = app.match(/\nconst OZ_TO_G = [^;]+;/)[0], PT = app.match(/\nconst _PURITY_TABLE = [^;]+;/)[0];
 vm.runInContext(OZ + PT + ['_goldPurity', '_goldGrams', 'liquidityNominal', 'assetNativeValue', '_ledgerTrade'].map(n => { try { return fnSrc(n); } catch (e) { if (n === 'liquidityNominal') return 'function liquidityNominal(a){return Number(a.qty)||0;}'; throw e; } }).join('\n'), ctx);
@@ -38,5 +38,15 @@ ctx._ledgerTrade({ id: 's4', ticker: 'X', type: 'stock', price: 0, assetCurrency
 ok('sin precio de mercado válido ⇒ se conserva cantidad × precio de la operación', near(last().usd, 500), last().usd);
 ok('la intención no cambia (INTERNAL_BUY / INTERNAL_SELL)', flows.filter(f => f.kind === 'asset_add').every(f => f.intent === 'INTERNAL_BUY') && flows.filter(f => f.kind === 'asset_remove').every(f => f.intent === 'INTERNAL_SELL'));
 ok('el coste sigue siendo el precio de compra (transacción y costBasis no pasan por aquí)', /transactions\.push\(\{ type: 'buy', qty, price: _effectivePrice/.test(app) && /qty \* _effectivePrice;/.test(app));
+// Revisión financiera (FAIL 1, alto): Inteligencia publicaba el importe del flujo como «coste registrado».
+ctx._ledgerTrade({ id: 'c1', ticker: 'AAPL', type: 'stock', price: 200, assetCurrency: 'USD' }, 'buy', 10, 150, 1);
+ok('R1 el flujo lleva su COSTE aparte (10 × 150 = 1.500) y vale 2.000 a mercado', near(last().costUSD, 1500) && near(last().usd, 2000), last());
+ctx._ledgerTrade({ id: 'c2', ticker: 'AAPL', type: 'stock', price: 200, assetCurrency: 'USD' }, 'sell', 2, 200, 1, 0);
+ok('R1 en una venta el coste va con signo (−400)', near(last().costUSD, -400), last());
+ok('R1 «coste registrado» lee costUSD y, sin él, amountUSD (filas anteriores u otro dispositivo)', /const _src = Number\.isFinite\(Number\(f\.costUSD\)\) \? Number\(f\.costUSD\) : f\.amountUSD;\n      const amt = \(typeof toBase === 'function'\) \? toBase\(_src, 'USD'\) : _src;/.test(app));
+// Revisión financiera (FAIL 2, medio): la reconstrucción desde transacciones divergía de la captura.
+ok('R2 el alta guarda el precio de mercado en la transacción (mkt)', (app.match(/pvPrice: _effectivePrice, mkt: pendingPrice \}/g) || []).length === 2);
+ok('R2 la reconstrucción valora con mkt y con la fórmula del oro', /const _txPx = \(Number\.isFinite\(Number\(tx\.mkt\)\) && Number\(tx\.mkt\) > 0\) \? Number\(tx\.mkt\) : Number\(tx\.price\);/.test(app)
+  && /_goldGrams\(Number\(tx\.qty\), a\.goldUnit \|\| 'g'\) \* _goldPurity\(a\.karat\) \* \(_txPx \/ OZ_TO_G\)/.test(app));
 console.log('\n' + (fail ? 'FAIL' : 'PASS') + ' — ' + pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);

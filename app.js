@@ -5022,6 +5022,7 @@ const T = {
     addLiquidity:    '+ Añadir liquidez',
     noPrices:        'precios no cargados',
     assetCount:      n => n === 1 ? '1 activo' : `${n} activos`,
+    assetCountRe:    (n, r) => `${n === 1 ? '1 activo' : n + ' activos'} + ${r === 1 ? '1 inmueble' : r + ' inmuebles'} (no incluido${r === 1 ? '' : 's'})`,
     // Sections
     distribution:    'Distribución del patrimonio',
     evolution:       'Evolución del patrimonio',
@@ -8815,6 +8816,7 @@ const T = {
     addLiquidity:    '+ Add liquidity',
     noPrices:        'prices not loaded',
     assetCount:      n => n === 1 ? '1 asset' : `${n} assets`,
+    assetCountRe:    (n, r) => `${n === 1 ? '1 asset' : n + ' assets'} + ${r === 1 ? '1 property' : r + ' properties'} (not included)`,
     // Sections
     distribution:    'Portfolio distribution',
     evolution:       'Portfolio evolution',
@@ -13653,13 +13655,17 @@ function _ledgerTrade(asset, type, qty, price, ts, realized) {
         }
       } catch (_) {}
       const usd = _nativeToUSD(_flowNative, asset.assetCurrency);
+      // El COSTE de la operación (cantidad × precio de la operación) viaja aparte: es lo que Inteligencia
+      // publica como «coste registrado» (`_aurixRegisteredOperations`), y ya no es el importe del flujo.
+      const _costUSD = _nativeToUSD((Number(qty) || 0) * (Number(price) || 0), asset.assetCurrency);
       if (Number.isFinite(usd) && usd > 0) {
         // A1 — la intención aquí la determina el MECANISMO sin ambigüedad: ésta es
         // la ruta interna de compraventa, declarada interna por el propio contrato
         // del ledger (app.js:11062-11068). No es una inferencia.
         _aurixCaptureFlow(type === 'sell' ? 'asset_remove' : 'asset_add',
           type === 'sell' ? -usd : usd, ts, asset.id, null, 'user',
-          { intent: type === 'sell' ? 'INTERNAL_SELL' : 'INTERNAL_BUY' });
+          Object.assign({ intent: type === 'sell' ? 'INTERNAL_SELL' : 'INTERNAL_BUY' },
+            Number.isFinite(_costUSD) ? { costUSD: +(type === 'sell' ? -_costUSD : _costUSD).toFixed(2) } : {}));
       }
     }
   } catch (_) {}
@@ -14900,7 +14906,13 @@ function _aurixBackfillFlowsFromTransactions() {
         // financiero: fuera, siempre.
         if (tx.opening === true) continue;
         scanned++;
-        const native = Math.abs(Number(tx.qty) * Number(tx.price));
+        // v876 · P0-09 / P0-10 — la MISMA valoración que la captura en vivo (`_ledgerTrade`): el precio de
+        // mercado del momento si la transacción lo guardó (`mkt`, altas desde v876) y la fórmula del oro
+        // (gramos × pureza × spot/onza). Sin `mkt`, el precio de la operación, como antes.
+        const _txPx = (Number.isFinite(Number(tx.mkt)) && Number(tx.mkt) > 0) ? Number(tx.mkt) : Number(tx.price);
+        const native = (a.karat != null && String(a.ticker || '').toUpperCase() === 'XAU' && typeof _goldGrams === 'function')
+          ? Math.abs(_goldGrams(Number(tx.qty), a.goldUnit || 'g') * _goldPurity(a.karat) * (_txPx / OZ_TO_G))
+          : Math.abs(Number(tx.qty) * _txPx);
         // Tx PASADA en EUR: ancla 0,92 (el tipo del cliente en aquel escalón), no el de hoy (TWR estable).
         const _cur = String(a.assetCurrency || 'USD').toUpperCase();
         const usd = (_cur === 'EUR') ? native / _AURIX_EUR_ANCHOR
@@ -40164,7 +40176,10 @@ function _aurixRegisteredOperations(dayStart, nowTs, flows, recentStart) {
       // `asset_add` es qty × precio en el instante de la transacción, que es
       // justamente eso. NO es valoración actual y no se le puede llamar así (§3:
       // «no confundir ambos»).
-      const amt = (typeof toBase === 'function') ? toBase(f.amountUSD, 'USD') : f.amountUSD;
+      // v876 · P0-10 — desde que el flujo vale a MERCADO, el coste viaja en `costUSD`. Sin él (filas
+      // anteriores, o de otro dispositivo) `amountUSD` sigue siendo qty × precio de la operación.
+      const _src = Number.isFinite(Number(f.costUSD)) ? Number(f.costUSD) : f.amountUSD;
+      const amt = (typeof toBase === 'function') ? toBase(_src, 'USD') : _src;
       if (!Number.isFinite(amt)) { out.status = _AURIX_FACT_STATUS.LOW_CONFIDENCE; out.reason = 'fx_unavailable'; return out; }
       const r = {
         flowId: String(f.id), assetId: f.assetId ? String(f.assetId) : null,
@@ -63354,6 +63369,9 @@ function _aurixCatReturnDisplay(type) {
   } catch (_) { return null; }
   if (!agg || agg.returnPct == null || (agg.state !== 'ready' && agg.state !== 'partial')) return null;
   const pct = agg.returnPct;
+  // v876 · P0-13 — un inmueble sin variación frente a su coste no pinta «+0,00 %»: era ruido junto
+  // a la cifra mayor de la pantalla. Cualquier variación real se sigue publicando.
+  if (key === 'real_estate' && Math.abs(pct) < 0.005) return null;
   const tone = pct > 0 ? 'up' : (pct < 0 ? 'down' : 'flat');
   const sign = pct >= 0 ? '+' : '−';
   return { text: sign + ((typeof _aurixPctDigits === 'function') ? _aurixPctDigits(Math.abs(pct), 2) : (Math.abs(pct)).toFixed(2)) + '%', tone: tone };
@@ -63613,7 +63631,7 @@ function updateCategoryCards() {
 
     // Zona de agarre: decorativa para el lector de pantalla (un control dentro de un <button>
     // no es válido); el teclado reordena con Alt+flechas sobre la propia tarjeta.
-    return `<button class="cat-card${isEmpty ? ' cat-card--empty' : ''}" data-type="${type}"${isEmpty ? ' aria-disabled="true"' : ''} aria-keyshortcuts="Alt+ArrowLeft Alt+ArrowRight" aria-describedby="dashReorderHint">
+    return `<button class="cat-card${isEmpty ? ' cat-card--empty' : ''}${(!isEmpty && dist.nonInvestable) ? ' cat-card--excluded' : ''}" data-type="${type}"${isEmpty ? ' aria-disabled="true"' : ''} aria-keyshortcuts="Alt+ArrowLeft Alt+ArrowRight" aria-describedby="dashReorderHint">
       <span class="dash-grip" aria-hidden="true" title="${t('dash_grip')}"><svg viewBox="0 0 10 16" aria-hidden="true"><circle cx="2.5" cy="3" r="1.3"/><circle cx="7.5" cy="3" r="1.3"/><circle cx="2.5" cy="8" r="1.3"/><circle cx="7.5" cy="8" r="1.3"/><circle cx="2.5" cy="13" r="1.3"/><circle cx="7.5" cy="13" r="1.3"/></svg></span>
       ${catStatusHtml}
       <div class="cat-card-content">
@@ -79860,7 +79878,9 @@ function render(animate = false) {
   countUpTotalValue(investableValueBase());
   updatePerformance();
   // El inmueble no entra en el patrimonio del hero: tampoco en su recuento.
-  assetCountEl.textContent = t('assetCount')(activeAssets().filter(isInvestableAsset).length);
+  // v876 · P0-13 — el recuento dice también los inmuebles, y que no están en el total.
+  { const _act = activeAssets(), _nInv = _act.filter(isInvestableAsset).length, _nRe = _act.filter(a => a && a.type === 'real_estate').length;
+    assetCountEl.textContent = _nRe > 0 ? t('assetCountRe')(_nInv, _nRe) : t('assetCount')(_nInv); }
   // El marcador estático de index.html llega como skeleton (nunca un «0 activos» antes de leer la cartera).
   assetCountEl.classList.remove('skeleton'); assetCountEl.removeAttribute('aria-hidden');
 
@@ -83530,7 +83550,7 @@ assetForm.addEventListener('submit', e => {
     existing.qty    = +(existing.qty + qty).toFixed(8);
     existing.price  = pendingPrice;
     if (!existing.transactions) existing.transactions = [];
-    existing.transactions.push({ type: 'buy', qty, price: _effectivePrice, ts: _buyTs, pv: _AURIX_TX_PRICE_CONTRACT, pvPrice: _effectivePrice });
+    existing.transactions.push({ type: 'buy', qty, price: _effectivePrice, ts: _buyTs, pv: _AURIX_TX_PRICE_CONTRACT, pvPrice: _effectivePrice, mkt: pendingPrice });
     if (_newLoc) existing.location = _newLoc;   // WL.2: conserve unless user set one
     _ledgerTrade(existing, 'buy', qty, _effectivePrice, _buyTs);
   } else {
@@ -83588,7 +83608,7 @@ assetForm.addEventListener('submit', e => {
         resaleMargin:      pendingResaleMargin,
         resaleFactor:      +(Math.max(0, Math.min(1, 1 - pendingResaleMargin / 100))).toFixed(4),
       } : {}),
-      transactions:  [{ type: 'buy', qty, price: _effectivePrice, ts: _buyTs, pv: _AURIX_TX_PRICE_CONTRACT, pvPrice: _effectivePrice }],
+      transactions:  [{ type: 'buy', qty, price: _effectivePrice, ts: _buyTs, pv: _AURIX_TX_PRICE_CONTRACT, pvPrice: _effectivePrice, mkt: pendingPrice }],
     });
     _ledgerTrade(assets.find(a => a.id === normalFlashId), 'buy', qty, _effectivePrice, _buyTs);
   }
