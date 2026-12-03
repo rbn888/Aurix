@@ -5116,6 +5116,8 @@ const T = {
     dshRet24: (p) => `Rentabilidad 24 h: ${p}`,
     dshRet24Money: (p, m) => `Rentabilidad 24 h: ${p} · ${m}`,
     dshRet24Help: 'Sin contar aportaciones ni retiradas. La misma cifra que en Inteligencia.',
+    dshRet24At: (hm) => `a las ${hm}`,
+    dshRet24AtHelp: (hm) => `Medida con el último registro de tu historial (${hm}). El total de arriba se actualiza con cada precio; esta cifra, con cada registro.`,
     chartReturnSinceNote: d => `Rentabilidad desde el ${d}, primera fecha con valoración comparable. La curva conserva toda tu historia.`,
     chartReturnFlowNote: 'La curva muestra tu patrimonio, que también sube o baja con lo que añades o retiras. El porcentaje es la rentabilidad sin esas aportaciones ni retiradas.',
     fxBadgeBasis:    d => `Sin variación comparable en este periodo: la valoración en euros es homogénea desde el ${d}.`,
@@ -8888,6 +8890,8 @@ const T = {
     dshRet24: (p) => `24 h return: ${p}`,
     dshRet24Money: (p, m) => `24 h return: ${p} · ${m}`,
     dshRet24Help: 'Excluding contributions and withdrawals. The same figure as in Intelligence.',
+    dshRet24At: (hm) => `as of ${hm}`,
+    dshRet24AtHelp: (hm) => `Measured at the latest record in your history (${hm}). The total above updates with every price; this figure, with every record.`,
     chartReturnSinceNote: d => `Return since ${d}, the first date with a comparable valuation. The chart keeps your full history.`,
     chartReturnFlowNote: 'The chart shows your wealth, which also rises or falls with what you add or withdraw. The percentage is the return excluding those contributions and withdrawals.',
     fxBadgeBasis:    d => `No comparable change for this period: euro valuations are consistent from ${d}.`,
@@ -63617,6 +63621,10 @@ function updatePerformance() {
   // Mismo signo menos (−) en el % y en el importe de la misma línea.
   summaryPerfEl.textContent = r.money != null ? t('dshRet24Money')(pf, _dshFmtMoney2(r.money).replace('-', '−')) : t('dshRet24')(pf);
   summaryPerfEl.title = t('dshRet24Help');
+  // v876 · P0-01 — la cifra 24 h está anclada al ÚLTIMO REGISTRO compartido (semántica 24H
+  // certificada); el total de arriba es en vivo. No se recalcula: se dice de qué hora es.
+  const _hm = (r.endAt != null && typeof _aurixRet24HM === 'function') ? _aurixRet24HM(r.endAt) : '';
+  if (_hm) { summaryPerfEl.textContent += ' · ' + t('dshRet24At')(_hm); summaryPerfEl.title = t('dshRet24Help') + ' ' + t('dshRet24AtHelp')(_hm); }
   summaryPerfEl.className = 'summary-perf ' + (r.pct > 0 ? 'positive' : (r.pct < 0 ? 'negative' : ''));
   const _prev = summaryPerfEl.getAttribute('data-ret24');
   summaryPerfEl.setAttribute('data-ret24', String(r.pct));
@@ -63653,8 +63661,16 @@ function _aurixPanelRet24() {
       const simple = (p.endValue / p.startValue - 1) * 100;
       if (Math.abs(simple - p.returnPct) < 0.005) money = p.endValue - p.startValue;
     }
-    return { pct: p.returnPct, money };
+    return { pct: p.returnPct, money, endAt: p.endAt };
   } catch (_) { return null; }
+}
+// HH:MM local del último registro (es-ES / en-US). Vacío si no es una fecha válida.
+function _aurixRet24HM(ts) {
+  try {
+    if (!Number.isFinite(ts)) return '';
+    const loc = (typeof lang !== 'undefined' && lang === 'en') ? 'en-US' : 'es-ES';
+    return new Date(ts).toLocaleTimeString(loc, { hour: '2-digit', minute: '2-digit', hour12: false });
+  } catch (_) { return ''; }
 }
 
 // ── Detail View ────────────────────────────────────────────
