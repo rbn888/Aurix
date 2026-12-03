@@ -13562,6 +13562,7 @@ let _aurixPrevAssetCount = (() => {
   return 0;
 })();
 
+var _aurixDerivedStateInit = false;   // v876 · P1-23 — `var`: legible antes de su línea (sin TDZ)
 function save(context) {
   try {
     try { if (typeof _aurixSyncState !== 'undefined') _aurixSyncState.lastSaveContext = context || 'mutation'; } catch (_) {}
@@ -13599,7 +13600,10 @@ function save(context) {
     // ALLOCATION formulas see fresh data without waiting for the next
     // market:update tick. recomputeDerivedFinancialState is idempotent
     // and guarded by an internal `processing` flag.
-    if (typeof recomputeDerivedFinancialState === 'function') {
+    // v876 · P1-23 — un save() de la CARGA (antes de declararse el estado derivado) lanzaba
+    // «Cannot access 'DERIVED_FINANCIAL_STATE' before initialization» en consola. Antes de esa
+    // declaración el recálculo no puede hacer nada; después, se ejecuta igual que siempre.
+    if (_aurixDerivedStateInit === true && typeof recomputeDerivedFinancialState === 'function') {
       try { recomputeDerivedFinancialState('mutation-sync'); }
       catch (e) { console.warn('[portfolio] derived recompute failed:', e?.message); }
     }
@@ -18214,6 +18218,8 @@ const DERIVED_FINANCIAL_STATE = {
     lastSource:     null,
   },
 };
+_aurixDerivedStateInit = true;   // v876 · P1-23 — ver save()
+
 
 // ── FC-10: Financial formula runtime ──────────────────────────────────────────
 // Deterministic, sync-only, pure formula engine. Consumes immutable financial
