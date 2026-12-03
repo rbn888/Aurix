@@ -23893,6 +23893,21 @@ function _wsWorkWire() {
 function _wsNavBackGuarded(fromPop) {
   let dirty = false;
   try { dirty = _wshView === 'tool' && _wsToolDirty === true && _wsCanPersist(); } catch (_) { dirty = false; }
+  // v876 · P1-03 — LA MISMA REGLA EN ESCENARIOS: editado y guardable ⇒ se pregunta al salir.
+  let scen = false;
+  try { scen = !dirty && _wshView === 'scenario' && _wsbDirty === true && _wsbTouched === true && _wsCanPersist() && !!(_wsbTwoWay() || {}).ok; } catch (_) { scen = false; }
+  if (scen) {
+    const restoreS = () => { if (fromPop) { try { history.pushState(Object.assign({}, history.state || {}, { aurixWork: 1 }), ''); _wsWorkHist = true; } catch (_) {} } };
+    _wsChoiceModal({
+      title: t('wsexit_title'), text: t('wsexit_text'),
+      options: [
+        { label: t('wsexit_save'), primary: true, run: () => { restoreS(); _wsbSaveInstance(); } },
+        { label: t('wsexit_discard'), danger: true, run: () => { _wsbTouched = false; _wsNavBack(); } },
+      ],
+      onCancel: restoreS,
+    });
+    return;
+  }
   if (!dirty) { _wsNavBack(); return; }
   const restore = () => { if (fromPop) { try { history.pushState(Object.assign({}, history.state || {}, { aurixWork: 1 }), ''); _wsWorkHist = true; } catch (_) {} } };
   _wsChoiceModal({
@@ -25378,6 +25393,7 @@ function _wsOpenSurface(key, opts) {
   // silencio un documento que el usuario no abrió, que es exactamente la decisión
   // que §4 prohíbe tomar por él.
   if (k === 'scenario' && !(opts && opts.keepDoc)) { _wsbEditId = null; _wsbDirty = true; }
+  if (k === 'scenario') _wsbTouched = false;
   _wshView = (k === 'projection') ? 'planning' : k;
   renderWorkspaceHome();
   return true;
@@ -28150,7 +28166,7 @@ function _wsbParamInput(el) {
   // Tocar un supuesto deja la instancia abierta DESALINEADA con lo que se ve, y
   // la barra lo dice en el mismo gesto: nada de un «Guardado ✓» que describa
   // unos números que ya no están en pantalla.
-  if (changed) _wsbDirty = true;
+  if (changed) { _wsbDirty = true; _wsbTouched = true; }
   _wsbSaveBarSync(root);
 }
 // Los supuestos de la comparación, en su propio owner para que el render inicial y
@@ -28260,6 +28276,9 @@ function _wsbTwoWayOutHtml(cmp) {
 // decisión que las siete herramientas.
 let _wsbEditId = null;     // instancia abierta, o null = borrador nuevo
 let _wsbDirty  = true;     // ¿hay cambios sin guardar respecto a la instancia?
+// v876 · P1-03 — ¿el usuario ha TOCADO algo en esta visita? Un borrador nuevo nace «sin guardar»
+// (`_wsbDirty`), pero salir sin haber tocado nada no debe preguntar.
+let _wsbTouched = false;
 // Los supuestos que definen la comparación. Es la lista EXHAUSTIVA de lo que se
 // guarda y de lo que se restaura: si un parámetro influye en el resultado y no
 // está aquí, reabrir el documento lo recalcularía con el del último borrador.
@@ -30163,7 +30182,7 @@ function _wsCcyOnSelect(el) {
     _wsToolRepaint();
   } else if (scope === 'scenario') {
     if (!_wsbCcyEditable()) return;
-    _wsbParamsSet({ currency: c }); _wsbDirty = true;
+    _wsbParamsSet({ currency: c }); _wsbDirty = true; _wsbTouched = true;
     _wsbRepaintSurface();
   }
 }
