@@ -86218,6 +86218,7 @@ if (!window.__AURIX_STATE_FLUSH_LISTENER__) {
 if (!window.__AURIX_VIEWPORT_LISTENER__) {
   window.__AURIX_VIEWPORT_LISTENER__ = true;
   let _aurixViewportTimer = null;
+  let _aurixViewportWasMobile = window.innerWidth <= 768;
   const _onAurixViewportChange = () => {
     clearTimeout(_aurixViewportTimer);
     _aurixViewportTimer = setTimeout(() => {
@@ -86227,7 +86228,15 @@ if (!window.__AURIX_VIEWPORT_LISTENER__) {
         try { if (typeof updateDonut === 'function') updateDonut();     } catch (_) {}
       } else {
         try { _teardownMobileCharts(); } catch (_) {}
+        // v876 · P0-12 — al CRUZAR de móvil a escritorio el gráfico y el donut de escritorio no se
+        // repintaban (quedaban en blanco hasta cambiar de pestaña). Sólo en el cruce: arrastrar el
+        // borde de una ventana de escritorio no repinta en cada paso. El ancho móvil no cambia.
+        if (_aurixViewportWasMobile) {
+          try { if (typeof updateChart === 'function') updateChart(true); } catch (_) {}
+          try { if (typeof updateDonut === 'function') updateDonut();     } catch (_) {}
+        }
       }
+      _aurixViewportWasMobile = window.innerWidth <= 768;
     }, 200);
   };
   window.addEventListener('resize',            _onAurixViewportChange, { passive: true });
