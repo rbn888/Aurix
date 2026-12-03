@@ -76,6 +76,8 @@ ok('2 con los precios ya asentados no se espera', ctx(true)._intccHealthPending(
   ok('17 al asentarse el primer refresco de precios se avisa a Inteligencia', /_aurixPricesReady = true;[\s\S]{0,200}_aurixIntelScheduleRefresh\(\)/.test(app));
   ok('18 animaciones cortas y desactivadas con «reducir movimiento»', /intccArcIn 0\.7s/.test(css) && /intccValIn 0\.35s/.test(css)
     && /@media \(prefers-reduced-motion: reduce\) \{[^}]*\.intcc-score-ring\.is-arrive \.intcc-score-arc[^}]*animation: none;/.test(css));
+  ok('19 la entrada de la cifra no pisa su centrado (anima `translate`, nunca `transform`)',
+    /@keyframes intccValIn \{[^}]*translate: 0 3px;[^}]*\}[^}]*translate: 0 0;/.test(css) && !/@keyframes intccValIn[^\n]*transform/.test(css));
 }
 console.log('\n' + (fail ? 'FAIL' : 'PASS') + ' — ' + pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);
