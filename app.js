@@ -8247,6 +8247,7 @@ const T = {
     menuLangLabel:            'Idioma',
     menuCurrLabel:            'Moneda',
     menuLogout:               'Cerrar sesión',
+    menuLogoutConfirm:        '¿Cerrar sesión en este dispositivo?',
     // WN.P1 refinement — Aurix Premium modal (fully localized)
     // ── M.04 · PAYWALL REAL ─────────────────────────────────────────────────
     // Precios: no están aquí. Vienen de `billing_prices`, que es lo que se cobra.
@@ -11571,6 +11572,7 @@ const T = {
     menuLangLabel:            'Language',
     menuCurrLabel:            'Currency',
     menuLogout:               'Sign out',
+    menuLogoutConfirm:        'Sign out on this device?',
     // WN.P1 refinement — Aurix Premium modal (fully localized)
     pw_open:           'See Aurix Premium',
     pw_eyebrow:        'AURIX PREMIUM',
@@ -88379,16 +88381,21 @@ function _aurixRenderMenuIdentity() {
   const exit   = document.getElementById('menuExit');
   if (!toggle || !panel) return;
 
+  // v876 · P1-04 — en móvil, un velo atenuado detrás del menú dice que tocar fuera lo cierra (el CSS
+  // lo muestra sólo ≤768 px; el cierre por clic fuera ya existía y no cambia).
+  let backdrop = null;
   function openMenu()  {
     try { _aurixRenderMenuIdentity(); } catch (_) {}   // DSH.MENU.02 — fresh name/badge each open
     panel.classList.add('open');
     toggle.classList.add('open');
     toggle.setAttribute('aria-expanded', 'true');
+    try { if (!backdrop) { backdrop = document.createElement('div'); backdrop.className = 'menu-backdrop'; backdrop.setAttribute('aria-hidden', 'true'); document.body.appendChild(backdrop); } backdrop.classList.add('open'); } catch (_) {}
   }
   function closeMenu() {
     panel.classList.remove('open');
     toggle.classList.remove('open');
     toggle.setAttribute('aria-expanded', 'false');
+    try { if (backdrop) backdrop.classList.remove('open'); } catch (_) {}
   }
   function isOpen() { return panel.classList.contains('open'); }
 
@@ -88413,7 +88420,12 @@ function _aurixRenderMenuIdentity() {
   });
 
   if (exit) {
-    exit.addEventListener('click', () => { closeMenu(); signOut(); });
+    // v876 · P1-04 — «Cerrar sesión» pide confirmación (antes salía a un toque).
+    exit.addEventListener('click', () => {
+      closeMenu();
+      if (typeof _wsChoiceModal !== 'function') { signOut(); return; }
+      _wsChoiceModal({ title: t('menuLogoutConfirm'), options: [{ label: t('menuLogout'), danger: true, run: () => signOut() }] });
+    });
   }
 })();
 

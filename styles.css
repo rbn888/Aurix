@@ -33192,3 +33192,12 @@ html:has(.wsbud-ed.is-open) { overflow: hidden; }
 .cat-card.cat-card--excluded .cat-card-value { opacity: .62; }
 .cat-card.cat-card--excluded .cat-card-name,
 .cat-card.cat-card--excluded .cat-card-dot { opacity: .75; }
+
+/* v876 · P1-04 — menú móvil: se llega a la última opción aunque la pantalla sea corta o haya zoom
+   (scroll propio, por encima de la barra inferior), y un velo atenuado detrás. */
+.menu-panel { max-height: calc(100dvh - 150px - env(safe-area-inset-bottom, 0px)); overflow-y: auto; overscroll-behavior: contain; }
+.menu-backdrop { display: none; }
+@media (max-width: 768px) {
+  .menu-backdrop { display: block; position: fixed; inset: 0; z-index: 59; /* bajo la cabecera (z 60), que contiene el menú */ background: rgba(2,4,8,.45); opacity: 0; pointer-events: none; transition: opacity .12s ease-out; }
+  .menu-backdrop.open { opacity: 1; pointer-events: auto; }
+}
