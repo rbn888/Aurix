@@ -7555,6 +7555,9 @@ const T = {
     wsloan_am_capital:  'Capital',
     wsloan_am_interest: 'Interés',
     wsloan_am_balance:  'Pendiente',
+    wsloan_am_year:     'Año',
+    wsloan_am_paid:     'Pagado',
+    wsloan_am_hint:     'Toca un año para ver sus meses.',
     wsloan_cmp_btn:     'Comparar escenario',
     wsloan_cmp_title:   'Escenario B',
     wsloan_cmp_newpay:  'Cuota del escenario B',
@@ -10930,6 +10933,9 @@ const T = {
     wsloan_am_capital:  'Principal',
     wsloan_am_interest: 'Interest',
     wsloan_am_balance:  'Balance',
+    wsloan_am_year:     'Year',
+    wsloan_am_paid:     'Paid',
+    wsloan_am_hint:     'Tap a year to see its months.',
     wsloan_cmp_btn:     'Compare scenario',
     wsloan_cmp_title:   'Scenario B',
     wsloan_cmp_newpay:  'Scenario B payment',
@@ -33624,14 +33630,30 @@ function _wsLoanContractHtml(res) {
         <ul class="wstool-asm-list">${rows.filter(Boolean).map(r => `<li>${esc(r)}</li>`).join('')}</ul>
       </details>`;
 }
+// v876 · P1-18 — la tabla ya no son 360 filas (o 360 tarjetas en móvil): un resumen por AÑO
+// —pagado, capital, interés y saldo al cierre— que se despliega en sus meses. Las cifras anuales
+// son la SUMA de las mensuales del mismo `res.table` (el saldo, el del último mes del año): no hay
+// un segundo cálculo. Un último año parcial (plazo no entero) agrupa sólo sus meses.
+function _wsLoanAmortYears(table) {
+  const years = [];
+  (table || []).forEach(x => {
+    const yi = Math.floor((x.month - 1) / 12);
+    const y = years[yi] || (years[yi] = { year: yi + 1, payment: 0, principal: 0, interest: 0, balance: 0, months: [] });
+    y.payment += x.payment; y.principal += x.principal; y.interest += x.interest; y.balance = x.balance; y.months.push(x);
+  });
+  return years.filter(Boolean);
+}
 function _wsLoanAmortHtml(res) {
   const esc = _intccEsc;
   if (!res.table.length) return '';
-  const rows = res.table.map(x => `<tr><td>${x.month}</td><td>${esc(_wsMoney(x.payment))}</td><td>${esc(_wsMoney(x.principal))}</td><td>${esc(_wsMoney(x.interest))}</td><td>${esc(_wsMoney(x.balance))}</td></tr>`).join('');
-  const cards = res.table.map(x => `<div class="wsloan-amort-card"><span class="wsloan-amort-m">${esc(t('wsloan_am_month'))} ${x.month}</span><span><i>${esc(t('wsloan_am_capital'))}</i> <b>${esc(_wsMoney(x.principal))}</b></span><span><i>${esc(t('wsloan_am_interest'))}</i> <b>${esc(_wsMoney(x.interest))}</b></span><span><i>${esc(t('wsloan_am_balance'))}</i> <b>${esc(_wsMoney(x.balance))}</b></span></div>`).join('');
+  const cell = (lbl, v) => `<span class="wsloan-yr-c"><i>${esc(lbl)}</i><b>${esc(_wsMoney(v))}</b></span>`;
+  const head = `<div class="wsloan-yr-head" aria-hidden="true"><span></span><span>${esc(t('wsloan_am_paid'))}</span><span>${esc(t('wsloan_am_capital'))}</span><span>${esc(t('wsloan_am_interest'))}</span><span>${esc(t('wsloan_am_balance'))}</span></div>`;
+  const years = _wsLoanAmortYears(res.table).map(y => `<details class="wsloan-yr"><summary class="wsloan-yr-row"><span class="wsloan-yr-n">${esc(t('wsloan_am_year'))} ${y.year}</span>${cell(t('wsloan_am_paid'), y.payment)}${cell(t('wsloan_am_capital'), y.principal)}${cell(t('wsloan_am_interest'), y.interest)}${cell(t('wsloan_am_balance'), y.balance)}</summary>
+      <div class="wsloan-yr-months">${y.months.map(x => `<div class="wsloan-yr-row is-month"><span class="wsloan-yr-n">${esc(t('wsloan_am_month'))} ${x.month}</span>${cell(t('wsloan_am_payment'), x.payment)}${cell(t('wsloan_am_capital'), x.principal)}${cell(t('wsloan_am_interest'), x.interest)}${cell(t('wsloan_am_balance'), x.balance)}</div>`).join('')}</div>
+    </details>`).join('');
   return `<details class="wsloan-amort"><summary>${esc(t('wsloan_amort_title'))}</summary>
-    <div class="wsloan-amort-tablewrap"><table class="wsloan-amort-table"><thead><tr><th>${esc(t('wsloan_am_month'))}</th><th>${esc(t('wsloan_am_payment'))}</th><th>${esc(t('wsloan_am_capital'))}</th><th>${esc(t('wsloan_am_interest'))}</th><th>${esc(t('wsloan_am_balance'))}</th></tr></thead><tbody>${rows}</tbody></table></div>
-    <div class="wsloan-amort-cards">${cards}</div>
+    <p class="wsloan-yr-hint">${esc(t('wsloan_am_hint'))}</p>
+    <div class="wsloan-yr-list">${head}${years}</div>
   </details>`;
 }
 function _wsLoanOutHtml(inp) {

@@ -33324,3 +33324,40 @@ html:has(.wsbud-ed.is-open) { overflow: hidden; }
   .summary-meta > #assetCount, .summary-meta > .update-indicator { white-space: nowrap; }
   .summary-meta > .summary-divider { display: none; }
 }
+
+/* ═══ v876 · P1-18 — Préstamos: amortización por AÑO, desplegable en meses ═══
+   Escritorio: rejilla de 5 columnas con cabecera fija; el rótulo de cada cifra va en la
+   cabecera. Móvil: el año arriba y sus cuatro cifras en 2×2, cada una con su rótulo. */
+.wsloan-yr-hint { margin: 8px 0 0; font-size: 12px; color: var(--text-muted); }
+.wsloan-yr-list { margin-top: 10px; max-height: 420px; overflow: auto; font-variant-numeric: tabular-nums; border-radius: 12px; }
+.wsloan-yr-head, .wsloan-yr-row { display: grid; grid-template-columns: minmax(72px, 0.8fr) repeat(4, minmax(0, 1fr)); gap: 0 10px; align-items: center; }
+.wsloan-yr-head { position: sticky; top: 0; z-index: 1; padding: 8px 12px; background: #0f1525; font-size: 12px; font-weight: 600; color: var(--text-muted); }
+.wsloan-yr-head span, .wsloan-yr-c { text-align: right; }
+.wsloan-yr-c i { display: none; }
+.wsloan-yr-c b { font-weight: 600; color: var(--text-bright); }
+.wsloan-yr { border-top: 1px solid rgba(184,198,221,0.08); }
+.wsloan-yr > summary { list-style: none; cursor: pointer; padding: 9px 12px; font-size: 13px; border-radius: 8px; }
+.wsloan-yr > summary::-webkit-details-marker { display: none; }
+/* El «▸/▾» del título de la tabla (`.wsloan-amort summary::before`) no baja a los años. */
+.wsloan-amort .wsloan-yr > summary::before, .wsloan-amort[open] .wsloan-yr > summary::before { content: none; display: none; }
+.wsloan-yr > summary:hover { background: rgba(165,196,255,0.045); }
+.wsloan-yr > summary:focus-visible { outline: 2px solid var(--aurix-blue); outline-offset: -2px; }
+.wsloan-yr-n { font-weight: 700; color: #cdd9ee; white-space: nowrap; }
+.wsloan-yr > summary .wsloan-yr-n::before { content: '▸'; display: inline-block; width: 14px; color: var(--text-muted); transition: transform .18s ease; }
+.wsloan-yr[open] > summary .wsloan-yr-n::before { transform: rotate(90deg); }
+.wsloan-yr[open] > summary { background: rgba(165,196,255,0.04); }
+.wsloan-yr-months { padding: 2px 0 8px; }
+.wsloan-yr-row.is-month { padding: 5px 12px; font-size: 12px; }
+.wsloan-yr-row.is-month .wsloan-yr-n { font-weight: 500; color: var(--text-muted); padding-left: 14px; }
+.wsloan-yr-row.is-month .wsloan-yr-c b { font-weight: 500; color: #c3cee0; }
+@media (prefers-reduced-motion: reduce) { .wsloan-yr > summary .wsloan-yr-n::before { transition: none; } }
+@media (max-width: 640px) {
+  .wsloan-yr-head { display: none; }
+  .wsloan-yr-row { grid-template-columns: 1fr 1fr; gap: 6px 14px; }
+  .wsloan-yr-n { grid-column: 1 / -1; }
+  .wsloan-yr-c { display: flex; justify-content: space-between; gap: 8px; text-align: left; }
+  .wsloan-yr-c i { display: inline; font-style: normal; color: var(--text-muted); }
+  .wsloan-yr > summary { padding: 11px 12px; }
+  .wsloan-yr-row.is-month { padding: 8px 12px 8px 26px; }
+  .wsloan-yr-row.is-month .wsloan-yr-n { padding-left: 0; }
+}
