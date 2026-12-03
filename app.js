@@ -6110,6 +6110,10 @@ const T = {
     intv6_k_eff_start: 'Posiciones efectivas al inicio', intv6_k_liq_start: 'Liquidez al inicio', intv6_k_liq_end: 'Liquidez al final',
     intv6_k_val_start: 'Valor inicial', intv6_k_val_end: 'Último valor', intv6_k_val_chg: 'Cambio de valor (con aportaciones)',
     intv875_k_ret: 'Rentabilidad (sin aportaciones)', intv875_ret_na: 'No disponible',
+    intv876_h_value_up_ret: (l, p) => `${l}, el valor de tu cartera subió, aportaciones incluidas; sin ellas, tu rentabilidad fue ${p}.`,
+    intv876_h_value_down_ret: (l, p) => `${l}, el valor de tu cartera bajó, retiradas incluidas; sin ellas, tu rentabilidad fue ${p}.`,
+    intv876_h_value_up_nort: l => `${l}, el valor de tu cartera subió, aportaciones incluidas. Aún no hay datos suficientes para saber qué parte fue rentabilidad.`,
+    intv876_h_value_down_nort: l => `${l}, el valor de tu cartera bajó, retiradas incluidas. Aún no hay datos suficientes para saber qué parte fue rentabilidad.`,
     intv875_k_ret_help: 'Lo que ganaron o perdieron tus inversiones en este periodo, sin contar el dinero que añadiste o retiraste.',
     intv22_h_liq_up: l => `${l}, tu liquidez ganó peso en la cartera.`,
     intv22_h_liq_down: l => `${l}, tu liquidez perdió peso en la cartera.`,
@@ -9746,6 +9750,10 @@ const T = {
     intv6_k_eff_start: 'Effective positions at start', intv6_k_liq_start: 'Cash at start', intv6_k_liq_end: 'Cash at end',
     intv6_k_val_start: 'Starting value', intv6_k_val_end: 'Latest value', intv6_k_val_chg: 'Value change (incl. contributions)',
     intv875_k_ret: 'Return (excl. contributions)', intv875_ret_na: 'Not available',
+    intv876_h_value_up_ret: (l, p) => `${l}, your portfolio value rose, contributions included; without them, your return was ${p}.`,
+    intv876_h_value_down_ret: (l, p) => `${l}, your portfolio value fell, withdrawals included; without them, your return was ${p}.`,
+    intv876_h_value_up_nort: l => `${l}, your portfolio value rose, contributions included. There is not enough data yet to tell how much was return.`,
+    intv876_h_value_down_nort: l => `${l}, your portfolio value fell, withdrawals included. There is not enough data yet to tell how much was return.`,
     intv875_k_ret_help: 'What your investments gained or lost in this period, not counting money you added or withdrew.',
     intv22_h_liq_up: l => `${l}, cash took up more of your portfolio.`,
     intv22_h_liq_down: l => `${l}, cash took up less of your portfolio.`,
@@ -77511,7 +77519,7 @@ function _intv22EvoModuleHtml(esc) {
   { const st0 = _intv21Read(); const stored = st0.evoMetric === 'diversification' ? 'effective' : st0.evoMetric;
     if (stored && stable.retired.indexOf(stored) !== -1 && sel.metric !== stored) _intv21Write({ evoMetric: sel.metric, evoWin: sel.win }); }
   const s = sel.series, g = _intv22Svg(s, sel.metric), st = _intv22Stats(sel.metric, s);
-  const head = _intv22Headline(sel);
+  let head = _intv22Headline(sel);
   const sig = sel.metric + '|' + sel.win + '|' + s.pts[0].ts + '|' + s.pts[s.pts.length - 1].ts + '|' + s.pts.length;
   const anim = !_intv22Animated.has(sig);
   _intv22Animated.add(sig);
@@ -77547,6 +77555,12 @@ function _intv22EvoModuleHtml(esc) {
     try { rs = (!held && typeof _intv21EvoSeries === 'function') ? _intv21EvoSeries('return', sel.win) : null; } catch (_) { rs = null; }
     const rv = rs && rs.pts && rs.pts.length ? rs.pts[rs.pts.length - 1].v : null;
     const rTone = Number.isFinite(rv) ? (rv > 0 ? 'up' : (rv < 0 ? 'down' : 'flat')) : 'neutral';
+    // v876 · P0-04 — el titular no deja «subió» solo: dice lo que fue rentabilidad (la MISMA cifra del
+    // KPI) o que aún no se puede separar. Un valor que sube por aportaciones no es una ganancia.
+    if (dir === 'up' || dir === 'down') {
+      const _lead = _intv22WinLead(sel.win, st.a.ts);
+      head = Number.isFinite(rv) ? _intv4T('intv876_h_value_' + dir + '_ret', _lead, _intv21Pct(rv, 2, true)) : _intv4T('intv876_h_value_' + dir + '_nort', _lead);
+    }
     evoRet = `<div data-evo-ret><dt title="${esc(_intv4T('intv875_k_ret_help'))}">${esc(_intv4T('intv875_k_ret'))}</dt><dd class="is-${rTone}">${esc(Number.isFinite(rv) ? _intv21Pct(rv, 2, true) : _intv4T('intv875_ret_na'))}</dd></div>`;
   }
   // Liquidez ausente: su causa queda en el marcado (QA) y, si es el linaje aún no leído,
