@@ -126,7 +126,7 @@ function makeCtx(lang) {
    '_intv4MemoryHtml','_intv4WowText','_intv4AsOf','_intv4IsCurrent','_intv4AsOfStale','_intv4TopIsLiquidity','_intv4When','_intv4Tone','_intccDateTime','_intccDate','_intv4DiscoveryHtml','_aurixIntelQuestions',
    '_intv4PctPair','_intv21Fixed','_intv21Pct','_intv4WindowLabel','_intv4RangeLabel','_aurixFactPeriodNamedAs','_aurixFactPeriodDegraded',
    '_intccIsMonetary','_intccPctLabel','_intv5DriversHtml','_intv5MattersHtml','_intv5Chips',
-   '_intccScoreRingHtml','_aurixIntelReadOwned','_aurixIntelWriteOwned','_aurixIntelStore',
+   '_intccScoreRingHtml','_intccHealthDialHtml','_aurixIntelReadOwned','_aurixIntelWriteOwned','_aurixIntelStore',
    '_aurixIntelOwner','_aurixIntelCtxMerge','_aurixIntelContext','_aurixIntelRecordAnswer',
    '_aurixIntelPauseQuestions',
    '_aurixIntelDecline','_aurixIntelCtxReadPolicy','_aurixIntelCtxRecord',

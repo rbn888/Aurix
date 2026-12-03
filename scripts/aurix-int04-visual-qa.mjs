@@ -133,7 +133,7 @@ const FNS = ['_intv4ExploreRotation','_intv4ExploreSeed','_intv4Perimeter','_int
   '_aurixIntelCtxReadPolicy',
   '_intv4ReadShown','_intv4RecordShown',
   // INT.05 — restored cockpit modules and the legacy components they reuse.
-  '_intccScoreRingHtml','_intccIsMonetary','_intTop3Investable','buildPortfolioDrivers',
+  '_intccScoreRingHtml','_intccHealthDialHtml','_intccIsMonetary','_intTop3Investable','buildPortfolioDrivers',
   
   '_intv5Reading','_intv5Chips','_intv5StructureHtml','_aurixGapsBySurface','_intv5DriversHtml','_intv5MattersHtml','_aurixPctNum','_aurixPctLabel','_intccPctLabel','_aurixPeakRetention','_intccHydrationPending','_aurixIntelContext','_aurixIntelCtxRecord','_aurixIntelReadOwned','_aurixIntelWriteOwned','_aurixIntelOwner','_aurixIntelStore','_aurixIntelMarkAsked','_aurixEpisodeOf','_aurixIntelResolveCertified','_aurixIntelAcknowledge','_aurixLossImpactShare','_aurixLossSeverityTier','_aurixFlowCounterpartObserved','_aurixFlowRowFromLocal','_aurixCmpEnabled','_aurixCmpResolvableUSD','_aurixCmpFromRegistry','_aurixCmpProviderRange','_aurixCmpLabel','_aurixCmpRecent','_aurixCmpPushRecent','_aurixCmpFxFor','_aurixCmpBenchmark','_aurixCmpMedianStep','_aurixCmpBucketize','_aurixCmpAlign','_aurixComparisonSync','_intv14CmpState','_intv14CmpSetState','_intv14CmpAxisHtml','_intv14CmpSvg','_intv14ComparatorHtml','_intv7RadarAxes','_intv7RadarHtml','_intccRadarSvg','getInvestableDistribution','_aurixDisplayCategory',
   '_renderIntelligenceCommandCenter','_intv7PendingReasonKey','_intv5MattersStories','_intv9DiscoveriesHtml','_intv4MemoryDiversify','_intv4MemoryRows'];

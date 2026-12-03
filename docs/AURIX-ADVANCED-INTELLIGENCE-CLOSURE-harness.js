@@ -214,7 +214,7 @@ const FNS = ['_intv4ExploreRotation','_intv4ExploreSeed','_intv4Perimeter','_int
   '_intv4MemoryEvents','_intv4MemoryClaims','_intv4MemoryHtml',
   '_intv4QualityHtml','_intv4ReadShown','_intv4RecordShown',
   // INT.05 — the restored cockpit modules and the legacy components they reuse.
-  '_intccScoreRingHtml','_intccIsMonetary','_intTop3Investable','buildPortfolioDrivers',
+  '_intccScoreRingHtml','_intccHealthDialHtml','_intccIsMonetary','_intTop3Investable','buildPortfolioDrivers',
   // §6 · la guarda de hidratación (una hidratación pendiente NO es cero activos) y
   // §12 · la etiqueta de porcentaje que distingue un cero real de un «<1%».
   '_intccHydrationPending','_intccPctLabel',

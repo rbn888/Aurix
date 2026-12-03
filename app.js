@@ -5914,6 +5914,7 @@ const T = {
     intcc_mhint_div:   'Tu cartera mantiene una diversificación razonable entre varias categorías.',
     intcc_mhint_watch: 'Aurix seguirá vigilando liquidez, concentración y diversificación.',
     intcc_health_title:   'Salud',
+    intcc_health_wait:    'Calculando tu salud con los precios actuales…',
     // Ayuda accesible (tooltip y descripción): qué mide Salud, sin párrafo debajo.
     intcc_health_help:    'Mide cómo se reparte el peso entre tus posiciones; no es una valoración del riesgo.',
     // ── CIERRE CORRECTIVO §4 · EL ALCANCE DE LA CIFRA ───────────────────────
@@ -9612,6 +9613,7 @@ const T = {
     intcc_mhint_div:   'Your portfolio keeps a reasonable spread across several categories.',
     intcc_mhint_watch: 'Aurix will keep watching liquidity, concentration and diversification.',
     intcc_health_title:   'Health',
+    intcc_health_wait:    'Calculating your health with current prices…',
     intcc_health_help:    'Measures how weight is spread across your positions; it is not a risk rating.',
     intv17_health_metric: 'Weight spread across positions',
     intv16_health_scope: 'measures how weight is spread across your positions; it is not a grade on your decisions nor a measure of risk',
@@ -69831,6 +69833,7 @@ function _aurixIntelScheduleRefresh() {
       // que retiraron valor y rentabilidad por historia sin certificar: en cuanto la
       // espera termina, se repintan sin depender de un render ajeno.
       const hydrated = (!!screen.querySelector('[data-hydrating="1"]') && !_intccHydrationPending())
+        || (!!screen.querySelector('[data-health-wait="1"]') && typeof _intccHealthPending === 'function' && !_intccHealthPending())
         || (!!screen.querySelector('[data-pending="1"]') && typeof _intv22Pending === 'function' && !_intv22Pending())
         // Cada bloque retenido se repinta cuando cae SU causa (y sólo entonces): Evolución
         // al ser publicable la historia; Explora al asentarse historia y memoria. Un fallo
@@ -74767,6 +74770,48 @@ function _intv9DiscoveriesHtml(intel, esc, claimedRoots, claimedIds) {
 // gate fail-closed que usa toda la persistencia, así que no hay señal nueva que
 // mantener). Fuera de ese caso el estado local ES el estado, y publicar la card
 // vacía es correcto.
+// v876 · P2-SALUD-CARGA — el «19 → 43» al recargar. La Salud se calculaba con lo que
+// hubiera antes del primer refresco de precios (caché, o una posición aún a 0 que
+// `_aurixEffectiveDiversification` descarta), y al llegar los precios saltaba. Ahora,
+// mientras ese primer refresco no se asienta, el anillo pinta un ESQUELETO (sin cifra:
+// nunca un número provisional) y se repinta al llegar. ACOTADO: si el refresco tarda
+// o falla sin asentarse, pasado el tope se publica lo que haya. El tope cuenta desde
+// la primera pintura de Inteligencia que esperó.
+const _INTCC_HEALTH_WAIT_MS = 6000;
+let _intccHealthWaitFrom = 0, _intccHealthDeadlineArmed = false, _intccHealthShownWaiting = false;
+function _intccHealthPending() {
+  try {
+    if (typeof _aurixPricesReady !== 'boolean' || _aurixPricesReady) return false;
+    if (!_intccHealthWaitFrom) _intccHealthWaitFrom = Date.now();
+    const left = _INTCC_HEALTH_WAIT_MS - (Date.now() - _intccHealthWaitFrom);
+    if (left <= 0) return false;
+    if (!_intccHealthDeadlineArmed) {
+      _intccHealthDeadlineArmed = true;
+      setTimeout(() => { try { if (typeof _aurixIntelScheduleRefresh === 'function') _aurixIntelScheduleRefresh(); } catch (_) {} }, left + 50);
+    }
+    return true;
+  } catch (_) { return false; }
+}
+// Anillo + estado de Salud, el mismo en el hero y en la card móvil. `mode`:
+// 'wait' = esqueleto sin cifra · 'arrive' = primera pintura real tras esperar
+// (entrada corta del arco y la cifra) · '' = pintura normal, sin animación.
+function _intccHealthDialHtml(score, esc, mode) {
+  if (mode === 'wait') {
+    return `
+        <div class="intcc-score-ring is-wait" data-health-wait="1" role="img" aria-busy="true" aria-label="${esc(t('intcc_health_wait'))}">
+          <svg class="intcc-score-svg" viewBox="0 0 130 130" aria-hidden="true"><circle class="intcc-score-track" cx="65" cy="65" r="52"/></svg>
+          <div class="intcc-score-num" aria-hidden="true"><span class="intcc-score-skel"></span></div>
+        </div>
+        <span class="intcc-health-badge intcc-health-badge--skel" aria-hidden="true"></span>`;
+  }
+  return `
+        <div class="intcc-score-ring${mode === 'arrive' ? ' is-arrive' : ''}">
+          ${_intccScoreRingHtml(score)}
+          <div class="intcc-score-num"><span class="intcc-score-val">${score.score != null ? score.score : '—'}</span><span class="intcc-score-suffix">${score.score != null ? '%' : ''}</span></div>
+        </div>
+        <span class="intcc-health-badge is-tone-${esc(score.tone)}${mode === 'arrive' ? ' is-arrive' : ''}">${esc(score.label)}</span>`;
+}
+
 function _intccHydrationPending() {
   try {
     if (typeof supabaseClient === 'undefined' || !supabaseClient) return false;
@@ -78319,6 +78364,10 @@ function _renderIntelligenceCommandCenter() {
       : null;
   } catch (_) { intel = null; }
   const score   = _intccHealthScore(snap, null, intel);
+  const _healthWait = (typeof _intccHealthPending === 'function') && _intccHealthPending();
+  const _healthShown = (typeof _intccHealthShownWaiting !== 'undefined') && _intccHealthShownWaiting;
+  const _healthMode = _healthWait ? 'wait' : (_healthShown ? 'arrive' : '');
+  if (typeof _intccHealthShownWaiting !== 'undefined') _intccHealthShownWaiting = _healthWait;
   _intelLastRun = intel;
   // ── A2 · SE MARCA POR IMPRESIÓN, NO POR PINTURA ──────────────────────────
   // Se registra que la pregunta SE MOSTRÓ, no que se respondió: es lo que hace que
@@ -78537,7 +78586,10 @@ function _renderIntelligenceCommandCenter() {
   const tagsHtml = _tagsOf21(_tags21);
   // En móvil Salud publica sus propias etiquetas (`_intccHealthReadHtml`): el hero
   // móvil no repite ninguna. En escritorio esas etiquetas no se pintan.
-  const _healthRead21 = _intccHealthReadHtml(score, intel, esc);
+  // En espera, la lectura del estado tampoco se redacta: describiría la cifra provisional.
+  const _healthRead21 = _healthWait
+    ? '<div class="intcc-m-health-read is-wait" aria-hidden="true"><span class="intcc-skel-line"></span><span class="intcc-skel-line is-short"></span></div>'
+    : _intccHealthReadHtml(score, intel, esc);
   const _healthLabels21 = (_healthRead21.match(/class="intcc-m-health-tag[^"]*"[^>]*>([^<]+)</g) || [])
     .map(m => m.replace(/^.*>/, '').replace(/<$/, '').trim().toLowerCase());
   const tagsMobileHtml = _tagsOf21(_tags21.filter(t2 => _healthLabels21.indexOf(String(t2.label).toLowerCase()) === -1), esc);
@@ -78562,10 +78614,7 @@ function _renderIntelligenceCommandCenter() {
         ${/* SALUD = título, anillo y estado. La etiqueta «Reparto del peso entre
               posiciones» se retira de la superficie (fórmula, cifra y estado
               intactos; el nombre accesible sigue diciendo qué mide). */''}
-        <div class="intcc-score-ring">
-          ${_intccScoreRingHtml(score)}
-          <div class="intcc-score-num"><span class="intcc-score-val">${score.score != null ? score.score : '—'}</span><span class="intcc-score-suffix">${score.score != null ? '%' : ''}</span></div>
-        </div>
+        ${_intccHealthDialHtml(score, esc, _healthMode)}
         ${/* ── §6 · NADA DEBAJO DEL ESTADO ──────────────────────────────────
               Se pintaban hasta DOS textos más: el detalle de disponibilidad y la
               nota de contexto («Marcaste esta concentración como deliberada»).
@@ -78578,7 +78627,6 @@ function _renderIntelligenceCommandCenter() {
               la declaración del usuario se publica como ETIQUETA NEUTRAL entre
               las de Inteligencia (ver `_intv5Chips`) y como recuerdo fechado en
               la Memoria. */''}
-        <span class="intcc-health-badge is-tone-${esc(score.tone)}">${esc(score.label)}</span>
         </div>
       <div class="intcc-hero-intel">
         <div class="intcc-hero-body">
@@ -78622,11 +78670,7 @@ function _renderIntelligenceCommandCenter() {
             el mismo sitio relativo (bajo el título, sobre el anillo). */''}
       <div class="intcc-m-health-body">
         <div class="intcc-m-health-score">
-          <div class="intcc-score-ring">
-            ${_intccScoreRingHtml(score)}
-            <div class="intcc-score-num"><span class="intcc-score-val">${score.score != null ? score.score : '—'}</span><span class="intcc-score-suffix">${score.score != null ? '%' : ''}</span></div>
-          </div>
-          <span class="intcc-health-badge is-tone-${esc(score.tone)}">${esc(score.label)}</span>
+          ${_intccHealthDialHtml(score, esc, _healthMode)}
         </div>
         ${/* ── LA EXPLICACIÓN VA AQUÍ, Y ES LO QUE LLENA LA TARJETA ──────────
               DEFECTO DE PRODUCCIÓN: la mitad derecha estaba VACÍA. Vivía de
@@ -86211,6 +86255,7 @@ function _aurixPreloadBootIcons() {
       // pass converges out of the loading state with no manual refresh.
       _aurixPricesReady = true;
       try { recomputeDerivedFinancialState('boot'); } catch (_) {}
+      try { if (typeof _aurixIntelScheduleRefresh === 'function') _aurixIntelScheduleRefresh(); } catch (_) {}   // Salud en espera → valor real
       try { recomputeFinancialFormulas('boot'); } catch (_) {}
       try { render(); } catch (_) {}
       try { updateChart(); } catch (_) {}

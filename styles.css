@@ -20620,6 +20620,30 @@ body.gs-open { overflow: hidden; }
 .intcc-score-num { position: absolute; display: flex; flex-direction: column; align-items: center; line-height: 1; }
 .intcc-score-val { font-size: 38px; font-weight: 700; color: var(--text-bright, #fff); font-variant-numeric: tabular-nums; }
 .intcc-score-suffix { font-size: 11px; color: var(--text-muted); margin-top: 4px; letter-spacing: 0.05em; }
+/* v876 · P2-SALUD-CARGA — esqueleto mientras llegan los precios (sin cifra) y
+   entrada corta y sutil sólo en la primera pintura real tras esperar. */
+.intcc-score-skel, .intcc-health-badge--skel, .intcc-skel-line {
+  display: block; border-radius: 999px; background: rgba(255,255,255,0.08);
+  animation: intccSkelPulse 1.4s ease-in-out infinite;
+}
+.intcc-score-skel { width: 46px; height: 26px; border-radius: 8px; }
+.intcc-health-badge--skel { display: inline-block; width: 88px; height: 26px; padding: 0; border: 0; }
+.intcc-m-health-read.is-wait { display: flex; flex-direction: column; gap: 10px; flex: 1 1 auto; min-width: 0; }
+.intcc-skel-line { height: 12px; width: 100%; }
+.intcc-skel-line.is-short { width: 62%; }
+.intcc-score-ring.is-wait .intcc-score-track { animation: intccSkelPulse 1.4s ease-in-out infinite; }
+@keyframes intccSkelPulse { 0%, 100% { opacity: 0.55; } 50% { opacity: 1; } }
+.intcc-score-ring.is-arrive .intcc-score-arc { animation: intccArcIn 0.7s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.intcc-score-ring.is-arrive .intcc-score-num,
+.intcc-health-badge.is-arrive { animation: intccValIn 0.35s ease-out both; }
+@keyframes intccArcIn { from { stroke-dashoffset: 326.7; } }
+@keyframes intccValIn { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .intcc-score-skel, .intcc-health-badge--skel, .intcc-skel-line,
+  .intcc-score-ring.is-wait .intcc-score-track,
+  .intcc-score-ring.is-arrive .intcc-score-arc, .intcc-score-ring.is-arrive .intcc-score-num,
+  .intcc-health-badge.is-arrive { animation: none; }
+}
 .intcc-health-side { flex: 1 1 auto; min-width: 0; }
 .intcc-health-badge {
   display: inline-block; font-size: 12px; font-weight: 700; padding: 5px 12px; border-radius: 999px;
