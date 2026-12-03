@@ -33171,6 +33171,11 @@ html:has(.wsbud-ed.is-open) { overflow: hidden; }
 .ws4-num-hints { margin-top: 8px; }
 .ws4-num-hint { margin: 4px 0 0; font-size: 12px; line-height: 1.35; color: rgba(225,196,122,0.95); }
 .ws4-num-hint.is-block { color: #f0897f; }
+/* v876 · P0-07 / P1-02 — un dato bloqueado: los resultados (todo lo que no es un campo) se atenúan */
+.aurix-wsh[data-ws-stale] .ws2col-view,
+.aurix-wsh[data-ws-stale] .ws2col-aux,
+.aurix-wsh[data-ws-stale] .wsh-card:not(:has(.ws4-num)) { opacity: .38; filter: saturate(.3); transition: opacity 160ms ease; }
+.ws4-num-hint.ws4-num-stale { color: #f0897f; font-weight: 600; }
 .ws4-num.is-invalid { border-color: rgba(240,137,127,0.7) !important; }
 
 /* v875 · P0-07 — «Tus planes»: tarjetas de igual altura en cada fila y moneda propia del plan, dicha. */

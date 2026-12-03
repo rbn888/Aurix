@@ -7518,6 +7518,11 @@ const T = {
     wsnum_negative:    'No puede ser negativo.',
     wsnum_over100:     'Debe estar entre 0 y 100 %.',
     wsnum_unrealistic: 'Poco realista: más del 30 % al año.',
+    wsnum_empty:       'Campo vacío: se calcula con 0.',
+    wsnum_chars:       'Sólo cifras: sin letras ni símbolos.',
+    wsnum_max_amount:  'Máximo 1.000.000.000.',
+    wsnum_max_years:   'Máximo 100 años.',
+    wsnum_stale:       'Los resultados no están actualizados: corrige los datos en rojo.',
     wsloan_ins_term:    (y, amt) => `Reducir ${y} años el plazo ahorra aproximadamente ${amt}.`,
     // §G — «un punto porcentual», no «un 1 %»: la simulación suma 1 pp al tipo
     // (3,5 → 4,5), no lo multiplica por 1,01. Son dos cosas distintas y la frase
@@ -10876,6 +10881,11 @@ const T = {
     wsnum_negative:    'Cannot be negative.',
     wsnum_over100:     'Must be between 0 and 100%.',
     wsnum_unrealistic: 'Unrealistic: more than 30% a year.',
+    wsnum_empty:       'Empty field: calculated as 0.',
+    wsnum_chars:       'Digits only: no letters or symbols.',
+    wsnum_max_amount:  'Maximum 1,000,000,000.',
+    wsnum_max_years:   'Maximum 100 years.',
+    wsnum_stale:       'Results are not up to date: fix the fields in red.',
     wsloan_ins_term:    (y, amt) => `Cutting ${y} years off the term saves about ${amt}.`,
     wsloan_ins_rate:    (amt, a, b) => `One percentage point more on the rate (${a} → ${b}) raises the payment by ${amt}/mo.`,
     wsloan_ct_title:    'Which loan is being simulated',
@@ -29850,7 +29860,11 @@ function _wsFieldUnit(u) {
 // agrupados del idioma («1.000.000» en es, «1,000,000» en en), con decimales opcionales detrás.
 function _wsNumIssue(el) {
   const raw = String((el && el.value) || '').trim().replace(/\s/g, '');
-  if (!raw) return null;
+  // v876 · P0-07 — vacío se calcula como 0: se DICE (antes 0,00 sin aviso). No bloquea: en muchos
+  // campos (gastos, seguro, aportación) 0 es un valor legítimo.
+  if (!raw) return { warn: 'empty' };
+  // v876 · P0-07 — letras o símbolos: «abc» se tomaba como 0 y «abc-5» se leía como negativo.
+  if (/[^\d.,\-]/.test(raw)) return { block: 'chars' };
   if (/-/.test(raw)) return { block: 'negative' };
   const en = (typeof lang !== 'undefined' && lang === 'en');
   const seps = (raw.match(/[.,]/g) || []).length;
@@ -29858,10 +29872,16 @@ function _wsNumIssue(el) {
     const ok = en ? /^\d{1,3}(,\d{3})+(\.\d+)?$/.test(raw) : /^\d{1,3}(\.\d{3})+(,\d+)?$/.test(raw);
     if (!ok) return { block: 'malformed' };
   }
-  let pct = false;
-  try { const u = el.parentNode && el.parentNode.querySelector('.ws4-field-unit'); pct = !!(u && u.textContent.trim() === '%'); } catch (_) {}
-  if (!pct) return null;
+  let pct = false, unit = '';
+  try { const u = el.parentNode && el.parentNode.querySelector('.ws4-field-unit'); unit = u ? u.textContent.trim() : ''; pct = unit === '%'; } catch (_) {}
   const n = _wsNumOrNull(raw);
+  // v876 · P0-07 — topes: un importe de más de mil millones o un plazo de más de 100 años no es
+  // una simulación, y producía cifras de 15 dígitos que desbordaban la tarjeta.
+  if (n != null && !pct) {
+    if (/^(?:[€$£]|US\$|[A-Z]{3})$/.test(unit) && n > 1e9) return { block: 'max_amount' };
+    if (/^(?:años?|years?)$/i.test(unit) && n > 100) return { block: 'max_years' };
+  }
+  if (!pct) return null;
   if (n == null) return null;
   if (n > 100) return { block: 'over100' };
   if (n > 30) return { warn: 'unrealistic' };
@@ -29892,6 +29912,20 @@ function _wsNumIssueHint(el, v) {
     if (v.block) { el.setAttribute('aria-invalid', 'true'); el.classList.add('is-invalid'); }
     else { el.removeAttribute('aria-invalid'); el.classList.remove('is-invalid'); }
   } catch (_) {}
+  finally { try { _wsNumStaleSync(el); } catch (_) {} }
+}
+// v876 · P0-07 / P1-02 — con un dato BLOQUEADO el cálculo se queda en el último válido: los
+// resultados se atenúan y una línea lo dice, para que no se lean como si fueran del dato nuevo.
+function _wsNumStaleSync(el) {
+  const root = el && el.closest && el.closest('.aurix-wsh');
+  if (!root) return;
+  const bad = [].slice.call(root.querySelectorAll('.ws4-num[aria-invalid="true"]')).some(x => x.isConnected);
+  if (bad) root.setAttribute('data-ws-stale', '1'); else root.removeAttribute('data-ws-stale');
+  root.querySelectorAll('.ws4-num-stale').forEach(n => { if (!bad) n.remove(); });
+  if (bad && !root.querySelector('.ws4-num-stale')) {
+    const box = root.querySelector('.ws4-num-hints');
+    if (box) { const p = document.createElement('p'); p.className = 'ws4-num-hint ws4-num-stale'; p.textContent = t('wsnum_stale'); box.appendChild(p); }
+  }
 }
 // ── §27 · EL SUFIJO DE UN CAMPO TIENE UN OWNER ────────────────────────────
 // Estaba escrito a mano en DIECINUEVE sitios, siempre igual, y la hoja reservaba para él
