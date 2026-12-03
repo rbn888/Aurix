@@ -41,7 +41,7 @@ ok('5 reuses getInvestableDistribution (incl. real estate), share over total, 0 
    /getInvestableDistribution\(\{ includeNonInvestable: true \}\)/.test(fnSrc('_aurixCompositionEntries')) &&
    /Number\(d\.valueBase\) \|\| 0\) \/ total \* 100/.test(fnSrc('_aurixCompositionEntries')) &&
    /\.filter\(e => e\.pct > 0\.05\)\.sort\(\(a, b\) => b\.pct - a\.pct\)/.test(fnSrc('_aurixCompositionEntries')));
-ok('6 legend shows percentages with 1 decimal', /e\.pct\.toFixed\(1\) \+ '%/.test(app));
+ok('6 legend shows percentages with 1 decimal', /_aurixPct1\(e\.pct\) : \(e\.pct\)\.toFixed\(1\) \+ '%'/.test(app) && /function _aurixPct1\(v\) \{[\s\S]{0,160}_aurixPctDigits\(v, 1\)/.test(app) /* v876 · P0-08: 1 decimal con el convenio del idioma */);
 
 // behavioral: entries from a stubbed real distribution
 { const sb = { Math, Number, Array, String, JSON,

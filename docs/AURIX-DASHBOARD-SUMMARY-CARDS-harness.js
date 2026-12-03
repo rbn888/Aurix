@@ -87,7 +87,7 @@ ok('6 NO arbitrary top/bottom/left/right px offset on the return (pure flex)', !
 ok('6 card min-height unchanged (130px)', /\.cat-card\s*\{[\s\S]{0,900}min-height:\s*130px/.test(css));
 
 // ── 7 cards stay fully clickable ─────────────────────────────────────────────
-ok('7 card is still a <button data-type>', /<button class="cat-card\$\{isEmpty \? ' cat-card--empty' : ''\}" data-type="\$\{type\}"/.test(uc));
+ok('7 card is still a <button data-type>', /<button class="cat-card\$\{isEmpty \? ' cat-card--empty' : ''\}(\$\{\(!isEmpty && dist\.nonInvestable\) \? ' cat-card--excluded' : ''\})?" data-type="\$\{type\}"/.test(uc) /* v876 · P0-13 */);
 ok('7 return % never intercepts clicks (pointer-events:none)', /\.cat-card \.cat-card-return\s*\{[\s\S]{0,320}pointer-events:\s*none/.test(desktopBlock));
 ok('7 return % slightly larger + bolder than v528 (13.5px / 800), vertically centered on the icon row', /\.cat-card \.cat-card-return\s*\{[\s\S]{0,320}font-size:\s*13\.5px[\s\S]{0,80}font-weight:\s*800/.test(desktopBlock) && (/\.cat-card \.cat-card-foot\s*\{[\s\S]{0,260}align-items:\s*center/.test(desktopBlock) || /\.cat-card \.cat-card-return\s*\{[\s\S]{0,320}align-self:\s*center/.test(desktopBlock)));
 
