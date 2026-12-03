@@ -7578,7 +7578,7 @@ img {
   font-size: 13px;
   font-weight: var(--font-weight-semibold);
   text-align: center;
-  color: var(--accent);
+  color: var(--text-link, #8db4ff);   /* v876 · P2-01: el azul de marca daba 4,0:1 sobre su propio fondo */
   background: rgba(74, 130, 240,.10);
   border: 1px solid rgba(74, 130, 240,.25);
   border-radius: 8px;
@@ -15818,7 +15818,7 @@ body.gs-open { overflow: hidden; }
 .reset-keep {
   margin: 0;
   font-size: 11.5px;
-  color: rgba(180, 200, 240, 0.55);
+  color: rgba(180, 200, 240, 0.72);   /* v876 · P2-01: 4,0 → ≥ 4,5 */
   font-style: italic;
 }
 .reset-confirm-label {
@@ -22298,7 +22298,7 @@ body.gs-open { overflow: hidden; }
   box-shadow: inset 0 1px 0 rgba(255,255,255,0.06), 0 18px 46px rgba(0,0,0,0.34), 0 0 30px rgba(77,141,255,0.10);
 }
 .wsb-concl-text { margin: 0; font-size: 15px; line-height: 1.5; font-weight: 600; color: var(--text-bright); }
-.wsb-disclaimer { margin: 4px 2px 0; font-size: 11px; line-height: 1.5; color: var(--text-muted); opacity: 0.7; text-align: center; }
+.wsb-disclaimer { margin: 4px 2px 0; font-size: 11px; line-height: 1.5; color: var(--text-muted); opacity: 0.85; text-align: center; }   /* v876 · P2-01: .7 → .85 (≥ 4,6:1 en todos los planos) */
 
 @media (min-width: 1024px) {
   .wsb-title { font-size: 25px; }
@@ -31869,7 +31869,8 @@ body.onb-addflow #liquidityOverlay .btn-submit { background: linear-gradient(180
   --glow-primary:    0 0 24px -8px rgba(74,130,240,0.45);
   --glow-premium:    0 0 24px -8px rgba(212,175,93,0.40);
   /* ADJUST de la escala existente: el terciario no llegaba a 4,5:1 sobre --elev-2 (3,69). */
-  --text-dim: #9097A6;
+  /* v876 · P2-01 — #9097A6 seguía en 4,08 sobre --elev-3; #9CA3B2 da ≥ 4,7 en los cuatro planos. */
+  --text-dim: #9CA3B2;
 }
 
 /* ── Foco inequívoco en TODO control (teclado), sin tocar el ratón ni el toque ── */
