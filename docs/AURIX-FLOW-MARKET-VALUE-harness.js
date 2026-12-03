@@ -43,7 +43,13 @@ ctx._ledgerTrade({ id: 'c1', ticker: 'AAPL', type: 'stock', price: 200, assetCur
 ok('R1 el flujo lleva su COSTE aparte (10 × 150 = 1.500) y vale 2.000 a mercado', near(last().costUSD, 1500) && near(last().usd, 2000), last());
 ctx._ledgerTrade({ id: 'c2', ticker: 'AAPL', type: 'stock', price: 200, assetCurrency: 'USD' }, 'sell', 2, 200, 1, 0);
 ok('R1 en una venta el coste va con signo (−400)', near(last().costUSD, -400), last());
-ok('R1 «coste registrado» lee costUSD y, sin él, amountUSD (filas anteriores u otro dispositivo)', /const _src = Number\.isFinite\(Number\(f\.costUSD\)\) \? Number\(f\.costUSD\) : f\.amountUSD;\n      const amt = \(typeof toBase === 'function'\) \? toBase\(_src, 'USD'\) : _src;/.test(app));
+ok('R1 «coste registrado» sale de _aurixFlowCostUSD (no de amountUSD)', /const _src = \(typeof _aurixFlowCostUSD === 'function'\) \? _aurixFlowCostUSD\(f\) : f\.amountUSD;/.test(app));
+// Revisión financiera (2.ª, alto): en OTRO dispositivo no hay costUSD ⇒ el coste se reconstruye de la transacción.
+{ const c2 = { Number, String, Math, assets: [{ id: 'p', assetCurrency: 'USD', transactions: [{ type: 'buy', qty: 10, price: 150, ts: 5, mkt: 200 }, { type: 'sell', qty: 2, price: 210, ts: 9 }] }],
+    _nativeToUSD: (v, c) => (c === 'EUR' ? v * 1.1 : v) }; vm.createContext(c2); vm.runInContext(fnSrc('_aurixFlowCostUSD'), c2);
+  ok('R3 otro dispositivo (sin costUSD): coste = 10 × 150 de la transacción, no los 2.000 a mercado', near(c2._aurixFlowCostUSD({ assetId: 'p', ts: 5, amountUSD: 2000 }), 1500));
+  ok('R3 venta: coste con signo (−2 × 210)', near(c2._aurixFlowCostUSD({ assetId: 'p', ts: 9, amountUSD: -420 }), -420));
+  ok('R3 sin transacción: costUSD local y, si no, amountUSD (filas anteriores a v876)', near(c2._aurixFlowCostUSD({ assetId: 'x', ts: 1, amountUSD: 700, costUSD: 600 }), 600) && near(c2._aurixFlowCostUSD({ assetId: 'x', ts: 1, amountUSD: 700 }), 700)); }
 // Revisión financiera (FAIL 2, medio): la reconstrucción desde transacciones divergía de la captura.
 ok('R2 el alta guarda el precio de mercado en la transacción (mkt)', (app.match(/pvPrice: _effectivePrice, mkt: pendingPrice \}/g) || []).length === 2);
 ok('R2 la reconstrucción valora con mkt y con la fórmula del oro', /const _txPx = \(Number\.isFinite\(Number\(tx\.mkt\)\) && Number\(tx\.mkt\) > 0\) \? Number\(tx\.mkt\) : Number\(tx\.price\);/.test(app)

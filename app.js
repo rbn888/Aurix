@@ -13994,6 +13994,28 @@ function _aurixNewFlowId() {
 // Append a flow, idempotent by id. `extra.flowId` fija una identidad estable
 // (owner de cash); sin él se conserva el id determinista legacy, que sigue siendo
 // correcto para eventos que nunca se editan (asset_add/asset_remove de trades).
+// v876 · P0-10 — EL COSTE DE UNA OPERACIÓN, EN CUALQUIER DISPOSITIVO. Desde v876 el importe de un flujo
+// asset_add / asset_remove es el VALOR DE MERCADO de lo que entra o sale (lo que neutraliza la serie), así que
+// no puede publicarse como «coste registrado». El coste es cantidad × precio de la OPERACIÓN, y vive en la
+// transacción de la posición con el mismo instante y el mismo lado — que se sincroniza con la cartera, a
+// diferencia de `costUSD`, que sólo existe en el dispositivo que la capturó. Orden: transacción ⇒ `costUSD`
+// local ⇒ `amountUSD` (filas anteriores a v876, donde el importe ERA el coste). Con signo del flujo.
+function _aurixFlowCostUSD(f) {
+  try {
+    const sign = Number(f.amountUSD) < 0 ? -1 : 1;
+    const a = (f && f.assetId && typeof assets !== 'undefined' && Array.isArray(assets))
+      ? assets.find(x => x && String(x.id) === String(f.assetId)) : null;
+    const side = sign < 0 ? 'sell' : 'buy';
+    const tx = (a && Array.isArray(a.transactions))
+      ? a.transactions.find(t => t && Number(t.ts) === Number(f.ts) && String(t.type || 'buy').toLowerCase() === side && !t.opening) : null;
+    if (tx && Number.isFinite(Number(tx.qty)) && Number.isFinite(Number(tx.price)) && typeof _nativeToUSD === 'function') {
+      const usd = _nativeToUSD(Math.abs(Number(tx.qty) * Number(tx.price)), a.assetCurrency);
+      if (Number.isFinite(usd)) return sign * usd;
+    }
+    if (Number.isFinite(Number(f.costUSD))) return Number(f.costUSD);
+  } catch (_) {}
+  return f ? f.amountUSD : NaN;
+}
 function _aurixCaptureFlow(kind, amountUSD, ts, assetId, note, source, extra) {
   try {
     if (!Number.isFinite(amountUSD) || Math.round(Math.abs(amountUSD) * 100) === 0) return; // never NaN / ~0
@@ -40176,9 +40198,9 @@ function _aurixRegisteredOperations(dayStart, nowTs, flows, recentStart) {
       // `asset_add` es qty × precio en el instante de la transacción, que es
       // justamente eso. NO es valoración actual y no se le puede llamar así (§3:
       // «no confundir ambos»).
-      // v876 · P0-10 — desde que el flujo vale a MERCADO, el coste viaja en `costUSD`. Sin él (filas
-      // anteriores, o de otro dispositivo) `amountUSD` sigue siendo qty × precio de la operación.
-      const _src = Number.isFinite(Number(f.costUSD)) ? Number(f.costUSD) : f.amountUSD;
+      // v876 · P0-10 — desde que el flujo vale a MERCADO, `amountUSD` ya no es el coste. El coste se
+      // reconstruye de la TRANSACCIÓN (que se sincroniza): igual en cualquier dispositivo.
+      const _src = (typeof _aurixFlowCostUSD === 'function') ? _aurixFlowCostUSD(f) : f.amountUSD;
       const amt = (typeof toBase === 'function') ? toBase(_src, 'USD') : _src;
       if (!Number.isFinite(amt)) { out.status = _AURIX_FACT_STATUS.LOW_CONFIDENCE; out.reason = 'fx_unavailable'; return out; }
       const r = {
