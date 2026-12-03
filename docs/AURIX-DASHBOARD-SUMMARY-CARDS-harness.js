@@ -70,7 +70,8 @@ ok('4 detail header also derives its % from computeCategoryPerformance', /comput
   ok('4 % has 2 decimals + sign (institutional format)', /^[+−]\d+\.\d{2}%$/.test(cardText), cardText);
 })();
 // PREMIUM v871 · C — mismo número y precisión (2 decimales), con el convenio del idioma (_aurixPctDigits).
-ok('4 card text built as sign + _aurixPctDigits(Math.abs(pct), 2) + "%"', /_aurixPctDigits\(Math\.abs\(pct\), 2\)[^\n]*\+ '%'/.test(rd));
+// v876 · P2-06 — el «%» lleva el espacio fino del Panel en español («+0,00 %»); en inglés va pegado.
+ok('4 card text built as sign + _aurixPctDigits(Math.abs(pct), 2) + % del idioma', /_aurixPctDigits\(Math\.abs\(pct\), 2\)[^\n]*\+ pc/.test(rd) && /const pc = \(typeof lang !== 'undefined' && lang === 'en'\) \? '%' : '\\u202f%';/.test(rd));
 
 // ── 5 positive/negative format + colors identical to the detail header ───────
 ok('5 up/down/flat tone from pct sign (same semantics as detail)', /pct > 0 \? 'up' : \(pct < 0 \? 'down' : 'flat'\)/.test(rd));

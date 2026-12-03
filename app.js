@@ -63499,7 +63499,9 @@ function _aurixCatReturnDisplay(type) {
   if (key === 'real_estate' && Math.abs(pct) < 0.005) return null;
   const tone = pct > 0 ? 'up' : (pct < 0 ? 'down' : 'flat');
   const sign = pct >= 0 ? '+' : '−';
-  return { text: sign + ((typeof _aurixPctDigits === 'function') ? _aurixPctDigits(Math.abs(pct), 2) : (Math.abs(pct)).toFixed(2)) + '%', tone: tone };
+  // v876 · P2-06 — mismo convenio que el Panel: espacio fino antes de «%» en español.
+  const pc = (typeof lang !== 'undefined' && lang === 'en') ? '%' : '\u202f%';
+  return { text: sign + ((typeof _aurixPctDigits === 'function') ? _aurixPctDigits(Math.abs(pct), 2) : (Math.abs(pct)).toFixed(2)) + pc, tone: tone };
 }
 // ════════════════════════════════════════════════════════════════════════════
 // §7 · LAS CATEGORÍAS VACÍAS NO OCUPAN SITIO

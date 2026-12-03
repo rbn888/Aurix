@@ -15,8 +15,8 @@ function cat(type, pct) {
   return ctx._aurixCatReturnDisplay(type);
 }
 ok('a inmueble a su coste: sin «+0,00 %»', cat('real_estate', 0) === null && cat('real_estate', 0.004) === null);
-ok('b inmueble con variación real: se publica', cat('real_estate', -2.53).text === '−2,53%');
-ok('c una acción a su coste conserva su 0,00 % (dato real)', cat('stock', 0) && cat('stock', 0).text === '+0,00%');
+ok('b inmueble con variación real: se publica', cat('real_estate', -2.53).text === '−2,53\u202f%' /* v876 · P2-06 */);
+ok('c una acción a su coste conserva su 0,00 % (dato real)', cat('stock', 0) && cat('stock', 0).text === '+0,00\u202f%');
 ok('d la tarjeta del inmueble se marca y se atenúa', /cat-card--excluded/.test(app) && /\.cat-card\.cat-card--excluded \.cat-card-value \{ opacity: \.62; \}/.test(css));
 const T = {}; for (const m of app.matchAll(/\n    assetCountRe:    (\(n, r\) => `[^`]+`),/g)) (T.es ? (T.en = eval(m[1])) : (T.es = eval(m[1])));
 ok('e recuento es: «3 activos + 1 inmueble (no incluido)»', T.es(3, 1) === '3 activos + 1 inmueble (no incluido)' && T.es(1, 2) === '1 activo + 2 inmuebles (no incluidos)', [T.es(3, 1), T.es(1, 2)]);
