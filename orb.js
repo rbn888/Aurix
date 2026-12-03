@@ -4,9 +4,9 @@
   const DPR = Math.min(window.devicePixelRatio || 1, 2);
 
   const RING_DEFS = [
-    { count: 22, rxF: 1.35, ryF: 0.30, tilt: -0.35, speed:  0.00065, r: 34, g: 197, b:  94 },
-    { count: 16, rxF: 1.55, ryF: 0.26, tilt:  0.52, speed: -0.00052, r: 34, g: 210, b: 110 },
-    { count: 12, rxF: 1.22, ryF: 0.46, tilt:  1.15, speed:  0.00088, r: 55, g: 220, b: 130 },
+    { count: 22, rxF: 1.35, ryF: 0.30, tilt: -0.35, speed:  0.00065, r: 74, g: 130, b: 240 },
+    { count: 16, rxF: 1.55, ryF: 0.26, tilt:  0.52, speed: -0.00052, r: 92, g: 156, b: 255 },
+    { count: 12, rxF: 1.22, ryF: 0.46, tilt:  1.15, speed:  0.00088, r: 141, g: 180, b: 255 },
   ];
 
   let _raf       = null;
@@ -86,8 +86,8 @@
       _CX - _R * 0.28, oCY - _R * 0.32, _R * 0.04,
       _CX,              oCY,              _R
     );
-    grad.addColorStop(0,    'rgba(34,197,94,0.22)');
-    grad.addColorStop(0.26, 'rgba(18,26,18,0.70)');
+    grad.addColorStop(0,    'rgba(74,130,240,0.22)');
+    grad.addColorStop(0.26, 'rgba(16,22,36,0.70)');
     grad.addColorStop(0.60, 'rgba(11,15,26,0.92)');
     grad.addColorStop(1,    'rgba(7,10,18,0.98)');
 
@@ -99,8 +99,8 @@
 
     // Rim light
     const rim = _ctx.createRadialGradient(_CX, oCY, _R * 0.82, _CX, oCY, _R);
-    rim.addColorStop(0, 'rgba(34,197,94,0)');
-    rim.addColorStop(1, 'rgba(34,197,94,0.10)');
+    rim.addColorStop(0, 'rgba(74,130,240,0)');
+    rim.addColorStop(1, 'rgba(74,130,240,0.10)');
     _ctx.beginPath();
     _ctx.arc(_CX, oCY, _R, 0, Math.PI * 2);
     _ctx.fillStyle = rim;

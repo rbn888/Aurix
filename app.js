@@ -80086,7 +80086,9 @@ function render(animate = false) {
   if (activeCategory) {
     const m = TYPE_META[activeCategory] || TYPE_META.other;
     if (assetsTitleEl)   assetsTitleEl.style.display   = 'none';
-    if (filterNameEl)    { filterNameEl.textContent = m.label; filterNameEl.style.color = m.color; }
+    // v876 · P2-09 — la paleta de categorías es para MARCAS (punto, barra, donut), no para texto:
+    // cripto e inmuebles daban 3,6:1. El nombre va en el color de texto y la categoría en un punto.
+    if (filterNameEl)    { filterNameEl.textContent = m.label; filterNameEl.style.color = ''; filterNameEl.style.setProperty('--cat-color', m.color); }
     if (filterIndicator) filterIndicator.style.display = '';
   } else {
     if (assetsTitleEl)   assetsTitleEl.style.display   = '';

@@ -301,9 +301,9 @@
     // ── Aurora layer ──
     const t = ts * 0.0002;
     const gradient = ctx.createLinearGradient(0, 0, 0, H);
-    gradient.addColorStop(0,   'rgba(0,255,180,0.03)');
+    gradient.addColorStop(0,   'rgba(74,130,240,0.03)');
     gradient.addColorStop(0.5, 'rgba(0,200,255,0.05)');
-    gradient.addColorStop(1,   'rgba(0,255,180,0.03)');
+    gradient.addColorStop(1,   'rgba(74,130,240,0.03)');
     ctx.fillStyle = gradient;
     for (let i = 0; i < 3; i++) {
       const yOffset = Math.sin(t + i * 2) * 40;
@@ -325,7 +325,7 @@
       const fy = centerY() + (Math.random() - 0.5) * H * 0.6;
       const fr = Math.random() * 80 + 40;
       const fg = ctx.createRadialGradient(fx, fy, 0, fx, fy, fr);
-      fg.addColorStop(0, 'rgba(0,255,180,0.15)');
+      fg.addColorStop(0, 'rgba(92,156,255,0.15)');
       fg.addColorStop(1, 'rgba(0,0,0,0)');
       ctx.globalAlpha = 0.18;
       ctx.fillStyle = fg;
