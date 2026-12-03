@@ -320,7 +320,7 @@ console.log('\n12 — ficha de activo (Asset Detail):');
      /\.mkt-prv-badge:empty \{ display: none; \}/.test(d));
   ok('12.4 temporalidades honestas: una deshabilitada se LEE deshabilitada, y no se altera el set',
      /button\[disabled\],[\s\S]{0,90}aria-disabled="true"\]\s*\{[^}]*pointer-events: none/.test(d) &&
-     /ranges:\s*\['24H','1W','1M','1Y','ALL'\]/.test(app));
+     /ranges:\s*\['24h', '7d', '30d', '1y', 'all'\]\.map\(k => _aurixMktRangeUi\(\)\[k\]\)/.test(app)   /* v876 · P1-07: los mismos cinco, con la etiqueta del idioma */);
   // ASSET-DETAIL-STATE-REGRESSION (P0) — la altura estable vive en el mount; los estados
   // del motor NO se tocan. La versión anterior de este assert exigía justamente la regla
   // que causó la regresión (display:flex con especificidad de id sobre .aurix-chart-state),

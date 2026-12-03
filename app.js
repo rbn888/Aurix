@@ -8249,6 +8249,7 @@ const T = {
     menuCurrLabel:            'Moneda',
     menuLogout:               'Cerrar sesión',
     menuLogoutConfirm:        '¿Cerrar sesión en este dispositivo?',
+    mktTf_1M: '30D', mktTf_1Y: '1A', mktTf_ALL: 'TOTAL',   // v876 · P1-07: las etiquetas del Panel
     // WN.P1 refinement — Aurix Premium modal (fully localized)
     // ── M.04 · PAYWALL REAL ─────────────────────────────────────────────────
     // Precios: no están aquí. Vienen de `billing_prices`, que es lo que se cobra.
@@ -11575,6 +11576,7 @@ const T = {
     menuCurrLabel:            'Currency',
     menuLogout:               'Sign out',
     menuLogoutConfirm:        'Sign out on this device?',
+    mktTf_1M: '30D', mktTf_1Y: '1Y', mktTf_ALL: 'ALL',
     // WN.P1 refinement — Aurix Premium modal (fully localized)
     pw_open:           'See Aurix Premium',
     pw_eyebrow:        'AURIX PREMIUM',
@@ -60154,6 +60156,13 @@ function _aurixMktBuildDetailVM(input, deps) {
 //     que con 1M/1Y/ALL seleccionado se seguía leyendo la variación de 24 horas bajo otra
 //     temporalidad. Exactamente lo que el SPEC prohíbe.
 const _AURIX_MKT_RANGE_LABEL = Object.freeze({ '24h': '24H', '7d': '1W', '30d': '1M', '1y': '1Y', 'all': 'ALL' });
+// v876 · P1-07 — los periodos de la ficha con las MISMAS etiquetas que el Panel y en el idioma activo
+// (antes 1W/1M/1Y/ALL también en español). La clave interna (`_AURIX_MKT_RANGE_MAP`) no cambia.
+function _aurixMktRangeUi() {
+  return (typeof lang !== 'undefined' && lang === 'en')
+    ? { '24h': '24H', '7d': '7D', '30d': '30D', '1y': '1Y', 'all': 'ALL' }
+    : { '24h': '24H', '7d': '7D', '30d': '30D', '1y': '1A', 'all': 'TOTAL' };
+}
 // Serie y meta del rango ACTIVO. Se guardan para poder repintar el header sin volver a
 // pedir nada (requisito: cero llamadas nuevas).
 let _aurixMktSeries  = null;
@@ -60333,7 +60342,7 @@ function _aurixMktRenderHead(vm, opts) {
   // ── PERIODO (nivel 3) ──────────────────────────────────────────────────────
   const periodEl = document.getElementById('mktPrvPeriod');
   if (periodEl) {
-    const label = _AURIX_MKT_RANGE_LABEL[vm.range] || '';
+    const label = ((typeof _aurixMktRangeUi === 'function') ? _aurixMktRangeUi()[vm.range] : _AURIX_MKT_RANGE_LABEL[vm.range]) || '';
     if (label) { periodEl.textContent = label; periodEl.hidden = false; }
     else       { periodEl.textContent = '';    periodEl.hidden = true;  }
   }
@@ -60799,10 +60808,11 @@ function _aurixMktOpenSymbol(symbol, itemOverride) {
   if (rangesHost && typeof window.AurixCharts.createRangePills === 'function') {
     try {
       _aurixMktRanges = window.AurixCharts.createRangePills(rangesHost, {
-        ranges:  ['24H','1W','1M','1Y','ALL'],
-        initial: '1M',
+        ranges:  ['24h', '7d', '30d', '1y', 'all'].map(k => _aurixMktRangeUi()[k]),
+        initial: _aurixMktRangeUi()['30d'],
         onChange: label => {
-          const r = _AURIX_MKT_RANGE_MAP[label] || '30d';
+          const _ui = _aurixMktRangeUi();
+          const r = Object.keys(_ui).find(k => _ui[k] === label) || _AURIX_MKT_RANGE_MAP[label] || '30d';
           if (r === _aurixMktRange) return;
           _aurixMktRange = r;
           // MARKET-V2-02B — la serie y la variación del rango anterior se descartan EN EL
