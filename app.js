@@ -5106,6 +5106,7 @@ const T = {
     fxRateLine:      (r, src, d) => `Cambio EUR/USD: 1 € = ${r} $ · ${src} · ${d}`,
     fxRateStale:     (r, d) => `Cambio EUR/USD no actual: último conocido 1 € = ${r} $ (${d}). Los totales convertidos son aproximados.`,
     fxRateNone:      'Sin tipo de cambio EUR/USD disponible: los totales convertidos son aproximados.',
+    fxAgeNow: 'ahora mismo', fxAgeMin: m => `hace ${m} min`, fxAgeH: h => `hace ${h} h`, fxAgeD: d => `hace ${d} ${d === 1 ? 'día' : 'días'}`,
     fxHeroApprox:    ' · valor aproximado',   // estado breve y neutro (≥768 px); el detalle está en Ajustes
     fxBadgeApprox:   'Variación aproximada mientras se actualiza el tipo de cambio.',
     chartReturnSince: d => `desde ${d}`,
@@ -8895,6 +8896,7 @@ const T = {
     fxRateLine:      (r, src, d) => `EUR/USD rate: €1 = $${r} · ${src} · ${d}`,
     fxRateStale:     (r, d) => `EUR/USD rate not current: last known €1 = $${r} (${d}). Converted totals are approximate.`,
     fxRateNone:      'No EUR/USD exchange rate available: converted totals are approximate.',
+    fxAgeNow: 'just now', fxAgeMin: m => `${m} min ago`, fxAgeH: h => `${h} h ago`, fxAgeD: d => `${d} ${d === 1 ? 'day' : 'days'} ago`,
     fxHeroApprox:    ' · approximate value',
     fxBadgeApprox:   'Approximate change while the exchange rate updates.',
     chartReturnSince: d => `since ${d}`,
@@ -16076,10 +16078,24 @@ function _aurixFxEurInvolved() {
   const list = (typeof activeAssets === 'function') ? activeAssets() : [];
   return list.some(a => { if (!a || a.type === 'real_estate') return false; const c = String(a.assetCurrency || 'USD').toUpperCase(); return c !== base && (c === 'EUR' || base === 'EUR'); });
 }
+// v876 · P1-13 — cuándo es el tipo, sin ambigüedad de día/mes y con su antigüedad:
+// «3 dic, 11:15 · hace 12 min» / «Dec 3, 11:15 AM · 12 min ago».
+function _aurixFxWhen(at) {
+  try {
+    if (!Number.isFinite(Number(at))) return '';
+    const en = (typeof lang !== 'undefined' && lang === 'en');
+    const d = new Date(Number(at)).toLocaleString(en ? 'en-US' : 'es-ES', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+    const now = (typeof _aurixNow === 'function') ? _aurixNow() : Date.now();
+    const m = Math.floor((now - Number(at)) / 60000);
+    if (!(m >= 0)) return d;
+    const age = m < 1 ? t('fxAgeNow') : m < 60 ? t('fxAgeMin')(m) : m < 1440 ? t('fxAgeH')(Math.floor(m / 60)) : t('fxAgeD')(Math.floor(m / 1440));
+    return d + ' · ' + age;
+  } catch (_) { return ''; }
+}
 function _aurixFxNoteText(st) {
   const loc = (typeof lang !== 'undefined' && lang === 'en') ? 'en-GB' : 'es-ES';
   const r = st.rate ? st.rate.toLocaleString(loc, { minimumFractionDigits: 4, maximumFractionDigits: 4 }) : '';
-  const d = st.at ? new Date(st.at).toLocaleString(loc, { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '';
+  const d = (typeof _aurixFxWhen === 'function') ? _aurixFxWhen(st.at) : '';
   return st.status === 'live' ? t('fxRateLine')(r, st.source, d) : st.status === 'stale' ? t('fxRateStale')(r, d) : t('fxRateNone');
 }
 // Procedencia verificable del tipo (valor, fuente, fecha) en Ajustes; devuelve el estado.
@@ -16090,7 +16106,7 @@ function _aurixFxNoteRender() {
     if (el) {
       const loc = (typeof lang !== 'undefined' && lang === 'en') ? 'en-GB' : 'es-ES';
       const r = st.rate ? st.rate.toLocaleString(loc, { minimumFractionDigits: 4, maximumFractionDigits: 4 }) : '';
-      const d = st.at ? new Date(st.at).toLocaleString(loc, { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '';
+      const d = (typeof _aurixFxWhen === 'function') ? _aurixFxWhen(st.at) : '';
       el.textContent = st.status === 'live' ? t('fxRateLine')(r, st.source, d)
                      : st.status === 'stale' ? t('fxRateStale')(r, d) : t('fxRateNone');
       el.classList.toggle('is-warn', st.status !== 'live');
