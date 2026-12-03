@@ -35525,7 +35525,7 @@ function _dshCurParts() {
 // Compact money (K/M) with the SAME currency token as the hero. e.g. 444.5K US$.
 function _dshMoneyCompact(n) {
   const { cur, prefix, locale } = _dshCurParts();
-  const a = Math.abs(n), sign = n < 0 ? '-' : '';
+  const a = Math.abs(n), sign = n < 0 ? '−' : '';   // v876 · P2-06: menos tipográfico
   let num;
   // v876 · P0-08 — en español «444,5 mil US$», no «444.5K US$».
   if (a >= 1e3 && locale === 'es-ES') num = _aurixCompactNum(a, a >= 1e6 ? 2 : 1);
@@ -69131,7 +69131,10 @@ function safePriceIn(val, ccy, type) {
 function safePrice(val) { return safePriceIn(val, 'USD'); }
 function safeChange(val) {
   if (typeof val !== 'number' || isNaN(val)) return '—';
-  return `${val >= 0 ? '+' : '-'}${((typeof _aurixPctDigits === 'function') ? _aurixPctDigits(Math.abs(val), 2) : (Math.abs(val)).toFixed(2))}%`;
+  // v876 · P2-06 — mismo convenio que el Panel (`_dshFmtPct`): menos tipográfico (−) y, en
+  // español, espacio fino antes de «%». El cero real sigue siendo «+0,00 %».
+  const pc = (typeof lang !== 'undefined' && lang === 'en') ? '%' : '\u202f%';
+  return `${val >= 0 ? '+' : '−'}${((typeof _aurixPctDigits === 'function') ? _aurixPctDigits(Math.abs(val), 2) : (Math.abs(val)).toFixed(2))}${pc}`;
 }
 
 // Con moneda, el número y el símbolo siguen el idioma exactamente como el Panel (formatCurrency:
@@ -84854,7 +84857,8 @@ function openAssetDetailModal(assetId) {
   const pnlRow = document.getElementById('adPnLRow');
   if (pnl) {
     const sign = pnl.abs >= 0 ? '+' : '';
-    pnlEl.textContent = `${sign}${formatBase(pnl.abs)} (${pnl.pct < 0 ? '-' : sign}${((typeof _aurixPctDigits === 'function') ? _aurixPctDigits(Math.abs(pnl.pct), 2) : (Math.abs(pnl.pct)).toFixed(2))}%)`;
+    // v876 · P2-06 — el % con el mismo convenio que el Panel (−, y espacio fino en español).
+    pnlEl.textContent = `${sign}${formatBase(pnl.abs)} (${(typeof _dshFmtPct === 'function') ? _dshFmtPct(pnl.pct).raw : ((pnl.pct < 0 ? '−' : sign) + Math.abs(pnl.pct).toFixed(2) + '%')})`;
     pnlEl.className = 'ad-value ' + (pnl.abs >= 0 ? 'ad-value--pos' : 'ad-value--neg');
     pnlRow.style.display = '';
   } else {

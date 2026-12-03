@@ -111,7 +111,7 @@ if (!missing.length) {
      S._mktHistoryChangeForRow(ITEM) === 3.14, String(S._mktHistoryChangeForRow(ITEM)));
   const cell = changeCell(S.renderMarketItem(ITEM, 0));
   ok('2.2 la celda de variación NO nace en esqueleto con snapshot caducado',
-     !!cell && !/is-loading/.test(cell.cls) && /3\.14%/.test(cell.body), cell && (cell.cls + ' | ' + cell.body));
+     !!cell && !/is-loading/.test(cell.cls) && /3[.,]14\s?%/.test(cell.body) /* v876 · P2-06: espacio fino en es */, cell && (cell.cls + ' | ' + cell.body));
   S._marketHistoryCache.clear();
   ok('2.3 sin ningún snapshot sí hay esqueleto (no se inventa un valor)',
      /is-loading/.test((changeCell(S.renderMarketItem(ITEM, 0)) || {}).cls || ''));

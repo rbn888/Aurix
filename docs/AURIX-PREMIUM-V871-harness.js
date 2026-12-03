@@ -163,13 +163,13 @@ console.log('\nC — un solo formato de números por idioma:');
   const ctx = { lang: 'es' };
   vm.createContext(ctx);
   vm.runInContext(fnSrc('_aurixPctDigits') + fnSrc('_dshFmtPct') + fnSrc('safeChange') + '; this.d = _aurixPctDigits; this.f = _dshFmtPct; this.s = safeChange;', ctx);
-  ok('español: +317.075,17 % (miles con punto, decimal con coma)', ctx.s(317075.17) === '+317.075,17%', ctx.s(317075.17));
+  ok('español: +317.075,17 % (miles con punto, decimal con coma)', ctx.s(317075.17) === '+317.075,17\u202f%' /* v876 · P2-06: espacio fino */, ctx.s(317075.17));
   ok('español: variación del Panel +1,10 % y −2,31 %', ctx.f(1.1).text === '+1,10\u202f%' && ctx.f(-2.31).text === '−2,31\u202f%' /* v876 · P0-08: espacio fino y signo − */, ctx.f(1.1).text + ' ' + ctx.f(-2.31).text);
   ok('español: «100,0» en el peso dentro de la categoría', ctx.d(100, 1) === '100,0');
   ctx.lang = 'en';
   ok('inglés: +317,075.17% y +1.10%', ctx.s(317075.17) === '+317,075.17%' && ctx.f(1.1).text === '+1.10%', ctx.s(317075.17));
   ok('el tope del Panel se conserva (999%+)', ctx.f(5000).text === '+999%+');
-  ok('negativo conserva el signo y no hay dato ausente convertido en cero', ctx.s(-0.64) === '-0.64%' && ctx.s(NaN) === '—');
+  ok('negativo conserva el signo (− tipográfico) y no hay dato ausente convertido en cero', ctx.s(-0.64) === '−0.64%' /* v876 · P2-06 */ && ctx.s(NaN) === '—');
   const bad = ['return { text: sign + Math.abs(pct).toFixed(2) + \'%\'', '(${sign}${Math.abs(pct).toFixed(2)}%)${partialTag}', '${change24.toFixed(2)}%</span>', 'Math.abs(pnlData.pct).toFixed(1)}%', '((valueBase / categoryValue) * 100).toFixed(1)}%', '(${sign}${pnl.pct.toFixed(2)}%)'];
   ok('tarjetas del Panel, detalle de categoría, filas y ficha usan el formateador del idioma', bad.every(b => app.indexOf(b) === -1), bad.filter(b => app.indexOf(b) !== -1).join(' · '));
 }
