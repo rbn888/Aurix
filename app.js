@@ -33160,10 +33160,14 @@ function calculateReceivables(items) {
 }
 function _wsRecvNewDraft() { return { personOrCompany: '', concept: '', units: '', unitPrice: '', paidAmount: '', dueDate: '', notes: '' }; }
 function _wsRecvDemo() {
+  // v876 · P1-20 — el vencimiento de ejemplo es RELATIVO a hoy (dentro de 15 días): una fecha fija de
+  // 2024 salía siempre «Vencido» y el ejemplo enseñaba un estado de error.
+  let _due = '';
+  try { const d = new Date(Date.now() + 15 * 864e5); _due = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); } catch (_) { _due = ''; }
   return [
     { id: 'rc_d1', personOrCompany: 'Hamburguesas Celestiales', concept: 'Pedido palés', units: 1, unitPrice: 6000, paidAmount: 2000, dueDate: '', notes: '' },
     { id: 'rc_d2', personOrCompany: 'Cliente B', concept: 'Diseño web', units: 1, unitPrice: 2400, paidAmount: 0, dueDate: '', notes: '' },
-    { id: 'rc_d3', personOrCompany: 'Inquilino Piso 2', concept: 'Alquiler', units: 1, unitPrice: 1250, paidAmount: 0, dueDate: '2024-01-15', notes: '' },
+    { id: 'rc_d3', personOrCompany: 'Inquilino Piso 2', concept: 'Alquiler', units: 1, unitPrice: 1250, paidAmount: 0, dueDate: _due, notes: '' },
     { id: 'rc_d4', personOrCompany: 'Préstamo Marcos', concept: 'Préstamo personal', units: 1, unitPrice: 3200, paidAmount: 3200, dueDate: '', notes: '' },
   ];
 }
