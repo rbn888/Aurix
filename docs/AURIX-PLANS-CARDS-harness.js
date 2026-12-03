@@ -12,5 +12,6 @@ ok('b el nombre se MUESTRA con mayúscula inicial; el guardado no se reescribe',
 ok('c moneda propia del plan dicha cuando no es la del Panel', /String\(dc\)\.toUpperCase\(\) !== String\(baseCurrency\)\.toUpperCase\(\)/.test(src) && /wspl_in_ccy:          c => `en \$\{c\}`/.test(src) && /wspl_in_ccy:          c => `in \$\{c\}`/.test(src));
 ok('d «% invertido» explicado (es/en)', /wspl_share_invested_help: 'Lo que pusiste tú/.test(src) && /wspl_share_invested_help: 'What you put in/.test(src) && /t\(sh\.ka \+ '_help'\)/.test(src));
 ok('e tarjetas de igual altura por fila', /\.wspl-grid \{ align-items: stretch; \}/.test(css));
+ok('v876 · P1-21 «+ Nuevo plan» con planes guardados: lleva a las plantillas (es/en)', /const headNew = head\.replace\('<\/header>', `<button type="button" class="wspl-new" data-wspl-templates>/.test(src) && /wspl_new:             '\+ Nuevo plan'/.test(src) && /wspl_new:             '\+ New plan'/.test(src));
 console.log('\n' + (fail ? 'FAIL' : 'PASS') + ' — ' + pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);

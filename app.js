@@ -7146,6 +7146,7 @@ const T = {
     wsmse_dash_remove:    'Quitar del Panel',
     wspl_empty:           'Todavía no has guardado ningún plan.',
     wspl_empty_cta:       'Ver plantillas',
+    wspl_new:             '+ Nuevo plan',
     wspl_loading:         'Comprobando tus planes guardados…',
     wspl_remote_only:     'Tu cuenta tiene documentos guardados que este dispositivo todavía no puede recuperar. Siguen intactos en tu cuenta.',
     wspl_recover_note:    n => `${n === 1 ? 'Hay 1 documento antiguo' : 'Hay ' + n + ' documentos antiguos'} de tu cuenta cuya vigencia no se puede confirmar (pudo borrarse). No se restaura${n === 1 ? '' : 'n'} solo${n === 1 ? '' : 's'}.`,
@@ -10549,6 +10550,7 @@ const T = {
     wsmse_dash_remove:    'Remove from Dashboard',
     wspl_empty:           'You have not saved any plan yet.',
     wspl_empty_cta:       'See templates',
+    wspl_new:             '+ New plan',
     wspl_loading:         'Checking your saved plans…',
     wspl_remote_only:     'Your account has saved documents that this device cannot recover yet. They remain intact in your account.',
     wspl_recover_note:    n => `${n === 1 ? 'There is 1 old document' : 'There are ' + n + ' old documents'} in your account whose status cannot be confirmed (it may have been deleted). ${n === 1 ? 'It is' : 'They are'} not restored automatically.`,
@@ -26821,7 +26823,10 @@ function _renderDashboardPlans() {
   }).join('');
   const _rec = (typeof _wsDocsPullSkippedAbsent === 'number' && _wsDocsPullSkippedAbsent > 0)
     ? `<p class="wspl-note is-warn">${esc(t('wspl_recover_note')(_wsDocsPullSkippedAbsent))} <button type="button" class="wspl-link" data-ws-recover>${esc(t('wspl_recover_btn'))}</button></p>` : '';
-  return `${head}<section class="wsx-grp" data-wsx-grp="plans"><h3 class="wsx-gtitle">${esc(t('wspl_title'))}</h3>${_rec}
+  // v876 · P1-21 — con planes guardados también se puede empezar uno nuevo desde aquí (antes sólo desde
+  // Espacio › herramienta › Guardar). Lleva a las plantillas, como el botón del estado vacío.
+  const headNew = head.replace('</header>', `<button type="button" class="wspl-new" data-wspl-templates>${esc(t('wspl_new'))}</button></header>`);
+  return `${headNew}<section class="wsx-grp" data-wsx-grp="plans"><h3 class="wsx-gtitle">${esc(t('wspl_title'))}</h3>${_rec}
     <div class="wspl-grid" id="wsPlansGrid" data-wspl-n="${docs.length}">${cards}</div></section>${pinnedHtml}
     <span id="dashReorderHintPlans" class="intcc-sr-only">${esc(t('dash_reorder_hint_plans'))}</span>`;
 }
