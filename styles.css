@@ -33283,3 +33283,44 @@ html:has(.wsbud-ed.is-open) { overflow: hidden; }
 /* v876 · P1-22 — la lupa es 3 px más alta a propósito; sin compensar, su etiqueta quedaba más baja que
    las demás. Se absorbe la diferencia sin cambiar el tamaño del icono. */
 .bottom-nav .item[data-tab="search"] svg { margin-top: -1.5px; margin-bottom: -1.5px; }
+
+/* ══ v876 · P2-08 — ESPACIADO Y ALINEACIÓN ═══════════════════════════════════════════════════
+   Sólo presentación, por superficie y sin tocar el gráfico del Panel ni el carrusel móvil. */
+/* Asa de arrastre: en reposo estaba al 34 % y casi no se veía; ahora existe sin competir. */
+.dash-grip { width: 18px; color: rgba(170,194,236,0.56); }
+.dash-grip svg { width: 9px; height: 15px; }
+@media (hover: none) { .dash-grip { color: rgba(170,194,236,0.72); } }
+/* Pie de categoría con la altura de la fila de logos: el «% vs coste» queda a la misma altura
+   en todas las tarjetas, tengan logos o no. */
+@media (min-width: 769px) { .cat-card .cat-card-foot { min-height: 46px; } }
+/* Acciones del patrimonio en escritorio: altura de botón real (36 px), misma para las dos. */
+@media (min-width: 769px) {
+  .summary-footer .btn-summary-action { min-height: 36px; padding: 0 16px; border-radius: 10px; }
+}
+/* Comparador en Espacio: no estaba dentro de ninguna superficie (la regla que le quitó la caja
+   suponía una que no existe) y su estado sin datos quedaba como texto suelto sobre el lienzo. */
+.wsh-cmp-view .intv14-cmp {
+  padding: 18px 20px; border-radius: 18px;
+  border: 1px solid rgba(74,130,240,0.16);
+  background:
+    radial-gradient(140% 120% at 12% 0%, rgba(74,130,240,0.10), transparent 58%),
+    linear-gradient(165deg, rgba(32,44,72,0.50), rgba(28,36,58,0.62));
+}
+.wsh-cmp-view .intv14-cmp .intv14-cmp-controls + .intcc-empty-body { margin-top: 14px; }
+.wsh-cmp-view .intv14-cmp .intcc-empty-body + .intcc-empty-body { margin-top: 6px; }
+/* Interés compuesto en escritorio: la curva ocupa su columna en vez de quedarse en 200 px de alto
+   en el centro de un hueco. Texto y trazo se compensan para leerse igual que antes. */
+@media (min-width: 1024px) {
+  .aurix-wsh.wsh-cmpd-view .wstool-chart svg { max-width: none; max-height: 260px; }
+  .aurix-wsh.wsh-cmpd-view .wsp-axis-x { font-size: 7px; }
+  .aurix-wsh.wsh-cmpd-view .wstool-line.is-total { stroke-width: 1.7; }
+  .aurix-wsh.wsh-cmpd-view .wstool-line.is-contrib { stroke-width: 1.4; }
+}
+/* Meta del patrimonio en móvil: «N activos + 1 inmueble (no incluido)» y el estado de precios se
+   partían en dos columnas descuadradas. Cada grupo entero en su línea; el punto del estado ya hace
+   de separador, así que el «·» sobra cuando no caben juntos. */
+@media (max-width: 768px) {
+  .summary-meta { flex-wrap: wrap; row-gap: 3px; column-gap: 10px; }
+  .summary-meta > #assetCount, .summary-meta > .update-indicator { white-space: nowrap; }
+  .summary-meta > .summary-divider { display: none; }
+}
