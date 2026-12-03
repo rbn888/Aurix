@@ -29,9 +29,10 @@
     /* AURIX-MOBILE-HERO-LOADER-CHART-PREMIUM-1: paint the Aurix dark surface
        on the very first frame — ahead of the render-blocking styles.css — so
        iOS/PWA/mobile Safari never flashes a white frame before the auth form.
-       Matches --bg (#05070f), the real body background, so there is no
-       flash-then-shift when the stylesheet finishes parsing. */
-    html, body { background:#05070f; margin:0; }
+       Matches --bg (= --elev-0 #040507), the real body background, so there is no
+       flash-then-shift when the stylesheet finishes parsing (v876 · P2-10: era
+       #05070f, un negro distinto que saltaba al cargar styles.css). */
+    html, body { background:#040507; margin:0; color-scheme:dark; }
   </style>
   <title>AURIX — Acceso</title>
   <link rel="manifest" href="manifest.webmanifest">

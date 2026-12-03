@@ -29,6 +29,8 @@ select:focus-visible {
 }
 
 :root {
+  /* v876 · P2-10 — la app es sólo oscura: controles nativos (select, scrollbars, date) en oscuro. */
+  color-scheme: dark;
   /* ════════ INSTITUTIONAL-DARK-FOUNDATION — canonical surface ladder (BLOCK 1: S2+S3)
      ONE canvas + three elevation levels. Before this block THREE canvases coexisted
      (--bg #080C16, --aurix-bg #0A0E1A, --bg-main #040507) and TWO material families
