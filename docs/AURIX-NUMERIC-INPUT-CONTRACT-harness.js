@@ -151,7 +151,8 @@ for (const id of ['manualPrice', 'assetPurchasePrice', 'reRent', 'txQty', 'txPri
   ok('3 transición: legado sin marca sigue igual que en v851 (2446.77)', r[0].price === 2446.77, String(r[0].price));
   r = run([{ type: 'buy', qty: 1, price: 244677, ts: 1 }], 0);
   ok('3 transición: legado sin marca que llega crudo se corrige como en v851', r[0].price === 2446.77, String(r[0].price)); }
-ok('3 toda operación marcada lleva también su precio escrito (pvPrice)', (app.match(/pvPrice: /g) || []).length === 7, String((app.match(/pvPrice: /g) || []).length));
+// 8 = las 7 altas/ediciones del Lote 1 + la compra sintética de un activo heredado (v876 · P2-COSTE-LEGADO).
+ok('3 toda operación marcada lleva también su precio escrito (pvPrice)', (app.match(/pvPrice: /g) || []).length === 8, String((app.match(/pvPrice: /g) || []).length));
 ok('3 la corrección legada sigue en render()', /sanitizeTransactionPrices\(asset\);\s*\n\s*syncQtyFromTransactions\(asset\)/.test(app));
 const stamps = (app.match(/pv: _AURIX_TX_PRICE_CONTRACT/g) || []).length;
 ok('3 toda operación escrita con el contrato nuevo lleva la marca (7 sitios + comentario)', stamps >= 8, String(stamps));

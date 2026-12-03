@@ -16991,7 +16991,10 @@ function migrateLegacyAssetToTransactions(asset) {
   const isGold = asset.ticker === 'XAU' && asset.karat;
   const effectiveOz = isGold ? (_goldGrams(asset.qty, asset.goldUnit || 'g') * _goldPurity(asset.karat) / OZ_TO_G) : 0;
   const avgPrice = (isGold && effectiveOz > 0) ? (asset.costBasis / effectiveOz) : (asset.costBasis / asset.qty);
-  asset.transactions = [{ type: 'buy', qty: asset.qty, price: avgPrice, ts: Date.now() }];
+  // P2-COSTE-LEGADO: la operación sintética nace con el contrato de precio nuevo. Sin la marca,
+  // sanitizeTransactionPrices la trataba como precio del parser antiguo y dividía entre 100 todo
+  // coste unitario > 100.000 (un inmueble o una BRK.A heredados), recortando el coste 100×.
+  asset.transactions = [{ type: 'buy', qty: asset.qty, price: avgPrice, ts: Date.now(), pv: _AURIX_TX_PRICE_CONTRACT, pvPrice: avgPrice }];
 }
 
 function syncQtyFromTransactions(asset) {
