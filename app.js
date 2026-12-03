@@ -5047,7 +5047,7 @@ const T = {
     chartHoldSlow:            'Tu evolución está tardando más de lo habitual',
     chartHoldFailed:          'No hemos podido cargar tu evolución.',
     chartHoldRetry:           'Reintentar',
-    chartTipValue:   'Valor cartera',
+    chartTipValue:   'Patrimonio',     // v876 · P0-02: el MISMO nombre que el total y que «Evolución del patrimonio»
     perfSnapshotTitle: 'Resumen de rendimiento',
     perfMax:         'Máximo',
     perfMin:         'Mínimo',
