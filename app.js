@@ -23689,6 +23689,18 @@ function _wsSurfaceHeadHtml(o) {
       </details>` : ''}
     </header>${actions}${wrap ? '</div>' : ''}`;
 }
+// v876 · P1-17 — la ayuda «?» de cada herramienta (un <details> nativo) se cierra al tocar fuera y con
+// Escape: abierta tapaba los campos de debajo y sólo se cerraba volviendo a pulsar «?».
+if (typeof document !== 'undefined' && !window.__aurixWshHelpWired) {
+  window.__aurixWshHelpWired = true;
+  document.addEventListener('click', e => {
+    try { document.querySelectorAll('details.wsh-bar-help[open]').forEach(d => { if (!d.contains(e.target)) d.open = false; }); } catch (_) {}
+  }, true);
+  document.addEventListener('keydown', e => {
+    if (e.key !== 'Escape') return;
+    try { document.querySelectorAll('details.wsh-bar-help[open]').forEach(d => { d.open = false; const s = d.querySelector('summary'); if (s) s.focus(); }); } catch (_) {}
+  });
+}
 // ── EL ESTADO QUE PUBLICA LA BARRA, Y SÓLO EL DEMOSTRABLE ──────────────────────────────────
 // «Guardado» exige que el almacén haya aceptado la escritura (`_wsToolEditId` sólo se fija tras
 // un `_ws4Persist` correcto) y que no haya cambios desde entonces. Si la subida remota de ese
