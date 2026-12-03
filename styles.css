@@ -33184,3 +33184,9 @@ html:has(.wsbud-ed.is-open) { overflow: hidden; }
 /* v875 · P0-10 — con «Rentabilidad (sin aportaciones)» son cuatro cifras: rejilla 2×2. */
 .intv22-stats:has(> div:nth-child(4)) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .intv22-evo .intv22-stats:has(> div:nth-child(4)) > div:last-child { grid-column: auto; }
+
+/* v876 · P0-13 — el inmueble no suma al total: su tarjeta se lee en segundo plano (la cifra mayor de la
+   pantalla ya no compite con el total), y su etiqueta «No incluido en el total» se mantiene legible. */
+.cat-card.cat-card--excluded .cat-card-value { opacity: .62; }
+.cat-card.cat-card--excluded .cat-card-name,
+.cat-card.cat-card--excluded .cat-card-dot { opacity: .75; }

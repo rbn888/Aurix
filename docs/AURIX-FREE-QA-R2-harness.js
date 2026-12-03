@@ -110,7 +110,8 @@ ok('el aviso se retira al escribir y al reabrir el formulario',
 
 // ── R2-08 · recuento del hero ───────────────────────────────────────────────
 console.log('\nR2-08 — el recuento no contradice el total:');
-ok('el hero cuenta sólo lo que entra en el patrimonio', /assetCountEl\.textContent = t\('assetCount'\)\(activeAssets\(\)\.filter\(isInvestableAsset\)\.length\);/.test(app));
+// v876 · P0-13 — el número de activos sigue contando SÓLO lo invertible; el inmueble se nombra aparte, «(no incluido)».
+ok('el hero cuenta sólo lo que entra en el patrimonio', /_nInv = _act\.filter\(isInvestableAsset\)\.length/.test(app) && /assetCountEl\.textContent = _nRe > 0 \? t\('assetCountRe'\)\(_nInv, _nRe\) : t\('assetCount'\)\(_nInv\)/.test(app) && /\(no incluido\$\{r === 1 \? '' : 's'\}\)/.test(app));
 ok('el total sigue siendo el invertible (el inmueble fuera)', /countUpTotalValue\(investableValueBase\(\)\);/.test(app));
 ok('isInvestableAsset excluye el inmueble', /function isInvestableAsset\(a\) \{ return _aurixCategoryBucket\(a\) !== 'real_estate'; \}/.test(app));
 
