@@ -164,7 +164,7 @@ console.log('\nC — un solo formato de números por idioma:');
   vm.createContext(ctx);
   vm.runInContext(fnSrc('_aurixPctDigits') + fnSrc('_dshFmtPct') + fnSrc('safeChange') + '; this.d = _aurixPctDigits; this.f = _dshFmtPct; this.s = safeChange;', ctx);
   ok('español: +317.075,17 % (miles con punto, decimal con coma)', ctx.s(317075.17) === '+317.075,17%', ctx.s(317075.17));
-  ok('español: variación del Panel +1,10 % y −2,31 %', ctx.f(1.1).text === '+1,10%' && ctx.f(-2.31).text === '-2,31%', ctx.f(1.1).text + ' ' + ctx.f(-2.31).text);
+  ok('español: variación del Panel +1,10 % y −2,31 %', ctx.f(1.1).text === '+1,10\u202f%' && ctx.f(-2.31).text === '−2,31\u202f%' /* v876 · P0-08: espacio fino y signo − */, ctx.f(1.1).text + ' ' + ctx.f(-2.31).text);
   ok('español: «100,0» en el peso dentro de la categoría', ctx.d(100, 1) === '100,0');
   ctx.lang = 'en';
   ok('inglés: +317,075.17% y +1.10%', ctx.s(317075.17) === '+317,075.17%' && ctx.f(1.1).text === '+1.10%', ctx.s(317075.17));

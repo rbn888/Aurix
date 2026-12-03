@@ -15790,9 +15790,23 @@ function formatCurrency(amount, currency) {
   }).format(amount);
 }
 function formatBase(amount) { return formatCurrency(amount, baseCurrency); }
+// v876 · P0-08 (D-06) — cifra abreviada con el convenio del idioma: «17,7 mil» / «1,35 M» en español,
+// «17.7K» / «1.35M» en inglés. Sin idioma declarado (pruebas aisladas) se mantiene el formato inglés.
+function _aurixCompactNum(v, maxFrac) {
+  const es = (typeof lang !== 'undefined' && lang !== 'en');
+  try { return new Intl.NumberFormat(es ? 'es-ES' : 'en-US', { notation: 'compact', maximumFractionDigits: maxFrac == null ? 1 : maxFrac }).format(v); }
+  catch (_) { return String(Math.round(v)); }
+}
 function formatShort(amount) {
-  const sym = baseCurrency === 'EUR' ? '€' : '$';
   const abs = Math.abs(amount);
+  if (abs >= 1_000 && typeof lang !== 'undefined' && lang !== 'en') {
+    // Español: la moneda detrás, como en el total («17,7 mil €»).
+    // Cabe en el centro del donut (~78 px a 360): sin decimal desde 100 mil y «$» en vez de «US$».
+    const sym = baseCurrency === 'EUR' ? '€' : (baseCurrency === 'USD' ? '$' : baseCurrency);
+    const fr = abs >= 1e8 ? 0 : abs >= 1e6 ? (abs >= 1e7 ? 1 : 2) : (abs >= 1e5 ? 0 : 1);
+    return (amount < 0 ? '−' : '') + _aurixCompactNum(abs, fr) + '\u00a0' + sym;
+  }
+  const sym = baseCurrency === 'EUR' ? '€' : '$';
   if (abs >= 1_000_000) return sym + (amount / 1_000_000).toFixed(2) + 'M';
   if (abs >= 1_000)     return sym + (amount / 1_000).toFixed(1) + 'K';
   return formatBase(amount);
@@ -21819,7 +21833,7 @@ function _formatComputedValue(v, format) {
     // AW-3: render allocation objects as "SYMBOL (xx.x%)" instead of raw JSON.
     if (v.symbol) {
       const pct = (typeof v.allocation === 'number')
-        ? ` (${(v.allocation * 100).toFixed(1)}%)`
+        ? ` (${((typeof _aurixPct1 === 'function') ? _aurixPct1(v.allocation * 100) : (v.allocation * 100).toFixed(1) + '%')})`
         : '';
       return _escapeWorkspaceText(v.symbol + pct);
     }
@@ -27815,6 +27829,12 @@ function _wsbTwoWay() {
 // DOS SERIES, ETIQUETADAS. §11 prohíbe distinguirlas sólo por color: cada línea
 // lleva su nombre al final, y el gráfico entero tiene una alternativa textual
 // para quien no puede verlo.
+// v876 · P0-08 — % entero con miles agrupados y el convenio del idioma («+1.250 %» / «+1,250%»).
+function _wsbFmtPctInt(n) {
+  const en = (typeof lang !== 'undefined' && lang === 'en');
+  try { return new Intl.NumberFormat(en ? 'en-US' : 'es-ES', { useGrouping: 'always', maximumFractionDigits: 0 }).format(n) + (en ? '%' : '\u202f%'); }
+  catch (_) { return String(n) + '%'; }
+}
 function _wsbTwoLineChartHtml(cmp) {
   const esc = _intccEsc;
   const W = 360, H = 190, padL = 12, padR = 12, padT = 16, padB = 28;
@@ -28006,7 +28026,7 @@ function _wsbImpactInnerHtml(cmp) {
       </div>
       <div class="wsb-impact-uplift">
         <span class="wsb-impact-delta">${spread >= 0 ? '+' : '−'}${esc(_wsbMoney(Math.abs(spread)))}</span>
-        ${spreadPct != null ? `<span class="wsb-impact-pct">${spreadPct >= 0 ? '+' : '−'}${Math.abs(spreadPct)}%</span>`
+        ${spreadPct != null ? `<span class="wsb-impact-pct">${spreadPct >= 0 ? '+' : '−'}${(typeof _wsbFmtPctInt === 'function') ? _wsbFmtPctInt(Math.abs(spreadPct)) : Math.abs(spreadPct) + '%'}</span>`
                             : `<span class="wsb-impact-pct is-na">${esc(t('wsb_pct_na'))}</span>`}
         <span class="wsb-impact-cap">${esc(t('wsb_impact_spread'))}</span>
       </div>`;
@@ -35084,7 +35104,7 @@ function updateDonut() {
         <span class="legend-dot" style="background:${m.color}"></span>
         <span class="legend-label">${m.label}</span>
       </span>
-      <span class="legend-percent">${pct.toFixed(1)}%</span>
+      <span class="legend-percent">${((typeof _aurixPct1 === 'function') ? _aurixPct1(pct) : (pct).toFixed(1) + '%')}</span>
     </div>`;
   }).join('');
 
@@ -35205,7 +35225,7 @@ function _aurixCompositionHover(idx, on) {
     const e = (on && _aurixModalEntries && _aurixModalEntries[idx]) ? _aurixModalEntries[idx] : null;
     if (e) {
       const esc = (typeof escHtml === 'function') ? escHtml : (s => String(s));
-      tip.innerHTML = '<span class="act-dot" style="background:' + e.color + '"></span><span class="act-name">' + esc(e.label) + '</span><span class="act-pct">' + e.pct.toFixed(1) + '%</span><span class="act-val">' + esc(e.value || '') + '</span>';
+      tip.innerHTML = '<span class="act-dot" style="background:' + e.color + '"></span><span class="act-name">' + esc(e.label) + '</span><span class="act-pct">' + ((typeof _aurixPct1 === 'function') ? _aurixPct1(e.pct) : (e.pct).toFixed(1) + '%') + '</span><span class="act-val">' + esc(e.value || '') + '</span>';
       tip.classList.add('show');
     } else { tip.classList.remove('show'); }
   }
@@ -35264,7 +35284,7 @@ function renderCompositionModalDonut() {
     '</svg>' +
     '<div class="aurix-composition-center"><span class="aurix-composition-center-val">100%</span><span class="aurix-composition-center-sub">' + esc(sub) + '</span></div>';
   legend.innerHTML = entries.map((e, i) =>
-    '<li data-idx="' + i + '"><span class="acl-dot" style="background:' + e.color + '"></span><span class="acl-label">' + esc(e.label) + '</span><span class="acl-pct">' + e.pct.toFixed(1) + '%</span></li>'
+    '<li data-idx="' + i + '"><span class="acl-dot" style="background:' + e.color + '"></span><span class="acl-label">' + esc(e.label) + '</span><span class="acl-pct">' + ((typeof _aurixPct1 === 'function') ? _aurixPct1(e.pct) : (e.pct).toFixed(1) + '%') + '</span></li>'
   ).join('');
   if (reveal) { chart.classList.add('donut-ready'); requestAnimationFrame(() => requestAnimationFrame(() => { try { chart.classList.add('donut-reveal'); } catch (_) {} })); }
   _aurixCompositionWireHover();   // donut ↔ legend brightness sync + tooltip
@@ -35372,7 +35392,9 @@ function _dshMoneyCompact(n) {
   const { cur, prefix, locale } = _dshCurParts();
   const a = Math.abs(n), sign = n < 0 ? '-' : '';
   let num;
-  if (a >= 1e6) num = (a / 1e6).toFixed(2) + 'M';
+  // v876 · P0-08 — en español «444,5 mil US$», no «444.5K US$».
+  if (a >= 1e3 && locale === 'es-ES') num = _aurixCompactNum(a, a >= 1e6 ? 2 : 1);
+  else if (a >= 1e6) num = (a / 1e6).toFixed(2) + 'M';
   else if (a >= 1e3) num = (a / 1e3).toFixed(1) + 'K';
   else num = new Intl.NumberFormat(locale, { maximumFractionDigits: 0 }).format(a);
   return prefix ? `${sign}${cur}${num}` : `${sign}${num} ${cur}`;
@@ -35392,12 +35414,20 @@ function _aurixPctDigits(abs, dp) {
   try { return new Intl.NumberFormat(loc, { useGrouping: 'always', minimumFractionDigits: d, maximumFractionDigits: d }).format(n); }
   catch (_) { return n.toFixed(d); }
 }
+// v876 · P0-08 — peso/porcentaje con un decimal y el convenio del idioma: «38,5 %» / «38.5%».
+function _aurixPct1(v) {
+  const en = (typeof lang !== 'undefined' && lang === 'en');
+  return _aurixPctDigits(v, 1) + (en ? '%' : '\u202f%');
+}
 function _dshFmtPct(p) {
   if (!Number.isFinite(p)) return { text: '—', capped: false, raw: '—' };
-  const sign = p > 0 ? '+' : (p < 0 ? '-' : '');
+  // v876 · P0-08 / P2-06 — signo menos tipográfico (−) y, en español, espacio fino antes de «%»
+  // («+0,06 %»), como el resto de la app; en inglés «+0.06%».
+  const sign = p > 0 ? '+' : (p < 0 ? '−' : '');
   const a = Math.abs(p);
-  const raw = `${sign}${((typeof _aurixPctDigits === 'function') ? _aurixPctDigits(a, 2) : (a).toFixed(2))}%`;
-  if (a > 999) return { text: `${sign}999%+`, capped: true, raw };
+  const pc = (typeof lang !== 'undefined' && lang !== 'en') ? '\u202f%' : '%';
+  const raw = `${sign}${((typeof _aurixPctDigits === 'function') ? _aurixPctDigits(a, 2) : (a).toFixed(2))}${pc}`;
+  if (a > 999) return { text: `${sign}999${pc}+`, capped: true, raw };
   return { text: raw, capped: false, raw };
 }
 
@@ -35553,7 +35583,7 @@ function _dshComputeInsights() {
 function _dshBuildCompoHtml() {
   const dist = (typeof getInvestableDistribution === 'function') ? getInvestableDistribution() : null;
   const invShare = _dshInvestableShare();
-  const centerVal = Number.isFinite(invShare) ? `${invShare.toFixed(1)}%` : '—';
+  const centerVal = Number.isFinite(invShare) ? `${((typeof _aurixPct1 === 'function') ? _aurixPct1(invShare) : (invShare).toFixed(1) + '%')}` : '—';
 
   if (!dist || !dist.length) {
     return `<div class="perf-donut perf-donut--empty">
@@ -35575,7 +35605,7 @@ function _dshBuildCompoHtml() {
 
   const legend = dist.slice(0, 5).map(seg => {
     const m = TYPE_META[seg.type] || TYPE_META.other;
-    return `<div class="perf-legend-item"><span class="perf-legend-left"><span class="perf-legend-dot" style="background:${m.color}"></span><span class="perf-legend-label">${m.donutLabel || m.label}</span></span><span class="perf-legend-pct">${seg.pct.toFixed(1)}%</span></div>`;
+    return `<div class="perf-legend-item"><span class="perf-legend-left"><span class="perf-legend-dot" style="background:${m.color}"></span><span class="perf-legend-label">${m.donutLabel || m.label}</span></span><span class="perf-legend-pct">${((typeof _aurixPct1 === 'function') ? _aurixPct1(seg.pct) : (seg.pct).toFixed(1) + '%')}</span></div>`;
   }).join('');
 
   return `
@@ -57094,7 +57124,7 @@ function renderAurixMobileDonutLite() {
           return '<div class="legend-item" data-idx="' + i + '">' +
             '<span class="legend-left"><span class="legend-dot" style="background:' + meta.color + '"></span>' +
             '<span class="legend-label">' + label + '</span></span>' +
-            '<span class="legend-percent">' + (d.pct > 0 ? d.pct : 0).toFixed(1) + '%</span></div>';
+            '<span class="legend-percent">' + ((typeof _aurixPct1 === 'function') ? _aurixPct1((d.pct > 0 ? d.pct : 0)) : ((d.pct > 0 ? d.pct : 0)).toFixed(1) + '%') + '</span></div>';
         }).join('');
       }
     } catch (_) {}
@@ -63432,7 +63462,7 @@ function updateCategoryCards() {
         // only, never a participation %/bar.
         if (!dist.nonInvestable) {
           const wLbl = card.querySelector('.cat-card-weight-label');
-          if (wLbl) wLbl.textContent = `${t('catWeightLabel')} · ${dist.pct.toFixed(1)}%`;
+          if (wLbl) wLbl.textContent = `${t('catWeightLabel')} · ${((typeof _aurixPct1 === 'function') ? _aurixPct1(dist.pct) : (dist.pct).toFixed(1) + '%')}`;
           const wFill = card.querySelector('.cat-card-bar-fill');
           if (wFill) wFill.style.width = `${Math.max(0, Math.min(100, Number(dist.pct) || 0)).toFixed(1)}%`;
         }
@@ -63549,7 +63579,7 @@ function updateCategoryCards() {
     // not investable, so they don't compete in the distribution.
     const weight = (isEmpty || dist.nonInvestable) ? '' :
       `<div class="cat-card-weight" aria-hidden="true">
-        <span class="cat-card-weight-label">${t('catWeightLabel')} · ${dist.pct.toFixed(1)}%</span>
+        <span class="cat-card-weight-label">${t('catWeightLabel')} · ${((typeof _aurixPct1 === 'function') ? _aurixPct1(dist.pct) : (dist.pct).toFixed(1) + '%')}</span>
         <div class="cat-card-bar"><span class="cat-card-bar-fill" style="width:${allocPct.toFixed(1)}%;background:${m.color}"></span></div>
       </div>`;
     const emptySub  = isEmpty ? `<span class="cat-card-pct">${t('emptyCatSub')}</span>` : '';
