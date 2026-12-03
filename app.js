@@ -22644,7 +22644,7 @@ function _renderWorkspaceMobileLegacy(sheet) {
   // touched.
 
   const snap   = (typeof _aurixHealthSnapshot === 'function') ? _aurixHealthSnapshot() : null;
-  const score  = (typeof _aurixHealthScore  === 'function') ? _aurixHealthScore(snap) : { score: null, tone: 'neutral' };
+  const score  = { score: null, tone: 'neutral' };   // índice antiguo retirado (v876)
   const assetCount = snap ? snap.assetCount : 0;
 
   // Empty-state branch: cockpit only activates with real holdings.
@@ -70380,9 +70380,8 @@ function _intccHealthScore(snap, drivers, intel) {   // eslint-disable-line no-u
   //
   // Lo sustituye un índice que se llama por lo que mide: DISPERSIÓN DE PESOS. El
   // owner es `_aurixIntelDispersion`, que falla cerrado con una sola posición o con
-  // cualquier posición no valorable. `_aurixHealthScore` NO se toca: sigue sirviendo
-  // al Dashboard y a Workspace, y retirarlo de ahí es una decisión de producto
-  // aparte (cuatro superficies certificadas más).
+  // cualquier posición no valorable. `_aurixHealthScore` quedó retirado en v876
+  // (ninguna pantalla del cliente lo pintaba ya).
   const div  = (typeof _aurixEffectiveDiversification === 'function') ? _aurixEffectiveDiversification() : null;
   // El modelo y el contexto se RECIBEN del run que ya los calculó. Calcularlos otra
   // vez aquí significaba recorrer el fact ledger DOS veces más por render: la misma
@@ -94436,49 +94435,11 @@ function _aurixHealthSnapshot() {
   return out;
 }
 
-// HEALTH-2: deterministic health score. Starts at 100, applies the
-// fixed deductions from the spec, clamps to [0, 100]. Returns the
-// numeric score, a human-readable label and a `tone` token that maps
-// to the ring + tag colour palette in CSS.
-function _aurixHealthScore(snap) {
-  if (!snap || snap.assetCount === 0 || snap.totUSD <= 0) {
-    return { score: null, label: t('healthScoreEmpty') || '—', tone: 'solid', explain: '' };
-  }
-  // REAL-ESTATE-INTEL: real estate is illiquid, long-term, low daily
-  // volatility — treating a single property the same as a single
-  // altcoin for the "dominant asset" deduction would over-penalize
-  // perfectly normal household structures (e.g. primary residence
-  // + a small investment portfolio). When the dominant asset OR
-  // category is real estate, we apply a softer deduction instead.
-  // WORKSPACE-LIQUIDITY-LOGIC-1: read the deduction against the largest
-  // INVESTED holding, not the absolute largest. A 65% EUR cash position
-  // is not the same risk shape as a 65% single altcoin; cash already
-  // has its own dedicated cashPct deductions below. No fallback to
-  // topAsset on purpose — if topInvestedAsset is null, the portfolio
-  // is fully liquid and the concentration deduction must not fire.
-  const dominantAsset = snap.topInvestedAsset || null;
-  const topIsRE = !!(dominantAsset && dominantAsset.type === 'real_estate');
-  const catIsRE = !!(snap.topCategory && snap.topCategory.type === 'real_estate');
-  let s = 100;
-  if (dominantAsset && dominantAsset.pctTotal > 60)       s -= topIsRE ? 8  : 25;
-  if (snap.topCategory && snap.topCategory.pctTotal > 60) s -= catIsRE ? 6  : 20;
-  if (snap.cryptoPct > 50)                                s -= 15;
-  if (snap.assetCount === 1)                              s -= 25;
-  if (snap.cashPct > 60)                                  s -= 10;
-  // CERO REAL, no «redondea a cero». La penalización existe para «no tienes NADA
-  // de liquidez»; con `cashPct` redondeado en el owner también castigaba a quien
-  // sí tiene liquidez, sólo que poca. Ni la fórmula ni el umbral cambian: cambia
-  // que el dato de entrada ya no miente.
-  if (snap.cashPct === 0)                                 s -= 5;
-  if (snap.worstAsset && snap.worstAsset.change24h < -15) s -= 10;
-  s = Math.max(0, Math.min(100, s));
-  let label, tone, explain;
-  if (s >= 80)      { label = t('healthScoreSolid');    tone = 'solid';    explain = t('healthScoreExplainSolid'); }
-  else if (s >= 60) { label = t('healthScoreModerate'); tone = 'moderate'; explain = t('healthScoreExplainModerate'); }
-  else if (s >= 40) { label = t('healthScoreElevated'); tone = 'elevated'; explain = t('healthScoreExplainElevated'); }
-  else              { label = t('healthScoreHigh');     tone = 'high';     explain = t('healthScoreExplainHigh'); }
-  return { score: s, label, tone, explain: explain || '' };
-}
+// v876 · P2-SALUD: aquí vivía `_aurixHealthScore`, el índice de Salud antiguo
+// (escalera de deducciones 100 − …). Ninguna pantalla del cliente lo pintaba ya:
+// la Salud publicada es la de dispersión de pesos (`_aurixIntelHealth`). Sus
+// únicos consumidores eran el Workspace legado (apagado por AURIX_WS_HOME) y dos
+// sondas de depuración; ahora reciben score nulo («—»).
 
 // WORKSPACE-INTELLIGENCE-3 — the WHY engine.
 //
@@ -94507,7 +94468,7 @@ function _aurixHealthScore(snap) {
 // the dashboard signal pool consumes.
 function _aurixWorkspaceIntelligence() {
   const snap   = (typeof _aurixHealthSnapshot === 'function') ? _aurixHealthSnapshot() : null;
-  const score  = (typeof _aurixHealthScore    === 'function') ? _aurixHealthScore(snap) : { score: null, tone: 'neutral' };
+  const score  = { score: null, tone: 'neutral' };   // índice antiguo retirado (v876)
   const assetCount = snap ? Number(snap.assetCount || 0) : 0;
   const totUSD     = snap ? Number(snap.totUSD || 0)     : 0;
   const _ti = (key, ...args) => {
@@ -94959,7 +94920,6 @@ function _aurixWorkspaceIntelligence() {
 // DEBUG-HARDEN-1: gated to dev hosts only.
 if (_aurixIsDebugHost()) window.__aurixHealthDebug = function () {
   const snap   = _aurixHealthSnapshot();
-  const score  = _aurixHealthScore(snap);
   const symbols = Array.isArray(assets)
     ? assets.map(a => a.ticker || a.name || '?').slice(0, 25)
     : [];
@@ -94983,9 +94943,6 @@ if (_aurixIsDebugHost()) window.__aurixHealthDebug = function () {
     cryptoPct:      snap.cryptoPct,
     topAsset:       snap.topAsset,
     topCategory:    snap.topCategory,
-    score:          score.score,
-    scoreLabel:     score.label,
-    scoreTone:      score.tone,
     signalPool:     computeAurixSignalPool().map(s => s.kind),
     lastComputedAt: new Date().toISOString(),
     staleKeysFound,
@@ -95156,7 +95113,7 @@ function openHealthPanel() {
 
   if (!isEmpty) {
     // Score ring + bar + label
-    const score = _aurixHealthScore(snap);
+    const score = { score: null, label: '', tone: 'neutral' };   // índice antiguo retirado (v876)
     const ring  = document.getElementById('healthScoreRing');
     const num   = document.getElementById('healthScoreNum');
     const lbl   = document.getElementById('healthScoreLabel');
@@ -95350,7 +95307,6 @@ if (typeof window !== 'undefined' && _aurixIsDebugHost()) {
     const livePool = (typeof computeAurixSignalPool === 'function')
       ? computeAurixSignalPool() : [];
     const snap  = (typeof _aurixHealthSnapshot === 'function') ? _aurixHealthSnapshot() : null;
-    const score = (typeof _aurixHealthScore    === 'function') ? _aurixHealthScore(snap) : null;
     const profile = (typeof _aurixInvestorProfile === 'function') ? _aurixInvestorProfile() : null;
     return {
       assets: Array.isArray(assets) ? assets.map(a => ({
@@ -95358,7 +95314,7 @@ if (typeof window !== 'undefined' && _aurixIsDebugHost()) {
         type:   a.type || null,
         qty:    a.quantity ?? a.qty ?? null,
       })) : [],
-      health: score ? { score: score.score, tone: score.tone, label: score.label } : null,
+      health: null,   // índice antiguo retirado (v876)
       livePool:         livePool.map(s => s.kind),
       visibilityReason: _aurixSignalVisibility,
       investorProfile:  profile,

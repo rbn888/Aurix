@@ -201,7 +201,7 @@ const FNS = ['_intv4ExploreRotation','_intv4ExploreSeed','_intv4Perimeter','_int
   '_aurixCatHistValidatePoint','_aurixCatExposurePct','_aurixCatHistWindow','_aurixCatExposureDelta',
   '_aurixFactClamp01','_aurixEffectiveDiversification','_aurixFactLedger','_aurixIntelligenceStories',
   '_aurixWowInsights','_aurixDriftClaimCoherent','_aurixDriftConflicts','_intv4PctPair','_intv21Fixed','_intv21Pct','_aurixContextualQuestions','_aurixWhatChanged','_aurixFactPeriodNamedAs','_aurixFactPeriodDegraded','_aurixFactEnvelope','_aurixIntelligenceCore',
-  '_aurixHealthScore','_intccScoreTone','_intccHealthLimiters','_intccHealthScore','_intccClamp','_intccEsc','_intccDate','_intccDateTime',
+  '_intccScoreTone','_intccHealthLimiters','_intccHealthScore','_intccClamp','_intccEsc','_intccDate','_intccDateTime',
   '_intccOrbHtml','_intv4T','_intv4Money','_intv4Num','_intv4RangeLabel','_intv4WindowLabel','_intv4CatLabel','_intv5CatLabel',
   '_intv4FactText','_intv4WhyText','_intv4WowText','_intv4StoryHtml','_intv4BriefHtml',
   '_intv4ChangedRef','_intv4ChangedHtml','_intv4DiscoveryHtml','_intv4ExploreHtml','_intv16ReadableDims','_intv4AnswerHtml',
@@ -1679,21 +1679,11 @@ console.log('\n§12 · factores principales');
   ok('12.7b el OWNER ya no redondea: el peso llega crudo a todos sus consumidores',
     /if \(cashEntry\)   out\.cashPct   = Number\(cashEntry\.pct\);/.test(app)
     && !/out\.cashPct   = Math\.round/.test(app));
-  ok('12.7c el score distingue CERO REAL de un positivo por debajo del 1 %',
-    (() => { const c = makeCtx({});
-      const sc = (cash) => run('_aurixHealthScore(' + JSON.stringify({
-        assetCount: 6, totUSD: 1e5, categoryCount: 4, cashPct: cash, cryptoPct: 10,
-        realEstatePct: 0, topInvestedAsset: { name: 'A', type: 'etf', pctTotal: 22 },
-        topCategory: { type: 'etf', pctTotal: 40 }, worstAsset: null, bestAsset: null }) + ')', c).score;
-      // La penalización de «sin liquidez» son 5 puntos y sólo puede aplicarse al
-      // cero REAL. Ni la fórmula ni el umbral cambian: cambia el dato de entrada.
-      return sc(0) === sc(0.2494) - 5 && sc(0.2494) === sc(1) && sc(1) === sc(11.57); })(),
-    JSON.stringify((() => { const c = makeCtx({});
-      const sc = (cash) => run('_aurixHealthScore(' + JSON.stringify({
-        assetCount: 6, totUSD: 1e5, categoryCount: 4, cashPct: cash, cryptoPct: 10,
-        realEstatePct: 0, topInvestedAsset: { name: 'A', type: 'etf', pctTotal: 22 },
-        topCategory: { type: 'etf', pctTotal: 40 }, worstAsset: null, bestAsset: null }) + ')', c).score;
-      return { zero: sc(0), sub1: sc(0.2494), one: sc(1), over: sc(11.57) }; })()));
+  // v876 · P2-SALUD: el índice antiguo (`_aurixHealthScore`, con su penalización
+  // de `cashPct === 0`) quedó retirado; ningún owner puede volver a castigar un
+  // sub-1 % como cero porque ya no existe esa escalera.
+  ok('12.7c el índice de Salud antiguo está retirado: nadie lo define ni lo invoca',
+    !/function _aurixHealthScore\(/.test(app) && !/_aurixHealthScore\s*\(/.test(app));
   ok('12.7d Dashboard e Intelligence usan LA MISMA función de formato',
     /function _intccPctLabel\(raw\) \{ return _aurixPctLabel\(raw\); \}/.test(app)
     && /valEl\('healthMetCash'\)\.textContent = _aurixPctLabel\(snap\.cashPct\);/.test(app)

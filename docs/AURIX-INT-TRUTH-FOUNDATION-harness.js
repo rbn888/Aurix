@@ -115,7 +115,7 @@ function makeCtx(extraFns) {
   ['formatCurrency','formatBase','toBase'].forEach(n => vm.runInContext(fnSrc(n), sb));
   vm.runInContext(konstSrc('_AURIX_TWR_COVERAGE_JUMP'), sb);
   ['_aurixUsdSnapshotsForRange','_aurixTwrChain','computeAurixTWRSeries','_intccClamp','_intccEsc',
-   '_aurixHealthScore','_intccScoreTone','_intccHealthLimiters','_intccHealthScore','_intccGrowthPct',
+   '_intccScoreTone','_intccHealthLimiters','_intccHealthScore','_intccGrowthPct',
    '_intccRadar','_intccRadarSvg','_intccTimeline','_intccReading','_intccIdentity','_intv4T']
     .forEach(n => vm.runInContext(fnSrc(n), sb));
   (extraFns || []).forEach(src => vm.runInContext(src, sb));
@@ -175,10 +175,12 @@ console.log('1 · Concept ownership after AURI (SPEC 5.A re-decided):');
     /_aurixIntelHealth\s*\(/.test(fnSrc('_intccHealthScore')));
   ok('1.2 _intccHealthScore no corre ninguna escalera de penalizaciones propia',
     !/s\s*-=\s*\d/.test(fnSrc('_intccHealthScore')));
-  ok('1.3 el motor canónico conserva su metodología INTACTA (Dashboard/Workspace)',
-    /s\s*-=\s*topIsRE\s*\?\s*8\s*:\s*25/.test(fnSrc('_aurixHealthScore')));
-  ok('1.3b …y sigue teniendo consumidores: retirarlo de Intelligence no lo desconectó',
-    (app.match(/_aurixHealthScore\(/g) || []).length >= 4);
+  // v876 · P2-SALUD: el índice heredado se retiró entero (ninguna pantalla del
+  // cliente lo pintaba ya). Lo que se fija ahora es que no vuelva.
+  ok('1.3 el índice heredado está RETIRADO: nadie lo define',
+    !/function _aurixHealthScore\(/.test(app));
+  ok('1.3b …ni lo invoca',
+    !/_aurixHealthScore\s*\(/.test(app));
 
   // Barrido de formas reales de snapshot. Ahora se comprueba que Intelligence NO
   // publique salud en ninguna de ellas, y que el canónico sí la siga publicando.
@@ -197,9 +199,8 @@ console.log('1 · Concept ownership after AURI (SPEC 5.A re-decided):');
     });
   });
   const HEALTH_BANDS = ['solid', 'moderate', 'elevated', 'high'];
-  let healthLeak = 0, toneLeak = 0, canonAlive = 0;
+  let healthLeak = 0, toneLeak = 0;
   for (const s of grid) {
-    const canon = run('_aurixHealthScore(' + JSON.stringify(s) + ')');
     const intel = run('_intccHealthScore(' + JSON.stringify(s) + ', { pct: 72 })');
     if (HEALTH_BANDS.includes(intel.band)) healthLeak++;
     if (intel.score != null && intel.metric !== 'weight_dispersion') healthLeak++;
@@ -207,14 +208,11 @@ console.log('1 · Concept ownership after AURI (SPEC 5.A re-decided):');
     const toned = ['single_position', 'weight_in_few', 'weight_uneven', 'weight_spread'].includes(intel.band) && intel.score != null;
     const sc = intel.score, wantTone = !toned ? 'neutral' : sc >= 80 ? 'green' : sc >= 60 ? 'lime' : sc >= 40 ? 'amber' : sc >= 20 ? 'orange' : 'red';
     if (intel.tone !== wantTone) toneLeak++;
-    if (canon.score != null) canonAlive++;
   }
   ok('1.4 Intelligence no publica una banda de SALUD en ninguna de las ' + grid.length + ' formas',
     healthLeak === 0, 'leaks=' + healthLeak);
   ok('1.5 …y su tono es el de la escalera INT.2Z sólo cuando el estado juzga (si no, neutro)',
     toneLeak === 0, 'leaks=' + toneLeak);
-  ok('1.6 el motor canónico sigue produciendo su score para el resto de superficies',
-    canonAlive > 0, 'alive=' + canonAlive);
   // La card vuelve a llamarse SALUD (decisión de producto del founder), así que lo
   // que la hace defendible ya no es el nombre: es que la MAGNITUD viaje declarada
   // (`metric`), que los componentes se publiquen uno a uno con su disponibilidad, y
@@ -229,9 +227,8 @@ console.log('1 · Concept ownership after AURI (SPEC 5.A re-decided):');
       const ctxPart = f.slice(f.indexOf('// CONTEXTO:'));
       return /contextNote/.test(ctxPart) && !/out\.ring|out\.confidence|out\.components/.test(ctxPart); })());
 
-  ok('1.8 fail closed: an empty snapshot publishes no score on either surface',
-    run('_intccHealthScore(' + JSON.stringify(snapOf({ assetCount: 0, totUSD: 0 })) + ', null)').score === null
-    && run('_aurixHealthScore(' + JSON.stringify(snapOf({ assetCount: 0, totUSD: 0 })) + ')').score === null);
+  ok('1.8 fail closed: an empty snapshot publishes no score',
+    run('_intccHealthScore(' + JSON.stringify(snapOf({ assetCount: 0, totUSD: 0 })) + ', null)').score === null);
 }
 
 // ════════════════════════════════════════════════════════════════════════════
@@ -759,8 +756,10 @@ console.log('\n9 · Insufficient data ⇒ fail closed (SPEC 5.I):');
 // ════════════════════════════════════════════════════════════════════════════
 console.log('\n10 · Scope containment:');
 {
-  ok('10.1 the canonical health engine keeps its REAL-ESTATE-INTEL contract',
-    /REAL-ESTATE-INTEL/.test(app.slice(app.indexOf('function _aurixHealthScore('), app.indexOf('function _aurixHealthScore(') + 2500)));
+  // v876 · P2-SALUD: el motor heredado se retiró; el dueño de la Salud publicada
+  // es `_aurixIntelHealth`, y sigue ahí.
+  ok('10.1 the published health owner (_aurixIntelHealth) is still the one in place',
+    /function _aurixIntelHealth\(/.test(app));
   ok('10.2 Intelligence still consumes the certified investable snapshot',
     /_aurixHealthSnapshot\(\)/.test(fnSrc('_renderIntelligenceCommandCenter')));
   ok('10.3 INT.01 built no Fact Ledger / Brief / What-Changed surface',
@@ -809,7 +808,23 @@ console.log('\n11 · Non-vacuity: the protections are load-bearing (SPEC 5.J):')
   }
   // 11.3 — the second health-score engine.
   {
-    const m = makeCtx([`function _legacyScore(snap, drivers) {
+    // v876 · P2-SALUD: el motor «canónico» heredado ya no está en app.js; su
+    // escalera se reproduce aquí tal cual para conservar la evidencia histórica.
+    const m = makeCtx([`function _legacyCanonScore(snap) {
+      if (!snap || snap.assetCount === 0 || snap.totUSD <= 0) return { score: null };
+      const dominantAsset = snap.topInvestedAsset || null;
+      const topIsRE = !!(dominantAsset && dominantAsset.type === 'real_estate');
+      const catIsRE = !!(snap.topCategory && snap.topCategory.type === 'real_estate');
+      let s = 100;
+      if (dominantAsset && dominantAsset.pctTotal > 60)       s -= topIsRE ? 8  : 25;
+      if (snap.topCategory && snap.topCategory.pctTotal > 60) s -= catIsRE ? 6  : 20;
+      if (snap.cryptoPct > 50)                                s -= 15;
+      if (snap.assetCount === 1)                              s -= 25;
+      if (snap.cashPct > 60)                                  s -= 10;
+      if (snap.cashPct === 0)                                 s -= 5;
+      if (snap.worstAsset && snap.worstAsset.change24h < -15) s -= 10;
+      return { score: Math.max(0, Math.min(100, s)) };
+    }`, `function _legacyScore(snap, drivers) {
       if (!snap || !snap.assetCount || snap.totUSD <= 0) return { score: null, band: 'empty' };
       const top1 = (snap.topInvestedAsset && snap.topInvestedAsset.pctTotal) || 0;
       const top3 = (drivers && drivers.pct) || 0;
@@ -832,7 +847,7 @@ console.log('\n11 · Non-vacuity: the protections are load-bearing (SPEC 5.J):')
       [0, 25, 55, 70].forEach(crypto => [0, 5, 40, 80].forEach(cash => {
         const s = snapOf({ top1, categoryCount: cats, cryptoPct: crypto, cashPct: cash,
           topCat: top1 == null ? null : Math.max(top1, 30), assetCount: cats === 1 ? 1 : 4 });
-        const canon = run('_aurixHealthScore(' + JSON.stringify(s) + ')', m);
+        const canon = run('_legacyCanonScore(' + JSON.stringify(s) + ')', m);
         const legacy = run('_legacyScore(' + JSON.stringify(s) + ', { pct: 72 })', m);
         const d = Math.abs((canon.score || 0) - (legacy.score || 0));
         if (d > worst) worst = d;

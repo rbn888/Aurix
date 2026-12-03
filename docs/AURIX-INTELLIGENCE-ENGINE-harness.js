@@ -612,9 +612,10 @@ ok('M.2 …y el estado sale del motor, con un hecho detrás',
 const hsFn = bare(fnSrc('_intccHealthScore'));
 ok('M.3 Intelligence ya no publica el score heredado: publica SALUD V2',
   /_aurixIntelHealth\s*\(/.test(hsFn) && !/_aurixHealthScore\s*\(/.test(hsFn));
-ok('M.4 …y el score heredado sigue INTACTO para Dashboard/Workspace (cero regresión)',
-  /function _aurixHealthScore\(snap\)/.test(src)
-  && (src.match(/_aurixHealthScore\(/g) || []).length >= 4);
+// v876 · P2-SALUD: re-decidido por el founder — el score heredado ya no lo pintaba
+// ninguna pantalla del cliente y se retira entero.
+ok('M.4 …y el score heredado está RETIRADO: nadie lo define ni lo invoca',
+  !/function _aurixHealthScore\(/.test(src) && !/_aurixHealthScore\s*\(/.test(src));
 // RE-DECIDIDO (founder, 2026-10-22): el anillo vuelve a la escalera INT.2Z, pero SÓLO en los
 // estados que juzgan; el resto sigue neutro. Lo que no puede volver es una escalera sin estado.
 ok('M.5 el tono sale de la escalera INT.2Z sólo para estados con juicio; si no, neutro',
