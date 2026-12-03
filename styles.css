@@ -24831,6 +24831,9 @@ body.aurix-skeleton #totalValue::after {
   /* AUDITORÍA v872 · 2.9 — la tilde de «EVOLUCIÓN» sobresale de su línea de 11 px y el slider
      (overflow:hidden) la cortaba justo en su borde superior. 3 px de aire la devuelven. */
   .portfolio-mobile-slider .mobile-slide-chart .chart-title { padding-top: 3px; }
+  /* v876 · P2-07 — lo mismo para «DISTRIBUCIÓN» en la segunda diapositiva (su «Ó» se cortaba
+     igual), y así los dos títulos siguen empezando a la misma altura. */
+  .portfolio-mobile-slider .mobile-slide-donut .section-title.card-title { padding-top: 3px; }
 
   /* PART 6 — give the plot breathing room (slightly taller).
      SPEC MOBILE-ABOVE-THE-FOLD-COMPRESSION — this scoped min-height is the TRUE
