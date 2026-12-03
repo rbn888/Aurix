@@ -14000,6 +14000,8 @@ function _aurixNewFlowId() {
 // transacción de la posición con el mismo instante y el mismo lado — que se sincroniza con la cartera, a
 // diferencia de `costUSD`, que sólo existe en el dispositivo que la capturó. Orden: transacción ⇒ `costUSD`
 // local ⇒ `amountUSD` (filas anteriores a v876, donde el importe ERA el coste). Con signo del flujo.
+// Primer instante en que un flujo de compraventa puede valer a mercado (v876, 3-12-2026, 00:00 UTC).
+const _AURIX_FLOW_MARKET_SINCE = Date.UTC(2026, 11, 3);
 function _aurixFlowCostUSD(f) {
   try {
     const sign = Number(f.amountUSD) < 0 ? -1 : 1;
@@ -14013,6 +14015,9 @@ function _aurixFlowCostUSD(f) {
       if (Number.isFinite(usd)) return sign * usd;
     }
     if (Number.isFinite(Number(f.costUSD))) return Number(f.costUSD);
+    // Desde v876 el importe ES valor de mercado: sin transacción ni `costUSD` el coste no se conoce y
+    // no se publica (falla cerrado). La fecha viaja con la fila; un campo nuevo no (sólo es local).
+    if (Number(f.ts) >= _AURIX_FLOW_MARKET_SINCE) return NaN;
   } catch (_) {}
   return f ? f.amountUSD : NaN;
 }
@@ -40200,13 +40205,16 @@ function _aurixRegisteredOperations(dayStart, nowTs, flows, recentStart) {
       // «no confundir ambos»).
       // v876 · P0-10 — desde que el flujo vale a MERCADO, `amountUSD` ya no es el coste. El coste se
       // reconstruye de la TRANSACCIÓN (que se sincroniza): igual en cualquier dispositivo.
-      const _src = (typeof _aurixFlowCostUSD === 'function') ? _aurixFlowCostUSD(f) : f.amountUSD;
+      let _src = (typeof _aurixFlowCostUSD === 'function') ? _aurixFlowCostUSD(f) : f.amountUSD;
+      // Coste desconocido (flujo v876 sin transacción): la operación se publica como ACTO, sin cifra.
+      const _costKnown = Number.isFinite(Number(_src));
+      if (!_costKnown) _src = f.amountUSD;
       const amt = (typeof toBase === 'function') ? toBase(_src, 'USD') : _src;
       if (!Number.isFinite(amt)) { out.status = _AURIX_FACT_STATUS.LOW_CONFIDENCE; out.reason = 'fx_unavailable'; return out; }
       const r = {
         flowId: String(f.id), assetId: f.assetId ? String(f.assetId) : null,
         kind: String(f.kind), side: String(f.kind) === 'asset_remove' ? 'out' : 'in',
-        costUSD: +Math.abs(amt).toFixed(2), signedUSD: +amt.toFixed(2),
+        costUSD: +Math.abs(amt).toFixed(2), signedUSD: +amt.toFixed(2), costKnown: _costKnown,
         effectiveAt: Number(f.ts), recordedAt: rec,
         effectiveToday: Number(f.ts) >= dayStart && Number(f.ts) <= nowTs,
         // DESCONOCIDO NO ES HOY. Sin `recordedAt` esto es `false`, no `true`.
@@ -40846,6 +40854,7 @@ function _aurixFactLedger(opts) {
         // peso se derivaría de la misma cifra no certificada.
         const costCertified = (r) => {
           if (r.side !== 'in') return false;               // producto ≠ coste, valoración ≠ coste
+          if (r.costKnown === false) return false;         // v876: importe a mercado sin coste reconstruible
           try {
             const a = (typeof assets !== 'undefined' && Array.isArray(assets))
               ? assets.find(x => x && String(x.id) === String(r.assetId)) : null;
