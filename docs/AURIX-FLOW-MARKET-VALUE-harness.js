@@ -1,0 +1,42 @@
+'use strict';
+// AURIX-FLOW-MARKET-VALUE-harness — v876 · P0-09 + P0-10: el flujo de capital de una compra o venta es
+// el VALOR DE MERCADO de lo que entra o sale (el mismo salto que la serie), con la fórmula del oro.
+// El coste (precio de compra) no cambia: sigue en costBasis y en la transacción.
+const fs = require('fs'), vm = require('vm'), path = require('path');
+const app = fs.readFileSync(path.join(__dirname, '..', 'app.js'), 'utf8');
+function braceSlice(s, i) { let d = 0, k = s.indexOf('{', i); for (; k < s.length; k++) { const c = s[k]; if (c === '{') d++; else if (c === '}') { d--; if (!d) return s.slice(i, k + 1); } } return null; }
+function fnSrc(n) { const i = app.search(new RegExp('\\nfunction ' + n + '\\(')); if (i < 0) throw new Error('missing fn ' + n); return braceSlice(app, i + 1); }
+let pass = 0, fail = 0;
+const ok = (n, c, x) => { if (c) { pass++; console.log('  ✓ ' + n); } else { fail++; console.log('  ✗ ' + n + (x !== undefined ? '  →  ' + JSON.stringify(x) : '')); } };
+console.log('AURIX-FLOW-MARKET-VALUE — v876 · P0-09 + P0-10\n');
+const flows = [];
+const ctx = { flows, Number, Object, Math, isFinite, window: {},
+  _aurixJournalAppend: () => {}, _nativeToUSD: (v, c) => (c === 'EUR' ? v * 1.1 : v),
+  _aurixCaptureFlow: (kind, usd, ts, id, note, src, extra) => flows.push({ kind, usd, id, intent: extra && extra.intent }) };
+vm.createContext(ctx);
+const OZ = app.match(/\nconst OZ_TO_G = [^;]+;/)[0], PT = app.match(/\nconst _PURITY_TABLE = [^;]+;/)[0];
+vm.runInContext(OZ + PT + ['_goldPurity', '_goldGrams', 'liquidityNominal', 'assetNativeValue', '_ledgerTrade'].map(n => { try { return fnSrc(n); } catch (e) { if (n === 'liquidityNominal') return 'function liquidityNominal(a){return Number(a.qty)||0;}'; throw e; } }).join('\n'), ctx);
+const last = () => flows[flows.length - 1];
+const near = (a, b) => Math.abs(a - b) < 1e-6;
+// P0-09 · oro
+ctx._ledgerTrade({ id: 'g1', ticker: 'XAU', karat: 24, goldUnit: 'g', type: 'commodity', price: 2600, assetCurrency: 'USD' }, 'buy', 10, 2600, 1);
+ok('oro 24K: 10 g ⇒ 10/31,1034768 × precio (no 10 × precio de la onza)', near(last().usd, 10 / 31.1034768 * 2600), last().usd);
+ctx._ledgerTrade({ id: 'g2', ticker: 'XAU', karat: 22, goldUnit: 'g', type: 'commodity', price: 2600, assetCurrency: 'USD' }, 'buy', 10, 2600, 1);
+ok('oro 22K: además × 22/24 (tabla de pureza 0,9167)', near(last().usd, 10 / 31.1034768 * 0.9167 * 2600), last().usd);
+ctx._ledgerTrade({ id: 'g3', ticker: 'XAU', karat: 24, goldUnit: 'oz', type: 'commodity', price: 2600, assetCurrency: 'USD' }, 'buy', 2, 2600, 1);
+ok('oro en onzas: sin cambios (2 oz × precio)', near(last().usd, 2 * 2600), last().usd);
+ctx._ledgerTrade({ id: 'g4', ticker: 'XAU', karat: 18, goldUnit: 'g', type: 'commodity', price: 2600, assetCurrency: 'USD' }, 'sell', 5, 2600, 1, 0);
+ok('venta de oro en gramos: negativa y con la misma fórmula', near(last().usd, -(5 / 31.1034768 * 0.75 * 2600)) && last().kind === 'asset_remove', last());
+// P0-10 · precio de compra distinto del de mercado
+ctx._ledgerTrade({ id: 's1', ticker: 'AAPL', type: 'stock', price: 120, assetCurrency: 'USD' }, 'buy', 10, 100, 1);
+ok('compra a 100 con mercado a 120 ⇒ el flujo es 1.200 (mercado), no 1.000', near(last().usd, 1200), last().usd);
+ctx._ledgerTrade({ id: 's2', ticker: 'AAPL', type: 'stock', price: 120, assetCurrency: 'USD' }, 'buy', 10, 120, 1);
+ok('compra al precio de mercado ⇒ mismo flujo que antes (1.200)', near(last().usd, 1200), last().usd);
+ctx._ledgerTrade({ id: 's3', ticker: 'SAN', type: 'stock', price: 4, assetCurrency: 'EUR' }, 'buy', 100, 3, 1);
+ok('moneda del activo: 100 × 4 € convertido una vez a USD', near(last().usd, 400 * 1.1), last().usd);
+ctx._ledgerTrade({ id: 's4', ticker: 'X', type: 'stock', price: 0, assetCurrency: 'USD' }, 'buy', 10, 50, 1);
+ok('sin precio de mercado válido ⇒ se conserva cantidad × precio de la operación', near(last().usd, 500), last().usd);
+ok('la intención no cambia (INTERNAL_BUY / INTERNAL_SELL)', flows.filter(f => f.kind === 'asset_add').every(f => f.intent === 'INTERNAL_BUY') && flows.filter(f => f.kind === 'asset_remove').every(f => f.intent === 'INTERNAL_SELL'));
+ok('el coste sigue siendo el precio de compra (transacción y costBasis no pasan por aquí)', /transactions\.push\(\{ type: 'buy', qty, price: _effectivePrice/.test(app) && /qty \* _effectivePrice;/.test(app));
+console.log('\n' + (fail ? 'FAIL' : 'PASS') + ' — ' + pass + ' passed, ' + fail + ' failed');
+process.exit(fail ? 1 : 0);

@@ -13628,7 +13628,23 @@ function _ledgerTrade(asset, type, qty, price, ts, realized) {
   // wealthLedger — a buy adds invested capital, a sell removes it.
   try {
     if (asset) {
-      const usd = _nativeToUSD((Number(qty) || 0) * (Number(price) || 0), asset.assetCurrency);
+      // v876 · P0-09 / P0-10 — el flujo es el VALOR DE MERCADO de lo que entra o sale, ahora: el mismo
+      // salto que registra la serie (que valora con `asset.price` y `assetNativeValue`). Antes era
+      // cantidad × precio de COMPRA: (a) con oro en gramos multiplicaba gramos por el precio de la ONZA
+      // (≈31× de más, sin pureza) y la rentabilidad fallaba cerrada; (b) comprar por debajo del mercado
+      // dejaba la diferencia dentro de la rentabilidad aunque ocurrió antes de que Aurix la midiera.
+      // El coste (costBasis, transacción, «vs coste») sigue siendo el precio de compra: no se toca.
+      // Todas las llamadas son de este instante (Date.now()), así que el precio de mercado vigente es
+      // el correcto. Sin precio de mercado válido se conserva el cálculo anterior.
+      let _flowNative = (Number(qty) || 0) * (Number(price) || 0);
+      try {
+        const _mkt = Number(asset.price);
+        if (asset.type !== 'cash' && Number.isFinite(_mkt) && _mkt > 0 && typeof assetNativeValue === 'function') {
+          const _v = assetNativeValue(Object.assign({}, asset, { qty: Number(qty) || 0 }));
+          if (Number.isFinite(_v) && _v >= 0) _flowNative = _v;
+        }
+      } catch (_) {}
+      const usd = _nativeToUSD(_flowNative, asset.assetCurrency);
       if (Number.isFinite(usd) && usd > 0) {
         // A1 — la intención aquí la determina el MECANISMO sin ambigüedad: ésta es
         // la ruta interna de compraventa, declarada interna por el propio contrato
