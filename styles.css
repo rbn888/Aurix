@@ -33201,3 +33201,6 @@ html:has(.wsbud-ed.is-open) { overflow: hidden; }
   .menu-backdrop { display: block; position: fixed; inset: 0; z-index: 59; /* bajo la cabecera (z 60), que contiene el menú */ background: rgba(2,4,8,.45); opacity: 0; pointer-events: none; transition: opacity .12s ease-out; }
   .menu-backdrop.open { opacity: 1; pointer-events: auto; }
 }
+
+/* v876 · P1-12 — lo oculto con `hidden` no reaparece por un `display` del componente. */
+.settings-action[hidden], .add-v2-card[hidden], .ac-soon[hidden] { display: none !important; }

@@ -1094,7 +1094,8 @@
             </span>
             <span class="add-v2-chevron" aria-hidden="true">›</span>
           </button>
-          <button type="button" class="add-v2-card is-disabled" data-pick="other" disabled aria-disabled="true" aria-label="Otros activos (próximamente)">
+          <!-- v876 · P1-12 (D-10) — sin fecha, no se anuncia: oculta, intacta para cuando exista. -->
+          <button type="button" class="add-v2-card is-disabled" data-pick="other" disabled aria-disabled="true" aria-label="Otros activos (próximamente)" hidden>
             <span class="add-v2-icon" aria-hidden="true">⋯</span>
             <span class="add-v2-text">
               <span class="add-v2-title" data-i18n="addV2_pick_other_title">Otros activos</span>
@@ -2132,7 +2133,7 @@
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 10-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10.3 21a2 2 0 003.4 0"/></svg>
           </div>
           <div class="ac-empty-title" data-i18n="acNoNotifications">No tienes notificaciones</div>
-          <span class="ac-soon" data-i18n="acSoon">Próximamente</span>
+          <span class="ac-soon" data-i18n="acSoon" hidden>Próximamente</span>
         </div>
       </section>
 
@@ -2185,7 +2186,8 @@
                M.06 — el subtítulo usa ahora `settingsComingSoon`, una clave NEUTRA. Antes pintaba
                `settingsImportSub`, la clave de OTRA acción: el texto era correcto en los dos
                idiomas, pero habilitar Importar habría cambiado el subtítulo de Exportar con ella. -->
-          <button type="button" class="settings-action" id="settingsExportBtn" disabled>
+          <!-- v876 · P1-12 (D-10) — Exportar e Importar sin fecha: ocultos (no desactivados a la vista). -->
+          <button type="button" class="settings-action" id="settingsExportBtn" disabled hidden>
             <span class="settings-action-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v11"/><path d="M8 11l4 4 4-4"/><path d="M5 20h14"/></svg></span>
             <span class="settings-action-text">
               <span class="settings-action-label" data-i18n="settingsExport">Exportar datos</span>
@@ -2193,7 +2195,7 @@
             </span>
             <span class="settings-action-chevron" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></span>
           </button>
-          <button type="button" class="settings-action" id="settingsImportBtn" disabled>
+          <button type="button" class="settings-action" id="settingsImportBtn" disabled hidden>
             <span class="settings-action-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V4"/><path d="M8 8l4-4 4 4"/><path d="M5 20h14"/></svg></span>
             <span class="settings-action-text">
               <span class="settings-action-label" data-i18n="settingsImport">Importar datos</span>
