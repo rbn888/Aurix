@@ -30890,6 +30890,7 @@ body.onb-addflow #liquidityOverlay .btn-submit { background: linear-gradient(180
 .market-status.crypto .dot { background: #c39bff; }
 .wsc-ylab { color: #b7c3d8; }                                   /* ejes: 3,22 → ≥ 4,5 */
 .mobile-chart-wrap .wsc-ylab { opacity: 1; }
+.wsc-xlab { color: #b7c3d8; opacity: .72; }                    /* v876 · P2-02 — fechas del eje: 2,9 → ≥ 4,5, como las cifras */
 /* SPEC 2 · portada Free de Workspace: el ejemplo de uso es su PROMESA (plantilla `.cvr-*`, que
    la omite en pantallas bajas para las dos portadas). El ejemplo NO puede comerse el encaje certificado de la portada (CTA sin scroll a 360×740): en
    pantallas bajas se omite; el paywall al que lleva el CTA ya da ejemplos por capacidad. */

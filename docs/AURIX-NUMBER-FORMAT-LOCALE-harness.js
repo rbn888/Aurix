@@ -21,8 +21,9 @@ ok('es con USD: «17,7 mil $» (cabe en el donut)', esu.formatShort(17700) === '
 ok('es: desde 100 mil sin decimal «136 mil €» (cabe en el donut)', es.formatShort(135600) === '136\u00a0mil\u00a0€', es.formatShort(135600));
 ok('es: por debajo de mil, el importe entero', es.formatShort(950) === es.formatBase(950));
 ok('en: sin cambios «$17.7K» / «$1.35M»', en.formatShort(17700) === '$17.7K' && en.formatShort(1350000) === '$1.35M', [en.formatShort(17700), en.formatShort(1350000)]);
-// El eje del gráfico NO cambia en este lote: «135,6 mil» no cabe en el margen móvil (va con P2-02, márgenes del eje).
-ok('eje sin cambios en este lote (es y en) «137.2K» / «20K»', en._wscFmtAxisVal(137200) === '137.2K' && es._wscFmtAxisVal(20000) === '20K' && es._wscFmtAxisVal(137200) === '137.2K', [en._wscFmtAxisVal(137200), en._wscFmtAxisVal(20000)]);
+// v876 · P2-02 — el eje sigue en forma compacta («135,6 mil» no cabe en el margen móvil), pero
+// en español con coma decimal: mismo número de caracteres, ninguna medida cambia.
+ok('eje: en «137.2K» y es «137,2K» (misma anchura); «20K» igual en los dos', en._wscFmtAxisVal(137200) === '137.2K' && es._wscFmtAxisVal(20000) === '20K' && es._wscFmtAxisVal(137200) === '137,2K', [en._wscFmtAxisVal(137200), es._wscFmtAxisVal(137200)]);
 ok('es: «+0,06 %» y «−1,87 %» (espacio fino, signo −)', es._dshFmtPct(0.06).text === '+0,06 %' && es._dshFmtPct(-1.87).text === '−1,87 %', [es._dshFmtPct(0.06).text, es._dshFmtPct(-1.87).text]);
 ok('en: «+0.06%» y «−1.87%»', en._dshFmtPct(0.06).text === '+0.06%' && en._dshFmtPct(-1.87).text === '−1.87%', [en._dshFmtPct(0.06).text, en._dshFmtPct(-1.87).text]);
 ok('es: compacto del bloque de contribución «444,5 mil US$»', esu._dshMoneyCompact(444500) === '444,5 mil US$', esu._dshMoneyCompact(444500));

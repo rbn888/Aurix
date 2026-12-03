@@ -53866,14 +53866,20 @@ if (typeof window !== 'undefined') {
 }
 
 // Compact axis value label, e.g. 61.2k / 1.84M. No currency token (clean).
+// v876 · P2-02 — el eje y el tooltip del gráfico hablan el idioma de la app: meses/días en
+// inglés con la app en inglés, y en español coma decimal y punto de miles («20,2K», «1.550»).
+// Sólo texto: mismo número de caracteres, ninguna medida ni geometría cambia. La regla va
+// DENTRO de cada formateador (sin helpers nuevos): los gates del gráfico los cargan aislados.
 function _wscFmtAxisVal(v) {
   // SPEC CHART_PRODUCTION_CERTIFICATION — institutional axis labels (VISUAL ONLY, axis-text formatter; the
   // two callers are Y-tick rendering — NEVER the tooltip/badge/return, so no financial number is affected).
   // Uppercase K/M and drop decimals that add no information: 20000→"20K", 20200→"20.2K", 1.5e6→"1.5M", 2e6→"2M".
+  const es = (typeof lang !== 'undefined' && lang !== 'en');
+  const L = x => (es ? String(x).replace(/[.,]/g, c => (c === '.' ? ',' : '.')) : x);
   const a = Math.abs(v);
   const strip = (n, d) => { let s = n.toFixed(d); if (s.indexOf('.') >= 0) s = s.replace(/0+$/, '').replace(/\.$/, ''); return s; };
-  if (a >= 1e6) return strip(v / 1e6, 2) + 'M';
-  if (a >= 1e3) return strip(v / 1e3, 1) + 'K';
+  if (a >= 1e6) return L(strip(v / 1e6, 2) + 'M');
+  if (a >= 1e3) return L(strip(v / 1e3, 1) + 'K');
   return Math.round(v).toString();
 }
 
@@ -53902,11 +53908,13 @@ function _wscNiceTicks(lo, hi, maxTicks) {
 // Format a value at a given nice step — decimals derived from the STEP so the
 // ticks stay clean AND distinct even on a tight domain (24.8k / 25.0k / 25.2k).
 function _wscFmtAxisValStep(v, step) {
+  const es = (typeof lang !== 'undefined' && lang !== 'en');
+  const L = x => (es ? String(x).replace(/[.,]/g, c => (c === '.' ? ',' : '.')) : x);
   const a = Math.abs(v), s = Math.abs(step) || a || 1;
-  if (a >= 1e6) return s < 1e4 ? Math.round(v).toLocaleString('en-US') : (v / 1e6).toFixed(s >= 1e6 ? 0 : 1) + 'M';
-  if (a >= 1e3) return s < 100 ? Math.round(v).toLocaleString('en-US') : (v / 1e3).toFixed(s >= 1e3 ? 0 : 1) + 'k';   // tight domain → clean integer, no awkward k-decimals
-  if (a >= 1) return v.toFixed(s >= 1 ? 0 : 1);
-  return v.toFixed(2);
+  if (a >= 1e6) return L(s < 1e4 ? Math.round(v).toLocaleString('en-US') : (v / 1e6).toFixed(s >= 1e6 ? 0 : 1) + 'M');
+  if (a >= 1e3) return L(s < 100 ? Math.round(v).toLocaleString('en-US') : (v / 1e3).toFixed(s >= 1e3 ? 0 : 1) + 'k');   // tight domain → clean integer, no awkward k-decimals
+  if (a >= 1) return L(v.toFixed(s >= 1 ? 0 : 1));
+  return L(v.toFixed(2));
 }
 
 // ── WN.23 — Premium Visual Finish parameters (styling only) ─────────────────
@@ -54083,11 +54091,11 @@ function _wscXTicks(t0, t1, range) {
   const span = (t1 - t0) || 1, N = 5, ticks = [];
   const fmt = ts => {
     const d = new Date(ts);
-    if (range === '24h') return d.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
-    if (range === '7d')  return d.toLocaleDateString('es-ES', { weekday: 'short' });
-    if (range === '30d') return d.toLocaleDateString('es-ES', { day: 'numeric', month: 'short' });
-    if (range === '1y')  return d.toLocaleDateString('es-ES', { month: 'short' });
-    return d.toLocaleDateString('es-ES', { month: 'short', year: '2-digit' });
+    if (range === '24h') return d.toLocaleTimeString(((typeof lang !== 'undefined' && lang === 'en') ? 'en-US' : 'es-ES'), { hour: '2-digit', minute: '2-digit' });
+    if (range === '7d')  return d.toLocaleDateString(((typeof lang !== 'undefined' && lang === 'en') ? 'en-US' : 'es-ES'), { weekday: 'short' });
+    if (range === '30d') return d.toLocaleDateString(((typeof lang !== 'undefined' && lang === 'en') ? 'en-US' : 'es-ES'), { day: 'numeric', month: 'short' });
+    if (range === '1y')  return d.toLocaleDateString(((typeof lang !== 'undefined' && lang === 'en') ? 'en-US' : 'es-ES'), { month: 'short' });
+    return d.toLocaleDateString(((typeof lang !== 'undefined' && lang === 'en') ? 'en-US' : 'es-ES'), { month: 'short', year: '2-digit' });
   };
   for (let i = 0; i < N; i++) ticks.push({ frac: i / (N - 1), label: fmt(t0 + span * (i / (N - 1))) });
   return ticks;
@@ -54787,9 +54795,9 @@ if (typeof window !== 'undefined') {
 // Format a snapshot timestamp for the tooltip, scaled to the active range.
 function _wscFmtTs(ts) {
   const dt = new Date(ts);
-  if (activeRange === '24h') return dt.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
-  if (activeRange === 'all') return dt.toLocaleDateString('es-ES', { day: 'numeric', month: 'short', year: '2-digit' });
-  return dt.toLocaleDateString('es-ES', { day: 'numeric', month: 'short' });
+  if (activeRange === '24h') return dt.toLocaleTimeString(((typeof lang !== 'undefined' && lang === 'en') ? 'en-US' : 'es-ES'), { hour: '2-digit', minute: '2-digit' });
+  if (activeRange === 'all') return dt.toLocaleDateString(((typeof lang !== 'undefined' && lang === 'en') ? 'en-US' : 'es-ES'), { day: 'numeric', month: 'short', year: '2-digit' });
+  return dt.toLocaleDateString(((typeof lang !== 'undefined' && lang === 'en') ? 'en-US' : 'es-ES'), { day: 'numeric', month: 'short' });
 }
 
 // Lightweight desktop hover tooltip (crosshair + cursor dot + value/time). Pure
@@ -54901,8 +54909,8 @@ function _wscAttachTooltip(plot, model) {
     hairH.style.transform = `translateY(${py}px)`;
     cur.style.transform   = `translate(${px}px, ${py}px)`;
     const dt = new Date(tts);
-    const dateStr = dt.toLocaleDateString('es-ES', { day: 'numeric', month: 'short', year: 'numeric' });
-    const timeStr = showTime ? `<span class="wsc-tip-time">${dt.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })}</span>` : '';
+    const dateStr = dt.toLocaleDateString(((typeof lang !== 'undefined' && lang === 'en') ? 'en-US' : 'es-ES'), { day: 'numeric', month: 'short', year: 'numeric' });
+    const timeStr = showTime ? `<span class="wsc-tip-time">${dt.toLocaleTimeString(((typeof lang !== 'undefined' && lang === 'en') ? 'en-US' : 'es-ES'), { hour: '2-digit', minute: '2-digit' })}</span>` : '';
     tip.innerHTML =
       `<span class="wsc-tip-date">${dateStr}</span>${timeStr}` +
       `<span class="wsc-tip-lbl">${t('chartTipValue')}</span>` +
@@ -54954,8 +54962,8 @@ function _wscAttachTooltipInstitutional(plot, model) {
     hairH.style.transform = `translateY(${py}px)`;
     cur.style.transform = `translate(${px}px, ${py}px)`;
     const dt = new Date(res.pointTs);
-    const dateStr = dt.toLocaleDateString('es-ES', { day: 'numeric', month: 'short', year: 'numeric' });
-    const timeStr = showTime ? `<span class="wsc-tip-time">${dt.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })}</span>` : '';
+    const dateStr = dt.toLocaleDateString(((typeof lang !== 'undefined' && lang === 'en') ? 'en-US' : 'es-ES'), { day: 'numeric', month: 'short', year: 'numeric' });
+    const timeStr = showTime ? `<span class="wsc-tip-time">${dt.toLocaleTimeString(((typeof lang !== 'undefined' && lang === 'en') ? 'en-US' : 'es-ES'), { hour: '2-digit', minute: '2-digit' })}</span>` : '';
     tip.innerHTML =
       `<span class="wsc-tip-date">${dateStr}</span>${timeStr}` +
       `<span class="wsc-tip-lbl">${t('chartTipValue')}</span>` +
@@ -54965,7 +54973,7 @@ function _wscAttachTooltipInstitutional(plot, model) {
     tip.style.left = `${pl.tx}px`; tip.style.top = `${pl.ty}px`; tip.style.transform = 'none';
     plot.classList.add('wsc-hot');
     selIndex = res.pointIndex;
-    try { plot.setAttribute('aria-label', `${rangeLabel} ${dateStr}${showTime ? ' ' + dt.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' }) : ''}: ${formatBase(res.pointValue)}`); } catch (_) {}
+    try { plot.setAttribute('aria-label', `${rangeLabel} ${dateStr}${showTime ? ' ' + dt.toLocaleTimeString(((typeof lang !== 'undefined' && lang === 'en') ? 'en-US' : 'es-ES'), { hour: '2-digit', minute: '2-digit' }) : ''}: ${formatBase(res.pointValue)}`); } catch (_) {}
     if (st8) { st8.active = true; st8.lastDistancePx = res.distancePx; st8.activeSegmentId = res.segmentId; st8.selectedPointIsReal = true; st8.source = res.source; }
   };
   const resolveAt = (clientX, source) => {
