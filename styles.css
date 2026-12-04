@@ -33406,3 +33406,14 @@ button.intv14-cmp-range.is-off:hover { background: var(--elev-2); border-color: 
   .dashboard-top .hero-left { padding-bottom: 14px !important; }   /* gana al `14px 14px var(--space-1) !important` móvil */
   .dashboard-top .portfolio-actions-mobile .fab-trigger { margin-right: 0; }
 }
+
+/* v879 · INTELLIGENCE MÁS LIMPIA — entrada única, corta y suave: todas las tarjetas aparecen casi a la vez
+   (escalón de 30 ms, tope 120 ms), suben 6 px en lugar de 16 y tardan 280 ms en lugar de 500. Antes la
+   última tarjeta terminaba ~0,9 s después de entrar. Sin destello dorado (ver _INTV9_GOLD_OFF). */
+.aurix-intcc > * { transform: translateY(6px); transition: opacity .28s cubic-bezier(0.22, 1, 0.36, 1), transform .28s cubic-bezier(0.22, 1, 0.36, 1); }
+.aurix-intcc.is-revealed > *:nth-child(1) { transition-delay: 0s; }
+.aurix-intcc.is-revealed > *:nth-child(2) { transition-delay: .03s; }
+.aurix-intcc.is-revealed > *:nth-child(3) { transition-delay: .06s; }
+.aurix-intcc.is-revealed > *:nth-child(4) { transition-delay: .09s; }
+.aurix-intcc.is-revealed > *:nth-child(n+5) { transition-delay: .12s; }
+.aurix-intv21 > .is-gold-in::before { animation: none; opacity: 0; }

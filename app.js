@@ -79636,8 +79636,12 @@ let _intv7GoldIO = null, _intv7ScrollAt = 0, _intv7QuietUntil = 0;
 function _intv7GoldQuiet(ms) { _intv7QuietUntil = Date.now() + (ms || 900); }
 // COLA: un destello cada vez (dos cards de una fila nunca a la vez; en móvil, ninguno
 // se pierde por coincidir con otro). Cada uno, una vez por entrada real.
+const _INTV9_GOLD_OFF = true;
 let _intv9GoldQ = [], _intv9GoldRunning = false, _intv9GoldLevel = 0;
 function _intv9GoldEnqueue(el) {
+  // v879 · INTELLIGENCE MÁS LIMPIA — decisión del founder: fuera el destello dorado que recorría el borde de
+  // cada tarjeta al entrar. Se encola nada; el resto del mecanismo queda inerte (punto de vuelta atrás limpio).
+  if (_INTV9_GOLD_OFF) return;
   if (_intv9GoldQ.indexOf(el) === -1) _intv9GoldQ.push(el);
   // Sin ráfagas: como mucho dos pendientes (las más recientes, que son las que se ven).
   if (_intv9GoldQ.length > 2) _intv9GoldQ = _intv9GoldQ.slice(-2);
