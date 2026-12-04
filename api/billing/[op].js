@@ -40,8 +40,11 @@ import portal   from './_portal.js';
 // secreto y sin abrir una sesión de pago. Entra por aquí —con su prefijo `_`—
 // porque `api/` está en el tope de funciones del plan.
 import status   from './_status.js';
+// v882 · `trial` es SÓLO LECTURA: le dice a la app si esta cuenta puede usar la prueba, con la misma regla
+// que aplica el checkout. Sin él, la oferta podría prometer «30 días gratis» a quien el cobro niega.
+import trial    from './_trial.js';
 
-const OPS = { checkout, portal, status };
+const OPS = { checkout, portal, status, trial };
 
 export default async function handler(req, res) {
   const op = String((req.query && req.query.op) || '');

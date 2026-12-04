@@ -85,6 +85,29 @@ function form(obj, prefix, out) {
   return p.toString();
 }
 
+// ════════════════════════════════════════════════════════════════════════════
+// v882 · UNA PRUEBA POR CUENTA — la MISMA regla para el checkout y para lo que la app promete
+// ════════════════════════════════════════════════════════════════════════════
+// Vive aquí y la importa `_trial.js` (que le dice a la app si puede ofrecerla); `_checkout.js` la aplica. Si las dos decisiones vivieran en
+// sitios distintos, la oferta podría prometer «30 días gratis» a quien el checkout cobra hoy.
+//
+// Elegible = la cuenta NUNCA tuvo suscripción: ni en nuestra tabla (una fila con suscripción del proveedor o
+// con `trial_end`) ni en el proveedor (`status=all` incluye canceladas, incomplete_expired y terminadas).
+// Sin customer en el proveedor sólo cuenta la tabla. Un customer que el proveedor ya no tiene (404) no tiene
+// historia que mirar allí. Cualquier otro fallo LANZA: quien llama decide (fail closed).
+export async function trialEligibility({ sb, stripeGet, userId, customerId }) {
+  const rDb = await sb(`/subscriptions?user_id=eq.${userId}&select=trial_end,provider_subscription_id`);
+  const dbRows = rDb.ok ? await rDb.json().catch(() => null) : null;
+  if (!Array.isArray(dbRows)) throw new Error(`db ${rDb.status}`);
+  if (dbRows.some(x => x && (x.trial_end || x.provider_subscription_id))) return false;
+  if (!customerId) return true;
+  const rSt = await stripeGet(`/subscriptions?customer=${encodeURIComponent(customerId)}&status=all&limit=1`);
+  if (rSt.status === 404) return true;
+  const jSt = await rSt.json().catch(() => null);
+  if (!rSt.ok || !jSt || !Array.isArray(jSt.data)) throw new Error(`stripe ${rSt.status}`);
+  return jSt.data.length === 0;
+}
+
 export default async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Origin', corsOrigin(req));
   res.setHeader('Vary', 'Origin');
@@ -426,14 +449,7 @@ export default async function handler(req, res) {
   // abrirla sin prueba cobraría hoy a quien esperaba 30 días gratis.
   if (trialDays) {
     try {
-      const rDb = await sb(`/subscriptions?user_id=eq.${user.id}&select=trial_end,provider_subscription_id`);
-      const dbRows = rDb.ok ? await rDb.json().catch(() => null) : null;
-      if (!Array.isArray(dbRows)) throw new Error(`db ${rDb.status}`);
-      const hadDb = dbRows.some(x => x && (x.trial_end || x.provider_subscription_id));
-      const rSt = await stripeGet(`/subscriptions?customer=${encodeURIComponent(customerId)}&status=all&limit=1`);
-      const jSt = await rSt.json().catch(() => null);
-      if (!rSt.ok || !jSt || !Array.isArray(jSt.data)) throw new Error(`stripe ${rSt.status}`);
-      if (hadDb || jSt.data.length > 0) trialDays = 0;
+      if (!(await trialEligibility({ sb, stripeGet, userId: user.id, customerId }))) trialDays = 0;
     } catch (e) {
       console.error('[billing/checkout] trial eligibility check failed', (e && e.message) || e);
       return res.status(503).json({ ok: false, error: 'check_failed' });

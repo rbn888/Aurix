@@ -256,6 +256,13 @@ export default async function handler(req, res) {
     }
     catalogue.push(entry);
   }
+  // v882 · LA PRUEBA, IGUAL EN LAS DOS MODALIDADES — la oferta promete N días y la pantalla de planes deja
+  // elegir; si una modalidad tuviera prueba y la otra no, quien eligiera esa pagaría hoy.
+  {
+    const td = iv => { const e = catalogue.find(x => x && x.interval === iv); return e && e.db ? Number(e.db.trial_days) || 0 : null; };
+    const ty = td('year'), tm = td('month');
+    if (ty !== null && tm !== null && ty !== tm) blockers.push('trial_mismatch_between_intervals');
+  }
 
   // ── 4 · EL PORTAL DE CLIENTE ──────────────────────────────────────────────
   // Forma parte del producto (cancelar es una promesa comercial), así que su

@@ -723,7 +723,8 @@ ok('N.3 el billing del servidor está acotado a api/billing/ y su webhook verifi
     // un secreto y sin abrir sesión de pago. Entra por el mismo `[op].js` y con
     // prefijo `_`, así que no añade función y el cupo de Hobby no se mueve.
     const files = fs.readdirSync(dir).sort().join(',');
-    if (files !== ['[op].js', '_checkout.js', '_portal.js', '_status.js', 'webhook.mjs'].sort().join(',')) return false;
+    // v882 · `_trial.js`: sólo lectura (¿puede esta cuenta usar la prueba?), mismo `[op].js`, sin función nueva.
+    if (files !== ['[op].js', '_checkout.js', '_portal.js', '_status.js', '_trial.js', 'webhook.mjs'].sort().join(',')) return false;
     const wh = fs.readFileSync(path.join(dir, 'webhook.mjs'), 'utf8');
     return /stripe-signature/.test(wh) && /crypto\.subtle\.sign/.test(wh)
         && /STRIPE_WEBHOOK_SECRET/.test(wh);

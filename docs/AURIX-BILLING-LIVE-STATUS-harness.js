@@ -254,6 +254,8 @@ console.log('\n4 · Los bloqueos, uno a uno:');
     // v882 · la prueba APROBADA (30 días) no bloquea; 0 tampoco (apagada).
     const r30 = await run({ rows: LIVE_ROWS.map(r => Object.assign({}, r, { trial_days: 30 })), stripePrices: LIVE_PRICES });
     ok('4.1b prueba de 30 días (aprobada) en el catálogo: no es un bloqueo', !(r30.body.blockers || []).some(b => /^trial_/.test(b)), JSON.stringify(r30.body.blockers));
+    const rMix = await run({ rows: [Object.assign({}, LIVE_ROWS[0], { trial_days: 30 }), Object.assign({}, LIVE_ROWS[1], { trial_days: 0 })], stripePrices: LIVE_PRICES });
+    ok('4.1c prueba en una modalidad y no en la otra: bloqueo (quien eligiera la otra pagaría hoy)', (rMix.body.blockers || []).includes('trial_mismatch_between_intervals'), JSON.stringify(rMix.body.blockers));
   }
   for (const [name, opts, expected] of cases) {
     const r = await run(opts);

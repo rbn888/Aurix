@@ -61,7 +61,8 @@ function loadHandler(src, sandbox) {
   const body = src
     .replace(/export\s+const\s+config\s*=/, 'module.config =')
     .replace(/export\s+default\s+async\s+function\s+handler/, 'module.handler = async function handler')
-    .replace(/export\s+default\s+function\s+handler/, 'module.handler = function handler');
+    .replace(/export\s+default\s+function\s+handler/, 'module.handler = function handler')
+    .replace(/export\s+async\s+function\s+/g, 'async function ');   // v882 · regla compartida de prueba
   const sb = Object.assign({
     module: {}, console: { log() {}, warn() {}, error() {} },
     URL, URLSearchParams, TextEncoder, TextDecoder, crypto, Response, Request,
@@ -1429,7 +1430,7 @@ console.log('\nJ · desplegabilidad en Vercel');
     const mkRes = () => { const r = { code: 0, body: null, setHeader() {},
       status(n) { r.code = n; return r; }, json(o) { r.body = o; return r; }, end() { return r; } }; return r; };
     const load = () => loadHandler(DISP.replace(/^import .*$/gm, ''),
-      { checkout: spy('checkout'), portal: spy('portal'), status: spy('status') });
+      { checkout: spy('checkout'), portal: spy('portal'), status: spy('status'), trial: spy('trial') });
 
     const hit = async (op) => {
       calls.length = 0;
@@ -1442,9 +1443,10 @@ console.log('\nJ · desplegabilidad en Vercel');
     const rCheckout = await hit('checkout');
     const rPortal   = await hit('portal');
     const rStatus   = await hit('status');
+    const rTrial    = await hit('trial');
     ok('J.7 cada `op` ejecuta SU owner y ninguno el del vecino',
       rCheckout.calls.join() === 'checkout' && rPortal.calls.join() === 'portal'
-      && rStatus.calls.join() === 'status',
+      && rStatus.calls.join() === 'status' && rTrial.calls.join() === 'trial',
       `checkout→${rCheckout.calls.join()||'nada'} portal→${rPortal.calls.join()||'nada'} status→${rStatus.calls.join()||'nada'}`);
 
     const bad = [];

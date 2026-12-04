@@ -16,13 +16,14 @@ vm.createContext(cx);
 vm.runInContext(`
   const _WO_KEY = 'aurix_welcome_offer_v1'; let _aurixActiveUserId = 'u1'; let currentUser = { id: 'u1' };
   let _aurixBillingPrices = { loaded: true, rows: [] };
+  let _aurixTrialSrv = { loaded: true, loading: false, eligible: true, days: 30, uid: 'u1' };
   function _aurixBillingPriceFor(i) { return (_aurixBillingPrices.rows || []).find(r => r.billing_interval === i) || null; }
   function _aurixBillingIsCustomer() { return st.customer; }
   function _aurixEntLoaded() { return st.entLoaded; }
   function hasFeature() { return st.premium; }
   function _aurixAccessGranted() { return st.granted; }
 ` + ['_aurixTrialFor', '_aurixWoUid', '_aurixWoSeen', '_aurixWoMarkSeen', 'aurixWelcomeOfferEligible'].map(fnSrc).join('\n')
-  + '; this.setRows = r => { _aurixBillingPrices = { loaded: true, rows: r }; };', cx);
+  + '; this.setRows = r => { _aurixBillingPrices = { loaded: true, rows: r }; _aurixTrialSrv = { loaded: true, loading: false, eligible: r.some(x => x.trial_days > 0), days: (r[0] || {}).trial_days || 0, uid: "u1" }; }; this.srv = v => { _aurixTrialSrv = Object.assign({}, _aurixTrialSrv, v); };', cx);
 const G = n => vm.runInContext(n, cx);
 const Y = d => [{ billing_interval: 'year', amount_cents: 5999, currency: 'EUR', trial_days: d }, { billing_interval: 'month', amount_cents: 799, currency: 'EUR', trial_days: d }];
 
@@ -32,9 +33,11 @@ ok('1 · prueba APAGADA (0 días): no hay oferta', G('aurixWelcomeOfferEligible'
 cx.setRows(Y(30));
 const e = G('aurixWelcomeOfferEligible')();
 ok('2 · prueba de 30 días y cliente nuevo Free: oferta de 30 días', e && e.days === 30);
-cx.st.customer = true;
-ok('3 · quien ya fue cliente no la ve (el servidor tampoco se la daría)', G('aurixWelcomeOfferEligible')() === null && G('_aurixTrialFor')(Y(30)[0]) === 0);
-cx.st.customer = false; cx.st.premium = true;
+G('this.srv')({ eligible: false });
+ok('3 · si el SERVIDOR dice que esta cuenta ya no puede (tuvo suscripción, canceló…), no se promete nada', G('aurixWelcomeOfferEligible')() === null);
+G('this.srv')({ eligible: true, uid: 'otro' });
+ok('3b · respuesta de otra cuenta (dispositivo compartido): no vale', G('aurixWelcomeOfferEligible')() === null);
+G('this.srv')({ uid: 'u1' }); cx.st.premium = true;
 ok('4 · un Premium no la ve', G('aurixWelcomeOfferEligible')() === null);
 cx.st.premium = false; cx.st.granted = true;
 ok('5 · con acceso concedido (fundador/QA) no la ve', G('aurixWelcomeOfferEligible')() === null);
@@ -46,9 +49,9 @@ const show = fnSrc('aurixShowWelcomeOffer');
 ok('8 · se muestra sólo si es elegible y no vista; se marca vista ANTES de pintar', /const el = aurixWelcomeOfferEligible\(\);\s*if \(!el \|\| _aurixWoSeen\(\)\) return false;\s*_aurixWoMarkSeen\(\);/.test(show));
 ok('9 · el botón de la oferta abre la pantalla de planes (el checkout decide la prueba)', /openUpgradeIntent\(\{ featureKey: 'intelligence\.full', source: 'welcome-offer' \}\)/.test(app));
 ok('10 · momentos: ~8 s leyendo su análisis o al pulsar «Ver el análisis completo»', /const _WO_READ_MS = 8000;/.test(app) && /closest\('\[data-premium-source="intelligence-preview"\]'\);\s*if \(!b \|\| _aurixWoSeen\(\) \|\| !aurixWelcomeOfferEligible\(\)\) return;/.test(app));
-ok('11 · lo legal, breve y visible antes de la tarjeta: días gratis, precio después, renovación automática y aviso (es/en)',
-  /wo_legal:\s*\(d, pm, py\) => `\$\{d\} días gratis\. Después, \$\{pm\} al mes \(\$\{py\} al año\), renovación automática\. Te avisamos antes\.`/.test(app)
-  && /wo_legal:\s*\(d, pm, py\) => `\$\{d\} days free\. Then \$\{pm\} a month \(\$\{py\} a year\), renewing automatically\. We remind you first\.`/.test(app)
+ok('11 · lo legal, breve y fiel a lo que se cobra: importe y periodicidad reales primero (el mensual sólo como equivalencia), renovación y aviso (es/en)',
+  /wo_legal:\s*\(d, pm, py\) => `\$\{d\} días gratis\. Después, \$\{py\} al año \(equivale a \$\{pm\} al mes\), renovación automática\. Te avisamos antes\.`/.test(app)
+  && /wo_legal:\s*\(d, pm, py\) => `\$\{d\} days free\. Then \$\{py\} a year \(\$\{pm\} a month equivalent\), renewing automatically\. We remind you first\.`/.test(app)
   && /t\('wo_legal'\)\(d, pM, pY\)/.test(app) && /wo_reassure:\s*'Cancela cuando quieras, sin compromiso'/.test(app));
 ok('12 · sin urgencia ni prueba social inventadas', !/wo_[a-z_]+:\s*[^\n]*(solo hoy|últimas plazas|miles de|only today|thousands)/i.test(app));
 ok('13 · la pantalla de planes NO anuncia la prueba (decisión del founder): ni sello, ni «N días gratis», ni nota de prueba',
@@ -65,7 +68,7 @@ ok('15 · sólo funciones Premium (las aportaciones periódicas son gratis y no 
   const sp = fnSrc('_settingsPopulate');
   ok('16 · en prueba: Membresía dice los días que quedan y la fecha del primer cobro (sólo con fecha fiable)',
     /_aurixEnt\.status === 'trialing' && _aurixEnt\.validUntil/.test(sp) && /tEnd > Date\.now\(\)/.test(sp) && /t\('settingsPlanTrial'\)\(left, day\)/.test(sp)
-    && /settingsPlanTrial:\s*\(n, d\) => `Estás en tu prueba gratuita/.test(app) && /settingsPlanTrial:\s*\(n, d\) => `You are on your free trial/.test(app));
+    && /settingsPlanTrial:\s*\(n, d\) => `Estás en tu prueba gratuita: [^`]*Si no cancelas, el primer cobro será/.test(app) && /settingsPlanTrial:\s*\(n, d\) => `You are on your free trial/.test(app));
 }
 console.log('\n' + pass + ' passed, ' + fail + ' failed');
 if (fail) process.exit(1);

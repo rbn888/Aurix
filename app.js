@@ -5409,7 +5409,7 @@ const T = {
     settingsPlanDescPremium:'Acceso completo a todas las herramientas premium.',
     settingsPlanDescGranted:'Acceso Premium concedido, sin fecha de fin. No hay suscripción ni pagos que gestionar.',
     settingsPlanDescGrantedUntil: d => `Acceso Premium concedido hasta el ${d}. No hay suscripción ni pagos que gestionar.`,
-    settingsPlanTrial:  (n, d) => `Estás en tu prueba gratuita: ${n === 1 ? 'queda 1 día' : 'quedan ' + n + ' días'}. El primer cobro será el ${d}; puedes cancelar antes desde «Gestionar mi plan».`,
+    settingsPlanTrial:  (n, d) => `Estás en tu prueba gratuita: ${n === 1 ? 'queda 1 día' : 'quedan ' + n + ' días'}. Si no cancelas, el primer cobro será el ${d}; puedes cancelar antes desde «Gestionar mi plan».`,
     settingsAccessGranted:  'ACCESO PREMIUM',
     settingsResetDoneToast: 'Cartera reiniciada',
     settingsResetFailToast: 'No se pudo completar el reinicio. Reintenta.',
@@ -8354,7 +8354,7 @@ const T = {
     wo_cta:            d => `Activar mis ${d} días gratis`,
     wo_reassure:       'Cancela cuando quieras, sin compromiso',
     wo_later:          'Ahora no',
-    wo_legal:          (d, pm, py) => `${d} días gratis. Después, ${pm} al mes (${py} al año), renovación automática. Te avisamos antes.`,
+    wo_legal:          (d, pm, py) => `${d} días gratis. Después, ${py} al año (equivale a ${pm} al mes), renovación automática. Te avisamos antes.`,
     pw_checking:       'Comprobando disponibilidad…',
     pw_load_error:     'No hemos podido cargar los planes. Comprueba tu conexión e inténtalo de nuevo.',
     pw_retry:          'Reintentar',
@@ -9264,7 +9264,7 @@ const T = {
     settingsPlanDescPremium:'Full access to every premium tool.',
     settingsPlanDescGranted:'Premium access granted, with no end date. There is no subscription or payment to manage.',
     settingsPlanDescGrantedUntil: d => `Premium access granted until ${d}. There is no subscription or payment to manage.`,
-    settingsPlanTrial:  (n, d) => `You are on your free trial: ${n === 1 ? '1 day left' : n + ' days left'}. Your first charge will be on ${d}; you can cancel before then from “Manage my plan”.`,
+    settingsPlanTrial:  (n, d) => `You are on your free trial: ${n === 1 ? '1 day left' : n + ' days left'}. Unless you cancel, your first charge will be on ${d}; you can cancel before then from “Manage my plan”.`,
     settingsAccessGranted:  'PREMIUM ACCESS',
     settingsResetDoneToast: 'Portfolio reset',
     settingsResetFailToast: 'Reset could not complete. Try again.',
@@ -11759,7 +11759,7 @@ const T = {
     wo_cta:            d => `Activate my ${d} free days`,
     wo_reassure:       'Cancel anytime, no commitment',
     wo_later:          'Not now',
-    wo_legal:          (d, pm, py) => `${d} days free. Then ${pm} a month (${py} a year), renewing automatically. We remind you first.`,
+    wo_legal:          (d, pm, py) => `${d} days free. Then ${py} a year (${pm} a month equivalent), renewing automatically. We remind you first.`,
     pw_checking:       'Checking availability…',
     pw_load_error:     'We could not load the plans. Check your connection and try again.',
     pw_retry:          'Try again',
@@ -96246,11 +96246,32 @@ function _aurixWoMarkSeen() {
   const uid = _aurixWoUid(); if (!uid) return;
   try { localStorage.setItem(_WO_KEY + '_' + uid, '1'); } catch (_) {}
 }
+// REVISIÓN FINANCIERA (alto) — lo que la app PROMETE sale del servidor, con la misma regla que aplica el
+// checkout (`/api/billing/trial`): una prueba por cuenta y los mismos días en las dos modalidades. Sin
+// respuesta, o con error, no se promete nada (fail closed hacia no prometer).
+let _aurixTrialSrv = { loaded: false, loading: false, eligible: false, days: 0, uid: '' };
+async function _aurixTrialSrvLoad() {
+  const uid = _aurixWoUid();
+  if (_aurixTrialSrv.loading || (_aurixTrialSrv.loaded && _aurixTrialSrv.uid === uid)) return _aurixTrialSrv;
+  _aurixTrialSrv.loading = true;
+  let out = { loaded: true, loading: false, eligible: false, days: 0, uid };
+  try {
+    const token = (typeof _aurixBillingAccessToken === 'function') ? await _aurixBillingAccessToken() : null;
+    if (token) {
+      const r = await fetch(_aurixBillingApi('trial'), { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token }, body: '{}' });
+      const j = await r.json().catch(() => null);
+      if (r.ok && j && j.ok === true && j.eligible === true && Number(j.trial_days) > 0) out = { loaded: true, loading: false, eligible: true, days: Math.floor(Number(j.trial_days)), uid };
+    }
+  } catch (_) {}
+  _aurixTrialSrv = out;
+  return out;
+}
 function aurixWelcomeOfferEligible() {
   try {
     if (!_aurixBillingPrices || !_aurixBillingPrices.loaded) return null;
     const yr = _aurixBillingPriceFor('year');
-    const days = _aurixTrialFor(yr);
+    if (!yr || !_aurixTrialSrv.loaded || _aurixTrialSrv.uid !== _aurixWoUid() || !_aurixTrialSrv.eligible) return null;
+    const days = _aurixTrialSrv.days;
     if (!days) return null;
     if (typeof _aurixEntLoaded === 'function' && !_aurixEntLoaded()) return null;   // sin saber su plan, nada
     if (typeof hasFeature === 'function' && hasFeature('premium.settings')) return null;
@@ -96346,6 +96367,7 @@ function aurixShowWelcomeOffer(source) {
       const cta = document.querySelector('[data-premium-source="intelligence-preview"]');
       if (!cta || !cta.getClientRects().length) { readMs = 0; return; }
       if (!_aurixBillingPrices.loaded && !loading) { loading = true; _aurixBillingPricesLoad().finally(() => { loading = false; }); return; }
+      if ((!_aurixTrialSrv.loaded || _aurixTrialSrv.uid !== _aurixWoUid()) && !_aurixTrialSrv.loading) { _aurixTrialSrvLoad(); return; }
       readMs += dt;
       if (readMs >= _WO_READ_MS) aurixShowWelcomeOffer('read');
     } catch (_) {}
