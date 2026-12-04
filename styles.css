@@ -33417,3 +33417,18 @@ button.intv14-cmp-range.is-off:hover { background: var(--elev-2); border-color: 
 .aurix-intcc.is-revealed > *:nth-child(4) { transition-delay: .09s; }
 .aurix-intcc.is-revealed > *:nth-child(n+5) { transition-delay: .12s; }
 .aurix-intv21 > .is-gold-in::before { animation: none; opacity: 0; }
+
+/* v880 · MODO PRIVADO — el ojo junto a «Patrimonio». Discreto, alineado con el rótulo, área táctil de 44 px
+   sin agrandar la fila (como el resto de controles pequeños). */
+.summary-hero-zone .summary-label { display: flex; align-items: center; gap: 6px; }
+.aurix-priv-toggle { position: relative; display: inline-grid; place-items: center; width: 26px; height: 26px; margin: -4px 0; padding: 0;
+  border: 0; border-radius: 8px; background: transparent; color: var(--text-tertiary, #9097a6); cursor: pointer;
+  transition: color .2s ease, background-color .2s ease; }
+.aurix-priv-toggle::after { content: ''; position: absolute; inset: -9px; }
+.aurix-priv-toggle:hover { color: var(--text-bright, #fff); background: rgba(255,255,255,0.05); }
+.aurix-priv-toggle:focus-visible { outline: 2px solid rgba(77,141,255,0.95); outline-offset: 2px; }
+.aurix-priv-toggle svg { width: 17px; height: 17px; }
+.aurix-priv-toggle .aurix-priv-eye-off { display: none; }
+html.aurix-private .aurix-priv-toggle .aurix-priv-eye { display: none; }
+html.aurix-private .aurix-priv-toggle .aurix-priv-eye-off { display: block; }
+html.aurix-private .aurix-priv-toggle { color: var(--text-link, #8fb3ff); }

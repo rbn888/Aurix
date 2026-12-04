@@ -5022,6 +5022,8 @@ const T = {
   es: {
     // Summary
     totalValue:      'Patrimonio',
+    privHide:        'Ocultar cantidades',
+    privShow:        'Mostrar cantidades',
     addAsset:        '+ Añadir activo',
     addLiquidity:    '+ Añadir liquidez',
     noPrices:        'precios no cargados',
@@ -8828,6 +8830,8 @@ const T = {
   en: {
     // Summary
     totalValue:      'Portfolio value',   // no «Net worth»: la cifra excluye inmuebles (patrimonio invertible)
+    privHide:        'Hide amounts',
+    privShow:        'Show amounts',
     addAsset:        '+ Add asset',
     addLiquidity:    '+ Add liquidity',
     noPrices:        'prices not loaded',
@@ -80087,6 +80091,7 @@ function render(animate = false) {
   // view transitions bump the generation.
   _rootWidgetsMounted  = (activeCategory === null);
   _categoryViewMounted = (activeCategory !== null);
+  try { _aurixPrivSyncUI(); } catch (_) {}   // v880 · el ojo dice su estado en el idioma activo
   assets.forEach(asset => {
     migrateLegacyAssetToTransactions(asset);
     sanitizeTransactionPrices(asset);
@@ -95621,3 +95626,86 @@ try {
   }
 } catch (_) {}
 
+
+// ════════════════════════════════════════════════════════════════════════════
+// v880 · MODO PRIVADO — el ojo junto a «Patrimonio» oculta las CANTIDADES en toda la app (Panel, posiciones,
+// fichas, gráfico, Intelligence, Espacio y herramientas) y deja las rentabilidades en %. No se oculta lo que
+// es público (precios de mercado: `fmtMktPrice`) ni los precios de suscripción. Se aplica en los
+// FORMATEADORES, que es por donde pasa toda cifra pintada: con el modo apagado devuelven exactamente lo mismo
+// que antes. La preferencia es de este dispositivo (como en las apps de banca) y no toca ningún dato.
+// ════════════════════════════════════════════════════════════════════════════
+const _AURIX_PRIV_KEY = 'aurix_private_v1';
+const _AURIX_PRIV_MASK = '•••••';
+function _aurixPrivOn() {
+  try { return typeof window !== 'undefined' && window.__aurixPrivate === true; } catch (_) { return false; }
+}
+// Sustituye la cifra (con su signo, separadores y sufijo compacto) por una máscara de LONGITUD FIJA —la
+// longitud de una cifra ya delata su orden de magnitud— y conserva el símbolo de la moneda.
+function _aurixPrivMask(s) {
+  if (!_aurixPrivOn() || s == null) return s;
+  const out = String(s)
+    .replace(/[+\-−]?\d[\d.,   ]*(?:\s?(?:mil|M|K|k|B|bn|Bn|mill\.?)\b)?/g, _AURIX_PRIV_MASK)
+    .replace(new RegExp('(?:' + _AURIX_PRIV_MASK + '\\s*)+', 'g'), _AURIX_PRIV_MASK + ' ')
+    .replace(/\s+$/, '');
+  return out;
+}
+(function _aurixPrivWrapFormatters() {
+  const wrap = (fn) => function () { return _aurixPrivMask(fn.apply(this, arguments)); };
+  formatCurrency       = wrap(formatCurrency);
+  formatShort          = wrap(formatShort);
+  formatChartAxis      = wrap(formatChartAxis);
+  formatChartTooltip   = wrap(formatChartTooltip);
+  formatQty            = wrap(formatQty);
+  _dshFmtMoney0        = wrap(_dshFmtMoney0);
+  _dshFmtMoney2        = wrap(_dshFmtMoney2);
+  _dshMoneyCompact     = wrap(_dshMoneyCompact);
+  _wsJrnMoney          = wrap(_wsJrnMoney);
+  _wsMoneyIn           = wrap(_wsMoneyIn);
+  _wsPlanMoney         = wrap(_wsPlanMoney);
+  _wscFmtAxisVal       = wrap(_wscFmtAxisVal);
+  _wscFmtAxisValStep   = wrap(_wscFmtAxisValStep);
+})();
+// Estado inicial: la preferencia guardada en este dispositivo.
+try { window.__aurixPrivate = (localStorage.getItem(_AURIX_PRIV_KEY) === '1'); } catch (_) { window.__aurixPrivate = false; }
+function _aurixPrivSyncUI() {
+  const on = _aurixPrivOn();
+  try { document.documentElement.classList.toggle('aurix-private', on); } catch (_) {}
+  try {
+    document.querySelectorAll('[data-aurix-priv-toggle]').forEach(b => {
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      const lbl = (typeof t === 'function') ? t(on ? 'privShow' : 'privHide') : (on ? 'Mostrar cantidades' : 'Ocultar cantidades');
+      b.setAttribute('aria-label', lbl); b.setAttribute('title', lbl);
+    });
+  } catch (_) {}
+}
+// Repinta lo visible con el modo nuevo. Mismos caminos que ya usa la app al cambiar de moneda o de pestaña:
+// nada de datos, sólo pintura.
+function _aurixPrivRepaint() {
+  try { render(); } catch (_) {}
+  try { if (typeof updateCategoryCards === 'function') updateCategoryCards(); } catch (_) {}
+  try { if (typeof updateDonut === 'function') updateDonut(); } catch (_) {}
+  try { if (typeof updateChart === 'function') updateChart(); } catch (_) {}
+  try { if (typeof _aurixLastVisualSig !== 'undefined' && _aurixLastVisualSig) { _aurixLastVisualSig.mobile = null; _aurixLastVisualSig.desktop = null; } } catch (_) {}
+  try { if (typeof window !== 'undefined' && window.AURIX_MOBILE_SAFE && typeof scheduleAurixMobileLite === 'function') scheduleAurixMobileLite(activeRange); } catch (_) {}
+  try { if (typeof _aurixDashDesktop !== 'undefined' && _aurixDashDesktop) _aurixDashDesktop.__aurixSyncFp = null; if (typeof _aurixDashMobile !== 'undefined' && _aurixDashMobile) _aurixDashMobile.__aurixSyncFp = null; } catch (_) {}
+  try { if (typeof renderWealthCurve === 'function') renderWealthCurve(false); } catch (_) {}
+  try { if (typeof currentTab !== 'undefined' && currentTab && currentTab !== 'home' && typeof _applyTab === 'function') _applyTab(currentTab); } catch (_) {}
+  try { if (typeof activeAssetId !== 'undefined' && activeAssetId && typeof renderAssetDetail === 'function') renderAssetDetail(); } catch (_) {}
+}
+function aurixTogglePrivate() {
+  const on = !_aurixPrivOn();
+  try { window.__aurixPrivate = on; } catch (_) {}
+  try { localStorage.setItem(_AURIX_PRIV_KEY, on ? '1' : '0'); } catch (_) {}
+  _aurixPrivSyncUI();
+  _aurixPrivRepaint();
+}
+try {
+  document.addEventListener('click', (e) => {
+    const b = e.target && e.target.closest && e.target.closest('[data-aurix-priv-toggle]');
+    if (!b) return;
+    e.preventDefault(); e.stopPropagation();
+    aurixTogglePrivate();
+  }, true);
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', _aurixPrivSyncUI, { once: true });
+  else _aurixPrivSyncUI();
+} catch (_) {}
