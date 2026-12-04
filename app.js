@@ -5034,8 +5034,8 @@ const T = {
     rpt_ret_none:    'Aún no certificada para este periodo',
     rpt_ret_note:    'Sin contar el dinero que añades o retiras.',
     rpt_value:       (a, b) => `Tu patrimonio invertible pasó de ${a} a ${b}.`,
-    rpt_flow_in:     x => `Capital añadido en el periodo: ${x}.`,
-    rpt_flow_out:    x => `Capital retirado en el periodo: ${x}.`,
+    rpt_flow_in:     x => `Capital neto añadido en el periodo: ${x}.`,
+    rpt_flow_out:    x => `Capital neto retirado en el periodo: ${x}.`,
     rpt_changes:     'Lo que más ha cambiado',
     rpt_no_changes:  'Sin cambios relevantes en tu cartera en este periodo.',
     rpt_cta:         'Ver mi análisis completo',
@@ -8929,8 +8929,8 @@ const T = {
     rpt_ret_none:    'Not yet certified for this period',
     rpt_ret_note:    'Excluding money you add or withdraw.',
     rpt_value:       (a, b) => `Your investable wealth went from ${a} to ${b}.`,
-    rpt_flow_in:     x => `Capital added in the period: ${x}.`,
-    rpt_flow_out:    x => `Capital withdrawn in the period: ${x}.`,
+    rpt_flow_in:     x => `Net capital added in the period: ${x}.`,
+    rpt_flow_out:    x => `Net capital withdrawn in the period: ${x}.`,
     rpt_changes:     'What changed most',
     rpt_no_changes:  'No relevant changes in your portfolio in this period.',
     rpt_cta:         'See my full analysis',
@@ -96495,8 +96495,12 @@ function aurixBuildReport(kind) {
     }
   }
   try {
-    out.changes = (core ? _intv4FindingRows(core) : [])
-      .filter(x => x && x.f && x.f.window && String(x.f.window.range || '').toLowerCase() === range)
+    // REVISIÓN FINANCIERA — (1) del conjunto COMPLETO (`all`: también lo que el usuario ya dio por visto en
+    // Intelligence, que sigue siendo un cambio de ESTE periodo) y (2) sin la familia de rentabilidad: ésa la
+    // publica la cabecera con su propia guarda de frescura, y aquí podría contradecirla o repetirla.
+    out.changes = (core ? _intv4FindingRows(core, { all: true }) : [])
+      .filter(x => x && x.f && x.f.family !== _AURIX_FACT_FAMILY.PERFORMANCE
+        && x.f.window && String(x.f.window.range || '').toLowerCase() === range)
       .slice(0, 3).map(x => x.txt);
   } catch (_) { out.changes = []; }
   return out;
@@ -96554,15 +96558,18 @@ function aurixOpenReport(period) {
       <button class="manage-x" type="button" data-rpt-close aria-label="${escHtml(t('rec_cancel'))}">&times;</button></div>
     <section class="rpt-block"><span class="rpt-k">${escHtml(t(w ? 'rpt_ret_w' : 'rpt_ret_m'))}</span>${retHtml}</section>
     ${r.certified ? `<section class="rpt-block"><p class="rpt-line">${escHtml(t('rpt_value')(fmt(r.startValue), fmt(r.endValue)))}</p>${flow}</section>` : ''}
-    <section class="rpt-block"><span class="rpt-k">${escHtml(t('rpt_changes'))}</span>
-      ${r.changes.length ? `<ul class="rpt-list">${r.changes.map(c => `<li>${escHtml(c)}</li>`).join('')}</ul>` : `<p class="rpt-line is-muted">${escHtml(t('rpt_no_changes'))}</p>`}</section>
+    ${/* Sin hallazgos de esta ventana no se afirma «no hubo cambios»: simplemente no hay sección. */''}
+    ${r.changes.length ? `<section class="rpt-block"><span class="rpt-k">${escHtml(t('rpt_changes'))}</span>
+      <ul class="rpt-list">${r.changes.map(c => `<li>${escHtml(c)}</li>`).join('')}</ul></section>` : ''}
     <button type="button" class="rec-btn rpt-cta" data-rpt-go>${escHtml(t('rpt_cta'))}</button>`;
   const ov = _aurixRecSheet('reportOverlay', html);
   ov.querySelector('.rec-sheet').classList.add('rpt-sheet');
   ov.querySelector('[data-rpt-close]').addEventListener('click', () => _aurixRecClose('reportOverlay'));
   ov.querySelector('[data-rpt-go]').addEventListener('click', () => { _aurixRecClose('reportOverlay'); try { switchTab('intelligence'); } catch (_) {} });
-  // Abierto ⇒ visto: el aviso desaparece hasta el siguiente periodo.
-  _aurixReportMarkSeen(period.id);
+  // Abierto CON contenido ⇒ visto. Si al abrir la fuente aún se sincroniza (o no queda nada que decir), el
+  // periodo no se quema: el aviso podrá volver cuando haya informe de verdad.
+  if (!r.waiting && (r.certified || r.changes.length)) _aurixReportMarkSeen(period.id);
+  _aurixReportHasMemo = null;
   try { _aurixRecordFunnelStep('report_open_' + r.kind); } catch (_) {}
   try { _aurixReportRenderBanner(); } catch (_) {}
 }
