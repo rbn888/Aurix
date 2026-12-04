@@ -8323,6 +8323,13 @@ const T = {
     wo_title:          () => 'Esto es solo el principio',
     wo_offer:          d => `Hemos reservado para ti ${d} días de Aurix Premium, sin coste.`,
     wo_gift_unit:      'días gratis',
+    wo_more:           'Ver todo lo que incluye Premium',
+    wo_fk1:            'Qué ha cambiado y por qué,',            wo_f1: 'cada vez que entras en Aurix.',
+    wo_fk2:            'Diagnóstico completo de tu cartera:',   wo_f2: 'qué la refuerza, qué la debilita y qué vigilar.',
+    wo_fk3:            'Escenarios con tus cifras:',            wo_f3: 'cuánto te afectaría una caída de tus mayores posiciones.',
+    wo_fk4:            'Comparador de rentabilidad:',           wo_f4: 'tu cartera frente a índices como el S&P 500.',
+    wo_fk5:            'Espacio completo:',                     wo_f5: 'presupuesto, objetivos, préstamos, interés compuesto y más, guardados en tu cuenta.',
+    wo_fk6:            'Tus planes en el Panel:',               wo_f6: 'el resumen de cada plan sin tener que entrar.',
     wo_fact_lead:      'Lo que Aurix ya ha visto en tu cartera',
     wo_sub:            () => 'Aurix ya ha encontrado algo en tu cartera. Con Premium verás el resto: qué cambia, qué lo mueve y qué te conviene vigilar.',
     wo_bk1:            'Qué ha cambiado y por qué,',
@@ -11715,6 +11722,13 @@ const T = {
     wo_title:          () => 'This is just the beginning',
     wo_offer:          d => `We have reserved ${d} days of Aurix Premium for you, at no cost.`,
     wo_gift_unit:      'free days',
+    wo_more:           'See everything Premium includes',
+    wo_fk1:            'What changed and why,',                 wo_f1: 'every time you open Aurix.',
+    wo_fk2:            'Full diagnosis of your portfolio:',     wo_f2: 'what strengthens it, what weakens it and what to watch.',
+    wo_fk3:            'Scenarios with your numbers:',          wo_f3: 'how a fall in your largest positions would hit you.',
+    wo_fk4:            'Return comparator:',                    wo_f4: 'your portfolio against indices such as the S&P 500.',
+    wo_fk5:            'Full Workspace:',                       wo_f5: 'budget, goals, loans, compound interest and more, saved to your account.',
+    wo_fk6:            'Your plans on the Dashboard:',          wo_f6: 'a summary of each plan without opening it.',
     wo_fact_lead:      'What Aurix has already seen in your portfolio',
     wo_sub:            () => 'Aurix has already found something in your portfolio. With Premium you see the rest: what changes, what drives it and what to watch.',
     wo_bk1:            'What changed and why,',
@@ -96248,6 +96262,10 @@ function aurixShowWelcomeOffer(source) {
         <h2 class="wo-title" id="woTitle">${escHtml(t('wo_title')(d))}</h2>
         <p class="wo-offer">${escHtml(t('wo_offer')(d))}</p>
       </div>
+      <details class="wo-more">
+        <summary>${escHtml(t('wo_more'))}</summary>
+        <ul class="wo-list">${[1, 2, 3, 4, 5, 6].map(i => `<li><strong>${escHtml(t('wo_fk' + i))}</strong> ${escHtml(t('wo_f' + i))}</li>`).join('')}</ul>
+      </details>
       <button type="button" class="wo-cta" data-wo="cta">${escHtml(t('wo_cta')(d))}</button>
       <p class="wo-reassure">${escHtml(t('wo_reassure'))}</p>
       <button type="button" class="wo-later" data-wo="later">${escHtml(t('wo_later'))}</button>

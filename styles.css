@@ -33597,3 +33597,17 @@ body.aurix-wo-lock { overflow: hidden; }
 .wo-legal { font-size: 11px; line-height: 1.4; color: rgba(150,160,180,0.72); margin-top: -2px; }
 .wo-head { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 6px; margin-top: 2px; }
 .wo-fact { margin-top: 0; }
+
+/* v882 · «Ver todo lo que incluye Premium» — plegado por defecto (un enlace discreto); al abrirlo, la lista con
+   las marcas doradas. No compite con el botón: quien ya quiere activar no lo necesita. */
+.wo-more { margin: -2px 0 0; }
+.wo-more > summary { list-style: none; display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; cursor: pointer;
+  font-size: 14px; font-weight: 650; color: #b9cdff; border-radius: 10px; }
+.wo-more > summary::-webkit-details-marker { display: none; }
+.wo-more > summary::after { content: ''; width: 7px; height: 7px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor;
+  transform: translateY(-2px) rotate(45deg); transition: transform .2s ease; }
+.wo-more[open] > summary::after { transform: translateY(2px) rotate(-135deg); }
+.wo-more > summary:hover { color: #fff; }
+.wo-more > summary:focus-visible { outline: 2px solid rgba(77,141,255,0.95); outline-offset: 2px; }
+.wo-more .wo-list { margin: 6px 0 4px; padding: 12px 14px; gap: 8px; border-radius: 14px; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.07); }
+.wo-more .wo-list li { font-size: 13.5px; }
