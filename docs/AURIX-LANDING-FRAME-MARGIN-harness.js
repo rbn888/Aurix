@@ -1,0 +1,17 @@
+'use strict';
+// AURIX-LANDING-FRAME-MARGIN-harness — lp-commercial-12
+// CONTRATO: las capturas de Posiciones, Mercados y Espacio llevan el mismo aire negro dentro de su
+// marco que el hero e Intelligence; el relleno va en la figura y la imagen conserva sus esquinas.
+const fs = require('fs'), path = require('path');
+const css = fs.readFileSync(path.join(__dirname, '..', 'landing', 'styles.css'), 'utf8');
+const html = fs.readFileSync(path.join(__dirname, '..', 'landing', 'index.html'), 'utf8');
+let pass = 0, fail = 0;
+function ok(n, c) { if (c) { pass++; console.log('  ✓ ' + n); } else { fail++; console.log('  ✗ ' + n); } }
+const i = css.indexOf('lp-commercial-12 · MARGEN DE MARCO COMÚN'), blk = i < 0 ? '' : css.slice(i);
+console.log('AURIX-LANDING-FRAME-MARGIN\n');
+ok('1 · la figura lleva relleno negro #040507', /\.section \.shot-fig:not\(\.hero-visual\)\{ padding:clamp\(8px, 2\.4vw, 12px\); background:#040507; \}/.test(blk));
+ok('2 · la imagen no repite relleno y redondea sus esquinas', /img,\s*\n\.section \.shot-fig:not\(\.hero-visual\):hover img\{ padding:0;[^}]*border-radius:calc\(var\(--radius-lg\) - clamp\(8px, 2\.4vw, 12px\)\)/.test(blk));
+ok('3 · la regla es la última del fichero (gana a la de móvil)', i > css.lastIndexOf('INTEL-V2-LAYERS:END'));
+ok('4 · cubre las tres capturas (Posiciones, Mercados, Espacio)', (html.match(/<figure class="shot-fig(?! hero-visual)[^"]*">/g) || []).length === 3);
+console.log('\n' + pass + ' passed, ' + fail + ' failed');
+if (fail) process.exit(1);

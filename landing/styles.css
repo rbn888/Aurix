@@ -1819,3 +1819,13 @@ html[lang="es"] .iv2-shot .iv2-ans[data-q="3"]{ left:68.8%; top:67.02%; width:28
   html[lang="es"] .iv2-m-explore .iv2-ans[data-q="3"]{ left:4.5%; top:40.09%; width:91.01%; height:52.86%; --iv2-fs:3.4392cqw; --iv2-lh:1.5; --iv2-gap:0cqw; --iv2-pl:7.4074cqw; --iv2-pr:3.7037cqw; --iv2-pt:1.0582cqw; --iv2-c2:rgba(236, 242, 255, 0.96); color:rgba(236, 242, 255, 0.96); font-weight:400; }
 }
 /* INTEL-V2-LAYERS:END */
+
+/* ── lp-commercial-12 · MARGEN DE MARCO COMÚN — Posiciones, Mercados y Espacio llevan el mismo aire negro
+   entre la captura y su marco que el hero e Intelligence (que lo traen en la propia imagen). Antes estas tres
+   iban a ras del borde. El relleno va en la FIGURA (no en la imagen) para que la captura conserve sus esquinas
+   redondeadas; el negro es el del borde de las capturas (#040507). Las imágenes no se tocan. ── */
+.section .shot-fig:not(.hero-visual){ padding:clamp(8px, 2.4vw, 12px); background:#040507; }
+.section .shot-fig:not(.hero-visual) img,
+.section .shot-fig:not(.hero-visual):hover img{ padding:0; background:transparent;
+  border-radius:calc(var(--radius-lg) - clamp(8px, 2.4vw, 12px)); box-shadow:0 0 0 1px rgba(110,160,255,.14); }
+.section .shot-fig:not(.hero-visual) > .shot-caption{ margin:10px 4px 2px; }
