@@ -69364,6 +69364,14 @@ function _applyTab(tab) {
     placeholder.style.display = 'none';
     if (workspaceEl) workspaceEl.style.display = 'none';
     render();
+    // v879 · GRÁFICO MÓVIL AL VOLVER — el pintor del móvil se salta el repintado si la firma visual no cambió,
+    // así que un dibujo hecho con el Panel oculto (otra pestaña) se quedaba a medias al volver hasta recargar.
+    // Al reaparecer el Panel se olvida esa firma y se repinta desde el estado actual: lo mismo que hace una
+    // recarga, sin tocar datos ni motor. Sólo móvil (el escritorio repinta por su propio camino).
+    if (typeof window !== 'undefined' && window.AURIX_MOBILE_SAFE) {
+      try { if (typeof _aurixLastVisualSig !== 'undefined' && _aurixLastVisualSig) _aurixLastVisualSig.mobile = null; } catch (_) {}
+      try { if (typeof scheduleAurixMobileLite === 'function') scheduleAurixMobileLite(activeRange); } catch (_) {}
+    }
     // AURIX-MOBILE-CATEGORY-POLISH-1 (#4): the category grid's visibility is
     // owned by updateCategoryCards() (render() never re-shows it). When the
     // user returns home via the logo / nav Dashboard — not the back button —
