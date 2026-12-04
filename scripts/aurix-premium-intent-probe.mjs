@@ -57,7 +57,7 @@ for (const [ENG, L] of [['CR', chromium], ['WK', webkit]].filter(e => (process.e
       ok('cuenta nueva · intención consumida', (await intent(p)) === null, await intent(p));
       ok('cuenta nueva · el paywall no compra solo (ningún botón ocupado)', await p.evaluate(() => ![...document.querySelectorAll('[data-premium-buy]')].some(x => x.disabled)));
       await p.click('.aurix-premium-stayfree'); await p.waitForTimeout(400);
-      ok('cuenta nueva · «Seguir con el plan gratuito» cierra', !(await pwOpen(p)));
+      ok('cuenta nueva · «Ahora no» (seguir en Free) cierra', !(await pwOpen(p)));
       await p.reload(); await p.waitForTimeout(4000);
       ok('cuenta nueva · una recarga no reabre los planes', !(await pwOpen(p)));
       ok('sin errores de página', errs.length === 0, errs.slice(0, 2).join(' | '));

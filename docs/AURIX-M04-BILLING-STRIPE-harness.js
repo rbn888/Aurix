@@ -1257,8 +1257,8 @@ console.log('\nF2 · el paywall renderizado (cinco estados)');
   // Si esto se hubiera escrito a mano en el copy, el paywall estaría anunciando
   // hoy un 37 % que ya no existe.
   ok('F2.4 el ahorro anual es el REAL (69,99 vs 12×7,99 = 27 %), no un porcentaje inventado',
-    /Equivale a 5,83 € al mes · ahorras un 27%/.test(nb(full)),
-    (full.match(/Equivale a [^<]+/) || ['(sin nota)'])[0]);
+    /Solo 5,83 € al mes · ahorras un 27%/.test(nb(full)),
+    (full.match(/Solo [^<]+/) || ['(sin nota)'])[0]);
   ok('F2.5 sin trial en el catálogo, el paywall no promete prueba',
     !/d[íi]as de prueba/.test(full));
   run('_aurixBillingPrices.rows[0].trial_days = 14;');
