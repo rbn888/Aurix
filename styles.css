@@ -33555,10 +33555,10 @@ body.aurix-wo-lock { overflow: hidden; }
 .wo-time { position: relative; grid-template-columns: repeat(3, minmax(0, 1fr)); padding: 14px 12px 12px; background: rgba(77,141,255,0.05); }
 .wo-time li { position: relative; padding-top: 18px; }
 .wo-time li i { position: absolute; top: 0; left: 0; width: 12px; height: 12px; border-radius: 50%; background: #0b1324; border: 2px solid rgba(140,180,255,0.6); }
-.wo-time li.is-now i { background: #4d8dff; border-color: #9fc0ff; box-shadow: 0 0 0 4px rgba(77,141,255,0.2); }
+.wo-time li.is-now i { background: var(--accent); border-color: #9fc0ff; box-shadow: 0 0 0 4px rgba(77,141,255,0.2); }
 .wo-time li:not(:last-child)::before { content: ''; position: absolute; top: 6px; left: 14px; right: -8px; height: 2px;
   background: linear-gradient(90deg, rgba(140,180,255,0.55), rgba(140,180,255,0.18)); }
-.wo-cta { min-height: 54px; font-size: 17px; background: linear-gradient(180deg, #4d8dff, #2f66d6); border-color: rgba(170,200,255,0.5);
+.wo-cta { min-height: 54px; font-size: 17px; background: linear-gradient(180deg, var(--accent-primary-fill-hi), var(--accent-primary-fill)); border-color: rgba(170,200,255,0.5);
   box-shadow: 0 14px 34px -12px rgba(77,141,255,0.85), inset 0 1px 0 rgba(255,255,255,0.18); }
 .wo-reassure { margin: -6px 0 0; }
 .wo-later { min-height: 40px; margin-top: -6px; }
