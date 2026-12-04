@@ -5055,6 +5055,8 @@ const T = {
     rec_confirm_all: 'Confirmar todas',
     rec_row_err:     'Indica participaciones y precio mayores que cero.',
     rec_busy:        'Ahora no se ha podido registrar (Aurix aún está sincronizando). Inténtalo en unos segundos.',
+    rec_err_pending: 'Antes confirma o descarta las aportaciones pendientes de esta posición.',
+    rec_fill:        'Pon las de tu extracto',
     rec_done:        n => n === 1 ? 'Aportación registrada' : `${n} aportaciones registradas`,
     addAsset:        '+ Añadir activo',
     addLiquidity:    '+ Añadir liquidez',
@@ -8895,6 +8897,8 @@ const T = {
     rec_confirm_all: 'Confirm all',
     rec_row_err:     'Enter units and price greater than zero.',
     rec_busy:        'Could not record it right now (Aurix is still syncing). Try again in a few seconds.',
+    rec_err_pending: 'First confirm or dismiss the pending contributions for this position.',
+    rec_fill:        'Use your statement',
     rec_done:        n => n === 1 ? 'Contribution recorded' : `${n} contributions recorded`,
     addAsset:        '+ Add asset',
     addLiquidity:    '+ Add liquidity',
@@ -95836,19 +95840,32 @@ function _aurixRecHandled(a, r, date) {
   const id = _aurixRecOccId(r, date);
   return (Array.isArray(a.transactions) ? a.transactions : []).some(tx => tx && tx.rec === id);
 }
+// Si la posición llegó a cero (venta total) y luego se reabrió, las fechas de hasta ese cierre no se proponen:
+// mientras estuvo cerrada no había aportación que registrar.
+function _aurixRecClosedUntil(a) {
+  const txs = (Array.isArray(a && a.transactions) ? a.transactions : []).filter(x => x && Number.isFinite(x.ts) && Number.isFinite(Number(x.qty)))
+    .slice().sort((x, y) => x.ts - y.ts);
+  let q = 0, until = '';
+  txs.forEach(x => { q += (x.type === 'sell' ? -1 : 1) * Number(x.qty); if (q <= 1e-9 && x.type === 'sell') until = _aurixRecYmd(new Date(x.ts)); });
+  return until;
+}
 function aurixRecPending(today) {
   const end = today instanceof Date ? today : (() => { const d = new Date(); d.setHours(23, 59, 59, 999); return d; })();
   const out = [];
   (Array.isArray(assets) ? assets : []).forEach(a => {
     const r = a && a.recurring;
     if (!r || !_aurixRecSupported(a)) return;
-    _aurixRecDueDates(r, end).forEach(date => { if (!_aurixRecHandled(a, r, date)) out.push({ asset: a, r, date }); });
+    const closedUntil = _aurixRecClosedUntil(a);
+    _aurixRecDueDates(r, end).forEach(date => { if (date > closedUntil && !_aurixRecHandled(a, r, date)) out.push({ asset: a, r, date }); });
   });
   return out.sort((x, y) => (x.date < y.date ? -1 : x.date > y.date ? 1 : 0));
 }
 // Precio estimado = el precio de mercado que Aurix ya tiene (moneda del activo). Sin precio, no se propone
 // cantidad: se pide (nunca se inventa).
-function _aurixRecEstimate(a, r) {
+function _aurixRecEstimate(a, r, date) {
+  // REVISIÓN FINANCIERA (alto) — sólo la aportación de HOY se precarga: para una fecha pasada Aurix no conoce
+  // el precio de ese día, y rellenarla con el de hoy inventaría participaciones. Esas filas llegan vacías.
+  if (date && date !== _aurixRecYmd(new Date())) return { price: null, qty: null };
   const px = Number(a && a.price);
   if (!(Number.isFinite(px) && px > 0)) return { price: null, qty: null };
   return { price: px, qty: Number(r.amount) / px };
@@ -95887,9 +95904,16 @@ function _aurixRecAfterWrite(n) {
   if (n > 0) { try { _aurixShowToast(t('rec_done')(n), { variant: 'success', duration: 2400 }); } catch (_) {} }
 }
 // Guardar el calendario. Si ya existía, el cambio vale DESDE HOY: las fechas pasadas no vuelven a proponerse.
+function _aurixRecHasPending(assetId) {
+  return aurixRecPending().some(o => o.asset && o.asset.id === assetId);
+}
 function aurixRecSave(assetId, cfg) {
   const a = (Array.isArray(assets) ? assets : []).find(x => x && x.id === assetId);
   if (!a || !_aurixRecSupported(a)) return false;
+  if (typeof _aurixPersistenceReady === 'function' && !_aurixPersistenceReady()) return 'busy';
+  // REVISIÓN FINANCIERA — editar mueve el inicio a hoy: con fechas sin resolver, éstas desaparecerían en
+  // silencio y esas compras reales nunca se registrarían. Primero se confirman o descartan.
+  if (a.recurring && _aurixRecHasPending(assetId)) return 'pending';
   const amount = Number(cfg && cfg.amount), freq = (cfg && cfg.freq) === 'weekly' ? 'weekly' : 'monthly';
   const day = Math.round(Number(cfg && cfg.day));
   const start = String((cfg && cfg.start) || '');
@@ -95912,6 +95936,8 @@ function aurixRecSave(assetId, cfg) {
 function aurixRecRemove(assetId) {
   const a = (Array.isArray(assets) ? assets : []).find(x => x && x.id === assetId);
   if (!a || !a.recurring) return false;
+  if (typeof _aurixPersistenceReady === 'function' && !_aurixPersistenceReady()) return 'busy';
+  if (_aurixRecHasPending(assetId)) return 'pending';
   delete a.recurring;
   return true;
 }
@@ -95998,33 +96024,40 @@ function aurixRecOpenEditor(assetId) {
   });
   ov.querySelector('[data-rec-close]').addEventListener('click', () => _aurixRecClose('recEditorOverlay'));
   const rm = ov.querySelector('[data-rec-remove]');
+  const errOf = res => res === 'pending' ? t('rec_err_pending') : res === 'busy' ? t('rec_busy') : t('rec_err');
   if (rm) rm.addEventListener('click', () => {
-    if (aurixRecRemove(assetId)) { _aurixRecClose('recEditorOverlay'); _aurixRecAfterWrite(0); try { _aurixShowToast(t('rec_removed'), { variant: 'success', duration: 2000 }); } catch (_) {} }
+    const res = aurixRecRemove(assetId);
+    if (res !== true) { ov.querySelector('.rec-err').textContent = errOf(res); return; }
+    _aurixRecClose('recEditorOverlay'); _aurixRecAfterWrite(0); try { _aurixShowToast(t('rec_removed'), { variant: 'success', duration: 2000 }); } catch (_) {}
   });
   form.addEventListener('submit', e => {
     e.preventDefault();
     const w = form.freq.value === 'weekly';
     const ok = aurixRecSave(assetId, { amount: _aurixRecReadNum(form.amount), freq: form.freq.value,
       day: w ? Number(form.weekday.value) : Number(form.day.value), start: form.start.value });
-    if (!ok) { ov.querySelector('.rec-err').textContent = t('rec_err'); return; }
+    if (ok !== true) { ov.querySelector('.rec-err').textContent = errOf(ok); return; }
     _aurixRecClose('recEditorOverlay');
     _aurixRecAfterWrite(0);
     try { _aurixShowToast(t('rec_saved'), { variant: 'success', duration: 2000 }); } catch (_) {}
   });
 }
 // ── Confirmar las pendientes ──
-function aurixRecOpenPending() {
+async function aurixRecOpenPending(skipSync) {
+  // REVISIÓN FINANCIERA (medio) — antes de proponer, lo último de la nube: si otro dispositivo ya confirmó
+  // una fecha, ésta deja de aparecer aquí. Queda la ventana de segundos de dos confirmaciones simultáneas,
+  // igual que con dos compras manuales a la vez.
+  if (!skipSync) { try { if (typeof _aurixResyncFromRemote === 'function') await _aurixResyncFromRemote('rec-pending'); } catch (_) {} }
   const list = aurixRecPending();
   if (!list.length) { _aurixRecClose('recPendingOverlay'); return; }
   const rows = list.map((o, i) => {
-    const a = o.asset, ccy = String(a.assetCurrency || 'USD').toUpperCase(), est = _aurixRecEstimate(a, o.r);
+    const a = o.asset, ccy = String(a.assetCurrency || 'USD').toUpperCase(), est = _aurixRecEstimate(a, o.r, o.date);
     return `<li class="rec-row" data-rec-i="${i}">
       <div class="rec-row-h"><b>${escHtml(getDisplayName(a))}</b><span>${escHtml(_aurixRecDateLabel(o.date))} · ${escHtml(_aurixRecMoney(a, Number(o.r.amount)))}</span></div>
       <div class="rec-row-f">
         <label class="rec-f"><span>${escHtml(t('rec_qty'))}${est.qty ? ` <i>${escHtml(t('rec_est'))}</i>` : ''}</span>
-          <input class="rec-in" data-rec-qty type="text" inputmode="decimal" autocomplete="off" value="${escHtml(_aurixRecNumStr(est.qty, 6))}"></label>
+          <input class="rec-in" data-rec-qty type="text" inputmode="decimal" autocomplete="off" placeholder="${est.qty ? '' : escHtml(t('rec_fill'))}" value="${escHtml(_aurixRecNumStr(est.qty, 6))}"></label>
         <label class="rec-f"><span>${escHtml(t('rec_price')(ccy))}${est.price ? ` <i>${escHtml(t('rec_est'))}</i>` : ''}</span>
-          <input class="rec-in" data-rec-px type="text" inputmode="decimal" autocomplete="off" value="${escHtml(_aurixRecNumStr(est.price, 4))}"></label>
+          <input class="rec-in" data-rec-px type="text" inputmode="decimal" autocomplete="off" placeholder="${est.price ? '' : escHtml(t('rec_fill'))}" value="${escHtml(_aurixRecNumStr(est.price, 4))}"></label>
       </div>
       <p class="rec-err" role="alert"></p>
       <div class="rec-actions"><button type="button" class="rec-btn rec-btn--ghost" data-rec-dismiss>${escHtml(t('rec_dismiss'))}</button>
@@ -96048,10 +96081,10 @@ function aurixRecOpenPending() {
     return okc;
   };
   ov.querySelectorAll('.rec-row').forEach(li => {
-    li.querySelector('[data-rec-ok]').addEventListener('click', () => { if (confirmRow(li)) { _aurixRecAfterWrite(1); aurixRecOpenPending(); } });
+    li.querySelector('[data-rec-ok]').addEventListener('click', () => { if (confirmRow(li)) { _aurixRecAfterWrite(1); aurixRecOpenPending(true); } });
     li.querySelector('[data-rec-dismiss]').addEventListener('click', () => {
       const o = list[Number(li.dataset.recI)];
-      if (aurixRecDismiss(o.asset.id, o.date)) { _aurixRecAfterWrite(0); aurixRecOpenPending(); }
+      if (aurixRecDismiss(o.asset.id, o.date)) { _aurixRecAfterWrite(0); aurixRecOpenPending(true); }
     });
   });
   const all = ov.querySelector('[data-rec-all]');
@@ -96061,7 +96094,7 @@ function aurixRecOpenPending() {
     if (bad) return;                                     // todo o nada: ninguna fila a medias
     ov.querySelectorAll('.rec-row').forEach(li => { if (confirmRow(li)) n++; });
     _aurixRecAfterWrite(n);
-    aurixRecOpenPending();
+    aurixRecOpenPending(true);
   });
 }
 // ── Aviso en el Panel ──
@@ -96073,7 +96106,7 @@ function _aurixRecRenderBanner() {
   if (!el) {
     el = document.createElement('button');
     el.type = 'button'; el.id = 'recBanner'; el.className = 'rec-banner';
-    el.addEventListener('click', aurixRecOpenPending);
+    el.addEventListener('click', () => { aurixRecOpenPending(); });
     top.parentNode.insertBefore(el, top.nextSibling);
   }
   el.hidden = false;

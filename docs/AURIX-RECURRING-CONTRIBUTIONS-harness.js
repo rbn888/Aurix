@@ -21,7 +21,7 @@ vm.runInContext(`
   function _aurixPersistenceReady() { return ready; }
   const _REC_TYPES = new Set(['stock', 'etf', 'fund', 'crypto', 'other']); const _REC_MAX_PENDING = 24;
 ` + ['_aurixRecSupported', '_aurixRecYmd', '_aurixRecDueDates', '_aurixRecOccId', '_aurixRecHandled', 'aurixRecPending',
-     '_aurixRecEstimate', 'aurixRecConfirm', 'aurixRecDismiss', 'aurixRecSave', 'aurixRecRemove'].map(fnSrc).join('\n')
+     '_aurixRecEstimate', 'aurixRecConfirm', 'aurixRecDismiss', '_aurixRecHasPending', 'aurixRecSave', 'aurixRecRemove', '_aurixRecClosedUntil'].map(fnSrc).join('\n')
   + '; this.setAssets = v => { assets = v; };', cx);
 const G = n => vm.runInContext(n, cx);
 const D = s => new Date(s + 'T23:59:59');
@@ -44,8 +44,9 @@ const fund = () => ({ id: 'f1', type: 'etf', qty: 10, price: 100, costBasis: 900
 {
   const a = fund(); cx.setAssets([a]); cx.flows.length = 0; cx.ready = true;
   ok('5 · tres fechas vencidas (sep, oct, nov) a 4-dic', G('aurixRecPending')(D('2026-12-04')).map(o => o.date).join(',') === '2026-09-05,2026-10-05,2026-11-05');
-  const est = G('_aurixRecEstimate')(a, a.recurring);
-  ok('6 · estimación = importe / precio de mercado (etiquetada en la UI)', near(est.qty, 2) && est.price === 100);
+  const est = G('_aurixRecEstimate')(a, a.recurring, G('_aurixRecYmd')(new Date()));
+  const old = G('_aurixRecEstimate')(a, a.recurring, '2026-09-05');
+  ok('6 · sólo la de HOY se precarga (importe / precio); una fecha pasada llega vacía, sin inventar', near(est.qty, 2) && est.price === 100 && old.qty === null && old.price === null);
   const r = G('aurixRecConfirm')('f1', '2026-09-05', 1.52, 131.4);
   const tx = a.transactions[a.transactions.length - 1];
   ok('7 · confirmar: +participaciones y coste = participaciones × precio confirmado', r === true && near(a.qty, 11.52) && near(a.costBasis, 900 + 1.52 * 131.4));
@@ -60,22 +61,35 @@ const fund = () => ({ id: 'f1', type: 'etf', qty: 10, price: 100, costBasis: 900
 }
 // editar, quitar, alcance
 {
-  const a = fund(); cx.setAssets([a]);
+  const a = fund(); a.recurring.start = G('_aurixRecYmd')(new Date(Date.now() + 864e5)); cx.setAssets([a]);   // sin pendientes
   G('aurixRecSave')('f1', { amount: 300, freq: 'monthly', day: 5, start: '2026-01-01' });
-  ok('14 · editar vale DESDE HOY: las fechas pasadas no reaparecen', a.recurring.start >= new Date().toISOString().slice(0, 10).slice(0, 7) && a.recurring.id === 'r1' && a.recurring.amount === 300);
+  ok('14 · editar vale DESDE HOY: las fechas pasadas no reaparecen', a.recurring.start >= G('_aurixRecYmd')(new Date()) && a.recurring.id === 'r1' && a.recurring.amount === 300);
+  const p = fund(); cx.setAssets([p]);
+  ok('14b · con pendientes no se puede editar ni quitar (no desaparecen en silencio)', G('aurixRecSave')('f1', { amount: 300, freq: 'monthly', day: 5, start: '2026-01-01' }) === 'pending'
+    && G('aurixRecRemove')('f1') === 'pending' && p.recurring.amount === 200);
+  cx.ready = false;
+  ok('14c · guardar y quitar respetan la barrera de escritura', G('aurixRecSave')('f1', { amount: 300, freq: 'monthly', day: 5, start: '2026-01-01' }) === 'busy' && G('aurixRecRemove')('f1') === 'busy');
+  cx.ready = true;
   const b = fund(); delete b.recurring; cx.setAssets([b]);
   ok('15 · guardar valida importe, día y fecha', G('aurixRecSave')('f1', { amount: 0, freq: 'monthly', day: 5, start: '2026-01-01' }) === false
     && G('aurixRecSave')('f1', { amount: 10, freq: 'monthly', day: 40, start: '2026-01-01' }) === false
     && G('aurixRecSave')('f1', { amount: 10, freq: 'weekly', day: 3, start: '2026-01-01' }) === true);
   const c = fund(); cx.setAssets([c]); G('aurixRecConfirm')('f1', '2026-09-05', 1, 100);
+  G('aurixRecDismiss')('f1', '2026-10-05'); G('aurixRecDismiss')('f1', '2026-11-05');
   G('aurixRecRemove')('f1');
   ok('16 · quitar el calendario no toca las compras confirmadas', !c.recurring && c.transactions.some(t => t.rec === 'r1:2026-09-05'));
   ok('17 · liquidez, inmuebles, metales y posiciones cerradas fuera', ['cash', 'real_estate', 'metal'].every(tp => !G('_aurixRecSupported')({ type: tp }))
     && !G('_aurixRecSupported')({ type: 'etf', lifecycleStatus: 'closed' }));
 }
+{
+  const z = fund(); z.transactions.push({ type: 'sell', qty: 10, price: 120, ts: new Date('2026-10-20T10:00:00').getTime() });
+  z.transactions.push({ type: 'buy', qty: 1, price: 120, ts: new Date('2026-11-01T10:00:00').getTime() }); cx.setAssets([z]);
+  ok('17b · reabierta tras vender todo: no se proponen las fechas de hasta el cierre', G('aurixRecPending')(D('2026-12-04')).map(o => o.date).join(',') === '2026-11-05');
+}
 // persistencia y superficie
 ok('18 · el calendario viaja con la posición (ida y vuelta por holdings)', /\.\.\.\(a\.recurring \? \{ recurring: a\.recurring \} : \{\}\)/.test(fnSrc('convertToNewModel')) && /\.\.\.\(h\.recurring \? \{ recurring: h\.recurring \} : \{\}\)/.test(fnSrc('convertFromNewToFlat')));
 ok('19 · opción en «Gestionar» y aviso en el Panel', /data-mng-act="rec"/.test(idx) && /else if \(act === 'rec'\)/.test(app) && /_aurixRecRenderBanner\(\); \} catch/.test(app));
+ok('19b · antes de listar, lo último de la nube (otro dispositivo ya confirmó)', /async function aurixRecOpenPending\(skipSync\) \{[\s\S]{0,500}await _aurixResyncFromRemote\('rec-pending'\)/.test(app));
 ok('20 · el texto dice «te propone», nunca «hemos registrado» por su cuenta', /rec_pend_note:\s*'Aurix te propone tus aportaciones: no está conectado a tu bróker/.test(app) && /rec_pend_note:\s*'Aurix proposes your contributions/.test(app));
 console.log('\n' + pass + ' passed, ' + fail + ' failed');
 if (fail) process.exit(1);
