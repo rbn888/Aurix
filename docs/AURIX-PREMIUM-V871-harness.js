@@ -290,7 +290,9 @@ console.log('\n0 — una sola rentabilidad 24 h; el gráfico dice «Variación d
   ok('la puerta del Panel es la de «Hoy» en Inteligencia (cobertura, ≤ 6 h, no futuro)',
      ['p.coversNominal !== false', 'now - p.endAt <= 6 * 3600e3', 'p.endAt <= now + 6e5'].every(x => today.includes(x) && panel.includes(x)));
   const up = fnSrc('updatePerformance');
-  ok('el Panel la pinta bajo el total y la oculta sin cifra', /_aurixPanelRet24\(\)/.test(up) && /summaryPerfEl\.style\.display = 'none'/.test(up) && /summaryPerfEl\.style\.display = ''/.test(up));
+  // v879 · PANEL LIMPIO — re-decidido por el founder: la cifra se calcula (el título del gráfico en 24H la
+  // sigue) pero ya no se pinta bajo el total, porque repetía «Evolución del patrimonio».
+  ok('el Panel calcula la cifra pero ya no la pinta bajo el total (v879)', /_aurixPanelRet24\(\)/.test(up) && /summaryPerfEl\.style\.display = 'none'/.test(up) && !/summaryPerfEl\.style\.display = ''/.test(up));
   ok('mismo formateador que Inteligencia (mismo redondeo y signo)', /_intv21Pct\(r\.pct, 2, true\)/.test(up));
   ok('textos del Panel en los dos idiomas', /dshRet24: \(p\) => `Rentabilidad 24 h: \$\{p\}`/.test(app) && /dshRet24: \(p\) => `24 h return: \$\{p\}`/.test(app));
 }

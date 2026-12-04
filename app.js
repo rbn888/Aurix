@@ -63918,7 +63918,10 @@ function updatePerformance() {
   summaryPerfEl.className = 'summary-perf ' + (r.pct > 0 ? 'positive' : (r.pct < 0 ? 'negative' : ''));
   const _prev = summaryPerfEl.getAttribute('data-ret24');
   summaryPerfEl.setAttribute('data-ret24', String(r.pct));
-  summaryPerfEl.style.display = '';
+  // v879 · PANEL LIMPIO — decisión del founder: bajo el patrimonio la línea 24 h repetía lo que ya enseña
+  // «Evolución del patrimonio» (% y € del periodo). Se calcula igual (el título del gráfico en 24H la sigue,
+  // ver abajo) pero NO se pinta: el hero se queda en cifra + activos + hora de actualización.
+  summaryPerfEl.style.display = 'none';
   // v875 · P0-02 — si la cifra de hoy cambia con 24H elegido, el título del gráfico la sigue. Sólo
   // cuando CAMBIA: el repintado del badge vuelve a pasar por aquí con la misma cifra y se detiene.
   if (_prev !== String(r.pct) && typeof activeRange !== 'undefined' && String(activeRange).toLowerCase() === '24h' && typeof _aurixPaintReturnBadge === 'function') {

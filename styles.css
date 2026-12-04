@@ -33398,3 +33398,11 @@ html:has(.wsbud-ed.is-open) { overflow: hidden; }
    su explicación al pasar (title). No es `disabled` para que siga recibiendo foco y tooltip. */
 button.intv14-cmp-range.is-off { opacity: .42; cursor: not-allowed; }
 button.intv14-cmp-range.is-off:hover { background: var(--elev-2); border-color: rgba(var(--aurix-blue-rgb), 0.18); color: rgba(197, 214, 245, 0.78); }
+
+/* v879 · PANEL MÓVIL ORDENADO — la cápsula de Salud tenía 8 px debajo frente a 14 arriba y el «+» quedaba a
+   23 px del borde derecho frente a 15 del texto a la izquierda. Mismo aire arriba y abajo, mismo margen a los
+   dos lados. Sólo espaciado; nada de datos. */
+@media (max-width: 768px) {
+  .dashboard-top .hero-left { padding-bottom: 14px !important; }   /* gana al `14px 14px var(--space-1) !important` móvil */
+  .dashboard-top .portfolio-actions-mobile .fab-trigger { margin-right: 0; }
+}
