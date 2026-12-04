@@ -92974,9 +92974,23 @@ let _aurixUpgradeIntents = [];
 // hechos distintos, dos registros. Mismo estilo —local, acotado, namespaced por
 // usuario y sin PII—, ningún proveedor nuevo.
 const _AURIX_FUNNEL_KEY = 'aurix_funnel_v1';
+// v882 · EMBUDO EN EL SERVIDOR — los pasos del recorrido de compra se envían también a `funnel_events`
+// (db/funnel_events_1.sql: cada usuario sólo inserta los suyos, nadie lee desde el cliente). Sólo una lista
+// cerrada de pasos; sin sesión o sin tabla (aún no aplicada) se calla para el resto de la sesión.
+const _AURIX_FUNNEL_REMOTE = /^(onboarding_completed|first_intel_(available|shown|cta|entered|dismiss_[a-z]+)|welcome_offer_[a-z_]+)$/;
+let _aurixFunnelRemoteOff = false;
+function _aurixFunnelRemote(step) {
+  if (_aurixFunnelRemoteOff || !_AURIX_FUNNEL_REMOTE.test(step)) return;
+  try {
+    if (typeof supabaseClient === 'undefined' || !supabaseClient || typeof currentUser === 'undefined' || !currentUser || !currentUser.id) return;
+    supabaseClient.from('funnel_events').insert({ step: step.slice(0, 40) })
+      .then(r => { if (r && r.error) _aurixFunnelRemoteOff = true; }, () => { _aurixFunnelRemoteOff = true; });
+  } catch (_) { _aurixFunnelRemoteOff = true; }
+}
 function _aurixRecordFunnelStep(step) {
   const entry = { step: String(step || '').trim().slice(0, 32), ts: Date.now() };
   if (!entry.step) return;
+  _aurixFunnelRemote(entry.step);
   try {
     const K = _AURIX_FUNNEL_KEY + (_aurixActiveUserId ? ('_' + _aurixActiveUserId) : '');
     const raw = localStorage.getItem(K);
