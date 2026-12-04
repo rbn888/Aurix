@@ -46,10 +46,10 @@ const show = fnSrc('aurixShowWelcomeOffer');
 ok('8 · se muestra sólo si es elegible y no vista; se marca vista ANTES de pintar', /const el = aurixWelcomeOfferEligible\(\);\s*if \(!el \|\| _aurixWoSeen\(\)\) return false;\s*_aurixWoMarkSeen\(\);/.test(show));
 ok('9 · el botón de la oferta abre la pantalla de planes (el checkout decide la prueba)', /openUpgradeIntent\(\{ featureKey: 'intelligence\.full', source: 'welcome-offer' \}\)/.test(app));
 ok('10 · momentos: ~8 s leyendo su análisis o al pulsar «Ver el análisis completo»', /const _WO_READ_MS = 8000;/.test(app) && /closest\('\[data-premium-source="intelligence-preview"\]'\);\s*if \(!b \|\| _aurixWoSeen\(\) \|\| !aurixWelcomeOfferEligible\(\)\) return;/.test(app));
-ok('11 · lo legal, visible antes de la tarjeta: sin cargo, aviso, precio, renovación automática, cancelar y una por cliente (es/en)',
-  /wo_legal:\s*\(d, pm, py\) => `Sin cargo durante \$\{d\} días\. Te avisamos antes de que terminen\. Después, \$\{pm\} al mes \(\$\{py\} al año\), con renovación automática; cancela cuando quieras desde Ajustes › Membresía\. Una prueba por cliente\.`/.test(app)
-  && /wo_legal:\s*\(d, pm, py\) => `No charge for \$\{d\} days\. We remind you before they end\. Then \$\{pm\} a month \(\$\{py\} a year\), renewing automatically/.test(app)
-  && /t\('wo_legal'\)\(d, pM, pY\)/.test(app));
+ok('11 · lo legal, breve y visible antes de la tarjeta: días gratis, precio después, renovación automática y aviso (es/en)',
+  /wo_legal:\s*\(d, pm, py\) => `\$\{d\} días gratis\. Después, \$\{pm\} al mes \(\$\{py\} al año\), renovación automática\. Te avisamos antes\.`/.test(app)
+  && /wo_legal:\s*\(d, pm, py\) => `\$\{d\} days free\. Then \$\{pm\} a month \(\$\{py\} a year\), renewing automatically\. We remind you first\.`/.test(app)
+  && /t\('wo_legal'\)\(d, pM, pY\)/.test(app) && /wo_reassure:\s*'Cancela cuando quieras, sin compromiso'/.test(app));
 ok('12 · sin urgencia ni prueba social inventadas', !/wo_[a-z_]+:\s*[^\n]*(solo hoy|últimas plazas|miles de|only today|thousands)/i.test(app));
 ok('13 · la pantalla de planes dice «Empezar N días gratis» sólo con prueba real', /_aurixTrialFor\(row\)\s*\? t\('pw_cta_trial'\)\(_aurixTrialFor\(row\)\)\s*: \(isYear \? t\('pw_cta_year'\) : t\('pw_cta_month'\)\)/.test(app));
 console.log('\n' + pass + ' passed, ' + fail + ' failed');
