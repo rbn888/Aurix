@@ -33641,3 +33641,39 @@ body.aurix-wo-lock { overflow: hidden; }
 .wo-panel .wo-cta { margin-top: 4px; flex: 0 0 auto; }
 @media (prefers-reduced-motion: reduce) { .wo-panel { animation: none; } }
 .wo-more-btn { margin: -6px 0 -4px; }
+
+/* v882 · PULIDO FINAL DE LA OFERTA — ritmo vertical regular (8/14/20), tipografía con pesos y tracking
+   deliberados, una sola acción luminosa y todo lo secundario en un tono más callado. */
+.wo-card { width: min(420px, 100%); gap: 14px; padding: 22px 22px 18px; border-radius: 24px; }
+.wo-hero { gap: 12px; }
+.wo-eyebrow { font-size: 11px; letter-spacing: .16em; padding: 5px 12px; }
+.wo-gift { padding: 8px 22px 10px; border-radius: 18px; }
+.wo-gift b { font-size: 54px; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
+.wo-gift span { font-size: 13px; letter-spacing: .08em; font-weight: 800; }
+.wo-fact { position: relative; padding: 12px 14px 12px 18px; border-radius: 14px; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.07); }
+.wo-fact::before { content: ''; position: absolute; left: 0; top: 12px; bottom: 12px; width: 3px; border-radius: 0 3px 3px 0;
+  background: linear-gradient(180deg, #f0d49a, #c99a4a); }
+.wo-fact figcaption { font-size: 10.5px; letter-spacing: .14em; margin-bottom: 5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wo-fact blockquote { font-size: 15.5px; line-height: 1.42; font-weight: 650; letter-spacing: -0.003em; }
+.wo-more-btn { font-size: 13.5px; font-weight: 650; color: #a9c1f5; margin: -4px 0 -2px; }
+.wo-head { gap: 8px; margin-top: 2px; }
+.wo-title { font-size: 28px; line-height: 1.12; font-weight: 800; letter-spacing: -0.02em; }
+.wo-offer { max-width: 32ch; font-size: 15px; line-height: 1.45; font-weight: 500; color: #b8c4dc; }
+.wo-cta { position: relative; overflow: hidden; min-height: 54px; margin-top: 6px; border-radius: 15px; font-size: 16.5px; font-weight: 750; letter-spacing: -0.005em; }
+.wo-cta::after { content: ''; position: absolute; inset: 0 0 50% 0; background: linear-gradient(180deg, rgba(255,255,255,0.16), transparent); pointer-events: none; }
+.wo-reassure { margin: -4px 0 0; font-size: 12.5px; font-weight: 600; color: #7fd3a6; letter-spacing: .005em; }
+.wo-later { min-height: 40px; margin: -4px 0 -2px; font-size: 14px; font-weight: 600; color: #8f9ab0; }
+.wo-later:hover { color: #c8d0e0; }
+.wo-legal { max-width: 40ch; margin: 0 auto; font-size: 11px; line-height: 1.45; color: rgba(143,154,176,0.75); }
+.wo-x { top: 12px; right: 12px; width: 36px; height: 36px; border-radius: 50%; background: rgba(255,255,255,0.04); color: #8f9ab0; font-size: 14px; }
+.wo-panel { padding: 18px 22px 18px; gap: 14px; }
+.wo-p-title { font-size: 24px; letter-spacing: -0.015em; }
+.wo-p-sub { font-size: 13.5px; }
+.wo-p-list li { padding: 13px 14px 13px 40px; }
+.wo-p-list b { font-size: 15px; letter-spacing: -0.003em; }
+.wo-p-list span { font-size: 13.5px; color: #a3aec4; }
+@media (max-width: 420px) { .wo-card { padding: 20px 18px 16px; } .wo-title { font-size: 26px; } .wo-gift b { font-size: 50px; } }
+/* Tres bloques con aire entre ellos: regalo · prueba (su dato + «ver todo») · oferta (titular + acción). */
+.wo-fact { margin-top: 4px; }
+.wo-head { margin-top: 10px; }
+.wo-cta { margin-top: 12px; }
