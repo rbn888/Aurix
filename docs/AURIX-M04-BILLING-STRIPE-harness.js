@@ -1220,6 +1220,7 @@ console.log('\nF2 · el paywall renderizado (cinco estados)');
     ${fnSrc(app, '_aurixBillingMoney')}
     ${fnSrc(app, '_aurixBillingAnnualSaving')}
     ${fnSrc(app, '_aurixBillingIsCustomer')}
+    ${fnSrc(app, '_aurixTrialFor')}   // v882 · el paywall dice «Empezar N días gratis» sólo con prueba real
     let __feat = {};
     function hasFeature(k) { return __feat[k] === true; }
     const _wsfcPublishedCaps = () => (${JSON.stringify(CAPS)});
@@ -1261,8 +1262,10 @@ console.log('\nF2 · el paywall renderizado (cinco estados)');
   ok('F2.5 sin trial en el catálogo, el paywall no promete prueba',
     !/d[íi]as de prueba/.test(full));
   run('_aurixBillingPrices.rows[0].trial_days = 14;');
-  ok('F2.6 …y con 14 días en el catálogo, lo dice',
-    /Incluye 14 d[íi]as de prueba/.test(run('_buildHtml()')));
+  // v882 · RE-DECIDIDO por el founder: la pantalla de planes NO anuncia la prueba (vive en la oferta de
+  // bienvenida, que podrá caducar); la pasarela de Stripe sí la muestra antes de pedir la tarjeta.
+  ok('F2.6 …y con 14 días en el catálogo, la pantalla de planes tampoco la anuncia (la indica Stripe)',
+    !/d[íi]as de prueba|d[íi]as gratis/.test(run('_buildHtml()')));
 
   run("__feat = { 'premium.settings': true };");
   const managed = run('_buildHtml()');

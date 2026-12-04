@@ -7678,6 +7678,7 @@ const T = {
     pgw_int_l2:       'Cómo evoluciona tu patrimonio',
     pgw_int_l3:       'Qué merece tu atención',
     pgw_locked_sr:    'bloqueado',
+    pgw_premium:      'Premium',
     pgw_ws_v1:        'Calcula',
     pgw_ws_v2:        'Organiza',
     pgw_ws_v3:        'Planifica',
@@ -8319,6 +8320,7 @@ const T = {
     pw_cta_year:       'Continuar con anual',
     pw_cta_month:      'Continuar con mensual',
     pw_cta_trial:      d => `Empezar ${d} días gratis`,
+    pw_reco:           'Recomendado',
     wo_eyebrow:        'Tu regalo de bienvenida',
     wo_title:          () => 'Esto es solo el principio',
     wo_offer:          d => `Hemos reservado para ti ${d} días de Aurix Premium, sin coste.`,
@@ -11124,6 +11126,7 @@ const T = {
     pgw_int_l2:       'How your wealth is evolving',
     pgw_int_l3:       'What deserves your attention',
     pgw_locked_sr:    'locked',
+    pgw_premium:      'Premium',
     pgw_ws_v1:        'Calculate',
     pgw_ws_v2:        'Organise',
     pgw_ws_v3:        'Plan',
@@ -11721,6 +11724,7 @@ const T = {
     pw_cta_year:       'Continue with annual',
     pw_cta_month:      'Continue with monthly',
     pw_cta_trial:      d => `Start ${d} days free`,
+    pw_reco:           'Recommended',
     wo_eyebrow:        'Your welcome gift',
     wo_title:          () => 'This is just the beginning',
     wo_offer:          d => `We have reserved ${d} days of Aurix Premium for you, at no cost.`,
@@ -27187,9 +27191,15 @@ _aurixReorderRegister('wsPlansGrid', {
 function _renderDashboardDiscover() {
   const esc = _intccEsc;
   const sr = s => `<span class="pgw-sr">${esc(s)}</span>`;
+  // v882 · MISMO LENGUAJE QUE LA OFERTA DE BIENVENIDA, MÁS CALLADO: rótulo «Premium» grabado y, sólo si
+  // la prueba está encendida y el cliente puede usarla, la etiqueta «30 días gratis». En el Panel manda su
+  // dinero: estas tarjetas acompañan, no gritan.
+  let _trialChip = '';
+  try { const el = (typeof aurixWelcomeOfferEligible === 'function') ? aurixWelcomeOfferEligible() : null; if (el) _trialChip = `<span class="pgw-trial">${esc(el.days + ' ' + t('wo_gift_unit'))}</span>`; } catch (_) {}
   const card = (kind, viz, title, body, cta, nav) => `
     <article class="pgw-card is-${kind}">
       <div class="pgw-viz">${viz}</div>
+      <div class="pgw-label"><span class="pgw-eyebrow">${esc(t('pgw_premium'))}</span>${_trialChip}</div>
       <h3 class="pgw-t" id="pgw-${kind}-t">${esc(title)}</h3>
       <p class="pgw-b" id="pgw-${kind}-b">${esc(body)}</p>
       <button type="button" class="pgw-cta" data-dsc-go="${esc(nav)}" aria-describedby="pgw-${kind}-t pgw-${kind}-b">${esc(cta)}
@@ -93285,6 +93295,7 @@ try {
     const chosen = _chosenPlan === row.billing_interval;
     return `
       <div class="aurix-premium-plan aurix-premium-standard${featured ? ' is-featured' : ''}${chosen ? ' is-chosen' : ''}"${chosen ? ' data-plan-chosen="1"' : ''}>
+        ${featured && isYear ? `<span class="pw-reco">${esc(t('pw_reco'))}</span>` : ''}
         <h3 class="aurix-premium-plan-title">${esc(isYear ? t('pw_annual') : t('pw_monthly'))}</h3>
         <div class="aurix-premium-price">
           <span class="aurix-premium-price-amount">${esc(_aurixBillingMoney(row.amount_cents, row.currency))}</span>
@@ -93293,12 +93304,8 @@ try {
         <p class="aurix-premium-plan-billed">${esc((isYear ? t('pw_billed_year') : t('pw_billed_month'))(_aurixBillingMoney(row.amount_cents, row.currency)))}</p>
         ${saving ? `<p class="aurix-premium-plan-note">${esc(t('pw_annual_note')(
             _aurixBillingMoney(saving.perMonth, saving.currency), saving.pct))}</p>` : ''}
-        ${Number(row.trial_days) > 0
-          ? `<p class="aurix-premium-plan-note">${esc(t('pw_trial')(Math.floor(Number(row.trial_days))))}</p>` : ''}
         <button type="button" class="aurix-premium-cta${featured ? ' is-premium' : ' is-monthly'}"
-                data-premium-buy="${esc(row.billing_interval)}">${esc(_aurixTrialFor(row)
-                  ? t('pw_cta_trial')(_aurixTrialFor(row))
-                  : (isYear ? t('pw_cta_year') : t('pw_cta_month')))}</button>
+                data-premium-buy="${esc(row.billing_interval)}">${esc(isYear ? t('pw_cta_year') : t('pw_cta_month'))}</button>
       </div>`;
   }
 
@@ -93368,6 +93375,8 @@ try {
       <div class="aurix-premium-modal" role="dialog" aria-modal="true" aria-labelledby="aurixPremiumTitle">
         <button type="button" class="aurix-premium-close" aria-label="${esc(t('ap_close'))}">✕</button>
         <header class="aurix-premium-header">
+          ${/* v882 · decisión del founder: la pantalla de planes NO anuncia la prueba (el regalo vive en la
+                oferta de bienvenida, que podrá caducar). La pasarela de Stripe sí lo indica, como es debido. */''}
           <span class="aurix-premium-eyebrow">${esc(t('pw_eyebrow'))}</span>
           <h2 id="aurixPremiumTitle" class="aurix-premium-tagline">${esc(t('pw_title'))}</h2>
           <p class="aurix-premium-sub">${esc(t('pw_sub'))}</p>

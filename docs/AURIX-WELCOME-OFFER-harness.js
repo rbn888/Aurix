@@ -51,7 +51,9 @@ ok('11 · lo legal, breve y visible antes de la tarjeta: días gratis, precio de
   && /wo_legal:\s*\(d, pm, py\) => `\$\{d\} days free\. Then \$\{pm\} a month \(\$\{py\} a year\), renewing automatically\. We remind you first\.`/.test(app)
   && /t\('wo_legal'\)\(d, pM, pY\)/.test(app) && /wo_reassure:\s*'Cancela cuando quieras, sin compromiso'/.test(app));
 ok('12 · sin urgencia ni prueba social inventadas', !/wo_[a-z_]+:\s*[^\n]*(solo hoy|últimas plazas|miles de|only today|thousands)/i.test(app));
-ok('13 · la pantalla de planes dice «Empezar N días gratis» sólo con prueba real', /_aurixTrialFor\(row\)\s*\? t\('pw_cta_trial'\)\(_aurixTrialFor\(row\)\)\s*: \(isYear \? t\('pw_cta_year'\) : t\('pw_cta_month'\)\)/.test(app));
+ok('13 · la pantalla de planes NO anuncia la prueba (decisión del founder): ni sello, ni «N días gratis», ni nota de prueba',
+  (() => { const pc = app.slice(app.indexOf('function _planCard('), app.indexOf('function _buildHtml(')); const bh = app.slice(app.indexOf('function _buildHtml('), app.indexOf('function _buildHtml(') + 9000);
+    return !/pw_cta_trial|pw_trial|trial_days/.test(pc) && !/has-gift|wo-gift|_aurixTrialFor/.test(bh); })());
 ok('14 · «Ver todo lo que incluye Premium» (bajo la muestra, sobre el titular) abre una pantalla SUPERPUESTA (no agranda la tarjeta), con su propio botón de activar',
   /<button type="button" class="wo-more-btn" data-wo="more"/.test(app) && /<section class="wo-panel" id="woPanel"[^>]*hidden>/.test(app)
   && /\.wo-panel \{ position: absolute; inset: 0;/.test(fs.readFileSync(path.join(__dirname, '..', 'styles.css'), 'utf8'))
