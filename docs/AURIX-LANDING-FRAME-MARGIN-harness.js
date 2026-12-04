@@ -15,5 +15,14 @@ ok('3 · la regla es la última del fichero (gana a la de móvil)', i > css.last
 ok('4 · cubre las tres capturas (Posiciones, Mercados, Espacio)', (html.match(/<figure class="shot-fig(?! hero-visual)[^"]*">/g) || []).length === 3);
 ok('5 · Mercados sin rótulo debajo de la captura', !/lp\.mkt\.note|Interface shown in Spanish/.test(html) && !/lp\.mkt\.note/.test(fs.readFileSync(path.join(__dirname, '..', 'landing', 'app.js'), 'utf8')));
 ok('6 · Explora móvil cerrada sin franja negra (marco al borde de la tarjeta: 443 de 454 filas)', /\.iv2-m-explore:not\(\[data-open\]\)\{ aspect-ratio:756 \/ 443; \}/.test(css) && /\.iv2-m-explore:not\(\[data-open\]\) > \.iv2-m-card\{ position:absolute;/.test(css));
+{ // 7 — hero móvil: mismo negro arriba y abajo de la tarjeta (16 px en la imagen de 764 px)
+  const { execFileSync } = require('child_process');
+  let same = true;
+  for (const l of ['en', 'es']) {
+    const out = execFileSync('python3', ['-c', "from PIL import Image\nim=Image.open(r'" + path.join(__dirname, '..', 'landing', 'assets', 'hero-dashboard-v4-base-m-' + l + '.jpg') + "').convert('RGB');w,h=im.size\nc=[sum(im.getpixel((w//2,y))) for y in range(h)]\nb=[y for y in range(h) if c[y]>120]\nprint(b[0], h-1-b[-1], h)"]).toString().trim().split(' ').map(Number);
+    if (!(out[0] === out[1] && out[2] === 1088)) same = false;
+  }
+  ok('7 · hero móvil: margen negro igual arriba y abajo (16/16) y alto 1088 declarado', same && /hero-dashboard-v4-base-m-\{lang\}\.jpg" width="764" height="1088"/.test(html));
+}
 console.log('\n' + pass + ' passed, ' + fail + ' failed');
 if (fail) process.exit(1);

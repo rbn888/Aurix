@@ -1685,8 +1685,8 @@ a:focus-visible, .btn:focus-visible, button:focus-visible, .lang-btn:focus-visib
 .hero-hotspot{ left:4.25%; top:52.43%; width:22.64%; height:9.59%; }
 html[lang="es"] .hero-hotspot{ left:4.25%; top:52.43%; width:17.26%; height:9.59%; }
 @media (max-width:767px){
-  .hero-hotspot{ left:6.02%; top:25.09%; width:76.93%; height:6.99%; }
-  html[lang="es"] .hero-hotspot{ left:6.02%; top:25.09%; width:59.74%; height:6.99%; }
+  .hero-hotspot{ left:6.02%; top:24.95%; width:76.93%; height:6.95%; }
+  html[lang="es"] .hero-hotspot{ left:6.02%; top:24.95%; width:59.74%; height:6.95%; }
 }
 /* HERO-HOTSPOT:END */
 
@@ -1698,10 +1698,10 @@ html[lang="es"] .hero-shot .hero-curve{ left:40.83%; top:19.11%; width:56.05%; h
 html[lang="es"] .hero-shot .hero-donut{ left:32.4%; top:50.1%; width:4.65%; height:14.26%; }
 html[lang="es"] .hero-shot .hero-val{ left:4.25%; top:17.7%; font-size:3.85cqw; letter-spacing:-0.0481cqw; line-height:4.23cqw; font-weight:600; color:rgba(255, 255, 255, 0.984); }
 @media (max-width:767px){
-.hero-shot .hero-curve{ left:4.45%; top:54.98%; width:91.1%; height:43.47%; }
-.hero-shot .hero-val{ left:6.02%; top:8.15%; font-size:8.17cqw; letter-spacing:-0.1309cqw; line-height:8.98cqw; font-weight:500; color:rgb(255, 255, 255); }
-html[lang="es"] .hero-shot .hero-curve{ left:4.45%; top:54.98%; width:91.1%; height:43.47%; }
-html[lang="es"] .hero-shot .hero-val{ left:6.02%; top:8.15%; font-size:8.17cqw; letter-spacing:-0.1309cqw; line-height:8.98cqw; font-weight:500; color:rgb(255, 255, 255); }
+.hero-shot .hero-curve{ left:4.45%; top:54.68%; width:91.1%; height:43.23%; }
+.hero-shot .hero-val{ left:6.02%; top:8.11%; font-size:8.17cqw; letter-spacing:-0.1309cqw; line-height:8.98cqw; font-weight:500; color:rgb(255, 255, 255); }
+html[lang="es"] .hero-shot .hero-curve{ left:4.45%; top:54.68%; width:91.1%; height:43.23%; }
+html[lang="es"] .hero-shot .hero-val{ left:6.02%; top:8.11%; font-size:8.17cqw; letter-spacing:-0.1309cqw; line-height:8.98cqw; font-weight:500; color:rgb(255, 255, 255); }
 }
 /* HERO-LAYERS:END */
 
