@@ -3,7 +3,7 @@
 // AURIX-24H-PUBLICATION-NON-REGRESSION-harness — SPEC DSH.PERF.24H_PUBLICATION_NON_REGRESSION
 // ════════════════════════════════════════════════════════════════════════════
 // P0. A NEW account published its 24H return, then degraded to "Calculando…" and stayed in
-// "Historial parcial" for >10 min with no financial change. TWO proven owners, both fixed here:
+// "Recopilando datos" for >10 min with no financial change. TWO proven owners, both fixed here:
 //
 // L1 UNIT COHERENCE — every canonical return series is INVESTABLE wealth (total − real_estate), but
 //   getValidReturnBaseline (_baselineRatio ≤ _AURIX_RETURN_COMPARABLE_RATIO) and

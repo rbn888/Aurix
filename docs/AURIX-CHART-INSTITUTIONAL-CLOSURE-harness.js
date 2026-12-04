@@ -53,7 +53,7 @@ ok('con fuentes EN VUELO no se declara nada terminal (sigue «Calculando…»)',
 b = badge(world({ pres: 'CALCULATING' }), { state: 'ready', range: '1y', returnState: 'ok' });
 ok('sin esa declaración del productor el comportamiento previo no cambia', b.pres === 'CALCULATING');
 b = badge(world({ pres: 'PARTIAL_HISTORY' }), READY_SHORT);
-ok('un estado terminal ya decidido por la FRC no se toca («Historial parcial»)', b.pres === 'PARTIAL_HISTORY' && /Historial parcial/.test(b.html));
+ok('un estado terminal ya decidido por la FRC no se toca («Recopilando datos»)', b.pres === 'PARTIAL_HISTORY' && /Recopilando datos/.test(b.html));
 b = badge(world({ pres: 'TRUSTED_RETURN', lang: 'en' }), READY_SHORT);
 ok('EN: «Insufficient history»', /Insufficient history/.test(b.html));
 ok('nunca publica un porcentaje ni color direccional', !/%/.test(badge(world({ pres: 'TRUSTED_RETURN' }), READY_SHORT).html));
@@ -63,7 +63,7 @@ for (const [lng, txt] of [['es', 'Rentabilidad no calculable'], ['en', 'Return n
   const w = world({ pres: 'AVAILABLE_HISTORY', lang: lng });
   ok(lng + ': AVAILABLE_HISTORY ⇒ «' + txt + '»', vm.runInContext('_aurixReturnPresentationText("AVAILABLE_HISTORY")', w) === txt);
   ok(lng + ': RETURN_UNAVAILABLE ⇒ el MISMO texto', vm.runInContext('_aurixReturnPresentationText("RETURN_UNAVAILABLE")', w) === txt);
-  ok(lng + ': «Historial parcial»/«insuficiente» se conservan (describen cobertura)',
+  ok(lng + ': «Recopilando datos»/«insuficiente» se conservan (describen cobertura)',
     vm.runInContext('_aurixReturnPresentationText("PARTIAL_HISTORY")', w) !== txt && vm.runInContext('_aurixReturnPresentationText("INSUFFICIENT_HISTORY")', w) !== txt);
 }
 

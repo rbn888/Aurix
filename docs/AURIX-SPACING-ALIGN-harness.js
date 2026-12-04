@@ -5,7 +5,11 @@ const css = fs.readFileSync(path.join(__dirname, '..', 'styles.css'), 'utf8');
 let pass = 0, fail = 0;
 const ok = (n, c, x) => { if (c) { pass++; console.log('  ✓ ' + n); } else { fail++; console.log('  ✗ ' + n + (x !== undefined ? '  →  ' + JSON.stringify(x) : '')); } };
 console.log('AURIX-SPACING-ALIGN — v876 · P2-08\n');
-const blk = css.slice(css.indexOf('v876 · P2-08 — ESPACIADO Y ALINEACIÓN'));
+// v884 · el bloque termina en la siguiente cabecera de versión: antes llegaba al FINAL del fichero y la
+// prueba 8 se tragaba bloques posteriores que no son suyos (p. ej. el estado vacío del gráfico de v884).
+const _blkStart = css.indexOf('v876 · P2-08 — ESPACIADO Y ALINEACIÓN');
+const _blkEnd = css.slice(_blkStart + 10).search(/\n\/\* v8\d\d /);
+const blk = _blkEnd < 0 ? css.slice(_blkStart) : css.slice(_blkStart, _blkStart + 10 + _blkEnd);
 const alpha = (re) => Number((blk.match(re) || [])[1]);
 ok('1 asa de arrastre visible en reposo (≥ 0,5) y más aún en táctil', alpha(/\.dash-grip \{ width: 18px; color: rgba\(170,194,236,([\d.]+)\); \}/) >= 0.5
   && alpha(/@media \(hover: none\) \{ \.dash-grip \{ color: rgba\(170,194,236,([\d.]+)\); \} \}/) > alpha(/\.dash-grip \{ width: 18px; color: rgba\(170,194,236,([\d.]+)\); \}/));

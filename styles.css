@@ -33835,3 +33835,80 @@ html.aurix-is-premium .aurix-intv21 > .intcc-hero, html.aurix-is-premium .aurix-
 .rpt-cta { align-self: center; min-height: 46px; padding: 0 24px; border-radius: 999px; color: #f6e7c4; border: 1px solid rgba(230,196,128,0.55);
   background: linear-gradient(180deg, rgba(230,196,128,0.18), rgba(230,196,128,0.06)), #0d1426; font-weight: 700; }
 .rpt-cta:hover { color: #fff4dc; border-color: rgba(240,212,154,0.85); }
+
+/* v884 · «TU PRIMER ANÁLISIS» CON EL LENGUAJE DORADO DE LA OFERTA — filo dorado superior, rótulo grabado
+   entre filetes, titular centrado y un botón píldora dorado sutil. Sólo estilo: mismo marcado y mismas acciones. */
+.fintel-overlay { background: rgba(2, 5, 12, 0.86); }
+.fintel-overlay .fintel-card { text-align: center; border-color: rgba(230,196,128,0.26);
+  background:
+    radial-gradient(80% 38% at 50% 0%, rgba(230,196,128,0.12), transparent 70%),
+    radial-gradient(90% 46% at 50% 0%, rgba(77,141,255,0.16), transparent 72%),
+    linear-gradient(180deg, #0e1529 0%, #090f1d 48%, #070b16 100%);
+  box-shadow: 0 0 0 1px rgba(0,0,0,0.5), 0 40px 100px -28px rgba(0,0,0,0.9), 0 0 80px -30px rgba(230,196,128,0.28); }
+.fintel-overlay.is-open .fintel-card { animation: none; }
+.fintel-overlay .fintel-card::before { content: ''; position: absolute; top: 0; left: 18%; right: 18%; height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(240,212,154,0.9), transparent); }
+.fintel-overlay .fintel-eyebrow { display: inline-flex; align-items: center; gap: 10px; padding: 0; margin: 6px 0 18px;
+  background: none; border: 0; border-radius: 0; box-shadow: none;
+  font-size: 11.5px; font-weight: 700; letter-spacing: .24em; text-transform: uppercase; color: rgb(230,196,128); }
+.fintel-overlay .fintel-eyebrow::before, .fintel-overlay .fintel-eyebrow::after { content: ''; width: 26px; height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(230,196,128,0.75)); }
+.fintel-overlay .fintel-eyebrow::after { transform: scaleX(-1); }
+.fintel-overlay .fintel-title { padding: 0 20px; font-size: 27px; line-height: 1.14; letter-spacing: -0.02em; text-wrap: balance; }
+.fintel-overlay .fintel-desc { margin: 0 auto 26px; max-width: 34ch; color: #aab4c8; text-wrap: pretty; }
+.fintel-overlay .fintel-actions { align-items: center; gap: 6px; }
+.fintel-overlay .fintel-cta { align-self: center; width: auto; min-width: 72%; min-height: 48px; padding: 0 28px; border-radius: 999px;
+  font: inherit; font-size: 15.5px; font-weight: 700; letter-spacing: .005em; cursor: pointer;
+  color: #f6e7c4;
+  background: linear-gradient(180deg, rgba(230,196,128,0.20) 0%, rgba(230,196,128,0.07) 100%), #0d1426;
+  border: 1px solid rgba(230,196,128,0.58);
+  box-shadow: inset 0 1px 0 rgba(255,236,196,0.16), 0 10px 28px -14px rgba(230,196,128,0.45);
+  transition: background .2s ease, border-color .2s ease, color .2s ease; }
+.fintel-overlay .fintel-cta:hover { filter: none; color: #fff4dc; border-color: rgba(240,212,154,0.85);
+  background: linear-gradient(180deg, rgba(230,196,128,0.28) 0%, rgba(230,196,128,0.10) 100%), #0d1426; }
+.fintel-overlay .fintel-cta:focus-visible { outline: 2px solid rgba(240,212,154,0.9); outline-offset: 3px; }
+.fintel-overlay .fintel-later { width: auto; font-size: 13.5px; color: rgba(170,180,200,0.85); }
+@media (min-width: 768px) {
+  .fintel-overlay .fintel-card { width: min(480px, 100%); padding: 38px 40px 26px; }
+  .fintel-overlay .fintel-title { font-size: 30px; }
+  .fintel-overlay .fintel-cta { min-width: 60%; }
+}
+
+/* v884 · PLANTILLAS SIN EJEMPLOS — estado vacío limpio de Portfolio inmobiliario. */
+.wsre-empty-hint.is-clean { margin: 6px 0 0; padding: 22px 18px; text-align: center; font-size: 14px; line-height: 1.5;
+  color: var(--text-secondary, #b8bfcc); border: 1px dashed rgba(140,170,230,0.28); border-radius: 16px; background: rgba(255,255,255,0.02); }
+
+/* v884 · «HISTÓRICO EN CONSTRUCCIÓN» CON VIDA — una línea fina bajo el título por la que pasa una luz
+   azul Aurix, despacio. No dibuja datos ni simula una curva; sólo dice «esto avanza». Móvil y escritorio.
+   Con reduced-motion queda la línea quieta. */
+.wsc--empty .wsc-empty-title::after {
+  content: ''; display: block; width: 64px; height: 2px; margin: 12px auto 0; border-radius: 2px;
+  background: linear-gradient(90deg, transparent 0%, rgba(120,160,255,0.95) 50%, transparent 100%) no-repeat,
+              rgba(140,170,230,0.16);
+  background-size: 40% 100%, 100% 100%;
+  animation: wsc-build-flow 2.4s cubic-bezier(.45,0,.55,1) infinite;
+}
+@keyframes wsc-build-flow {
+  from { background-position: -60% 0, 0 0; }
+  to   { background-position: 160% 0, 0 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .wsc--empty .wsc-empty-title::after { animation: none; background-position: 50% 0, 0 0; }
+}
+
+/* v884 · CÁPSULA DE SALUD — UNA SOLA LÍNEA (móvil). «Todo depende de dos posiciones · Ver análisis ›», sutil,
+   del ancho de su texto y sin partirse. Si el teléfono es más estrecho que 375 px, la acción se queda en «›»
+   (toda la cápsula ya es el botón) en lugar de cortar la frase. */
+@media (max-width: 768px) {
+  .aurix-signal-row > #aurixSignal.aurix-signal--health { width: fit-content; max-width: 100%; padding: 8px 13px 9px; border-radius: 999px; }
+  #aurixSignal.aurix-signal--health .aurix-signal-line { display: flex; align-items: center; flex-wrap: nowrap; white-space: nowrap; min-width: 0; }
+  #aurixSignal.aurix-signal--health .aurix-signal-body { min-width: 0; flex: 0 1 auto; }
+  #aurixSignal.aurix-signal--health .aurix-signal-msg { white-space: nowrap; font-size: 12.5px; margin: 0; }
+  #aurixSignal.aurix-signal--health .aurix-signal-act { display: inline-flex; align-items: center; flex: 0 0 auto; margin: 0; }
+  #aurixSignal.aurix-signal--health .aurix-signal-sep { display: inline-block; width: auto; margin: 0 7px; opacity: .45; }
+  #aurixSignal.aurix-signal--health .aurix-signal-cta { font-size: 12.5px; margin: 0; padding: 2px 0; }
+}
+@media (max-width: 374px) {
+  #aurixSignal.aurix-signal--health .aurix-signal-sep, #aurixSignal.aurix-signal--health #aurixSignalCtaLabel { display: none; }
+  #aurixSignal.aurix-signal--health .aurix-signal-cta { margin-left: 6px; }
+}

@@ -134,12 +134,12 @@ console.log('\nAURIX-CHART-DOM-COLOR-DENSITY-AUDIT — SPEC.30');
   ok('2 24H renderPathCount ≤ 1', f.renderPathCount != null && f.renderPathCount <= 1, 'rpc=' + f.renderPathCount);
 })();
 
-// ── 3) PARTIAL_HISTORY + visible "Historial parcial" → match ─────────────────
+// ── 3) PARTIAL_HISTORY + visible "Recopilando datos" → match ─────────────────
 (function () {
   const f = { badgeEligible: false, historyPresentationState: 'PARTIAL_HISTORY', badgeLabel: 'Calculando…', colorClass: 'flat' };
   const exp = expectedLabel(f);
-  ok('3 expected PARTIAL text', exp.kind === 'PARTIAL' && exp.text === 'Historial parcial', exp.text);
-  ok('3 DOM match', classDom(exp, 'Historial parcial', true) === 'DOM_PRESENTATION_MATCH');
+  ok('3 expected PARTIAL text', exp.kind === 'PARTIAL' && exp.text === 'Recopilando datos', exp.text);
+  ok('3 DOM match', classDom(exp, 'Recopilando datos', true) === 'DOM_PRESENTATION_MATCH');
 })();
 
 // ── 4) AVAILABLE_HISTORY + visible "Historial disponible" → match ────────────

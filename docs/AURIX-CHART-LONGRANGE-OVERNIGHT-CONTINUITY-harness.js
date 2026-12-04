@@ -7,7 +7,7 @@
 // series, so a genuine FRONTEND gap (days of inactivity) was hidden by the backend
 // fillers → the whole span became ONE run containing frontend → ALL backend dropped
 // ("frontend owns the segment") → the frontend-only series re-opened the multi-day hole
-// → 7D/30D discontinuous / "Historial parcial".
+// → 7D/30D discontinuous / "Recopilando datos".
 // CONTRACT: a backend point must SURVIVE when it lies in a GENUINE frontend gap ≥ the
 // real-gap floor (it bridges a real hole); it is dropped ONLY where frontend is dense
 // around it (both bracketing frontend points < floor apart) — preserving the certified

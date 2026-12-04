@@ -201,7 +201,7 @@ const FNS = ['_intv4ExploreRotation','_intv4ExploreSeed','_intv4Perimeter','_int
   '_aurixCatHistValidatePoint','_aurixCatExposurePct','_aurixCatHistWindow','_aurixCatExposureDelta',
   '_aurixFactClamp01','_aurixEffectiveDiversification','_aurixFactLedger','_aurixIntelligenceStories',
   '_aurixWowInsights','_aurixDriftClaimCoherent','_aurixDriftConflicts','_intv4PctPair','_intv21Fixed','_intv21Pct','_aurixContextualQuestions','_aurixWhatChanged','_aurixFactPeriodNamedAs','_aurixFactPeriodDegraded','_aurixFactEnvelope','_aurixIntelligenceCore',
-  '_intccScoreTone','_intccHealthLimiters','_intccHealthScore','_intccClamp','_intccEsc','_intccDate','_intccDateTime',
+  '_intccScoreTone','_intccHealthLimiters','_intccHealthScore','_intccClamp','_intccEsc','_intccDate','_intccDateLong','_intccDateTime',
   '_intccOrbHtml','_intv4T','_intv4Money','_intv4Num','_intv4RangeLabel','_intv4WindowLabel','_intv4CatLabel','_intv5CatLabel',
   '_intv4FactText','_intv4WhyText','_intv4WowText','_intv4StoryHtml','_intv4BriefHtml',
   '_intv4ChangedRef','_intv4ChangedHtml','_intv4DiscoveryHtml','_intv4ExploreHtml','_intv16ReadableDims','_intv4AnswerHtml',
@@ -2792,7 +2792,7 @@ console.log('\nSC · §6 · comparador de rentabilidad');
   const cmpFns = ['_aurixCmpEnabled','_aurixCmpResolvableUSD','_aurixCmpFromRegistry','_aurixCmpProviderRange','_aurixCmpLabel','_aurixCmpRecent','_aurixCmpPushRecent','_aurixCmpFxFor','_aurixCmpBenchmark','_aurixCmpMedianStep','_aurixCmpBucketize',
                   '_aurixCmpConvert',
                   '_aurixCmpAlign','_aurixComparisonSync','_intv14CmpState','_intv14CmpSetState',
-                  '_intv14CmpAxisHtml','_intv14CmpSvg','_intv14ComparatorHtml','_intv14CmpWhyHtml','_intv14CmpReasonKey','_intv4T','_intv4Num','_intccEsc','_intccDate','_intccDateTime',
+                  '_intv14CmpAxisHtml','_intv14CmpSvg','_intv14ComparatorHtml','_intv14CmpWhyHtml','_intv14CmpReasonKey','_intv4T','_intv4Num','_intccEsc','_intccDate','_intccDateLong','_intccDateTime',
                   '_aurixIntelReadOwned','_aurixIntelWriteOwned','_aurixIntelStore','_aurixIntelOwner'];
   const cmpAsync = ['_aurixCmpFxSeries','_aurixCmpBenchmarkSeries','_aurixComparison'];
   const cmpConsts = ['_AURIX_CMP_FLAG_KEY','_AURIX_CMP_FLAT_PP','_AURIX_CMP_NOMINAL_MS','_AURIX_CMP_COVERAGE_MIN','_AURIX_CMP_MIN_POINTS','_AURIX_CMP_INTRADAY','_AURIX_CMP_DISCLOSURE','ASSET_DB','_AURIX_CMP_KIND_OF','_AURIX_CMP_US_ETFS','_AURIX_CMP_USD_INDICES','_AURIX_CMP_GROUPS','_AURIX_CMP_RECENT_KEY','_AURIX_CMP_RECENT_MAX','_AURIX_CMP_CATALOG','_AURIX_CMP_FX_PAIR','_AURIX_CMP_STATE','_AURIX_CMP_PROVIDER_REASONS','_AURIX_CMP_PROVIDER_RANGE',
@@ -4481,8 +4481,10 @@ console.log('\nDC · A · hero · una sola referencia, y verificable');
   ok('A.3 el estado sigue reasignándose SIEMPRE, así que retirarla no abre un hueco',
     (() => { const b = blockOf("} else if (nowState === 'stable_no_change'", "let title, sub;");
       return /nowState = hasEvidence \? 'no_news' : 'insufficient_history';/.test(b); })());
-  ok('A.4 el subtítulo nombra la base REAL de la comparación, no una visita ni una revisión',
-    /intel_sub_no_news:\s*'Aurix ha comparado tu patrimonio con los datos certificados/.test(app)
+  // v884 · el founder pidió una frase corta y humana: «todo en calma» y dónde lo verá. Sigue sin
+  // nombrar visitas, revisiones ni contadores (A.5).
+  ok('A.4 el subtítulo es corto y humano, sin visita ni revisión',
+    /intel_sub_no_news:\s*'Todo en calma\. Si algo importante cambia, lo verás aquí primero\.'/.test(app)
     && !/intel_sub_no_news:.*última revisión/.test(app));
   ok('A.5 y no se cuela un contador interno en la frase',
     (() => { const hits = app.match(/^\s*intel_sub_no_news:\s*(.*)$/gm) || [];

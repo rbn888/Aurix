@@ -102,8 +102,8 @@
     //     app.js) is detectable: if tickCount freezes, the event loop is blocked.
     //   • a second visible stamp line confirms the timer was actually registered.
     (function() {
-      var BUILD = 'v883-informe';
-      var APPJS_V = '843';
+      var BUILD = 'v884-pulido';
+      var APPJS_V = '844';
       var HTML_TS = '2026-07-09T00:00:00Z';
       var T0 = (new Date()).getTime();
       window.AURIX_BUILD = BUILD;
@@ -480,7 +480,7 @@
        reshaping (FOUT) when the real font swaps in. -->
   <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;900&display=swap">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=843">
+  <link rel="stylesheet" href="styles.css?v=844">
 </head>
 <body style="background:#040507">
 
@@ -1812,7 +1812,7 @@
   <script defer src="services/portfolio-net-worth.js?v=4"></script>
   <script defer src="services/portfolio-reconstruction-adapter.js?v=1"></script>
   <script>try{if(window.__AURIX_BOOT){window.__AURIX_BOOT.appJsRequested=true;window.__AURIX_BOOT.mark('app_js_requested');}}catch(_){}</script>
-  <script src="app.js?v=843"
+  <script src="app.js?v=844"
     onload="try{if(window.__AURIX_BOOT){window.__AURIX_BOOT.appJsLoaded=true;window.__AURIX_BOOT.mark('app_js_loaded');}}catch(_){}"
     onerror="try{if(window.__AURIX_BOOT){window.__AURIX_BOOT.appJsLoadError=true;window.__AURIX_BOOT.mark('app_js_load_error');window.__AURIX_BOOT.errors.push('app.js failed to load (network/404/parse)');}}catch(_){}"></script>
   <!-- AURIX-WEALTH-ENGINE-1: pure derived-financials façade (window.wealthEngine).
@@ -2503,7 +2503,7 @@
     <button type="button" class="fintel-close" id="fintelClose" data-i18n-aria="fintelClose" aria-label="Cerrar">✕</button>
     <span class="fintel-eyebrow cvr-pill" data-i18n="fintelEyebrow">AURIX INTELLIGENCE</span>
     <h2 class="fintel-title" id="fintelTitle" data-i18n="fintelTitle">Tu primer análisis está listo.</h2>
-    <p class="fintel-desc" id="fintelDesc" data-i18n="fintelDesc">AURIX ya ha analizado tus inversiones. Descubre qué revelan sobre tu patrimonio y qué merece tu atención.</p>
+    <p class="fintel-desc" id="fintelDesc" data-i18n="fintelDesc">AURIX ya ha analizado tus inversiones. Descubre qué revelan sobre tu patrimonio.</p>
     <div class="fintel-actions">
       <button type="button" class="fintel-cta cvr-cta" id="fintelCta" data-i18n="fintelCta">Ver mi análisis</button>
       <button type="button" class="fintel-later" id="fintelLater" data-i18n="fintelLater">Ahora no, ir a mi Dashboard</button>
@@ -2626,6 +2626,7 @@
         <li data-i18n="resetItemCategory">Historial por categoría</li>
         <li data-i18n="resetItemWatch">Seguimiento</li>
         <li data-i18n="resetItemDemo">Datos de prueba</li>
+        <li data-i18n="resetItemWorkspace">Planes, plantillas y herramientas de Espacio</li>
       </ul>
       <p class="reset-keep" data-i18n="resetKeep">Se conservan tu idioma, moneda base y plan.</p>
       <label class="reset-confirm-label" for="resetConfirmInput" data-i18n="resetTypeLabel">Escribe RESET para confirmar</label>

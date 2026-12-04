@@ -2,7 +2,7 @@
 // ════════════════════════════════════════════════════════════════════════════
 // AURIX-24H-RETURN-READINESS-harness — SPEC DSH.CHART.24H_RETURN_READINESS.46 + 24H_BOOTSTRAP_EXIT.48
 // ════════════════════════════════════════════════════════════════════════════
-// .46: after many real hours a fresh account's 24H stayed neutral + "Historial parcial" — the coverage gate
+// .46: after many real hours a fresh account's 24H stayed neutral + "Recopilando datos" — the coverage gate
 // suppressed the return and the SPEC.22 partial-promotion excludes 24H. Fixed with _aurix24hReturnReadiness.
 // .47: the .46 bootstrap predicate keyed on rangeCollapsedBecauseHistoryTooShort — a COVERAGE fact that is
 // TRUE for ANY partial 24H — so every mature partial 24H was permanently BOOTSTRAP_ONLY_HISTORY. Fixed by

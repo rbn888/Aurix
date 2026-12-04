@@ -38,7 +38,7 @@ console.log('\nA — Copy del recorrido:');
     ['onbAddAnother', "'+ Añadir otro activo'", "'+ Add another asset'"],
     ['onbGoDashboard', "'Ver mi patrimonio'", "'View my wealth'"],
     ['fintelTitle', "'Tu primer análisis está listo.'", "'Your first analysis is ready.'"],
-    ['fintelDesc', "'AURIX ya ha analizado tus inversiones. Descubre qué revelan sobre tu patrimonio y qué merece tu atención.'", "'AURIX has analyzed your investments. Discover what they reveal about your wealth and what deserves your attention.'"],
+    ['fintelDesc', "'AURIX ya ha analizado tus inversiones. Descubre qué revelan sobre tu patrimonio.'", "'AURIX has analyzed your investments. Discover what they reveal about your wealth.'"],
     ['fintelCta', "'Ver mi análisis'", "'View my analysis'"],
     ['fintelLater', "'Ahora no, ir a mi Panel'", "'Not now, go to my Dashboard'"],   // PREMIUM v871 · D — «Panel» en español
     ['fintelClose', "'Cerrar'", "'Close'"],

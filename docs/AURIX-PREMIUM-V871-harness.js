@@ -142,7 +142,8 @@ console.log('\nB — herramientas y plantillas arrancan desde la cartera:');
     _wsToolSaveState: () => ({ state: 'unsaved', key: 'wsg_save_unsaved' }) };
   vm.createContext(sx);
   vm.runInContext(constSrc('_WS_SAMPLE_TOOLS') + fnSrc('_wsToolIsSample') + fnSrc('_wsBarSubHtml') + '; this.sub = _wsBarSubHtml;', sx);
-  ok('una plantilla abierta con datos de muestra lleva «Ejemplo» visible', /data-ws-sample="1">Ejemplo</.test(sx.sub('', true)));
+  // v884 · las plantillas ya no traen datos de muestra: una plantilla nueva (vacía) NO se rotula «Ejemplo».
+  ok('una plantilla nueva, ya sin datos de muestra, no lleva «Ejemplo»', !/data-ws-sample/.test(sx.sub('', true)));
   sx._wsToolDirty = true;
   ok('con la primera edición deja de ser un ejemplo', !/data-ws-sample/.test(vm.runInContext('_wsBarSubHtml("", true)', sx)));
   sx._wsToolDirty = false; sx._wsToolEditId = 'p1';

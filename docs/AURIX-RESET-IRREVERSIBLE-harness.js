@@ -25,7 +25,8 @@ console.log('AURIX-RESET-IRREVERSIBLE — SPEC 65\n');
 const orch = fn('performAtomicFreshStartReset');
 // 1. The orchestrator AWAITS the remote wipe and gates on its boolean result.
 ok('1 reset awaits the remote wipe (const remoteOk = await _pushEmptyPortfolioToBackend())',
-  /const\s+remoteOk\s*=\s*await\s+_pushEmptyPortfolioToBackend\(\)/.test(orch));
+  // v884 · ahora tras el vaciado de Workspace: `wsOk && await …` (sigue esperándolo).
+  /const\s+remoteOk\s*=\s*(wsOk\s*&&\s*)?await\s+_pushEmptyPortfolioToBackend\(\)/.test(orch));
 // 2. On remote failure it does NOT declare success — returns false, shows error, re-enables retry.
 ok('2 remote failure ⇒ no fake success (error toast + re-enable btn + return false)',
   /if\s*\(!remoteOk\)\s*\{[\s\S]*?variant:\s*'error'[\s\S]*?resetConfirmBtn[\s\S]*?disabled\s*=\s*false[\s\S]*?return false/.test(orch));

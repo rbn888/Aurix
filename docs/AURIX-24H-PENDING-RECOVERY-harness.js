@@ -2,7 +2,7 @@
 // ════════════════════════════════════════════════════════════════════════════
 // AURIX-24H-PENDING-RECOVERY-harness — SPEC DSH.PERF.24H_PENDING_RECOVERY
 // ════════════════════════════════════════════════════════════════════════════
-// P0 (post-v654 QA FAIL). The account still showed "Historial parcial" with a fully drawn 24H chart.
+// P0 (post-v654 QA FAIL). The account still showed "Recopilando datos" with a fully drawn 24H chart.
 // PROVEN OWNER: canDisplayCanonicalReturn computed its two evidence facts from DIFFERENT sources —
 //   baselineSnapshotId ← _aurixRangeReturn ← _aurixInvestableSnapshots ← _aurixHistorySourceForDisplay
 //                        (canonical ∪ BACKEND snapshots)                          ⇒ set, valid

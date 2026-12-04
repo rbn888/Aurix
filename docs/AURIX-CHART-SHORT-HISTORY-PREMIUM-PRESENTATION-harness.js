@@ -5,7 +5,7 @@
 // PRESENTATION-ONLY. Stable real partial history with no trusted return must not read as indefinite
 // "Calculando…". The SPEC.19 final contract exposes historyPresentationState (TRUSTED_RETURN | PARTIAL_HISTORY
 // | AVAILABLE_HISTORY | CALCULATING | UNKNOWN); the canonical badge painter (_aurixEmergencyPaintBadgeNode)
-// maps PARTIAL_HISTORY→"Historial parcial", AVAILABLE_HISTORY→"Historial disponible", else the existing
+// maps PARTIAL_HISTORY→"Recopilando datos", AVAILABLE_HISTORY→"Historial disponible", else the existing
 // "Calculando…". No %, no 0%, no colour, no geometry, no synthetic points, no eligibility flip. 24H trusted
 // return, ALL lifetime-return trust and the SPEC.27 impossible-return guard are all untouched.
 const fs = require('fs'), vm = require('vm'), path = require('path');
@@ -114,19 +114,19 @@ console.log('AURIX-CHART-SHORT-HISTORY-PREMIUM-PRESENTATION — SPEC.28');
   });
 }
 
-// 3/4 — 7D & 30D partial stable history → "Historial parcial", returnPct null, eligible false.
+// 3/4 — 7D & 30D partial stable history → "Recopilando datos", returnPct null, eligible false.
 ['7d', '30d'].forEach((rg, i) => {
   const f = frc(partial(rg), rg, 'desktop'), el = paint(partial(rg), rg === '7d' ? 'desktop' : 'mobile');
   ok((3 + i) + ' ' + rg.toUpperCase() + ' partial stable → PARTIAL_HISTORY', f.historyPresentationState === 'PARTIAL_HISTORY' && f.badgeEligible === false && f.badgeReturnPct == null, f.historyPresentationState);
-  ok((3 + i) + ' ' + rg.toUpperCase() + ' badge → "Historial parcial", no %/0%/Calculando', /Historial parcial/.test(el.innerHTML) && !/%/.test(el.innerHTML) && !/Calculando/.test(el.innerHTML) && el.className === 'chart-change flat', el.innerHTML);
+  ok((3 + i) + ' ' + rg.toUpperCase() + ' badge → "Recopilando datos", no %/0%/Calculando', /Recopilando datos/.test(el.innerHTML) && !/%/.test(el.innerHTML) && !/Calculando/.test(el.innerHTML) && el.className === 'chart-change flat', el.innerHTML);
 });
 
-// 5 — 1Y partial with an IMPOSSIBLE return (SPEC.27 rejected) → "Historial parcial", never -191%.
+// 5 — 1Y partial with an IMPOSSIBLE return (SPEC.27 rejected) → "Recopilando datos", never -191%.
 {
   const emg = partial('1y', { partialReturnTrusted: true, partialReturnPct: -191.1372, spanDays: 3.147 });
   const f = frc(emg, '1y', 'desktop'), el = paint(emg, '1y' && 'desktop');
   ok('5 1Y impossible-return partial → PARTIAL_HISTORY, not eligible', f.historyPresentationState === 'PARTIAL_HISTORY' && f.badgeEligible === false, f.historyPresentationState + '/' + f.badgeEligible);
-  ok('5 badge shows "Historial parcial", never -191%', /Historial parcial/.test(el.innerHTML) && !/191/.test(el.innerHTML) && !/%/.test(el.innerHTML));
+  ok('5 badge shows "Recopilando datos", never -191%', /Recopilando datos/.test(el.innerHTML) && !/191/.test(el.innerHTML) && !/%/.test(el.innerHTML));
 }
 
 // 6 — ALL available short history → "Historial disponible", no lifetime return invented.
@@ -181,7 +181,7 @@ console.log('AURIX-CHART-SHORT-HISTORY-PREMIUM-PRESENTATION — SPEC.28');
 // ── source-level invariants ──
 console.log('\nSource-level:');
 ok('S1 SPEC.28 marker present', /SHORT_HISTORY_PREMIUM_PRESENTATION\.28/.test(app));
-ok('S2 premium labels + presentation state defined', /Historial parcial/.test(app) && /Rentabilidad no calculable/.test(app) && /historyPresentationState/.test(app));
+ok('S2 premium labels + presentation state defined', /Recopilando datos/.test(app) && /Rentabilidad no calculable/.test(app) && /historyPresentationState/.test(app));
 ok('S3 badge painter uses the presentation helper (both branches)', (app.match(/_aurixHistoryPresentationBadge\(emg, surface\)/g) || []).length >= 2);
 ok('S4 SPEC.19 sole final render chokepoint', (app.match(/function _aurixResolveFinalRenderSeriesContract\(/g) || []).length === 1);
 ok('S5 exactly ONE return formula + ONE deadlock resolver', (app.match(/function _aurixComputePeriodReturn\(/g) || []).length === 1 && (app.match(/function _aurixResolveReliabilityDeadlock\(/g) || []).length === 1);

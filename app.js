@@ -661,7 +661,7 @@ try { if (typeof window !== 'undefined') _aurixInstallDiagnosticsShare(window); 
 // APPJS_V y que el `app.js?v=` que index solicita. Si se queda atrás, `executedVersion`
 // nunca iguala a `expected`, la coherencia es imposible y el aviso "nueva versión
 // disponible" se queda fijo para siempre por muchas recargas que haga el usuario.
-try { if (typeof window !== 'undefined') window.__AURIX_APPJS_VERSION__ = '843'; } catch (_) {}
+try { if (typeof window !== 'undefined') window.__AURIX_APPJS_VERSION__ = '844'; } catch (_) {}
 
 // ── OWNER ÚNICO DEL AVISO "NUEVA VERSIÓN DISPONIBLE" ────────────────────────────
 // Esta app NO tiene Service Worker: todas las referencias a `navigator.serviceWorker` sólo
@@ -5095,7 +5095,7 @@ const T = {
     // painters del Chart Engine vía _aurixChartStateI18n (fallback = literal certificado).
     chartCalculating:    'Calculando…',
     chartCalculatingAria:'Calculando rendimiento',
-    chartPartialHistory: 'Historial parcial',
+    chartPartialHistory: 'Recopilando datos',   // v884 · antes «Historial parcial» (sonaba a fallo)
     chartAvailableHistory:'Rentabilidad no calculable',   // v843 — antes «Historial disponible» (no explicaba la limitación)
     chartInsufficientHistory: 'Historial insuficiente',
     chartReturnUnavailable:   'Rentabilidad no calculable',   // v843 — mismo significado ⇒ mismo texto
@@ -5862,7 +5862,7 @@ const T = {
     // los datos certificados de la cuenta, con evidencia suficiente para
     // afirmar ausencia (`hasEvidence`, ≥2 observaciones). Sin contadores.
     intel_now_no_news:     'No hay novedades significativas',
-    intel_sub_no_news:     'Aurix ha comparado tu patrimonio con los datos certificados de tu cuenta y no ha encontrado cambios que requieran tu atención.',
+    intel_sub_no_news:     'Todo en calma. Si algo importante cambia, lo verás aquí primero.',
     intel_ack_done:        'Entendido ✓',
     intel_ack_failed:      'No se ha podido guardar. Inténtalo de nuevo.',
     // §8 — «Entendido» no borra nada: baja la prioridad de presentación. El hecho
@@ -7750,7 +7750,7 @@ const T = {
     wsre_tl_ph:         'Descripción…',
     wsre_tl_date:       'Fecha',
     wsre_tl_empty:      'Sin eventos todavía',
-    wsre_empty:         'Vista demo · añade tu primer inmueble',
+    wsre_empty:         'Añade tu primer inmueble y verás aquí su rentabilidad.',
     // M.03 A — la plantilla gratuita SÍ guarda trabajo, y sus claves no viajan en el
     // sync. Se declara donde se trabaja, en vez de prometer una permanencia que la
     // arquitectura todavía no da (Workspace Sync sigue pendiente).
@@ -8517,7 +8517,7 @@ const T = {
     // se habilite y su subtítulo cambie, el de Exportar cambiaría CON ella, en silencio.
     settingsComingSoon:       'Próximamente',
     settingsReset:            'Resetear cartera',
-    settingsResetSub:         'Borra activos, historial y seguimiento',
+    settingsResetSub:         'Borra activos, historial, seguimiento y Espacio',
     // SPEC PLATFORM-HARDENING.3 — user-safe diagnostics access
     settingsDiag:             'Diagnóstico técnico',
     settingsDiagSub:          'Genera un informe seguro para soporte',
@@ -8561,6 +8561,7 @@ const T = {
     resetItemCategory:        'Historial por categoría',
     resetItemWatch:           'Seguimiento',
     resetItemDemo:            'Datos de prueba',
+    resetItemWorkspace:       'Planes, plantillas y herramientas de Espacio',
     resetKeep:                'Se conservan tu idioma, moneda base y plan.',
     resetTypeLabel:           'Escribe RESET para confirmar',
     resetDeleteBtn:           'Eliminar datos y empezar de cero',
@@ -8663,7 +8664,7 @@ const T = {
     // PRIMER ANÁLISIS DE INTELLIGENCE — ventana única tras el onboarding (ver `_aurixFirstIntel`).
     fintelEyebrow:        'AURIX INTELLIGENCE',
     fintelTitle:          'Tu primer análisis está listo.',
-    fintelDesc:           'AURIX ya ha analizado tus inversiones. Descubre qué revelan sobre tu patrimonio y qué merece tu atención.',
+    fintelDesc:           'AURIX ya ha analizado tus inversiones. Descubre qué revelan sobre tu patrimonio.',
     fintelCta:            'Ver mi análisis',
     fintelLater:          'Ahora no, ir a mi Panel',
     fintelClose:          'Cerrar',
@@ -8990,7 +8991,7 @@ const T = {
     // Engine painters via _aurixChartStateI18n (fallback = certified literal).
     chartCalculating:    'Calculating…',
     chartCalculatingAria:'Calculating performance',
-    chartPartialHistory: 'Partial history',
+    chartPartialHistory: 'Gathering data',      // v884 · was «Partial history»
     chartAvailableHistory:'Return not calculable',
     chartInsufficientHistory: 'Insufficient history',
     chartReturnUnavailable:   'Return not calculable',
@@ -9676,7 +9677,7 @@ const T = {
     intel_now_reviewed:    'All reviewed',
     intel_sub_reviewed:    'You have no pending changes. Aurix will keep watching how your wealth evolves.',
     intel_now_no_news:     'No significant news',
-    intel_sub_no_news:     'Aurix compared your wealth against your account\'s certified data and found no changes that need your attention.',
+    intel_sub_no_news:     'All calm. If anything important changes, you\'ll see it here first.',
     intel_ack_done:        'Reviewed ✓',
     intel_ack_failed:      'Could not be saved. Please try again.',
     intel_ack:             'Understood',
@@ -11215,7 +11216,7 @@ const T = {
     wsre_tl_ph:         'Description…',
     wsre_tl_date:       'Date',
     wsre_tl_empty:      'No events yet',
-    wsre_empty:         'Demo view · add your first property',
+    wsre_empty:         'Add your first property to see its return here.',
     wsre_local_note:    'Your inventory is stored on this device.',
     // WS.5C — delete confirm modal
     wsmodal_del_title: 'Delete item',
@@ -11920,7 +11921,7 @@ const T = {
     settingsImportSub:        'Coming soon',
     settingsComingSoon:       'Coming soon',
     settingsReset:            'Reset portfolio',
-    settingsResetSub:         'Erase assets, history and watchlist',
+    settingsResetSub:         'Erase assets, history, watchlist and Workspace',
     // SPEC PLATFORM-HARDENING.3 — user-safe diagnostics access
     settingsDiag:             'Technical diagnostics',
     settingsDiagSub:          'Generate a safe report for support',
@@ -11962,6 +11963,7 @@ const T = {
     resetItemCategory:        'Category history',
     resetItemWatch:           'Watchlist',
     resetItemDemo:            'Demo / test data',
+    resetItemWorkspace:       'Workspace plans, templates and tools',
     resetKeep:                'Your language, base currency and plan are preserved.',
     resetTypeLabel:           'Type RESET to confirm',
     resetDeleteBtn:           'Delete data and start over',
@@ -12050,7 +12052,7 @@ const T = {
     onbGoDashboard:       'View my wealth',
     fintelEyebrow:        'AURIX INTELLIGENCE',
     fintelTitle:          'Your first analysis is ready.',
-    fintelDesc:           'AURIX has analyzed your investments. Discover what they reveal about your wealth and what deserves your attention.',
+    fintelDesc:           'AURIX has analyzed your investments. Discover what they reveal about your wealth.',
     fintelCta:            'View my analysis',
     fintelLater:          'Not now, go to my Dashboard',
     fintelClose:          'Close',
@@ -23996,7 +23998,8 @@ let _wsToolDirty   = false;
 // PREMIUM v871 · B — el borrador abierto viene de los DATOS DE MUESTRA de la plantilla
 // (ni documento ni borrador local previo). Con la primera edición deja de serlo.
 let _wsToolFromDefaults = false;
-const _WS_SAMPLE_TOOLS = Object.freeze(['budget', 'journal', 'realestate', 'receivables', 'assets']);
+// v884 · ninguna plantilla trae ya datos de muestra, así que ninguna se rotula «Ejemplo».
+const _WS_SAMPLE_TOOLS = Object.freeze([]);
 function _wsToolIsSample() {
   return _WS_SAMPLE_TOOLS.indexOf(_wsToolActive) !== -1 && _wsToolFromDefaults && !_wsToolEditId && !_wsToolDirty;
 }
@@ -31667,7 +31670,8 @@ function calculateMonthlyBudget(inp) {
 }
 
 function _wsBudgetDefaults() {
-  return { salary: 2500, extra: 0, otherinc: 0, housing: 700, food: 350, transport: 120, utilities: 110, leisure: 150, education: 50, otherexp: 100 };
+  // v884 · SIN EJEMPLOS: el presupuesto nace en blanco; el usuario escribe sus cifras.
+  return { salary: 0, extra: 0, otherinc: 0, housing: 0, food: 0, transport: 0, utilities: 0, leisure: 0, education: 0, otherexp: 0 };
 }
 
 // ── §26/§11 · EL REPARTO, EN DONUT ────────────────────────────────────────────────────────────
@@ -32392,13 +32396,9 @@ function _wsJrnNewDraft() {
   return { asset: '', atype: 'stock', buy: '', sell: '', qty: '', fee: '', currency: ccy, notes: '', buyDate: '', sellDate: '' };
 }
 function _wsJournalDefaults() {
-  // El diario de arranque DECLARA su divisa, como cualquier documento: si no lo
-  // hiciera, la primera operación la fijaría y las de ejemplo ya están en euros.
-  return { currency: 'EUR', trades: [
-    { id: 'tr_seed1', asset: 'BTC',  atype: 'crypto', buy: 52000, sell: 61000, qty: 0.5, fee: 20, currency: 'EUR', notes: '', buyDate: '', sellDate: '' },
-    { id: 'tr_seed2', asset: 'NVDA', atype: 'stock',  buy: 90,    sell: 119,   qty: 20,  fee: 5,  currency: 'EUR', notes: '', buyDate: '', sellDate: '' },
-    { id: 'tr_seed3', asset: 'SPY',  atype: 'etf',    buy: 480,   sell: 455,   qty: 8,   fee: 3,  currency: 'EUR', notes: '', buyDate: '', sellDate: '' },
-  ] };
+  // v884 · SIN EJEMPLOS: el diario nace vacío (el usuario no tiene que borrar operaciones que no
+  // son suyas). Declara su divisa igualmente, como cualquier documento.
+  return { currency: 'EUR', trades: [] };
 }
 
 function _wsJrnPct(v) {
@@ -32960,15 +32960,8 @@ function _wsReNewDraft() {
   // WS.12 §10 — future-prep fields carried (no logic yet).
   return { name: '', ptype: 'flat', city: '', photo: '', buy: '', value: '', rent: '', expenses: '', mortgage: '', payment: '', buyDate: '', notes: '', timeline: [], tenantId: null, maintenanceId: null, vacancyRate: 0, insuranceCost: 0, propertyTax: 0, communityFees: 0 };
 }
-function _wsReDemo() {
-  const base = (o) => Object.assign(_wsReNewDraft(), o);
-  return [
-    base({ id: 'pr_d1', name: 'Piso Centro', ptype: 'flat', city: 'Madrid', buy: 240000, value: 295000, rent: 1250, expenses: 180, mortgage: 150000, payment: 620, buyDate: '2021', timeline: [{ id: 't1', kind: 'buy', label: 'Compra', date: '2021' }] }),
-    base({ id: 'pr_d2', name: 'Apartamento Playa', ptype: 'flat', city: 'Valencia', buy: 175000, value: 205000, rent: 950, expenses: 140, mortgage: 95000, payment: 430, buyDate: '2022' }),
-    base({ id: 'pr_d3', name: 'Local Comercial', ptype: 'local', city: 'Málaga', buy: 130000, value: 160000, rent: 880, expenses: 90, mortgage: 60000, payment: 300, buyDate: '2020' }),
-  ];
-}
-function _wsReDefaults() { return { properties: _wsReDemo() }; }
+// v884 · SIN EJEMPLOS: la plantilla nace vacía y el usuario añade lo suyo.
+function _wsReDefaults() { return { properties: [] }; }
 function _wsReCoverStyle(p) {
   if (p && p.photo) return `background-image:url(${p.photo})`;
   const c = _WSRE_COVER[p && p.ptype] || '#4d8dff';
@@ -33279,7 +33272,8 @@ function _renderRealEstateTool() {
   const r = calculateRealEstatePortfolio(props);
   const gridOrEmpty = props.length
     ? `<div class="wsre-grid">${r.list.map(_wsRePropCard).join('')}</div>`
-    : `<div class="wsre-grid is-premium-preview">${_wsReDemo().map(d => _wsRePropCard(calculateRealEstatePortfolio([d]).list[0])).join('')}</div><p class="wsre-empty-hint">${esc(t('wsre_empty'))}</p>`;
+    // v884 · sin inmuebles de demostración: un estado vacío limpio que invita a añadir el primero.
+    : `<p class="wsre-empty-hint is-clean">${esc(t('wsre_empty'))}</p>`;
   return `
     <div class="aurix-wsh wsh-tool-view wsh-re-view is-revealed" data-wsh-view="tool">
       ${/* El chip de plan se retira de la cabecera: si el usuario está DENTRO de
@@ -33395,19 +33389,8 @@ function calculateReceivables(items) {
   };
 }
 function _wsRecvNewDraft() { return { personOrCompany: '', concept: '', units: '', unitPrice: '', paidAmount: '', dueDate: '', notes: '' }; }
-function _wsRecvDemo() {
-  // v876 · P1-20 — el vencimiento de ejemplo es RELATIVO a hoy (dentro de 15 días): una fecha fija de
-  // 2024 salía siempre «Vencido» y el ejemplo enseñaba un estado de error.
-  let _due = '';
-  try { const d = new Date(Date.now() + 15 * 864e5); _due = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); } catch (_) { _due = ''; }
-  return [
-    { id: 'rc_d1', personOrCompany: 'Hamburguesas Celestiales', concept: 'Pedido palés', units: 1, unitPrice: 6000, paidAmount: 2000, dueDate: '', notes: '' },
-    { id: 'rc_d2', personOrCompany: 'Cliente B', concept: 'Diseño web', units: 1, unitPrice: 2400, paidAmount: 0, dueDate: '', notes: '' },
-    { id: 'rc_d3', personOrCompany: 'Inquilino Piso 2', concept: 'Alquiler', units: 1, unitPrice: 1250, paidAmount: 0, dueDate: _due, notes: '' },
-    { id: 'rc_d4', personOrCompany: 'Préstamo Marcos', concept: 'Préstamo personal', units: 1, unitPrice: 3200, paidAmount: 3200, dueDate: '', notes: '' },
-  ];
-}
-function _wsReceivablesDefaults() { return { items: _wsRecvDemo() }; }
+// v884 · SIN EJEMPLOS: nace vacía.
+function _wsReceivablesDefaults() { return { items: [] }; }
 function _wsRecvProps() { if (!_wsToolInputs || !Array.isArray(_wsToolInputs.items)) _wsToolInputs = _wsReceivablesDefaults(); return _wsToolInputs.items; }
 // §C · el historial de cobros va PLEGADO en la consulta habitual; el que el usuario abrió (o el
 // del registro al que acaba de añadir un cobro) sigue abierto tras repintar.
@@ -34119,15 +34102,8 @@ function calculateAssetPrices(rows) {
   };
 }
 function _wsApNewDraft() { return { assetName: '', assetType: 'stock', ticker: '', buyPrice: '', sellPrice: '', quantity: '', fees: '', currency: 'EUR', notes: '' }; }
-function _wsApDemo() {
-  return [
-    { id: 'ap_d1', assetName: 'Bitcoin', assetType: 'crypto', ticker: 'BTC', buyPrice: 52000, sellPrice: 61000, quantity: 0.1, fees: 20, currency: 'EUR', notes: '' },
-    { id: 'ap_d2', assetName: 'NVIDIA', assetType: 'stock', ticker: 'NVDA', buyPrice: 90, sellPrice: 119, quantity: 20, fees: 5, currency: 'EUR', notes: '' },
-    { id: 'ap_d3', assetName: 'S&P 500', assetType: 'etf', ticker: 'SPY', buyPrice: 480, sellPrice: 455, quantity: 8, fees: 3, currency: 'EUR', notes: '' },
-    { id: 'ap_d4', assetName: 'Ethereum', assetType: 'crypto', ticker: 'ETH', buyPrice: 3000, sellPrice: '', quantity: 1, fees: 0, currency: 'EUR', notes: '' },
-  ];
-}
-function _wsAssetPricesDefaults() { return { rows: _wsApDemo() }; }
+// v884 · SIN EJEMPLOS: nace vacía.
+function _wsAssetPricesDefaults() { return { rows: [] }; }
 function _wsApRows() { if (!_wsToolInputs || !Array.isArray(_wsToolInputs.rows)) _wsToolInputs = _wsAssetPricesDefaults(); return _wsToolInputs.rows; }
 function _wsApRerender() { const c = document.getElementById('aurixWorkspace'); if (c) { c.innerHTML = _renderAssetPricesTool(); _wshReveal(c); } }
 function _wsApOnInput(el) {
@@ -45417,7 +45393,7 @@ function _aurixReturnPendingHTML() {
 // SPEC P0-CHART-TRUTH — TOTAL no puede declarar «toda la historia» si la lectura de snapshots se truncó
 // (ver la proyección `historyCoverage` del FRC). OFF ⇒ proyección previa byte a byte.
 const _AURIX_ALL_TRUNCATED_COVERAGE_HONESTY = true;
-const _AURIX_HIST_PARTIAL_TEXT = 'Historial parcial';
+const _AURIX_HIST_PARTIAL_TEXT = 'Recopilando datos';   // v884
 const _AURIX_HIST_AVAILABLE_TEXT = 'Rentabilidad no calculable';   // v843 CHART CLOSURE
 // ════════════════════════════════════════════════════════════════════════════
 // M.06 · CHART INTEGRATION — «CALCULANDO…» NO PUEDE SER UN ESTADO TERMINAL
@@ -70974,6 +70950,15 @@ function _intccDate(ts) {
   } catch (_) { return ''; }
 }
 
+// v884 · fecha larga y unida: «4 de diciembre de 2026» / «December 4, 2026».
+function _intccDateLong(ts) {
+  try {
+    const loc = (typeof lang !== 'undefined' && lang === 'en') ? 'en-US' : 'es-ES';
+    return new Date(ts).toLocaleDateString(loc, { day: 'numeric', month: 'long', year: 'numeric' })
+      .replace(/ /g, '\u00a0');
+  } catch (_) { return ''; }
+}
+
 // ── CIERRE 24H · CUANDO LA VENTANA ES DE HORAS, LA FECHA NO BASTA ─────────
 // `_intccDate` publica «21 sept 2026». Para una comparación que en realidad
 // empieza hoy a las 00:00 —y que el botón etiqueta «24H»— esa cadena no dice
@@ -73395,7 +73380,10 @@ function _intv19Evolution(core, alreadyPublished, hoyKeys) {
       const v = ev.f.values || {}, w = ev.f.window || {};
       const at = Number.isFinite(v.at) ? v.at : (Number.isFinite(w.endAt) ? w.endAt : null);
       const d = at != null ? _intccDate(at) : '';
-      const txt = (d && ev.txt.indexOf(d) === -1) ? ev.txt + ' · ' + d : ev.txt;
+      // v884 · la fecha del hito va COMPLETA y no se parte entre líneas
+      // («4 de diciembre de 2026», con espacios duros).
+      const dl = at != null ? _intccDateLong(at) : '';
+      const txt = (d && ev.txt.indexOf(d) === -1) ? ev.txt + '\u00a0· ' + (dl || d) : ev.txt;
       items.push({ family: 'level', key: ev.f.semanticKey, period: String(w.range || ''), txt: txt });
     }
   } catch (_) {}
@@ -92454,6 +92442,8 @@ function performSafeReset() {
   // SIGNED_OUT handler clears the same set. See declaration near the
   // auth listener at the top of this file.
   PORTFOLIO_KEYS.forEach(k => { try { localStorage.removeItem(k); } catch (_) {} });
+  // v884 · y todo Workspace de esta cuenta (planes, plantillas, herramientas fijadas).
+  try { _aurixResetWorkspaceLocal(); } catch (_) {}
 
   // ONBOARDING-1: notify the engine so its in-memory mirror is cleared
   // and the next eligibility check returns true again. Engine listens
@@ -92656,6 +92646,76 @@ function _aurixConfirm(opts) {
   });
 }
 
+// v884 · EL RESET TAMBIÉN VACÍA WORKSPACE. Antes sólo vaciaba la cartera: los planes, las
+// plantillas y las herramientas fijadas sobrevivían y el Panel de una cuenta «nueva» seguía
+// mostrándolos. En el servidor no se destruye nada (la tabla no tiene política DELETE a propósito):
+// cada documento vivo recibe una LÁPIDA con revisión +1 y el cuerpo vaciado, el mismo contrato que
+// un borrado normal, así que ningún otro dispositivo lo resucita. Devuelve true sólo si el servidor
+// lo confirmó (o si la tabla no existe para esta cuenta: entonces no hay nada remoto que vaciar).
+async function _aurixResetWorkspaceRemote() {
+  try {
+    if (typeof supabaseClient === 'undefined' || !supabaseClient || !currentUser || !currentUser.id) return false;
+    const uid = currentUser.id;
+    const { data, error } = await supabaseClient.from(_WS_DOC_TABLE)
+      .select('doc_id,kind,revision,currency').eq('user_id', uid).is('deleted_at', null);
+    if (error) {
+      if (_wsDocErrPermanent(error)) return true;
+      console.warn('[reset] workspace read failed:', error.message);
+      return false;
+    }
+    const live = Array.isArray(data) ? data : [];
+    if (!live.length) return true;
+    const now = Date.now(), iso = new Date(now).toISOString();
+    // Fijados y accesos del Panel NO se entierran: el lector de otros dispositivos ignora una lápida de
+    // preferencia, así que se suben VIVOS con la lista vacía y una revisión más nueva, y allí se aplica `[]`.
+    const EMPTY_LIST_PREFS = ['pref:aurix_ws_pinned_v1', 'pref:aurix_ws_dash_tools_v1'];
+    const rows = live.map(r => {
+      const rev = Number(r.revision) || 1;
+      if (r.kind === 'ws_pref' && EMPTY_LIST_PREFS.indexOf(String(r.doc_id)) !== -1) {
+        return { user_id: uid, doc_id: String(r.doc_id), kind: 'ws_pref', title: null,
+          body: { key: String(r.doc_id).slice(5), value: [] },
+          nature: 'declared', currency: r.currency || 'EUR', body_version: 1,
+          revision: Math.max(rev + 1, Math.floor(now / 1000)), deleted_at: null, updated_at: iso };
+      }
+      return { user_id: uid, doc_id: String(r.doc_id), kind: String(r.kind), title: null,
+        body: { id: String(r.doc_id), updatedAt: now, deletedAt: now },
+        nature: 'declared', currency: r.currency || 'EUR', body_version: 1,
+        revision: rev + 1, deleted_at: iso, updated_at: iso };
+    });
+    const up = await supabaseClient.from(_WS_DOC_TABLE).upsert(rows, { onConflict: 'user_id,doc_id' });
+    if (up && up.error) { console.warn('[reset] workspace tombstones failed:', up.error.message); return false; }
+    return true;
+  } catch (e) {
+    console.warn('[reset] workspace reset threw:', e && e.message);
+    return false;
+  }
+}
+// Lo local de Workspace de ESTA cuenta (documentos, preferencias, estado de cada herramienta).
+// El flujo de capital no se toca aquí: no es de Workspace. Lo aparcado de OTRAS cuentas tampoco.
+function _aurixResetWorkspaceLocal() {
+  const keys = USER_SCOPED_WORK_KEYS.filter(k => k !== 'aurixCapitalFlows' && k !== 'aurixFlowLedgerRevision');
+  keys.forEach(k => { try { localStorage.removeItem(k); } catch (_) {} });
+  try {
+    const drop = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && k.indexOf(_AURIX_PARKED_SUFFIX) === -1 && USER_SCOPED_WORK_PREFIXES.some(p => k.indexOf(p) === 0)) drop.push(k);
+    }
+    drop.forEach(k => { try { localStorage.removeItem(k); } catch (_) {} });
+  } catch (_) {}
+  try { Object.keys(_wsDocSync).forEach(k => { delete _wsDocSync[k]; }); } catch (_) {}
+  // Lo que vive en MEMORIA también: una subida pendiente o una herramienta abierta con los datos
+  // de antes volvería a escribirlos (y a revivirlos en el servidor) con la primera tecla.
+  try { Object.keys(_wsDocTimers).forEach(k => { try { clearTimeout(_wsDocTimers[k]); } catch (_) {} delete _wsDocTimers[k]; }); } catch (_) {}
+  try {
+    _wsToolInputs = null; _wsToolEditId = null; _wsToolDirty = false; _wsToolFromDefaults = false;
+    _wsJrnDraft = null; _wsJrnEditId = null; _wsReDraft = null; _wsReEditId = null; _wsReDetailId = null;
+    _wsRecvDraft = null; _wsRecvEditId = null; _wsApDraft = null; _wsApEditId = null;
+    _wsgWorking = {}; _wsgDirty = {}; _ws4Draft = null; _ws4ActiveId = null; _wsbEditId = null;
+    _wshView = 'home';
+  } catch (_) {}
+}
+
 async function performAtomicFreshStartReset() {
   if (_aurixResetInProgress) return false;
   _aurixResetInProgress = true;
@@ -92670,7 +92730,12 @@ async function performAtomicFreshStartReset() {
     // intact (no local wipe, no empty render), surface an error and let the user
     // retry — a reset is NEVER shown as completed while the remote still holds
     // data. This is the single owner of "reset only when remote borrado done".
-    const remoteOk = await _pushEmptyPortfolioToBackend();
+    // v884 · Workspace PRIMERO: si su vaciado remoto falla, todavía no se ha tocado nada.
+    const wsOk = await _aurixResetWorkspaceRemote();
+    const remoteOk = wsOk && await _pushEmptyPortfolioToBackend();
+    // Si Workspace ya quedó vacío en el servidor y lo que falló fue la cartera, lo local de Workspace
+    // se alinea con el servidor: una edición antes de reintentar revivía lo enterrado.
+    if (wsOk && !remoteOk) { try { _aurixResetWorkspaceLocal(); } catch (_) {} }
     if (!remoteOk) {
       // ACCOUNT-CENTER-I18N-1 — mismo helper de traducción que el resto de la tarjeta
       // (_settingsT), en lugar de un ternario de idioma incrustado en el flujo.
@@ -95652,8 +95717,10 @@ function renderAurixSignal() {
   let h2 = null;
   try { h2 = (typeof _intccHealthScore === 'function') ? _intccHealthScore(snap) : null; } catch (_) { h2 = null; }
   const tone  = 'neutral';
+  // v884 · «Todo depende de dos posiciones» ya es una frase completa: con «Salud:» delante parecía
+  // que «Salud» formaba parte de ella. Va sola. Las palabras sueltas («Equilibrada»…) conservan el rótulo.
   const state = (h2 && h2.band !== 'empty' && h2.band !== 'no_positions' && h2.label)
-    ? t('teaserHealthState')(h2.label)
+    ? (h2.band === 'two_positions' ? h2.label : t('teaserHealthState')(h2.label))
     : (t('healthScoreEmpty') || '—');
 
   const msgEl = document.getElementById('aurixSignalMsg');

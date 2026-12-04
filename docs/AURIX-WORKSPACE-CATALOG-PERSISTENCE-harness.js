@@ -384,7 +384,8 @@ console.log('\n4 · Guardar, y decir la verdad sobre dónde:');
       offline.table === 'yes' && offline.state === 'error',
       JSON.stringify(offline));
     ok('4.11e el juicio lo hace UN owner, y lo comparten escritura y lectura',
-      (app.match(/= _wsDocErrPermanent\(error\)|if \(_wsDocErrPermanent\(error\)\)/g) || []).length === 2
+      // v884 · tercer usuario del MISMO owner: el vaciado de Workspace del reset.
+      (app.match(/= _wsDocErrPermanent\(error\)|if \(_wsDocErrPermanent\(error\)\)/g) || []).length === 3
       && !/\/relation\|does not exist\|pgrst205\|42p01\|schema cache\//.test(fnSrc('_wsDocsPull')),
       String((app.match(/= _wsDocErrPermanent\(error\)|if \(_wsDocErrPermanent\(error\)\)/g) || []).length));
   });
@@ -606,7 +607,7 @@ console.log('\n8 · Diario · un documento, una moneda, declarada:');
       r.currency === 'EUR' && r.currencyMixed === false && r.totalsPublishable === true,
       JSON.stringify({ doc: r.currency, base: 'USD', mixed: r.currencyMixed }));
     ok('8.3 …así que cambiar la divisa base NO fragmenta el diario',
-      JSON.stringify(r.currencies) === JSON.stringify(['EUR']) && r.list.length === 4);
+      JSON.stringify(r.currencies) === JSON.stringify(['EUR']) && r.list.length === 1);   // v884 · el diario nace vacío (sin operaciones de ejemplo)
     ok('8.4 y sus totales siguen publicándose',
       r.netProfit != null && r.totalInvested != null);
   }

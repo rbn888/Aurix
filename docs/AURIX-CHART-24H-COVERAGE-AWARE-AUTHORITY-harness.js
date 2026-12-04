@@ -4,7 +4,7 @@
 // ════════════════════════════════════════════════════════════════════════════
 // ROOT CAUSE: the .11 24H authority granted frontend authority on COUNT (≥2 frontend points in-window) alone,
 // so an established account opened briefly today (≥2 recent frontend points spanning a few hours) dropped ALL
-// durable backend snapshots → 24H span collapsed → coverageRatio<0.8 → "Historial parcial" on a continuous,
+// durable backend snapshots → 24H span collapsed → coverageRatio<0.8 → "Recopilando datos" on a continuous,
 // established chart. FIX (flag _AURIX_CHART_24H_COVERAGE_AWARE_AUTHORITY): coverage-aware — frontend keeps 24H
 // only with mature rolling-24H SPAN coverage (byte-identical on dense/healthy); else backend-authoritative
 // single series when backend covers; else honest partial. Owner: _aurixApplyRangeSourceAuthority + its single

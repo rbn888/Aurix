@@ -9,6 +9,7 @@ ok('a el tramo 40–60 (ámbar) se llama «Mejorable» / «Could improve»', /in
 ok('b mismos tramos fijos (mismo número ⇒ misma palabra)', /_AURIX_INTEL_HEALTH_BANDS = Object\.freeze\(\{ few: 40, spread: 60 \}\)/.test(src));
 ok('c el color sale de los mismos cortes: 40–60 es ámbar', /s >= 40 \? 'amber'/.test(src));
 ok('d el chip del Panel lee la MISMA palabra (owner único)', /h2 = \(typeof _intccHealthScore === 'function'\) \? _intccHealthScore\(snap\) : null;/.test(src) && /t\('teaserHealthState'\)\(h2\.label\)/.test(src));
+ok('f v884 · «Todo depende de dos posiciones» va sola en el chip (sin «Salud:» delante)', /h2\.band === 'two_positions' \? h2\.label : t\('teaserHealthState'\)\(h2\.label\)/.test(src));
 ok('e ya no queda «Estable» como palabra de Salud', !/intel_h_v_\w+:\s+'Estable'/.test(src));
 console.log('\n' + (fail ? 'FAIL' : 'PASS') + ' — ' + pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);

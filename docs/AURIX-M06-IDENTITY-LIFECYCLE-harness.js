@@ -310,7 +310,9 @@ console.log('\nA · AISLAMIENTO · memoria, divisa y lecturas por prefijo');
   ok('A8.10 el IDIOMA no se toca en memoria: su owner único es switchLang()', !/\blang = /.test(owner));
   ok('A8.11 ninguna lectura por PREFIJO puede saltarse el aislamiento: los lectores leen por nombre exacto',
     /localStorage\.getItem\('aurix_ws2_' \+ id\)/.test(app) &&
-    (app.match(/localStorage\.key\(i\)/g) || []).length === 5);
+    // v884 · sexto: el vaciado de Workspace del reset recorre las claves para BORRAR las de esta cuenta
+    // (prefijos de trabajo, nunca lo aparcado de otra), no para leerlas.
+    (app.match(/localStorage\.key\(i\)/g) || []).length === 6);
   ok('A8.12 la purga y el aparcado no escriben en el servidor ni sincronizan',
     !/supabaseClient|upsert|insert\(|\.update\(|_aurixQueueSync|fetch\(/.test(
       fnSrc('_clearLocalUserState') + fnSrc('_aurixParkKeyForOwner') + fnSrc('_aurixUnparkKeysForOwner')));

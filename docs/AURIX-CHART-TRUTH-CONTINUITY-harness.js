@@ -111,7 +111,7 @@ function runC(truncated, over, opts) {
   // que es un hecho DEL BUILD. Esto cierra el caso «bandera rancia y el backend no aporta nada a la
   // línea». RESIDUAL DECLARADO, verificado por la revisión adversarial y NO cerrado aquí: si se cambia
   // de cuenta sin recarga completa, los DOS globales se quedan rancios JUNTOS (bandera + filas), así que
-  // una cuenta B con historia corta y completa puede rotular «Historial parcial». Falla hacia el lado
+  // una cuenta B con historia corta y completa puede rotular «Recopilando datos». Falla hacia el lado
   // conservador y NO altera ninguna cifra; cerrarlo es del owner del aislamiento multi-cuenta, no de
   // esta proyección — y si ese cambio de cuenta no fuerza recarga, la misma rancidez afectaría al MERGE
   // de datos, que es una pregunta mucho mayor que una etiqueta.

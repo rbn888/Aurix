@@ -105,7 +105,7 @@ const FNS = ['_intv4ExploreRotation','_intv4ExploreSeed','_intv4Perimeter','_int
   '_aurixEventIdentity','_aurixCanonicalFindings','_aurixFactLedger','_aurixIntelligenceStories',
   '_aurixWowInsights','_aurixContextualQuestions','_aurixWhatChanged','_aurixFactPeriodNamedAs','_aurixFactPeriodDegraded','_aurixFactEnvelope','_aurixIntelligenceCore',
   // Lo que este cierre toca o consume, ejecutado tal cual:
-  '_intccDate','_intv21Fixed','_intv21Pct','_intv4PctPair','_aurixDriftClaimCoherent','_aurixDriftConflicts',
+  '_intccDate','_intccDateLong','_intv21Fixed','_intv21Pct','_intv4PctPair','_aurixDriftClaimCoherent','_aurixDriftConflicts',
   '_intv4WowText','_intv4DiscoveryHtml','_intccEsc','_intv17EvId','_intv17IsHoyEvent','_intv21LogItems','_intv21LogHtml',
   '_intccDateTime','_aurixPctNum','_intv4AsOf','_intv4IsCurrent','_intv4AsOfStale','_intv4TopIsLiquidity','_intccIsMonetary','_intv4When','_intv4Tone','_intelDiscoveryText','_aurixAiLiquidity','_aurixAiNum'];
 

@@ -421,7 +421,7 @@ if (has('_aurixEmergencyPaintBadgeNode')) {
   const OFFLINE = { currentUser: U, _aurixRemoteLoadOutcome: 'failed', _aurixCanonicalHistoryLoaded: false, _aurixBackendSnapshotsState: 'failed' };
   // CUENTA MADURA, reconciliación pendiente: el builder retiene ⇒ nada publicado (ni un carácter)
   const held = paintBadge({ range: '7d', state: 'pending', points: [], reason: 'awaiting_canonical_reconcile' }, PENDING);
-  ok('4.7 [madura, pendiente] el badge NO publica NADA (ni "Calculando…" ni "Historial parcial")',
+  ok('4.7 [madura, pendiente] el badge NO publica NADA (ni "Calculando…" ni "Recopilando datos")',
     held.innerHTML === '' && held.className === '', JSON.stringify([held.innerHTML.slice(0, 40), held.className]));
   // arranque durable: state 'ready' pero retorno no fiable — el caso que SÍ pintaba "Calculando…"
   const seg = (t0, n, step, v0, dv) => { const o = []; for (let i = 0; i < n; i++) o.push({ ts: t0 + i * step, value: +(v0 + i * dv).toFixed(2) }); return o; };
@@ -435,7 +435,7 @@ if (has('_aurixEmergencyPaintBadgeNode')) {
   const before1 = paintBefore({ range: '7d', state: 'pending', points: [], reason: 'awaiting_canonical_reconcile' }, PENDING);
   const before2 = paintBefore(durable, PENDING);
   ok('4.8a ANTES (retención OFF): la cuenta madura pendiente SÍ publicaba estado provisional',
-    /Calculando|Historial parcial/.test(before1.innerHTML) || /Calculando|Historial parcial/.test(before2.innerHTML),
+    /Calculando|Recopilando datos/.test(before1.innerHTML) || /Calculando|Recopilando datos/.test(before2.innerHTML),
     JSON.stringify([before1.innerHTML.slice(0, 50), before2.innerHTML.slice(0, 50)]));
   ok('4.8b DESPUÉS (retención ON): el mismo escenario no publica nada',
     held.innerHTML === '' && held2.innerHTML === '');
@@ -444,7 +444,7 @@ if (has('_aurixEmergencyPaintBadgeNode')) {
   ok('4.9 [reconciliado] el estado honesto FINAL sí se publica (no se pierde)',
     // v843 CHART CLOSURE — «Historial insuficiente» es el estado FINAL honesto cuando el productor declara
     // `insufficient_return_history` con las fuentes asentadas (antes podía quedar en «Calculando…» para siempre).
-    finalPartial.innerHTML !== '' && /Historial parcial|Historial insuficiente|Calculando/.test(finalPartial.innerHTML),
+    finalPartial.innerHTML !== '' && /Recopilando datos|Historial insuficiente|Calculando/.test(finalPartial.innerHTML),
     JSON.stringify(finalPartial.innerHTML.slice(0, 60)));
   // OFFLINE: RE-DECIDIDO por SPEC P0 CHART RELIABILITY (ver la nota extensa en 1.6). Con el canónico
   // ilegible Y sin historia canónica en memoria, el badge tampoco publica: el gráfico y el retorno
