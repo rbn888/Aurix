@@ -1,0 +1,56 @@
+'use strict';
+// AURIX-WELCOME-OFFER-harness — v882 (decisión del founder: 30 días, oferta de bienvenida)
+// CONTRATO: la oferta sólo existe si la prueba está ENCENDIDA en el catálogo (trial_days > 0), para quien
+// nunca fue cliente ni tiene acceso, una vez por cuenta, en el momento de leer su primer análisis o al pedir
+// el análisis completo; con trial_days = 0 todo queda exactamente como antes.
+const fs = require('fs'), vm = require('vm'), path = require('path');
+const app = fs.readFileSync(path.join(__dirname, '..', 'app.js'), 'utf8');
+function braceSlice(s, i) { let k = s.indexOf('{', i), d = 0; for (; k < s.length; k++) { const c = s[k]; if (c === '{') d++; else if (c === '}') { d--; if (!d) { k++; break; } } } return s.slice(i, k); }
+function fnSrc(n) { const i = app.indexOf('function ' + n + '('); if (i < 0) throw new Error('missing ' + n); return braceSlice(app, i); }
+let pass = 0, fail = 0;
+function ok(n, c, x) { if (c) { pass++; console.log('  ✓ ' + n); } else { fail++; console.log('  ✗ ' + n + (x ? '  →  ' + x : '')); } }
+const mem = {};
+const cx = { Math, Number, String, JSON, st: { customer: false, entLoaded: true, premium: false, granted: false },
+  localStorage: { getItem: k => (k in mem ? mem[k] : null), setItem: (k, v) => { mem[k] = String(v); } } };
+vm.createContext(cx);
+vm.runInContext(`
+  const _WO_KEY = 'aurix_welcome_offer_v1'; let _aurixActiveUserId = 'u1'; let currentUser = { id: 'u1' };
+  let _aurixBillingPrices = { loaded: true, rows: [] };
+  function _aurixBillingPriceFor(i) { return (_aurixBillingPrices.rows || []).find(r => r.billing_interval === i) || null; }
+  function _aurixBillingIsCustomer() { return st.customer; }
+  function _aurixEntLoaded() { return st.entLoaded; }
+  function hasFeature() { return st.premium; }
+  function _aurixAccessGranted() { return st.granted; }
+` + ['_aurixTrialFor', '_aurixWoUid', '_aurixWoSeen', '_aurixWoMarkSeen', 'aurixWelcomeOfferEligible'].map(fnSrc).join('\n')
+  + '; this.setRows = r => { _aurixBillingPrices = { loaded: true, rows: r }; };', cx);
+const G = n => vm.runInContext(n, cx);
+const Y = d => [{ billing_interval: 'year', amount_cents: 5999, currency: 'EUR', trial_days: d }, { billing_interval: 'month', amount_cents: 799, currency: 'EUR', trial_days: d }];
+
+console.log('AURIX-WELCOME-OFFER\n');
+cx.setRows(Y(0));
+ok('1 · prueba APAGADA (0 días): no hay oferta', G('aurixWelcomeOfferEligible')() === null && G('_aurixTrialFor')(Y(0)[0]) === 0);
+cx.setRows(Y(30));
+const e = G('aurixWelcomeOfferEligible')();
+ok('2 · prueba de 30 días y cliente nuevo Free: oferta de 30 días', e && e.days === 30);
+cx.st.customer = true;
+ok('3 · quien ya fue cliente no la ve (el servidor tampoco se la daría)', G('aurixWelcomeOfferEligible')() === null && G('_aurixTrialFor')(Y(30)[0]) === 0);
+cx.st.customer = false; cx.st.premium = true;
+ok('4 · un Premium no la ve', G('aurixWelcomeOfferEligible')() === null);
+cx.st.premium = false; cx.st.granted = true;
+ok('5 · con acceso concedido (fundador/QA) no la ve', G('aurixWelcomeOfferEligible')() === null);
+cx.st.granted = false; cx.st.entLoaded = false;
+ok('6 · sin saber aún su plan, nada', G('aurixWelcomeOfferEligible')() === null);
+cx.st.entLoaded = true;
+ok('7 · una vez por cuenta', G('_aurixWoSeen')() === false && (G('_aurixWoMarkSeen')(), G('_aurixWoSeen')() === true));
+const show = fnSrc('aurixShowWelcomeOffer');
+ok('8 · se muestra sólo si es elegible y no vista; se marca vista ANTES de pintar', /const el = aurixWelcomeOfferEligible\(\);\s*if \(!el \|\| _aurixWoSeen\(\)\) return false;\s*_aurixWoMarkSeen\(\);/.test(show));
+ok('9 · el botón de la oferta abre la pantalla de planes (el checkout decide la prueba)', /openUpgradeIntent\(\{ featureKey: 'intelligence\.full', source: 'welcome-offer' \}\)/.test(app));
+ok('10 · momentos: ~8 s leyendo su análisis o al pulsar «Ver el análisis completo»', /const _WO_READ_MS = 8000;/.test(app) && /closest\('\[data-premium-source="intelligence-preview"\]'\);\s*if \(!b \|\| _aurixWoSeen\(\) \|\| !aurixWelcomeOfferEligible\(\)\) return;/.test(app));
+ok('11 · lo legal, visible antes de la tarjeta: sin cargo, aviso, precio, renovación automática, cancelar y una por cliente (es/en)',
+  /wo_legal:\s*\(d, pm, py\) => `Sin cargo durante \$\{d\} días\. Te avisamos antes de que terminen\. Después, \$\{pm\} al mes \(\$\{py\} al año\), con renovación automática; cancela cuando quieras desde Ajustes › Membresía\. Una prueba por cliente\.`/.test(app)
+  && /wo_legal:\s*\(d, pm, py\) => `No charge for \$\{d\} days\. We remind you before they end\. Then \$\{pm\} a month \(\$\{py\} a year\), renewing automatically/.test(app)
+  && /t\('wo_legal'\)\(d, pM, pY\)/.test(app));
+ok('12 · sin urgencia ni prueba social inventadas', !/wo_[a-z_]+:\s*[^\n]*(solo hoy|últimas plazas|miles de|only today|thousands)/i.test(app));
+ok('13 · la pantalla de planes dice «Empezar N días gratis» sólo con prueba real', /_aurixTrialFor\(row\)\s*\? t\('pw_cta_trial'\)\(_aurixTrialFor\(row\)\)\s*: \(isYear \? t\('pw_cta_year'\) : t\('pw_cta_month'\)\)/.test(app));
+console.log('\n' + pass + ' passed, ' + fail + ' failed');
+if (fail) process.exit(1);

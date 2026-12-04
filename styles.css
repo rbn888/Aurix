@@ -33483,3 +33483,114 @@ html.aurix-private .aurix-priv-toggle { color: var(--text-link, #8fb3ff); }
 .rec-banner-t { flex: 1 1 auto; min-width: 0; font-weight: 600; }
 .rec-banner-go { flex: 0 0 auto; font-weight: 650; color: var(--text-link, #8fb3ff); }
 @media (max-width: 420px) { .rec-row-f { grid-template-columns: minmax(0, 1fr); } }
+
+/* v882 · OFERTA DE BIENVENIDA — misma familia que «Tu primer análisis» (fintel): tarjeta oscura centrada,
+   un solo botón principal. Lo legal visible y legible, sin competir con la oferta. */
+.wo-overlay { position: fixed; inset: 0; z-index: 400; display: grid; place-items: center;
+  padding: max(16px, env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) max(16px, env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px));
+  background: rgba(2, 5, 12, 0.72); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); opacity: 0; transition: opacity .22s ease; }
+.wo-overlay.is-open { opacity: 1; }
+.wo-overlay[hidden] { display: none; }
+body.aurix-wo-lock { overflow: hidden; }
+.wo-card { position: relative; width: min(460px, 100%); max-height: calc(100dvh - 32px); overflow-y: auto; overscroll-behavior: contain;
+  display: flex; flex-direction: column; gap: 14px; padding: 26px 24px 20px; border-radius: 22px; outline: none;
+  background: radial-gradient(120% 70% at 50% 0%, rgba(77,141,255,0.16), transparent 60%), var(--elev-1, #0b1019);
+  border: 1px solid rgba(110,150,230,0.30); box-shadow: 0 30px 80px -20px rgba(0,0,0,0.7);
+  transform: translateY(8px); transition: transform .25s cubic-bezier(0.22, 1, 0.36, 1); }
+.wo-overlay.is-open .wo-card { transform: none; }
+.wo-x { position: absolute; top: 10px; right: 10px; width: 40px; height: 40px; border: 0; border-radius: 10px; background: transparent;
+  color: var(--text-tertiary, #9097a6); font-size: 16px; cursor: pointer; }
+.wo-x:hover { color: var(--text-bright, #fff); background: rgba(255,255,255,0.05); }
+.wo-eyebrow { align-self: flex-start; font-size: 11.5px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase;
+  color: #8fb3ff; background: rgba(77,141,255,0.12); border: 1px solid rgba(110,150,230,0.3); padding: 4px 10px; border-radius: 999px; }
+.wo-title { margin: 0; font-size: 26px; line-height: 1.15; font-weight: 800; letter-spacing: -0.01em; color: var(--text-bright, #fff); text-wrap: balance; }
+.wo-sub { margin: 0; font-size: 15px; line-height: 1.5; color: var(--text-secondary, #b8bfcc); }
+.wo-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.wo-list li { position: relative; padding-left: 26px; font-size: 14.5px; line-height: 1.45; color: var(--text-primary, #e8ecf4); }
+.wo-list li::before { content: ''; position: absolute; left: 4px; top: 6px; width: 12px; height: 7px; border-left: 2px solid #6ea0ff; border-bottom: 2px solid #6ea0ff; transform: rotate(-45deg); }
+.wo-time { list-style: none; margin: 2px 0 0; padding: 12px 14px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px;
+  border-radius: 14px; background: rgba(77,141,255,0.06); border: 1px solid rgba(110,150,230,0.18); }
+.wo-time li { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.wo-time b { font-size: 13px; color: var(--text-bright, #fff); }
+.wo-time span { font-size: 12.5px; line-height: 1.35; color: var(--text-secondary, #b8bfcc); }
+.wo-cta { min-height: 50px; border-radius: 14px; border: 1px solid rgba(138,166,255,0.35); cursor: pointer; font: inherit; font-size: 16px; font-weight: 750;
+  color: #fff; background: var(--accent-primary-fill, #356CDA); box-shadow: 0 10px 30px -10px rgba(53,108,218,0.7); }
+.wo-cta:hover { filter: brightness(1.08); }
+.wo-later { min-height: 44px; border: 0; background: transparent; cursor: pointer; font: inherit; font-size: 14.5px; font-weight: 600; color: var(--text-secondary, #b8bfcc); }
+.wo-legal { margin: 0; font-size: 12px; line-height: 1.45; text-align: center; color: var(--text-tertiary, #9097a6); }
+.wo-cta:focus-visible, .wo-later:focus-visible, .wo-x:focus-visible { outline: 2px solid rgba(77,141,255,0.95); outline-offset: 2px; }
+@media (max-width: 420px) { .wo-time { grid-template-columns: minmax(0, 1fr); } .wo-title { font-size: 23px; } }
+@media (prefers-reduced-motion: reduce) { .wo-overlay, .wo-card { transition: none; } }
+.wo-reassure { margin: -6px 0 0; text-align: center; font-size: 13px; font-weight: 600; color: var(--status-positive-text, #6fd6a0); }
+.wo-offer { margin: -6px 0 0; font-size: 19px; font-weight: 800; line-height: 1.25; letter-spacing: -0.005em;
+  background: linear-gradient(90deg, #8fb3ff, #b7cdff); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.wo-card { gap: 12px; padding: 24px 22px 18px; }
+.wo-title { font-size: 28px; }
+@media (max-width: 420px) { .wo-title { font-size: 25px; } .wo-offer { font-size: 18px; } }
+
+/* v882 · OFERTA DE BIENVENIDA — composición persuasiva: el «30» es el punto focal (sello de regalo), el titular
+   abre la curiosidad, la frase REAL de su cartera hace de prueba personal, tres beneficios, una línea de tiempo
+   que da confianza y un único botón dominante con la tranquilidad justo debajo. Tarjeta OPACA. */
+.wo-overlay { background: rgba(2, 5, 12, 0.82); }
+.wo-card { width: min(440px, 100%); gap: 14px; padding: 22px 22px 16px; text-align: left;
+  background:
+    radial-gradient(90% 46% at 50% 0%, rgba(77,141,255,0.28), transparent 70%),
+    linear-gradient(180deg, #0f1830 0%, #0a1020 46%, #080c18 100%);
+  border: 1px solid rgba(125,165,255,0.34);
+  box-shadow: 0 0 0 1px rgba(0,0,0,0.4), 0 40px 90px -24px rgba(0,0,0,0.85), 0 0 60px -20px rgba(77,141,255,0.45); }
+.wo-hero { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 8px; padding-top: 4px; }
+.wo-eyebrow { align-self: center; }
+.wo-gift { position: relative; display: flex; align-items: baseline; justify-content: center; gap: 6px; margin: 4px 0 2px; padding: 10px 22px 12px;
+  border-radius: 20px; background: linear-gradient(180deg, rgba(77,141,255,0.20), rgba(77,141,255,0.06)); border: 1px solid rgba(140,180,255,0.42);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.08), 0 14px 40px -16px rgba(77,141,255,0.8); }
+.wo-gift b { font-size: 56px; line-height: 1; font-weight: 850; letter-spacing: -0.03em; color: #fff; font-variant-numeric: tabular-nums;
+  text-shadow: 0 6px 30px rgba(77,141,255,0.55); }
+.wo-gift span { font-size: 15px; font-weight: 750; letter-spacing: .02em; color: #b9cdff; text-transform: uppercase; }
+.wo-title { font-size: 26px; text-align: center; }
+.wo-offer { margin: -4px 0 0; text-align: center; font-size: 15px; font-weight: 700; -webkit-text-fill-color: initial; background: none; color: #9fbcff; }
+.wo-fact { margin: 2px 0 0; padding: 12px 14px; border-radius: 14px; background: rgba(255,255,255,0.035); border: 1px solid rgba(255,255,255,0.08); }
+.wo-fact figcaption { font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: #8fb3ff; margin-bottom: 4px; }
+.wo-fact blockquote { margin: 0; font-size: 15px; line-height: 1.4; font-weight: 650; color: #fff; }
+.wo-sub { font-size: 14.5px; }
+.wo-time { position: relative; grid-template-columns: repeat(3, minmax(0, 1fr)); padding: 14px 12px 12px; background: rgba(77,141,255,0.05); }
+.wo-time li { position: relative; padding-top: 18px; }
+.wo-time li i { position: absolute; top: 0; left: 0; width: 12px; height: 12px; border-radius: 50%; background: #0b1324; border: 2px solid rgba(140,180,255,0.6); }
+.wo-time li.is-now i { background: #4d8dff; border-color: #9fc0ff; box-shadow: 0 0 0 4px rgba(77,141,255,0.2); }
+.wo-time li:not(:last-child)::before { content: ''; position: absolute; top: 6px; left: 14px; right: -8px; height: 2px;
+  background: linear-gradient(90deg, rgba(140,180,255,0.55), rgba(140,180,255,0.18)); }
+.wo-cta { min-height: 54px; font-size: 17px; background: linear-gradient(180deg, #4d8dff, #2f66d6); border-color: rgba(170,200,255,0.5);
+  box-shadow: 0 14px 34px -12px rgba(77,141,255,0.85), inset 0 1px 0 rgba(255,255,255,0.18); }
+.wo-reassure { margin: -6px 0 0; }
+.wo-later { min-height: 40px; margin-top: -6px; }
+@media (max-width: 420px) {
+  .wo-gift b { font-size: 48px; }
+  .wo-time { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .wo-time li { padding: 0 0 0 22px; }
+  .wo-time li:not(:last-child)::before { top: 14px; bottom: -14px; left: 5px; right: auto; width: 2px; height: auto; background: rgba(140,180,255,0.35); }
+}
+.wo-card { gap: 12px; }
+.wo-hero { gap: 6px; }
+.wo-gift { padding: 8px 20px 10px; margin: 2px 0 0; }
+.wo-gift b { font-size: 50px; }
+.wo-title { font-size: 25px; }
+.wo-list { gap: 6px; }
+.wo-time { padding: 12px 12px 10px; }
+
+/* v882 · JERARQUÍA DE COLOR DE LA OFERTA — dorado = lo que es regalo/premium (sello, etiqueta, marcas);
+   azul = la única acción; blanco en negrita = la idea de cada beneficio, gris = el resto. */
+.wo-card { --wo-gold: 230, 196, 128; }
+.wo-eyebrow { color: rgb(var(--wo-gold)); background: rgba(var(--wo-gold), 0.10); border-color: rgba(var(--wo-gold), 0.38); }
+.wo-gift { background: linear-gradient(180deg, rgba(var(--wo-gold), 0.16), rgba(var(--wo-gold), 0.04));
+  border-color: rgba(var(--wo-gold), 0.48); box-shadow: inset 0 1px 0 rgba(255,240,210,0.10), 0 16px 44px -18px rgba(var(--wo-gold), 0.55); }
+.wo-gift b { background: linear-gradient(180deg, #fff3d6 0%, #e6c480 55%, #c99a4a 100%); -webkit-background-clip: text; background-clip: text;
+  color: transparent; text-shadow: none; filter: drop-shadow(0 6px 18px rgba(230,196,128,0.35)); }
+.wo-gift span { color: rgb(var(--wo-gold)); }
+.wo-offer { color: #c9d6f2; font-weight: 600; }
+.wo-fact figcaption { color: rgb(var(--wo-gold)); }
+.wo-list li { color: #aab4c8; }
+.wo-list li strong { color: #fff; font-weight: 700; }
+.wo-list li::before { border-color: rgb(var(--wo-gold)); }
+.wo-reassure { font-size: 12.5px; }
+.wo-overlay { backdrop-filter: none; -webkit-backdrop-filter: none; background: rgba(2, 5, 12, 0.86); }
+.wo-fact { margin-top: 6px; }
+.wo-cta { margin-top: 4px; }

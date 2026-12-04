@@ -8318,6 +8318,30 @@ const T = {
     pw_cta:            'Continuar',
     pw_cta_year:       'Continuar con anual',
     pw_cta_month:      'Continuar con mensual',
+    pw_cta_trial:      d => `Empezar ${d} días gratis`,
+    wo_eyebrow:        'Tu regalo de bienvenida',
+    wo_title:          () => 'Esto es solo el principio',
+    wo_offer:          d => `Hemos reservado para ti ${d} días de Aurix Premium, sin coste.`,
+    wo_gift_unit:      'días gratis',
+    wo_fact_lead:      'Lo que Aurix ya ha visto en tu cartera',
+    wo_sub:            () => 'Aurix ya ha encontrado algo en tu cartera. Con Premium verás el resto: qué cambia, qué lo mueve y qué te conviene vigilar.',
+    wo_bk1:            'Qué ha cambiado y por qué,',
+    wo_b1:             'cada vez que abres Aurix, sin revisar posición a posición.',
+    wo_bk2:            'Diagnóstico completo de tu cartera:',
+    wo_b2:             'qué la refuerza, qué la debilita y qué vigilar.',
+    wo_bk3:            'Escenarios con tus cifras:',
+    wo_b3:             'cuánto perderías si caen tus mayores posiciones.',
+    wo_b4:             'Planes, presupuesto y aportaciones periódicas, todo en un mismo sitio.',
+    wo_t_today:        'Hoy',
+    wo_t_today_b:      'Acceso completo · 0 €',
+    wo_t_remind:       'Antes del final',
+    wo_t_remind_b:     'Te avisamos por correo',
+    wo_t_end:          d => `Día ${d}`,
+    wo_t_end_b:        p => `Continúa por ${p}, salvo que canceles`,
+    wo_cta:            () => 'Activar mi regalo',
+    wo_reassure:       '0 € hoy · Sin compromiso',
+    wo_later:          'Ahora no',
+    wo_legal:          (d, pm, py) => `Sin cargo durante ${d} días. Te avisamos antes de que terminen. Después, ${pm} al mes (${py} al año), con renovación automática; cancela cuando quieras desde Ajustes › Membresía. Una prueba por cliente.`,
     pw_checking:       'Comprobando disponibilidad…',
     pw_load_error:     'No hemos podido cargar los planes. Comprueba tu conexión e inténtalo de nuevo.',
     pw_retry:          'Reintentar',
@@ -11686,6 +11710,30 @@ const T = {
     pw_cta:            'Continue',
     pw_cta_year:       'Continue with annual',
     pw_cta_month:      'Continue with monthly',
+    pw_cta_trial:      d => `Start ${d} days free`,
+    wo_eyebrow:        'Your welcome gift',
+    wo_title:          () => 'This is just the beginning',
+    wo_offer:          d => `We have reserved ${d} days of Aurix Premium for you, at no cost.`,
+    wo_gift_unit:      'free days',
+    wo_fact_lead:      'What Aurix has already seen in your portfolio',
+    wo_sub:            () => 'Aurix has already found something in your portfolio. With Premium you see the rest: what changes, what drives it and what to watch.',
+    wo_bk1:            'What changed and why,',
+    wo_b1:             'every time you open Aurix, without checking position by position.',
+    wo_bk2:            'Full diagnosis of your portfolio:',
+    wo_b2:             'what strengthens it, what weakens it and what to watch.',
+    wo_bk3:            'Scenarios with your numbers:',
+    wo_b3:             'how much you would lose if your largest positions fall.',
+    wo_b4:             'Plans, budget and recurring contributions, all in one place.',
+    wo_t_today:        'Today',
+    wo_t_today_b:      'Full access · €0',
+    wo_t_remind:       'Before it ends',
+    wo_t_remind_b:     'We email you a reminder',
+    wo_t_end:          d => `Day ${d}`,
+    wo_t_end_b:        p => `Continues at ${p} unless you cancel`,
+    wo_cta:            () => 'Activate my gift',
+    wo_reassure:       '€0 today · No commitment',
+    wo_later:          'Not now',
+    wo_legal:          (d, pm, py) => `No charge for ${d} days. We remind you before they end. Then ${pm} a month (${py} a year), renewing automatically; cancel anytime in Settings › Membership. One trial per customer.`,
     pw_checking:       'Checking availability…',
     pw_load_error:     'We could not load the plans. Check your connection and try again.',
     pw_retry:          'Try again',
@@ -93228,7 +93276,9 @@ try {
         ${Number(row.trial_days) > 0
           ? `<p class="aurix-premium-plan-note">${esc(t('pw_trial')(Math.floor(Number(row.trial_days))))}</p>` : ''}
         <button type="button" class="aurix-premium-cta${featured ? ' is-premium' : ' is-monthly'}"
-                data-premium-buy="${esc(row.billing_interval)}">${esc(isYear ? t('pw_cta_year') : t('pw_cta_month'))}</button>
+                data-premium-buy="${esc(row.billing_interval)}">${esc(_aurixTrialFor(row)
+                  ? t('pw_cta_trial')(_aurixTrialFor(row))
+                  : (isYear ? t('pw_cta_year') : t('pw_cta_month')))}</button>
       </div>`;
   }
 
@@ -96112,3 +96162,122 @@ function _aurixRecRenderBanner() {
   el.hidden = false;
   el.innerHTML = `<span class="rec-banner-ic" aria-hidden="true">↻</span><span class="rec-banner-t">${escHtml(t('rec_banner')(n))}</span><span class="rec-banner-go">${escHtml(t('rec_review'))} ›</span>`;
 }
+
+// ════════════════════════════════════════════════════════════════════════════
+// v882 · OFERTA DE BIENVENIDA — 30 días de Premium gratis para un cliente NUEVO de Aurix
+// ════════════════════════════════════════════════════════════════════════════
+// Decisión del founder: la prueba se vende como lo que es —una oferta exclusiva para el nuevo cliente— en
+// el momento idóneo: cuando acaba de LEER su primer análisis propio (la vista previa de Intelligence con
+// hechos reales), nunca a ciegas en el registro. Reglas, todas verificables:
+//   · sólo si la prueba está ENCENDIDA de verdad en el catálogo (`trial_days` > 0): con 0 no existe;
+//   · sólo para quien nunca fue cliente (el checkout lo garantiza en el servidor: una prueba por cuenta);
+//   · se muestra UNA vez por cuenta: tras ~8 s leyendo su análisis o al pulsar «Ver el análisis completo»;
+//   · no inventa urgencia ni prueba social. Lo legal (sin cargo, aviso, renovación, cancelar) va visible.
+const _WO_KEY = 'aurix_welcome_offer_v1';
+const _WO_READ_MS = 8000;
+function _aurixTrialFor(row) {
+  const d = Math.floor(Number(row && row.trial_days));
+  if (!(d > 0)) return 0;
+  try { if (typeof _aurixBillingIsCustomer === 'function' && _aurixBillingIsCustomer()) return 0; } catch (_) {}
+  return d;
+}
+function _aurixWoUid() { try { return (typeof _aurixActiveUserId !== 'undefined' && _aurixActiveUserId) || (currentUser && currentUser.id) || ''; } catch (_) { return ''; } }
+function _aurixWoSeen() {
+  const uid = _aurixWoUid(); if (!uid) return true;
+  try { return localStorage.getItem(_WO_KEY + '_' + uid) === '1'; } catch (_) { return false; }
+}
+function _aurixWoMarkSeen() {
+  const uid = _aurixWoUid(); if (!uid) return;
+  try { localStorage.setItem(_WO_KEY + '_' + uid, '1'); } catch (_) {}
+}
+function aurixWelcomeOfferEligible() {
+  try {
+    if (!_aurixBillingPrices || !_aurixBillingPrices.loaded) return null;
+    const yr = _aurixBillingPriceFor('year');
+    const days = _aurixTrialFor(yr);
+    if (!days) return null;
+    if (typeof _aurixEntLoaded === 'function' && !_aurixEntLoaded()) return null;   // sin saber su plan, nada
+    if (typeof hasFeature === 'function' && hasFeature('premium.settings')) return null;
+    if (typeof _aurixAccessGranted === 'function' && _aurixAccessGranted()) return null;
+    return { days, year: yr };
+  } catch (_) { return null; }
+}
+function _aurixWoClose(reason) {
+  const ov = document.getElementById('welcomeOfferOverlay'); if (!ov) return;
+  ov.classList.remove('is-open'); ov.setAttribute('aria-hidden', 'true');
+  document.body.classList.remove('aurix-wo-lock');
+  setTimeout(() => { if (!ov.classList.contains('is-open')) ov.hidden = true; }, 220);
+  try { _aurixRecordFunnelStep('welcome_offer_' + reason); } catch (_) {}
+}
+function aurixShowWelcomeOffer(source) {
+  const el = aurixWelcomeOfferEligible();
+  if (!el || _aurixWoSeen()) return false;
+  _aurixWoMarkSeen();
+  const d = el.days;
+  // Anclaje: el equivalente MENSUAL del anual, con el anual real entre paréntesis (los dos son ciertos).
+  const pY = _aurixBillingMoney(el.year.amount_cents, el.year.currency);
+  const pM = _aurixBillingMoney(Math.round(Number(el.year.amount_cents) / 12), el.year.currency);
+  let ov = document.getElementById('welcomeOfferOverlay');
+  if (!ov) {
+    ov = document.createElement('div');
+    ov.id = 'welcomeOfferOverlay'; ov.className = 'wo-overlay'; ov.hidden = true; ov.setAttribute('aria-hidden', 'true');
+    document.body.appendChild(ov);
+    ov.addEventListener('click', e => {
+      if (e.target === ov) { _aurixWoClose('backdrop'); return; }
+      const b = e.target.closest && e.target.closest('[data-wo]'); if (!b) return;
+      if (b.dataset.wo === 'later' || b.dataset.wo === 'close') { _aurixWoClose(b.dataset.wo); return; }
+      _aurixWoClose('cta');
+      try { openUpgradeIntent({ featureKey: 'intelligence.full', source: 'welcome-offer' }); } catch (_) {}
+    });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape' && ov.classList.contains('is-open')) _aurixWoClose('escape'); });
+  }
+  // Personalización: la frase real que el usuario acaba de leer sobre SU cartera (la vista previa de
+  // Intelligence ya la publicó con su puerta de integridad). Sin frase, el bloque no se pinta.
+  let fact = '';
+  try { const fe = document.querySelector('.intprev-fact:not(.is-locked) .intprev-fact-text'); fact = fe ? String(fe.textContent || '').trim() : ''; } catch (_) {}
+  ov.innerHTML = `
+    <div class="wo-card" role="dialog" aria-modal="true" aria-labelledby="woTitle" tabindex="-1">
+      <button type="button" class="wo-x" data-wo="close" aria-label="${escHtml(t('wo_later'))}">✕</button>
+      <div class="wo-hero">
+        <span class="wo-eyebrow">${escHtml(t('wo_eyebrow'))}</span>
+        <div class="wo-gift" aria-hidden="true"><b>${d}</b><span>${escHtml(t('wo_gift_unit'))}</span></div>
+        <h2 class="wo-title" id="woTitle">${escHtml(t('wo_title')(d))}</h2>
+        <p class="wo-offer">${escHtml(t('wo_offer')(d))}</p>
+      </div>
+      ${fact ? `<figure class="wo-fact"><figcaption>${escHtml(t('wo_fact_lead'))}</figcaption><blockquote>${escHtml(fact)}</blockquote></figure>` : ''}
+      <button type="button" class="wo-cta" data-wo="cta">${escHtml(t('wo_cta')(d))}</button>
+      <p class="wo-reassure">${escHtml(t('wo_reassure'))}</p>
+      <button type="button" class="wo-later" data-wo="later">${escHtml(t('wo_later'))}</button>
+      <p class="wo-legal">${escHtml(t('wo_legal')(d, pM, pY))}</p>
+    </div>`;
+  ov.hidden = false; ov.setAttribute('aria-hidden', 'false');
+  document.body.classList.add('aurix-wo-lock');
+  requestAnimationFrame(() => { ov.classList.add('is-open'); try { ov.querySelector('.wo-card').focus({ preventScroll: true }); } catch (_) {} });
+  try { _aurixRecordFunnelStep('welcome_offer_shown_' + String(source || '').slice(0, 10)); } catch (_) {}
+  return true;
+}
+// Momento idóneo 1 — leyendo su primer análisis: ~8 s visibles con hechos reales en la vista previa.
+(function _aurixWoWatch() {
+  let readMs = 0, last = 0, loading = false;
+  setInterval(() => {
+    const now = Date.now(), dt = last ? Math.min(now - last, 1000) : 0; last = now;
+    try {
+      if (_aurixWoSeen()) return;
+      if (document.hidden || typeof currentTab === 'undefined' || currentTab !== 'intelligence') { readMs = 0; return; }
+      if (document.body.classList.contains('modal-open') || document.querySelector('.aurix-premium-overlay.is-open')) return;
+      const cta = document.querySelector('[data-premium-source="intelligence-preview"]');
+      if (!cta || !cta.getClientRects().length) { readMs = 0; return; }
+      if (!_aurixBillingPrices.loaded && !loading) { loading = true; _aurixBillingPricesLoad().finally(() => { loading = false; }); return; }
+      readMs += dt;
+      if (readMs >= _WO_READ_MS) aurixShowWelcomeOffer('read');
+    } catch (_) {}
+  }, 500);
+})();
+// Momento idóneo 2 — pide «Ver el análisis completo»: la primera vez ve la oferta de bienvenida en lugar
+// de la pantalla de planes (que sigue a un toque, desde la propia oferta).
+document.addEventListener('click', e => {
+  const b = e.target && e.target.closest && e.target.closest('[data-premium-source="intelligence-preview"]');
+  if (!b || _aurixWoSeen() || !aurixWelcomeOfferEligible()) return;
+  e.preventDefault(); e.stopImmediatePropagation();
+  aurixShowWelcomeOffer('cta');
+}, true);
