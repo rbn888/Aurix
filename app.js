@@ -5409,6 +5409,7 @@ const T = {
     settingsPlanDescPremium:'Acceso completo a todas las herramientas premium.',
     settingsPlanDescGranted:'Acceso Premium concedido, sin fecha de fin. No hay suscripción ni pagos que gestionar.',
     settingsPlanDescGrantedUntil: d => `Acceso Premium concedido hasta el ${d}. No hay suscripción ni pagos que gestionar.`,
+    settingsPlanTrial:  (n, d) => `Estás en tu prueba gratuita: ${n === 1 ? 'queda 1 día' : 'quedan ' + n + ' días'}. El primer cobro será el ${d}; puedes cancelar antes desde «Gestionar mi plan».`,
     settingsAccessGranted:  'ACCESO PREMIUM',
     settingsResetDoneToast: 'Cartera reiniciada',
     settingsResetFailToast: 'No se pudo completar el reinicio. Reintenta.',
@@ -9263,6 +9264,7 @@ const T = {
     settingsPlanDescPremium:'Full access to every premium tool.',
     settingsPlanDescGranted:'Premium access granted, with no end date. There is no subscription or payment to manage.',
     settingsPlanDescGrantedUntil: d => `Premium access granted until ${d}. There is no subscription or payment to manage.`,
+    settingsPlanTrial:  (n, d) => `You are on your free trial: ${n === 1 ? '1 day left' : n + ' days left'}. Your first charge will be on ${d}; you can cancel before then from “Manage my plan”.`,
     settingsAccessGranted:  'PREMIUM ACCESS',
     settingsResetDoneToast: 'Portfolio reset',
     settingsResetFailToast: 'Reset could not complete. Try again.',
@@ -91855,6 +91857,17 @@ function _settingsPopulate() {
     try {
       const d = (descKey === 'settingsPlanDescGranted') ? _aurixGrantedUntilText() : '';
       if (d) { descEl.removeAttribute('data-i18n'); descEl.textContent = t('settingsPlanDescGrantedUntil')(d); }
+    } catch (_) {}
+    // v882 · EN PRUEBA — con la suscripción en `trialing`, el servidor publica como `valid_until` el fin de
+    // la prueba (el más temprano de trial_end y current_period_end). Se dice cuántos días quedan y cuándo
+    // será el primer cobro; sin fecha fiable no se afirma nada.
+    try {
+      const tEnd = (_aurixEnt && _aurixEnt.loaded && _aurixEnt.status === 'trialing' && _aurixEnt.validUntil) ? Date.parse(_aurixEnt.validUntil) : NaN;
+      if (Number.isFinite(tEnd) && tEnd > Date.now()) {
+        const left = Math.max(1, Math.ceil((tEnd - Date.now()) / 864e5));
+        const day = new Date(tEnd).toLocaleDateString(lang === 'en' ? 'en-GB' : 'es-ES', { day: 'numeric', month: 'long' });
+        descEl.removeAttribute('data-i18n'); descEl.textContent = t('settingsPlanTrial')(left, day);
+      }
     } catch (_) {}
   }
 

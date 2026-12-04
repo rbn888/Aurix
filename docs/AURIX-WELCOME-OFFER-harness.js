@@ -61,5 +61,11 @@ ok('14 · «Ver todo lo que incluye Premium» (bajo la muestra, sobre el titular
   // Decisión del founder: el enlace va bajo la muestra de su cartera y encima de «Esto es solo el principio».
   && app.indexOf('class="wo-more-btn"') > app.indexOf('<figure class="wo-fact">') && app.indexOf('class="wo-more-btn"') < app.indexOf('<div class="wo-head">'));
 ok('15 · sólo funciones Premium (las aportaciones periódicas son gratis y no se venden aquí)', !/wo_f[k]?\d:[^\n]*(aportaci|contribution)/i.test(app));
+{ // 16 — Membresía dice que está en prueba, cuántos días quedan y cuándo será el primer cobro
+  const sp = fnSrc('_settingsPopulate');
+  ok('16 · en prueba: Membresía dice los días que quedan y la fecha del primer cobro (sólo con fecha fiable)',
+    /_aurixEnt\.status === 'trialing' && _aurixEnt\.validUntil/.test(sp) && /tEnd > Date\.now\(\)/.test(sp) && /t\('settingsPlanTrial'\)\(left, day\)/.test(sp)
+    && /settingsPlanTrial:\s*\(n, d\) => `Estás en tu prueba gratuita/.test(app) && /settingsPlanTrial:\s*\(n, d\) => `You are on your free trial/.test(app));
+}
 console.log('\n' + pass + ' passed, ' + fail + ' failed');
 if (fail) process.exit(1);
