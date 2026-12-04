@@ -40,6 +40,9 @@ ok('6 · cambios = sólo los de ESA ventana (un hecho de 1 año no entra en el s
 cx.st.rows = [{ f: { family: 'performance', window: { range: '7d' } }, txt: 'R' }, { f: { family: 'exposure', window: { range: '7d' } }, txt: 'E' }];
 r = B('week');
 ok('6b · sin hechos de rentabilidad en «cambios» (los publica la cabecera con su guarda)', JSON.stringify(r.changes) === '["E"]', JSON.stringify(r.changes));
+cx.st.rows = [{ f: { family: 'x', materiality: 0.2, window: { range: '7d' } }, txt: 'menor' }, { f: { family: 'x', materiality: 0.9, window: { range: '7d' } }, txt: 'mayor' }];
+r = B('week');
+ok('6d · «lo que MÁS ha cambiado»: ordenado por materialidad', JSON.stringify(r.changes) === '["mayor","menor"]', JSON.stringify(r.changes));
 ok('6c · del conjunto COMPLETO (lo ya visto en Intelligence también es un cambio del periodo)', cx.st.lastOpts && cx.st.lastOpts.all === true);
 const per = d => vm.runInContext(`_aurixReportPeriods(${+d})`, cx);
 const thu = new Date(2026, 11, 3), dec4 = new Date(2026, 11, 4), dec27 = new Date(2026, 11, 27), jan2 = new Date(2027, 0, 2), jan5 = new Date(2027, 0, 5);

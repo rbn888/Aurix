@@ -96501,6 +96501,8 @@ function aurixBuildReport(kind) {
     out.changes = (core ? _intv4FindingRows(core, { all: true }) : [])
       .filter(x => x && x.f && x.f.family !== _AURIX_FACT_FAMILY.PERFORMANCE
         && x.f.window && String(x.f.window.range || '').toLowerCase() === range)
+      // «Lo que MÁS ha cambiado»: por materialidad, la mayor primero (el conjunto completo no garantiza orden).
+      .sort((a, b) => (Number(b.f.materiality) || 0) - (Number(a.f.materiality) || 0))
       .slice(0, 3).map(x => x.txt);
   } catch (_) { out.changes = []; }
   return out;
