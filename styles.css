@@ -3968,6 +3968,38 @@ body:not(.hero-active) #orb-canvas {
 }
 .wsc-hold-retry:hover { background: rgba(74,130,240,0.28); }
 
+/* v877 · CARGA DEL GRÁFICO — mientras llegan los datos, el área no puede leerse como un marco
+   vacío. Sólo escritorio (el móvil se queda estático a propósito): una franja de luz muy suave
+   recorre la superficie y la rejilla se ve lo justo. Sin curva: la línea fantasma sigue PLANA
+   (no simula datos). Desaparece con el skin en cuanto la serie está lista; si la historia falla,
+   no hay barrido; con reduced-motion, tampoco. */
+@media (min-width: 769px) {
+  .chart-loading-skin::after {
+    content: ''; position: absolute; inset: 0; pointer-events: none;
+    background: linear-gradient(100deg, transparent 0%, transparent 35%,
+      rgba(138,166,255,0.14) 50%, transparent 65%, transparent 100%);
+    background-size: 250% 100%; background-repeat: no-repeat;
+    animation: chart-skin-sweep 2.2s ease-in-out infinite;
+  }
+  .perf-snapshot > .chart-loading-skin.wsc-hold {
+    background-image:
+      repeating-linear-gradient(to right,
+        transparent 0, transparent calc(20% - 1px),
+        rgba(255,255,255,0.035) calc(20% - 1px), rgba(255,255,255,0.035) 20%),
+      repeating-linear-gradient(to bottom,
+        transparent 0, transparent calc(25% - 1px),
+        rgba(255,255,255,0.03) calc(25% - 1px), rgba(255,255,255,0.03) 25%);
+  }
+  .wsc-hold.is-failed::after { display: none; }
+}
+@keyframes chart-skin-sweep {
+  from { background-position: 125% 0; }
+  to   { background-position: -25% 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .chart-loading-skin::after { animation: none; display: none; }
+}
+
 /* Very calm breathing so it feels alive without an aggressive shimmer. */
 @keyframes chart-ghost-breathe {
   0%, 100% { opacity: .68; }
