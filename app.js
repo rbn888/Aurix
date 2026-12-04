@@ -96274,11 +96274,11 @@ function aurixShowWelcomeOffer(source) {
       </div>
       ${/* Prueba → promesa: primero lo que Aurix YA vio en su cartera; «Esto es solo el principio» lo remata. */''}
       ${fact ? `<figure class="wo-fact"><figcaption>${escHtml(t('wo_fact_lead'))}</figcaption><blockquote>${escHtml(fact)}</blockquote></figure>` : ''}
+      <button type="button" class="wo-more-btn" data-wo="more" aria-controls="woPanel" aria-expanded="false">${escHtml(t('wo_more'))}</button>
       <div class="wo-head">
         <h2 class="wo-title" id="woTitle">${escHtml(t('wo_title')(d))}</h2>
         <p class="wo-offer">${escHtml(t('wo_offer')(d))}</p>
       </div>
-      <button type="button" class="wo-more-btn" data-wo="more" aria-controls="woPanel" aria-expanded="false">${escHtml(t('wo_more'))}</button>
       <button type="button" class="wo-cta" data-wo="cta">${escHtml(t('wo_cta')(d))}</button>
       <p class="wo-reassure">${escHtml(t('wo_reassure'))}</p>
       <button type="button" class="wo-later" data-wo="later">${escHtml(t('wo_later'))}</button>

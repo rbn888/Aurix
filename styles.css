@@ -33640,3 +33640,4 @@ body.aurix-wo-lock { overflow: hidden; }
 .wo-p-list span { font-size: 13.5px; line-height: 1.45; color: #aab4c8; }
 .wo-panel .wo-cta { margin-top: 4px; flex: 0 0 auto; }
 @media (prefers-reduced-motion: reduce) { .wo-panel { animation: none; } }
+.wo-more-btn { margin: -6px 0 -4px; }
