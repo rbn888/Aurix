@@ -8323,14 +8323,17 @@ const T = {
     wo_title:          () => 'Esto es solo el principio',
     wo_offer:          d => `Hemos reservado para ti ${d} días de Aurix Premium, sin coste.`,
     wo_gift_unit:      'días gratis',
-    wo_more:           'Ver todo lo que incluye Premium',
-    wo_fk1:            'Qué ha cambiado y por qué,',            wo_f1: 'cada vez que entras en Aurix.',
-    wo_fk2:            'Diagnóstico completo de tu cartera:',   wo_f2: 'qué la refuerza, qué la debilita y qué vigilar.',
-    wo_fk3:            'Escenarios con tus cifras:',            wo_f3: 'cuánto te afectaría una caída de tus mayores posiciones.',
-    wo_fk4:            'Comparador de rentabilidad:',           wo_f4: 'tu cartera frente a índices como el S&P 500.',
-    wo_fk5:            'Espacio completo:',                     wo_f5: 'presupuesto, objetivos, préstamos, interés compuesto y más, guardados en tu cuenta.',
-    wo_fk6:            'Tus planes en el Panel:',               wo_f6: 'el resumen de cada plan sin tener que entrar.',
     wo_fact_lead:      'Lo que Aurix ya ha visto en tu cartera',
+    wo_more:           'Ver todo lo que incluye Premium',
+    wo_p_title:        'Todo lo que desbloqueas con Premium',
+    wo_p_sub:          'Aurix completo, trabajando cada día para tu patrimonio.',
+    wo_p_back:         'Volver',
+    wo_pk1:            'Aurix Intelligence completa',  wo_p1: 'Cada vez que entras, Aurix te dice qué ha cambiado en tu patrimonio, qué lo está moviendo y qué merece tu atención. Sin hojas de cálculo.',
+    wo_pk2:            'Diagnóstico de tu cartera',    wo_p2: 'Descubre qué la hace fuerte, dónde es frágil y qué riesgos podrías estar pasando por alto.',
+    wo_pk3:            'Escenarios con tus cifras',    wo_p3: 'Comprueba antes de que ocurra cuánto te afectaría una caída de tus mayores posiciones.',
+    wo_pk4:            'Comparador de rentabilidad',   wo_p4: '¿Lo haces mejor que el mercado? Compara tu cartera con el S&P 500, el Nasdaq 100, el oro o el bitcoin.',
+    wo_pk5:            'Espacio Premium',              wo_p5: 'Planifica como un profesional: presupuesto, objetivos, préstamos, interés compuesto, inmuebles y más, guardados en tu cuenta.',
+    wo_pk6:            'Tus planes en el Panel',       wo_p6: 'Sigue tus objetivos de un vistazo, junto a tu patrimonio, sin abrir nada.',
     wo_sub:            () => 'Aurix ya ha encontrado algo en tu cartera. Con Premium verás el resto: qué cambia, qué lo mueve y qué te conviene vigilar.',
     wo_bk1:            'Qué ha cambiado y por qué,',
     wo_b1:             'cada vez que abres Aurix, sin revisar posición a posición.',
@@ -11722,14 +11725,17 @@ const T = {
     wo_title:          () => 'This is just the beginning',
     wo_offer:          d => `We have reserved ${d} days of Aurix Premium for you, at no cost.`,
     wo_gift_unit:      'free days',
-    wo_more:           'See everything Premium includes',
-    wo_fk1:            'What changed and why,',                 wo_f1: 'every time you open Aurix.',
-    wo_fk2:            'Full diagnosis of your portfolio:',     wo_f2: 'what strengthens it, what weakens it and what to watch.',
-    wo_fk3:            'Scenarios with your numbers:',          wo_f3: 'how a fall in your largest positions would hit you.',
-    wo_fk4:            'Return comparator:',                    wo_f4: 'your portfolio against indices such as the S&P 500.',
-    wo_fk5:            'Full Workspace:',                       wo_f5: 'budget, goals, loans, compound interest and more, saved to your account.',
-    wo_fk6:            'Your plans on the Dashboard:',          wo_f6: 'a summary of each plan without opening it.',
     wo_fact_lead:      'What Aurix has already seen in your portfolio',
+    wo_more:           'See everything Premium includes',
+    wo_p_title:        'Everything you unlock with Premium',
+    wo_p_sub:          'The full Aurix, working for your wealth every day.',
+    wo_p_back:         'Back',
+    wo_pk1:            'Full Aurix Intelligence',      wo_p1: 'Every time you open Aurix, it tells you what changed in your wealth, what is driving it and what deserves your attention. No spreadsheets.',
+    wo_pk2:            'Portfolio diagnosis',          wo_p2: 'See what makes it strong, where it is fragile and which risks you might be overlooking.',
+    wo_pk3:            'Scenarios with your numbers',  wo_p3: 'Check before it happens how a fall in your largest positions would hit you.',
+    wo_pk4:            'Return comparator',            wo_p4: 'Are you beating the market? Compare your portfolio with the S&P 500, the Nasdaq 100, gold or bitcoin.',
+    wo_pk5:            'Premium Workspace',            wo_p5: 'Plan like a professional: budget, goals, loans, compound interest, property and more, saved to your account.',
+    wo_pk6:            'Your plans on the Dashboard',  wo_p6: 'Follow your goals at a glance, next to your wealth, without opening anything.',
     wo_sub:            () => 'Aurix has already found something in your portfolio. With Premium you see the rest: what changes, what drives it and what to watch.',
     wo_bk1:            'What changed and why,',
     wo_b1:             'every time you open Aurix, without checking position by position.',
@@ -96239,6 +96245,16 @@ function aurixShowWelcomeOffer(source) {
     ov.addEventListener('click', e => {
       if (e.target === ov) { _aurixWoClose('backdrop'); return; }
       const b = e.target.closest && e.target.closest('[data-wo]'); if (!b) return;
+      if (b.dataset.wo === 'more' || b.dataset.wo === 'less') {
+        // La lista SE SUPERPONE a la tarjeta (no la agranda) y tiene su propio botón de activar.
+        const card = ov.querySelector('.wo-card'), panel = ov.querySelector('.wo-panel'), more = b.dataset.wo === 'more';
+        if (panel) { panel.hidden = !more; panel.scrollTop = 0; }
+        if (card) card.classList.toggle('is-more', more);
+        const trig = ov.querySelector('.wo-more-btn'); if (trig) trig.setAttribute('aria-expanded', more ? 'true' : 'false');
+        try { (more ? ov.querySelector('.wo-back') : trig).focus({ preventScroll: true }); } catch (_) {}
+        if (more) { try { _aurixRecordFunnelStep('welcome_offer_more'); } catch (_) {} }
+        return;
+      }
       if (b.dataset.wo === 'later' || b.dataset.wo === 'close') { _aurixWoClose(b.dataset.wo); return; }
       _aurixWoClose('cta');
       try { openUpgradeIntent({ featureKey: 'intelligence.full', source: 'welcome-offer' }); } catch (_) {}
@@ -96262,14 +96278,19 @@ function aurixShowWelcomeOffer(source) {
         <h2 class="wo-title" id="woTitle">${escHtml(t('wo_title')(d))}</h2>
         <p class="wo-offer">${escHtml(t('wo_offer')(d))}</p>
       </div>
-      <details class="wo-more">
-        <summary>${escHtml(t('wo_more'))}</summary>
-        <ul class="wo-list">${[1, 2, 3, 4, 5, 6].map(i => `<li><strong>${escHtml(t('wo_fk' + i))}</strong> ${escHtml(t('wo_f' + i))}</li>`).join('')}</ul>
-      </details>
+      <button type="button" class="wo-more-btn" data-wo="more" aria-controls="woPanel" aria-expanded="false">${escHtml(t('wo_more'))}</button>
       <button type="button" class="wo-cta" data-wo="cta">${escHtml(t('wo_cta')(d))}</button>
       <p class="wo-reassure">${escHtml(t('wo_reassure'))}</p>
       <button type="button" class="wo-later" data-wo="later">${escHtml(t('wo_later'))}</button>
       <p class="wo-legal">${escHtml(t('wo_legal')(d, pM, pY))}</p>
+      <section class="wo-panel" id="woPanel" aria-labelledby="woPanelTitle" hidden>
+        <button type="button" class="wo-back" data-wo="less">‹ ${escHtml(t('wo_p_back'))}</button>
+        <h3 class="wo-p-title" id="woPanelTitle">${escHtml(t('wo_p_title'))}</h3>
+        <p class="wo-p-sub">${escHtml(t('wo_p_sub'))}</p>
+        <ul class="wo-p-list">${[1, 2, 3, 4, 5, 6].map(i => `<li><b>${escHtml(t('wo_pk' + i))}</b><span>${escHtml(t('wo_p' + i))}</span></li>`).join('')}</ul>
+        <button type="button" class="wo-cta" data-wo="cta">${escHtml(t('wo_cta')(d))}</button>
+        <p class="wo-reassure">${escHtml(t('wo_reassure'))}</p>
+      </section>
     </div>`;
   ov.hidden = false; ov.setAttribute('aria-hidden', 'false');
   document.body.classList.add('aurix-wo-lock');

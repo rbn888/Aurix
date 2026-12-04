@@ -52,9 +52,11 @@ ok('11 · lo legal, breve y visible antes de la tarjeta: días gratis, precio de
   && /t\('wo_legal'\)\(d, pM, pY\)/.test(app) && /wo_reassure:\s*'Cancela cuando quieras, sin compromiso'/.test(app));
 ok('12 · sin urgencia ni prueba social inventadas', !/wo_[a-z_]+:\s*[^\n]*(solo hoy|últimas plazas|miles de|only today|thousands)/i.test(app));
 ok('13 · la pantalla de planes dice «Empezar N días gratis» sólo con prueba real', /_aurixTrialFor\(row\)\s*\? t\('pw_cta_trial'\)\(_aurixTrialFor\(row\)\)\s*: \(isYear \? t\('pw_cta_year'\) : t\('pw_cta_month'\)\)/.test(app));
-ok('14 · «Ver todo lo que incluye Premium» plegado por defecto, entre la promesa y el botón',
-  /<details class="wo-more">\s*<summary>\$\{escHtml\(t\('wo_more'\)\)\}<\/summary>/.test(app)
-  && app.indexOf('<details class="wo-more">') > app.indexOf('<div class="wo-head">') && app.indexOf('<details class="wo-more">') < app.indexOf('<button type="button" class="wo-cta"'));
+ok('14 · «Ver todo lo que incluye Premium» abre una pantalla SUPERPUESTA (no agranda la tarjeta), con su propio botón de activar',
+  /<button type="button" class="wo-more-btn" data-wo="more"/.test(app) && /<section class="wo-panel" id="woPanel"[^>]*hidden>/.test(app)
+  && /\.wo-panel \{ position: absolute; inset: 0;/.test(fs.readFileSync(path.join(__dirname, '..', 'styles.css'), 'utf8'))
+  && /<section class="wo-panel"[\s\S]{0,900}data-wo="cta"/.test(app)
+  && app.indexOf('class="wo-more-btn"') > app.indexOf('<div class="wo-head">') && app.indexOf('class="wo-more-btn"') < app.indexOf('<button type="button" class="wo-cta"'));
 ok('15 · sólo funciones Premium (las aportaciones periódicas son gratis y no se venden aquí)', !/wo_f[k]?\d:[^\n]*(aportaci|contribution)/i.test(app));
 console.log('\n' + pass + ' passed, ' + fail + ' failed');
 if (fail) process.exit(1);
