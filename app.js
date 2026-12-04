@@ -5024,6 +5024,38 @@ const T = {
     totalValue:      'Patrimonio',
     privHide:        'Ocultar cantidades',
     privShow:        'Mostrar cantidades',
+    rec_menu:        'Aportación periódica',
+    rec_title:       'Aportación periódica',
+    rec_intro:       'Indica tu aportación automática y Aurix te la propondrá en cada fecha. Aurix no está conectado a tu bróker: tú la confirmas con un toque.',
+    rec_amount:      ccy => `Importe por aportación (${ccy})`,
+    rec_freq:        'Frecuencia',
+    rec_monthly:     'Cada mes',
+    rec_weekly:      'Cada semana',
+    rec_day:         'Día del mes',
+    rec_weekday:     'Día de la semana',
+    rec_start:       'Desde',
+    rec_save:        'Guardar',
+    rec_remove:      'Quitar aportación',
+    rec_cancel:      'Cancelar',
+    rec_err:         'Revisa el importe, el día y la fecha.',
+    rec_saved:       'Aportación periódica guardada',
+    rec_removed:     'Aportación periódica quitada',
+    rec_sum_m:       (amt, d) => `${amt} · cada mes, día ${d}`,
+    rec_sum_w:       (amt, wd) => `${amt} · cada ${wd}`,
+    rec_wd:          ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'],
+    rec_banner:      n => n === 1 ? 'Tienes 1 aportación periódica por confirmar' : `Tienes ${n} aportaciones periódicas por confirmar`,
+    rec_review:      'Revisar',
+    rec_pend_title:  'Aportaciones por confirmar',
+    rec_pend_note:   'Aurix te propone tus aportaciones: no está conectado a tu bróker. Ajusta participaciones y precio a tu extracto antes de confirmar.',
+    rec_qty:         'Participaciones',
+    rec_price:       ccy => `Precio por participación (${ccy})`,
+    rec_est:         'estimado',
+    rec_confirm:     'Confirmar',
+    rec_dismiss:     'Descartar',
+    rec_confirm_all: 'Confirmar todas',
+    rec_row_err:     'Indica participaciones y precio mayores que cero.',
+    rec_busy:        'Ahora no se ha podido registrar (Aurix aún está sincronizando). Inténtalo en unos segundos.',
+    rec_done:        n => n === 1 ? 'Aportación registrada' : `${n} aportaciones registradas`,
     addAsset:        '+ Añadir activo',
     addLiquidity:    '+ Añadir liquidez',
     noPrices:        'precios no cargados',
@@ -8832,6 +8864,38 @@ const T = {
     totalValue:      'Portfolio value',   // no «Net worth»: la cifra excluye inmuebles (patrimonio invertible)
     privHide:        'Hide amounts',
     privShow:        'Show amounts',
+    rec_menu:        'Recurring contribution',
+    rec_title:       'Recurring contribution',
+    rec_intro:       'Enter your automatic contribution and Aurix will propose it on each date. Aurix is not connected to your broker: you confirm it with one tap.',
+    rec_amount:      ccy => `Amount per contribution (${ccy})`,
+    rec_freq:        'Frequency',
+    rec_monthly:     'Every month',
+    rec_weekly:      'Every week',
+    rec_day:         'Day of the month',
+    rec_weekday:     'Day of the week',
+    rec_start:       'Starting',
+    rec_save:        'Save',
+    rec_remove:      'Remove contribution',
+    rec_cancel:      'Cancel',
+    rec_err:         'Check the amount, the day and the date.',
+    rec_saved:       'Recurring contribution saved',
+    rec_removed:     'Recurring contribution removed',
+    rec_sum_m:       (amt, d) => `${amt} · every month, day ${d}`,
+    rec_sum_w:       (amt, wd) => `${amt} · every ${wd}`,
+    rec_wd:          ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'],
+    rec_banner:      n => n === 1 ? 'You have 1 recurring contribution to confirm' : `You have ${n} recurring contributions to confirm`,
+    rec_review:      'Review',
+    rec_pend_title:  'Contributions to confirm',
+    rec_pend_note:   'Aurix proposes your contributions: it is not connected to your broker. Match units and price to your statement before confirming.',
+    rec_qty:         'Units',
+    rec_price:       ccy => `Price per unit (${ccy})`,
+    rec_est:         'estimated',
+    rec_confirm:     'Confirm',
+    rec_dismiss:     'Dismiss',
+    rec_confirm_all: 'Confirm all',
+    rec_row_err:     'Enter units and price greater than zero.',
+    rec_busy:        'Could not record it right now (Aurix is still syncing). Try again in a few seconds.',
+    rec_done:        n => n === 1 ? 'Contribution recorded' : `${n} contributions recorded`,
     addAsset:        '+ Add asset',
     addLiquidity:    '+ Add liquidity',
     noPrices:        'prices not loaded',
@@ -15335,6 +15399,9 @@ function convertToNewModel(flatAssets) {
     // Folds into the existing holdings jsonb column — no schema/RLS change.
     realizedPnL: a.realizedPnL || 0,
     transactions: a.transactions || [],
+    // v881 · APORTACIONES PERIÓDICAS — el calendario del usuario viaja con su posición (mismo jsonb de
+    // holdings, sin cambio de esquema, como `realizedPnL`). Sólo cuando existe.
+    ...(a.recurring ? { recurring: a.recurring } : {}),
     // AURIX-CLOSED-POSITIONS-1 · el CIERRE también es durable. `_closePosition`
     // marcaba `lifecycleStatus='closed'` sólo en memoria: tras recargar, la fila
     // volvía como posición ACTIVA a cero (contaba en el recuento y en la
@@ -15460,6 +15527,7 @@ function convertFromNewToFlat(catalogAssets, holdings, fallbackById) {
       costBasis:     h.costBasis,
       realizedPnL:   h.realizedPnL || 0,
       transactions:  h.transactions || [],
+      ...(h.recurring ? { recurring: h.recurring } : {}),   // v881 · aportación periódica (ida y vuelta)
       coinId:        asset.coinId     ?? null,
       marketSymbol:  asset.marketSymbol ?? null,
       image:         asset.image      ?? null,   // AURIX-ASSET-ICON-1: provider logo (persisted)
@@ -80092,6 +80160,7 @@ function render(animate = false) {
   _rootWidgetsMounted  = (activeCategory === null);
   _categoryViewMounted = (activeCategory !== null);
   try { _aurixPrivSyncUI(); } catch (_) {}   // v880 · el ojo dice su estado en el idioma activo
+  try { _aurixRecRenderBanner(); } catch (_) {}   // v881 · aportaciones periódicas por confirmar
   assets.forEach(asset => {
     migrateLegacyAssetToTransactions(asset);
     sanitizeTransactionPrices(asset);
@@ -85097,6 +85166,7 @@ function openAssetManage(id) {
   if ($('mngTicker')) $('mngTicker').textContent = a.ticker || '';
   const tx = $('mngTx'); if (tx) { tx.hidden = true; tx.innerHTML = ''; }
   const txBtn = ov.querySelector('[data-mng-act="tx"]'); if (txBtn) txBtn.setAttribute('aria-expanded', 'false');
+  try { _aurixRecSyncManageBtn(a, ov); } catch (_) {}   // v881 · aportación periódica: sólo donde aplica
   ov.classList.add('open'); ov.setAttribute('aria-hidden', 'false');
   document.body.classList.add('modal-open');
 }
@@ -85165,6 +85235,7 @@ async function _mngDelete() {
     // the card. tx/delete were already contextual.
     if (act === 'buy')       { closeAssetManage(); if (id) openAddModal(id); }
     else if (act === 'sell') { closeAssetManage(); if (id) openReduceModal(id); }
+    else if (act === 'rec')  { closeAssetManage(); if (id) aurixRecOpenEditor(id); }   // v881 · aportación periódica
     else if (act === 'del')  { _mngDelete(); }
     else if (act === 'tx')   {
       const tx = document.getElementById('mngTx'); if (!tx) return;
@@ -95709,3 +95780,302 @@ try {
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', _aurixPrivSyncUI, { once: true });
   else _aurixPrivSyncUI();
 } catch (_) {}
+
+// ════════════════════════════════════════════════════════════════════════════
+// v881 · APORTACIONES PERIÓDICAS — «te la proponemos, tú la confirmas»
+// ════════════════════════════════════════════════════════════════════════════
+// Aurix NO está conectado al bróker: no sabe qué participaciones compró ni a qué precio. Por eso (revisión
+// financiera previa) ninguna unidad entra sin confirmación del usuario:
+//   · el calendario vive DENTRO de la posición (`asset.recurring`), así viaja y se sincroniza con ella;
+//   · cada fecha vencida es una propuesta con identidad determinista `id:fecha`; está resuelta si existe una
+//     transacción con ese `rec` (confirmada, en cualquier dispositivo) o la fecha está en `dismissed`;
+//   · confirmar reutiliza la ruta de compra (coste = participaciones × precio confirmado, `toFixed(8)`,
+//     `_ledgerTrade`) con `ts` = AHORA: el flujo se valora en el instante en que entra en la cartera, que es
+//     cuando la serie lo ve. La fecha del bróker va aparte (`execDate`), sólo para mostrarla;
+//   · editar o quitar un calendario sólo afecta al futuro; las compras confirmadas son transacciones normales.
+// Alcance: acciones, ETF/fondos, cripto y otros. Fuera: liquidez (es un depósito, no una compra), oro por
+// quilates/gramos e inmuebles.
+const _REC_TYPES = new Set(['stock', 'etf', 'fund', 'crypto', 'other']);
+const _REC_MAX_PENDING = 24;
+function _aurixRecSupported(a) {
+  return !!a && _REC_TYPES.has(String(a.type || '')) && a.lifecycleStatus !== 'closed';
+}
+function _aurixRecYmd(d) {
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+}
+// Fechas vencidas (ascendente) desde `start` hasta `today` (incluido). Mensual: el día pedido o, si el mes es
+// más corto, su último día. Semanal: `day` = 0 domingo … 6 sábado. Como mucho las últimas 24.
+function _aurixRecDueDates(r, today) {
+  const out = [];
+  if (!r || r.paused || !(Number(r.amount) > 0) || !/^\d{4}-\d{2}-\d{2}$/.test(String(r.start || ''))) return out;
+  const start = new Date(r.start + 'T00:00:00');
+  if (isNaN(start.getTime())) return out;
+  const end = today instanceof Date ? today : new Date();
+  if (r.freq === 'weekly') {
+    const wd = ((Number(r.day) % 7) + 7) % 7;
+    const d = new Date(start);
+    while (d.getDay() !== wd) d.setDate(d.getDate() + 1);
+    let guard = 0;
+    while (d <= end && guard++ < 2000) { out.push(_aurixRecYmd(d)); d.setDate(d.getDate() + 7); }
+  } else {
+    const day = Math.min(31, Math.max(1, Math.round(Number(r.day) || 1)));
+    let y = start.getFullYear(), m = start.getMonth(), guard = 0;
+    while (guard++ < 600) {
+      const last = new Date(y, m + 1, 0).getDate();
+      const d = new Date(y, m, Math.min(day, last));
+      if (d > end) break;
+      if (d >= start) out.push(_aurixRecYmd(d));
+      m++; if (m > 11) { m = 0; y++; }
+    }
+  }
+  return out.slice(-_REC_MAX_PENDING);
+}
+function _aurixRecOccId(r, date) { return String(r.id) + ':' + date; }
+function _aurixRecHandled(a, r, date) {
+  if (r.dismissed && r.dismissed[date]) return true;
+  const id = _aurixRecOccId(r, date);
+  return (Array.isArray(a.transactions) ? a.transactions : []).some(tx => tx && tx.rec === id);
+}
+function aurixRecPending(today) {
+  const end = today instanceof Date ? today : (() => { const d = new Date(); d.setHours(23, 59, 59, 999); return d; })();
+  const out = [];
+  (Array.isArray(assets) ? assets : []).forEach(a => {
+    const r = a && a.recurring;
+    if (!r || !_aurixRecSupported(a)) return;
+    _aurixRecDueDates(r, end).forEach(date => { if (!_aurixRecHandled(a, r, date)) out.push({ asset: a, r, date }); });
+  });
+  return out.sort((x, y) => (x.date < y.date ? -1 : x.date > y.date ? 1 : 0));
+}
+// Precio estimado = el precio de mercado que Aurix ya tiene (moneda del activo). Sin precio, no se propone
+// cantidad: se pide (nunca se inventa).
+function _aurixRecEstimate(a, r) {
+  const px = Number(a && a.price);
+  if (!(Number.isFinite(px) && px > 0)) return { price: null, qty: null };
+  return { price: px, qty: Number(r.amount) / px };
+}
+// CONFIRMAR — misma ruta que una compra sobre una posición existente (app.js · «existing» del alta).
+function aurixRecConfirm(assetId, date, qty, price) {
+  const a = (Array.isArray(assets) ? assets : []).find(x => x && x.id === assetId);
+  const r = a && a.recurring;
+  const q = Number(qty), p = Number(price);
+  if (!a || !r || !_aurixRecSupported(a)) return false;
+  if (!(Number.isFinite(q) && q > 0 && Number.isFinite(p) && p > 0)) return false;
+  if (_aurixRecHandled(a, r, date)) return false;                       // ya confirmada (aquí o en otro dispositivo)
+  if (typeof _aurixPersistenceReady === 'function' && !_aurixPersistenceReady()) return false;   // barrera de escritura
+  const ts = Date.now();
+  a.costBasis = (a.costBasis || assetNativeValue(a)) + q * p;
+  a.qty = +((Number(a.qty) || 0) + q).toFixed(8);
+  if (!Array.isArray(a.transactions)) a.transactions = [];
+  a.transactions.push({ type: 'buy', qty: q, price: p, ts, pv: _AURIX_TX_PRICE_CONTRACT, pvPrice: p,
+    mkt: (Number(a.price) > 0 ? Number(a.price) : null), rec: _aurixRecOccId(r, date), execDate: date });
+  _ledgerTrade(a, 'buy', q, p, ts);
+  return true;
+}
+function aurixRecDismiss(assetId, date) {
+  const a = (Array.isArray(assets) ? assets : []).find(x => x && x.id === assetId);
+  const r = a && a.recurring;
+  if (!r) return false;
+  if (typeof _aurixPersistenceReady === 'function' && !_aurixPersistenceReady()) return false;
+  r.dismissed = Object.assign({}, r.dismissed || {}, { [date]: Date.now() });
+  r.updatedAt = Date.now();
+  return true;
+}
+function _aurixRecAfterWrite(n) {
+  try { save(); } catch (_) {}
+  try { render(true); } catch (_) {}
+  try { onPortfolioChange(true); } catch (_) {}
+  if (n > 0) { try { _aurixShowToast(t('rec_done')(n), { variant: 'success', duration: 2400 }); } catch (_) {} }
+}
+// Guardar el calendario. Si ya existía, el cambio vale DESDE HOY: las fechas pasadas no vuelven a proponerse.
+function aurixRecSave(assetId, cfg) {
+  const a = (Array.isArray(assets) ? assets : []).find(x => x && x.id === assetId);
+  if (!a || !_aurixRecSupported(a)) return false;
+  const amount = Number(cfg && cfg.amount), freq = (cfg && cfg.freq) === 'weekly' ? 'weekly' : 'monthly';
+  const day = Math.round(Number(cfg && cfg.day));
+  const start = String((cfg && cfg.start) || '');
+  if (!(Number.isFinite(amount) && amount > 0)) return false;
+  if (freq === 'monthly' ? !(day >= 1 && day <= 31) : !(day >= 0 && day <= 6)) return false;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(start) || isNaN(new Date(start + 'T00:00:00').getTime())) return false;
+  const prev = a.recurring;
+  const today = _aurixRecYmd(new Date());
+  a.recurring = {
+    id: (prev && prev.id) || ('r' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6)),
+    amount, freq, day,
+    start: prev ? (start > today ? start : today) : start,
+    paused: false,
+    dismissed: (prev && prev.dismissed) || {},
+    createdAt: (prev && prev.createdAt) || Date.now(),
+    updatedAt: Date.now(),
+  };
+  return true;
+}
+function aurixRecRemove(assetId) {
+  const a = (Array.isArray(assets) ? assets : []).find(x => x && x.id === assetId);
+  if (!a || !a.recurring) return false;
+  delete a.recurring;
+  return true;
+}
+function _aurixRecMoney(a, n) {
+  try { return formatCurrency(n, String(a.assetCurrency || 'USD').toUpperCase()); } catch (_) { return String(n); }
+}
+function _aurixRecSummary(a) {
+  const r = a && a.recurring; if (!r) return '';
+  const amt = _aurixRecMoney(a, Number(r.amount));
+  return r.freq === 'weekly' ? t('rec_sum_w')(amt, t('rec_wd')[r.day] || '') : t('rec_sum_m')(amt, r.day);
+}
+function _aurixRecDateLabel(ymd) {
+  try { return new Date(ymd + 'T12:00:00').toLocaleDateString(lang === 'en' ? 'en-GB' : 'es-ES', { day: 'numeric', month: 'short', year: 'numeric' }); }
+  catch (_) { return ymd; }
+}
+function _aurixRecNumStr(n, maxFrac) {
+  if (!(Number.isFinite(n) && n > 0)) return '';
+  try { return new Intl.NumberFormat(lang === 'en' ? 'en-US' : 'es-ES', { useGrouping: false, maximumFractionDigits: maxFrac }).format(n); }
+  catch (_) { return String(n); }
+}
+function _aurixRecReadNum(el) {
+  try { if (typeof _aurixReadNumberInput === 'function') return Number(_aurixReadNumberInput(el)); } catch (_) {}
+  return Number(String(el && el.value || '').replace(',', '.'));
+}
+// ── Menú «Gestionar»: la opción sólo donde aplica, con su resumen si ya existe ──
+function _aurixRecSyncManageBtn(a, ov) {
+  const b = ov && ov.querySelector('[data-mng-act="rec"]'); if (!b) return;
+  b.hidden = !_aurixRecSupported(a);
+  const sum = document.getElementById('mngRecSum');
+  if (sum) sum.textContent = (a && a.recurring) ? _aurixRecSummary(a) : '';
+}
+// ── Hoja reutilizable (mismo acabado que «Gestionar») ──
+function _aurixRecSheet(id, html) {
+  let ov = document.getElementById(id);
+  if (!ov) {
+    ov = document.createElement('div');
+    ov.className = 'manage-overlay rec-overlay'; ov.id = id; ov.setAttribute('aria-hidden', 'true');
+    document.body.appendChild(ov);
+    ov.addEventListener('click', e => { if (e.target === ov) _aurixRecClose(id); });
+  }
+  ov.innerHTML = '<div class="manage-sheet rec-sheet" role="dialog" aria-modal="true">' + html + '</div>';
+  ov.classList.add('open'); ov.setAttribute('aria-hidden', 'false');
+  document.body.classList.add('modal-open');
+  return ov;
+}
+function _aurixRecClose(id) {
+  const ov = document.getElementById(id); if (!ov) return;
+  ov.classList.remove('open'); ov.setAttribute('aria-hidden', 'true');
+  if (!document.querySelector('.manage-overlay.open, .modal-overlay.open')) document.body.classList.remove('modal-open');
+}
+// ── Configurar ──
+function aurixRecOpenEditor(assetId) {
+  const a = (Array.isArray(assets) ? assets : []).find(x => x && x.id === assetId);
+  if (!a || !_aurixRecSupported(a)) return;
+  const r = a.recurring || null, ccy = String(a.assetCurrency || 'USD').toUpperCase();
+  const freq = r ? r.freq : 'monthly';
+  const wdOpts = t('rec_wd').map((n, i) => `<option value="${i}"${r && r.freq === 'weekly' && Number(r.day) === i ? ' selected' : ''}>${escHtml(n)}</option>`).join('');
+  const html = `
+    <div class="manage-head"><div class="manage-id"><span class="manage-name">${escHtml(t('rec_title'))}</span><span class="manage-ticker">${escHtml(getDisplayName(a))}</span></div>
+      <button class="manage-x" type="button" data-rec-close aria-label="${escHtml(t('rec_cancel'))}">&times;</button></div>
+    <p class="rec-intro">${escHtml(t('rec_intro'))}</p>
+    <form class="rec-form" novalidate>
+      <label class="rec-f"><span>${escHtml(t('rec_amount')(ccy))}</span>
+        <input class="rec-in" name="amount" type="text" inputmode="decimal" autocomplete="off" value="${escHtml(r ? _aurixRecNumStr(Number(r.amount), 2) : '')}"></label>
+      <label class="rec-f"><span>${escHtml(t('rec_freq'))}</span>
+        <select class="rec-in" name="freq"><option value="monthly"${freq === 'monthly' ? ' selected' : ''}>${escHtml(t('rec_monthly'))}</option><option value="weekly"${freq === 'weekly' ? ' selected' : ''}>${escHtml(t('rec_weekly'))}</option></select></label>
+      <label class="rec-f" data-rec-m${freq === 'weekly' ? ' hidden' : ''}><span>${escHtml(t('rec_day'))}</span>
+        <input class="rec-in" name="day" type="number" inputmode="numeric" min="1" max="31" value="${r && r.freq !== 'weekly' ? Number(r.day) : new Date().getDate()}"></label>
+      <label class="rec-f" data-rec-w${freq === 'weekly' ? '' : ' hidden'}><span>${escHtml(t('rec_weekday'))}</span>
+        <select class="rec-in" name="weekday">${wdOpts}</select></label>
+      <label class="rec-f"><span>${escHtml(t('rec_start'))}</span>
+        <input class="rec-in" name="start" type="date" value="${escHtml(r ? r.start : _aurixRecYmd(new Date()))}"></label>
+      <p class="rec-err" role="alert"></p>
+      <div class="rec-actions">
+        ${r ? `<button type="button" class="rec-btn rec-btn--ghost" data-rec-remove>${escHtml(t('rec_remove'))}</button>` : ''}
+        <button type="submit" class="rec-btn rec-btn--primary">${escHtml(t('rec_save'))}</button>
+      </div>
+    </form>`;
+  const ov = _aurixRecSheet('recEditorOverlay', html);
+  const form = ov.querySelector('.rec-form');
+  form.freq.addEventListener('change', () => {
+    const w = form.freq.value === 'weekly';
+    ov.querySelector('[data-rec-m]').hidden = w; ov.querySelector('[data-rec-w]').hidden = !w;
+  });
+  ov.querySelector('[data-rec-close]').addEventListener('click', () => _aurixRecClose('recEditorOverlay'));
+  const rm = ov.querySelector('[data-rec-remove]');
+  if (rm) rm.addEventListener('click', () => {
+    if (aurixRecRemove(assetId)) { _aurixRecClose('recEditorOverlay'); _aurixRecAfterWrite(0); try { _aurixShowToast(t('rec_removed'), { variant: 'success', duration: 2000 }); } catch (_) {} }
+  });
+  form.addEventListener('submit', e => {
+    e.preventDefault();
+    const w = form.freq.value === 'weekly';
+    const ok = aurixRecSave(assetId, { amount: _aurixRecReadNum(form.amount), freq: form.freq.value,
+      day: w ? Number(form.weekday.value) : Number(form.day.value), start: form.start.value });
+    if (!ok) { ov.querySelector('.rec-err').textContent = t('rec_err'); return; }
+    _aurixRecClose('recEditorOverlay');
+    _aurixRecAfterWrite(0);
+    try { _aurixShowToast(t('rec_saved'), { variant: 'success', duration: 2000 }); } catch (_) {}
+  });
+}
+// ── Confirmar las pendientes ──
+function aurixRecOpenPending() {
+  const list = aurixRecPending();
+  if (!list.length) { _aurixRecClose('recPendingOverlay'); return; }
+  const rows = list.map((o, i) => {
+    const a = o.asset, ccy = String(a.assetCurrency || 'USD').toUpperCase(), est = _aurixRecEstimate(a, o.r);
+    return `<li class="rec-row" data-rec-i="${i}">
+      <div class="rec-row-h"><b>${escHtml(getDisplayName(a))}</b><span>${escHtml(_aurixRecDateLabel(o.date))} · ${escHtml(_aurixRecMoney(a, Number(o.r.amount)))}</span></div>
+      <div class="rec-row-f">
+        <label class="rec-f"><span>${escHtml(t('rec_qty'))}${est.qty ? ` <i>${escHtml(t('rec_est'))}</i>` : ''}</span>
+          <input class="rec-in" data-rec-qty type="text" inputmode="decimal" autocomplete="off" value="${escHtml(_aurixRecNumStr(est.qty, 6))}"></label>
+        <label class="rec-f"><span>${escHtml(t('rec_price')(ccy))}${est.price ? ` <i>${escHtml(t('rec_est'))}</i>` : ''}</span>
+          <input class="rec-in" data-rec-px type="text" inputmode="decimal" autocomplete="off" value="${escHtml(_aurixRecNumStr(est.price, 4))}"></label>
+      </div>
+      <p class="rec-err" role="alert"></p>
+      <div class="rec-actions"><button type="button" class="rec-btn rec-btn--ghost" data-rec-dismiss>${escHtml(t('rec_dismiss'))}</button>
+        <button type="button" class="rec-btn rec-btn--primary" data-rec-ok>${escHtml(t('rec_confirm'))}</button></div>
+    </li>`;
+  }).join('');
+  const html = `
+    <div class="manage-head"><div class="manage-id"><span class="manage-name">${escHtml(t('rec_pend_title'))}</span></div>
+      <button class="manage-x" type="button" data-rec-close aria-label="${escHtml(t('rec_cancel'))}">&times;</button></div>
+    <p class="rec-intro">${escHtml(t('rec_pend_note'))}</p>
+    <ul class="rec-list">${rows}</ul>
+    ${list.length > 1 ? `<div class="rec-actions rec-actions--all"><button type="button" class="rec-btn rec-btn--primary" data-rec-all>${escHtml(t('rec_confirm_all'))}</button></div>` : ''}`;
+  const ov = _aurixRecSheet('recPendingOverlay', html);
+  ov.querySelector('[data-rec-close]').addEventListener('click', () => _aurixRecClose('recPendingOverlay'));
+  const readRow = li => ({ q: _aurixRecReadNum(li.querySelector('[data-rec-qty]')), p: _aurixRecReadNum(li.querySelector('[data-rec-px]')) });
+  const confirmRow = li => {
+    const o = list[Number(li.dataset.recI)], v = readRow(li);
+    if (!(v.q > 0 && v.p > 0)) { li.querySelector('.rec-err').textContent = t('rec_row_err'); return false; }
+    const okc = aurixRecConfirm(o.asset.id, o.date, v.q, v.p);
+    if (!okc) li.querySelector('.rec-err').textContent = t('rec_busy');   // p. ej. aún sincronizando: nada a medias
+    return okc;
+  };
+  ov.querySelectorAll('.rec-row').forEach(li => {
+    li.querySelector('[data-rec-ok]').addEventListener('click', () => { if (confirmRow(li)) { _aurixRecAfterWrite(1); aurixRecOpenPending(); } });
+    li.querySelector('[data-rec-dismiss]').addEventListener('click', () => {
+      const o = list[Number(li.dataset.recI)];
+      if (aurixRecDismiss(o.asset.id, o.date)) { _aurixRecAfterWrite(0); aurixRecOpenPending(); }
+    });
+  });
+  const all = ov.querySelector('[data-rec-all]');
+  if (all) all.addEventListener('click', () => {
+    let n = 0, bad = false;
+    ov.querySelectorAll('.rec-row').forEach(li => { const v = readRow(li); if (!(v.q > 0 && v.p > 0)) { bad = true; li.querySelector('.rec-err').textContent = t('rec_row_err'); } });
+    if (bad) return;                                     // todo o nada: ninguna fila a medias
+    ov.querySelectorAll('.rec-row').forEach(li => { if (confirmRow(li)) n++; });
+    _aurixRecAfterWrite(n);
+    aurixRecOpenPending();
+  });
+}
+// ── Aviso en el Panel ──
+function _aurixRecRenderBanner() {
+  const top = document.querySelector('.dashboard-top'); if (!top || !top.parentNode) return;
+  let el = document.getElementById('recBanner');
+  const n = (typeof _bootLoadComplete !== 'undefined' && _bootLoadComplete) ? aurixRecPending().length : 0;
+  if (!n || (typeof activeCategory !== 'undefined' && activeCategory)) { if (el) el.hidden = true; return; }
+  if (!el) {
+    el = document.createElement('button');
+    el.type = 'button'; el.id = 'recBanner'; el.className = 'rec-banner';
+    el.addEventListener('click', aurixRecOpenPending);
+    top.parentNode.insertBefore(el, top.nextSibling);
+  }
+  el.hidden = false;
+  el.innerHTML = `<span class="rec-banner-ic" aria-hidden="true">↻</span><span class="rec-banner-t">${escHtml(t('rec_banner')(n))}</span><span class="rec-banner-go">${escHtml(t('rec_review'))} ›</span>`;
+}
