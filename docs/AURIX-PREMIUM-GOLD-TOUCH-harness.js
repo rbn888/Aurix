@@ -8,7 +8,9 @@ const app = fs.readFileSync(path.join(__dirname, '..', 'app.js'), 'utf8');
 const css = fs.readFileSync(path.join(__dirname, '..', 'styles.css'), 'utf8');
 let pass = 0, fail = 0;
 function ok(n, c) { if (c) { pass++; console.log('  ✓ ' + n); } else { fail++; console.log('  ✗ ' + n); } }
-const blk = css.slice(css.indexOf('v883 · TOQUES DORADOS PARA QUIEN YA ES PREMIUM'));
+const _gi = css.indexOf('v883 · TOQUES DORADOS PARA QUIEN YA ES PREMIUM');
+const _ge = css.indexOf('/* v883 · INFORME', _gi);   // sólo SU bloque: lo que viene detrás es otra pieza
+const blk = css.slice(_gi, _ge > _gi ? _ge : undefined);
 console.log('AURIX-PREMIUM-GOLD-TOUCH\n');
 ok('1 · la clase sólo con el plan confirmado por el servidor', /classList\.toggle\('aurix-is-premium', !!\(typeof _aurixEntLoaded === 'function' && _aurixEntLoaded\(\) && hasAurixPremiumAccess\(\)\)\)/.test(app));
 ok('2 · tres toques, todos bajo html.aurix-is-premium', (blk.match(/html\.aurix-is-premium /g) || []).length >= 3 && !/^\s*\.(dashboard-top|menu-identity-badge|aurix-intv21)/m.test(blk));
