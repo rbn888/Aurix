@@ -1828,3 +1828,9 @@ html[lang="es"] .iv2-shot .iv2-ans[data-q="3"]{ left:68.8%; top:67.02%; width:28
 .section .shot-fig:not(.hero-visual) img,
 .section .shot-fig:not(.hero-visual):hover img{ padding:0; background:transparent;
   border-radius:calc(var(--radius-lg) - clamp(8px, 2.4vw, 12px)); box-shadow:0 0 0 1px rgba(110,160,255,.14); }
+
+/* ── lp-commercial-12 · Explora (móvil) sin franja negra abajo — la captura CERRADA termina 11 px antes que las
+   abiertas (borde de la tarjeta en la fila 442 de 454) y esas filas eran el fondo de la página. Cerrada, el marco
+   acaba en el borde de la tarjeta; al abrir una pregunta vuelve a su alto completo (las abiertas no tienen franja). ── */
+.iv2-m-explore:not([data-open]){ aspect-ratio:756 / 443; }
+.iv2-m-explore:not([data-open]) > .iv2-m-card{ position:absolute; left:0; top:0; width:100%; }
