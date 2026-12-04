@@ -5023,6 +5023,22 @@ const T = {
     // Summary
     totalValue:      'Patrimonio',
     privHide:        'Ocultar cantidades',
+    rpt_week:        'Tu informe semanal',
+    rpt_month:       'Tu informe mensual',
+    rpt_ready_w:     'Tu informe semanal está listo',
+    rpt_ready_m:     'Tu informe mensual está listo',
+    rpt_open:        'Ver',
+    rpt_period:      (a, b) => `Del ${a} al ${b}`,
+    rpt_ret_w:       'Rentabilidad de la semana',
+    rpt_ret_m:       'Rentabilidad del mes',
+    rpt_ret_none:    'Aún no certificada para este periodo',
+    rpt_ret_note:    'Sin contar el dinero que añades o retiras.',
+    rpt_value:       (a, b) => `Tu patrimonio invertible pasó de ${a} a ${b}.`,
+    rpt_flow_in:     x => `Capital añadido en el periodo: ${x}.`,
+    rpt_flow_out:    x => `Capital retirado en el periodo: ${x}.`,
+    rpt_changes:     'Lo que más ha cambiado',
+    rpt_no_changes:  'Sin cambios relevantes en tu cartera en este periodo.',
+    rpt_cta:         'Ver mi análisis completo',
     privShow:        'Mostrar cantidades',
     rec_menu:        'Aportación periódica',
     rec_title:       'Aportación periódica',
@@ -8902,6 +8918,22 @@ const T = {
     // Summary
     totalValue:      'Portfolio value',   // no «Net worth»: la cifra excluye inmuebles (patrimonio invertible)
     privHide:        'Hide amounts',
+    rpt_week:        'Your weekly report',
+    rpt_month:       'Your monthly report',
+    rpt_ready_w:     'Your weekly report is ready',
+    rpt_ready_m:     'Your monthly report is ready',
+    rpt_open:        'View',
+    rpt_period:      (a, b) => `From ${a} to ${b}`,
+    rpt_ret_w:       'Return this week',
+    rpt_ret_m:       'Return this month',
+    rpt_ret_none:    'Not yet certified for this period',
+    rpt_ret_note:    'Excluding money you add or withdraw.',
+    rpt_value:       (a, b) => `Your investable wealth went from ${a} to ${b}.`,
+    rpt_flow_in:     x => `Capital added in the period: ${x}.`,
+    rpt_flow_out:    x => `Capital withdrawn in the period: ${x}.`,
+    rpt_changes:     'What changed most',
+    rpt_no_changes:  'No relevant changes in your portfolio in this period.',
+    rpt_cta:         'See my full analysis',
     privShow:        'Show amounts',
     rec_menu:        'Recurring contribution',
     rec_title:       'Recurring contribution',
@@ -39479,7 +39511,7 @@ function _aurixInvestablePerformance(range) {
   const r = range || (typeof activeRange !== 'undefined' ? activeRange : '30d');
   const out = {
     range: r, valid: false, returnPct: null, startAt: null, endAt: null,
-    startValue: null, endValue: null, observations: 0, flowCount: 0,
+    startValue: null, endValue: null, observations: 0, flowCount: 0, netFlow: null,
     externalFlowCount: 0, tradeFlowCount: 0, confidence: null, basis: 'investable-twr', fallbackReason: null,
     spanMs: null, nominalMs: null, coversNominal: null,
     // ── P1 · «TODO EL PERIODO REGISTRADO» PODÍA SER MEDIO PERIODO ──────────
@@ -39589,6 +39621,10 @@ function _aurixInvestablePerformance(range) {
       flows.push({ ts: f.ts, amount: amt });
     }
     out.flowCount = flows.length;
+    // v883 · INFORME — el capital neto que entró (+) o salió (−) en la ventana: la suma de los MISMOS flujos que
+    // este TWR neutraliza, con la misma conversión única. Aditivo: ninguna cifra existente cambia. Es capital
+    // añadido/retirado (incluye altas de activos), no «ganancia»; sólo se publica con `valid`.
+    out.netFlow = +flows.reduce((acc, f) => acc + f.amount, 0).toFixed(2);
     // Diagnostics only — the WN.8 axis does NOT gate neutralisation here.
     out.externalFlowCount = inWindow.filter(f => f.kind === 'deposit' || f.kind === 'withdrawal').length;
     out.tradeFlowCount    = inWindow.filter(f => (typeof _aurixFlowIsInternal === 'function') && _aurixFlowIsInternal(f.kind)).length;
@@ -80252,6 +80288,7 @@ function render(animate = false) {
   _categoryViewMounted = (activeCategory !== null);
   try { _aurixPrivSyncUI(); } catch (_) {}   // v880 · el ojo dice su estado en el idioma activo
   try { _aurixRecRenderBanner(); } catch (_) {}   // v881 · aportaciones periódicas por confirmar
+  try { _aurixReportRenderBanner(); } catch (_) {}   // v883 · informe semanal / mensual (Premium)
   // v883 · PREMIUM, CON DISCRECIÓN — quien ya es Premium ve el mismo oro de la oferta en tres sitios (filo de su
   // patrimonio, su distintivo y el borde de su análisis). Sólo con el plan CONFIRMADO por el servidor: mientras
   // se resuelve, nada (sin destellos de un estado que aún no se sabe).
