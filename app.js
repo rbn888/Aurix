@@ -27198,6 +27198,13 @@ function _renderDashboardDiscover() {
   // dinero: estas tarjetas acompañan, no gritan.
   let _trialChip = '';
   try { const el = (typeof aurixWelcomeOfferEligible === 'function') ? aurixWelcomeOfferEligible() : null; if (el) _trialChip = `<span class="pgw-trial">${esc(el.days + ' ' + t('wo_gift_unit'))}</span>`; } catch (_) {}
+  // Sin respuesta del servidor aún: se pregunta una vez y, si la cuenta puede usar la prueba, se repinta.
+  try {
+    if (!_trialChip && typeof _aurixTrialSrvLoad === 'function' && !_aurixTrialSrv.loading && (!_aurixTrialSrv.loaded || _aurixTrialSrv.uid !== _aurixWoUid())) {
+      const go = () => _aurixTrialSrvLoad().then(r => { if (r && r.eligible) { try { render(); } catch (_) {} } });
+      if (_aurixBillingPrices.loaded) go(); else _aurixBillingPricesLoad().then(go);
+    }
+  } catch (_) {}
   const card = (kind, viz, title, body, cta, nav) => `
     <article class="pgw-card is-${kind}">
       <div class="pgw-viz">${viz}</div>
