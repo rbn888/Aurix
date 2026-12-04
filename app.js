@@ -96241,10 +96241,13 @@ function aurixShowWelcomeOffer(source) {
       <div class="wo-hero">
         <span class="wo-eyebrow">${escHtml(t('wo_eyebrow'))}</span>
         <div class="wo-gift" aria-hidden="true"><b>${d}</b><span>${escHtml(t('wo_gift_unit'))}</span></div>
+      </div>
+      ${/* Prueba → promesa: primero lo que Aurix YA vio en su cartera; «Esto es solo el principio» lo remata. */''}
+      ${fact ? `<figure class="wo-fact"><figcaption>${escHtml(t('wo_fact_lead'))}</figcaption><blockquote>${escHtml(fact)}</blockquote></figure>` : ''}
+      <div class="wo-head">
         <h2 class="wo-title" id="woTitle">${escHtml(t('wo_title')(d))}</h2>
         <p class="wo-offer">${escHtml(t('wo_offer')(d))}</p>
       </div>
-      ${fact ? `<figure class="wo-fact"><figcaption>${escHtml(t('wo_fact_lead'))}</figcaption><blockquote>${escHtml(fact)}</blockquote></figure>` : ''}
       <button type="button" class="wo-cta" data-wo="cta">${escHtml(t('wo_cta')(d))}</button>
       <p class="wo-reassure">${escHtml(t('wo_reassure'))}</p>
       <button type="button" class="wo-later" data-wo="later">${escHtml(t('wo_later'))}</button>

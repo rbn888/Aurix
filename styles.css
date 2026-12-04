@@ -33595,3 +33595,5 @@ body.aurix-wo-lock { overflow: hidden; }
 .wo-fact { margin-top: 6px; }
 .wo-cta { margin-top: 4px; }
 .wo-legal { font-size: 11px; line-height: 1.4; color: rgba(150,160,180,0.72); margin-top: -2px; }
+.wo-head { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 6px; margin-top: 2px; }
+.wo-fact { margin-top: 0; }
