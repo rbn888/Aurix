@@ -417,7 +417,28 @@ export default async function handler(req, res) {
   // ── 4 · SESSION. The success URL proves nothing and is treated as such. ──
   const successUrl = (process.env.BILLING_SUCCESS_URL || `${APP_ORIGIN}/?billing=success`);
   const cancelUrl  = (process.env.BILLING_CANCEL_URL  || `${APP_ORIGIN}/?billing=cancelled`);
-  const trialDays  = Number(price.trial_days) > 0 ? Math.floor(Number(price.trial_days)) : 0;
+  let trialDays  = Number(price.trial_days) > 0 ? Math.floor(Number(price.trial_days)) : 0;
+  // ── 4a · UNA PRUEBA POR CUENTA (decisión del founder, v882: 30 días, oferta de bienvenida). ──
+  // El catálogo enciende la prueba para TODAS las sesiones; sin esta regla, quien cancela y vuelve
+  // tendría otra. Sólo hay prueba si esta cuenta NUNCA tuvo suscripción: ni en nuestra tabla (una
+  // fila con suscripción del proveedor o con `trial_end`) ni en el proveedor (cualquier estado,
+  // canceladas incluidas). Si no se puede comprobar, no se abre la sesión (fail closed, como 3b/3c):
+  // abrirla sin prueba cobraría hoy a quien esperaba 30 días gratis.
+  if (trialDays) {
+    try {
+      const rDb = await sb(`/subscriptions?user_id=eq.${user.id}&select=trial_end,provider_subscription_id`);
+      const dbRows = rDb.ok ? await rDb.json().catch(() => null) : null;
+      if (!Array.isArray(dbRows)) throw new Error(`db ${rDb.status}`);
+      const hadDb = dbRows.some(x => x && (x.trial_end || x.provider_subscription_id));
+      const rSt = await stripeGet(`/subscriptions?customer=${encodeURIComponent(customerId)}&status=all&limit=1`);
+      const jSt = await rSt.json().catch(() => null);
+      if (!rSt.ok || !jSt || !Array.isArray(jSt.data)) throw new Error(`stripe ${rSt.status}`);
+      if (hadDb || jSt.data.length > 0) trialDays = 0;
+    } catch (e) {
+      console.error('[billing/checkout] trial eligibility check failed', (e && e.message) || e);
+      return res.status(503).json({ ok: false, error: 'check_failed' });
+    }
+  }
 
   try {
     const payload = {

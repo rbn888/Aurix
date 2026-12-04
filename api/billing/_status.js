@@ -57,6 +57,8 @@ const STRIPE_API_VERSION = process.env.STRIPE_API_VERSION || '2024-06-20';
 // con el importe anterior, este endpoint devolverá `amount_not_approved:year` y
 // `ready_for_live:false` — que es exactamente lo que debe hacer hasta que el
 // corte LIVE se ejecute.
+// v882 · la duración de prueba aprobada por el founder (se aplica por sesión, una por cuenta).
+const APPROVED_TRIAL_DAYS = 30;
 const APPROVED = Object.freeze({
   year:  { amount_cents: 6999, currency: 'eur' },
   month: { amount_cents: 799,  currency: 'eur' },
@@ -197,10 +199,12 @@ export default async function handler(req, res) {
     entry.checks.currency_approved = entry.db.currency === ap.currency;
     if (!entry.checks.amount_approved) blockers.push('amount_not_approved:' + interval);
     if (!entry.checks.currency_approved) blockers.push('currency_not_approved:' + interval);
-    // §2 — «no añadir pruebas gratuitas». Un trial se enciende desde la BD sin
-    // desplegar, así que se comprueba aquí.
-    entry.checks.no_trial = entry.db.trial_days === 0;
-    if (!entry.checks.no_trial) blockers.push('trial_in_catalogue:' + interval);
+    // §2 — RE-DECIDIDO (v882, founder): la prueba gratuita es de 30 días exactos, ofrecida como
+    // bienvenida y aplicada por SESIÓN (con la regla de una por cuenta en el checkout). Un trial se
+    // enciende desde la BD sin desplegar, así que se comprueba aquí: 0 (apagada) o 30 (la aprobada);
+    // cualquier otro valor es un cambio no decidido.
+    entry.checks.trial_approved = entry.db.trial_days === 0 || entry.db.trial_days === APPROVED_TRIAL_DAYS;
+    if (!entry.checks.trial_approved) blockers.push('trial_not_approved:' + interval);
 
     if (mode === 'unset' || mode === 'publishable_invalid') { catalogue.push(entry); continue; }
     // ── EL PRECIO, EN EL PROVEEDOR. Sólo lectura. ───────────────────────────
@@ -240,9 +244,9 @@ export default async function handler(req, res) {
         if (!entry.checks.amount_matches_db) blockers.push('amount_mismatch_db_vs_stripe:' + interval);
         if (!entry.checks.currency_matches_db) blockers.push('currency_mismatch_db_vs_stripe:' + interval);
         if (!entry.checks.recurrence_matches) blockers.push('recurrence_mismatch:' + interval);
-        // «Sin prueba gratuita» es una decisión de producto, y hay DOS sitios
-        // donde puede encenderse. Se comprueban los dos y se distinguen por
-        // nombre: saber cuál de los dos lo enciende es la mitad del arreglo.
+        // La prueba se aplica por SESIÓN desde nuestro catálogo (con la regla de una por cuenta);
+        // un periodo de prueba en el PRECIO de Stripe la daría a todos y saltaría esa regla, así que
+        // en el precio debe seguir a 0. Se distinguen por nombre los dos sitios.
         entry.checks.no_trial_in_stripe = entry.stripe.trial_period_days === 0;
         if (!entry.checks.no_trial_in_stripe) blockers.push('trial_in_stripe_price:' + interval);
       }

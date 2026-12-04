@@ -205,8 +205,10 @@ console.log('\n4 · Los bloqueos, uno a uno:');
       ['price_inactive_in_stripe:month']],
     // RENOMBRADO (2026-09-24): el bloqueo se llamaba `trial_enabled`, que no
     // decía DÓNDE estaba encendido. Hay dos sitios y sólo se miraba uno.
-    ['prueba gratuita encendida en NUESTRO catálogo', { rows: [Object.assign({}, LIVE_ROWS[0], { trial_days: 7 }), LIVE_ROWS[1]], stripePrices: LIVE_PRICES },
-      ['trial_in_catalogue:year']],
+    // v882 · RE-DECIDIDO: la prueba aprobada es de 30 días; cualquier otra duración (aquí 7) es un cambio
+    // no decidido y bloquea.
+    ['prueba gratuita de duración NO aprobada en NUESTRO catálogo', { rows: [Object.assign({}, LIVE_ROWS[0], { trial_days: 7 }), LIVE_ROWS[1]], stripePrices: LIVE_PRICES },
+      ['trial_not_approved:year']],
     // ── EL HUECO QUE ESTE ENDPOINT TENÍA ──────────────────────────────────
     // Un precio de Stripe puede llevar su propio `trial_period_days`. No pasa
     // por nuestra tabla —lo aplica Stripe, no nuestro checkout—, así que el
@@ -248,6 +250,11 @@ console.log('\n4 · Los bloqueos, uno a uno:');
     ['una publishable key en la variable de secreto', { env: { STRIPE_SECRET_KEY: 'pk_live_x' }, rows: LIVE_ROWS, stripePrices: LIVE_PRICES },
       ['stripe_key_not_live:publishable_invalid']],
   ];
+  {
+    // v882 · la prueba APROBADA (30 días) no bloquea; 0 tampoco (apagada).
+    const r30 = await run({ rows: LIVE_ROWS.map(r => Object.assign({}, r, { trial_days: 30 })), stripePrices: LIVE_PRICES });
+    ok('4.1b prueba de 30 días (aprobada) en el catálogo: no es un bloqueo', !(r30.body.blockers || []).some(b => /^trial_/.test(b)), JSON.stringify(r30.body.blockers));
+  }
   for (const [name, opts, expected] of cases) {
     const r = await run(opts);
     const got = r.body.blockers || [];

@@ -730,7 +730,11 @@ console.log('\nD · checkout · identidad y precio de record');
   }
   let PREV = null;
   try { PREV = require('child_process').execSync('git show origin/main:api/billing/_checkout.js', { cwd: path.join(__dirname, '..'), stdio: ['ignore', 'pipe', 'ignore'] }).toString(); } catch (_) {}
-  if (PREV && PREV !== CO) {
+  // La «versión anterior» sólo reproduce el defecto si es ANTERIOR a la corrección (D.58): desde que
+  // main lleva la convergencia, cualquier cambio posterior en este fichero (p. ej. v882 · una prueba por
+  // cuenta) hacía comparar contra una main ya corregida y esperar de ella el defecto.
+  const PREV_HAS_FIX = !!PREV && /CONVERGENCIA/.test(PREV);
+  if (PREV && PREV !== CO && !PREV_HAS_FIX) {
     const before = await race(PREV);
     ok('D.58 REPRODUCIDO en la versión anterior: dos peticiones simultáneas dejan DOS sesiones pagables',
       before.open === 2 && before.urls[0] !== before.urls[1], JSON.stringify(before));
@@ -741,7 +745,7 @@ console.log('\nD · checkout · identidad y precio de record');
   const blind = await race(CO, { blindList: true });
   ok('D.60 aunque la LISTA no vea la sesión gemela (consistencia eventual), la idempotencia crea UNA sola',
     blind.created === 1 && blind.open === 1 && blind.urls[0] === blind.urls[1] && blind.codes.every(c => c === 200), JSON.stringify(blind));
-  if (PREV && PREV !== CO) {
+  if (PREV && PREV !== CO && !PREV_HAS_FIX) {
     const blindBefore = await race(PREV, { blindList: true });
     ok('D.61 …y en la versión anterior, en ese mismo caso, se creaban DOS', blindBefore.created === 2 && blindBefore.open === 2, JSON.stringify(blindBefore));
   }
@@ -768,6 +772,22 @@ console.log('\nD · checkout · identidad y precio de record');
   ok('D.16 …y con 14 días en el catálogo, el trial viaja al proveedor',
     decodeBody(withTrial.calls.find(c => c.url.endsWith('/v1/checkout/sessions')).init.body)
       .includes('subscription_data[trial_period_days]=14'));
+  // ── v882 · UNA PRUEBA POR CUENTA ─────────────────────────────────────────
+  const T30 = [{ provider_price_id: 'price_annual_real', amount_cents: 6999, currency: 'EUR', trial_days: 30, billing_interval: 'year' }];
+  const sessBody = r => { const c = r.calls.find(x => x.url.endsWith('/v1/checkout/sessions')); return c ? decodeBody(c.init.body) : null; };
+  const fresh = await callCheckout({ prices: T30 });
+  ok('D.16b cuenta nueva (sin suscripciones en ningún sitio) ⇒ viajan los 30 días',
+    (sessBody(fresh) || '').includes('subscription_data[trial_period_days]=30')
+    && fresh.calls.some(c => /api\.stripe\.com\/v1\/subscriptions\?customer=.*status=all/.test(c.url)));
+  const hadOwn = await callCheckout({ prices: T30, ownSub: [{ plan: 'free', status: 'canceled', provider_subscription_id: 'sub_old', trial_end: null }] });
+  ok('D.16c ya tuvo suscripción (nuestra tabla) ⇒ se abre la sesión SIN prueba',
+    hadOwn.res.code === 200 && !(sessBody(hadOwn) || 'x').includes('trial_period_days'));
+  const hadProv = await callCheckout({ prices: T30, providerSubs: [{ id: 'sub_x', status: 'canceled' }] });
+  ok('D.16d ya tuvo suscripción (en el proveedor, cancelada) ⇒ sin prueba',
+    hadProv.res.code === 200 && !(sessBody(hadProv) || 'x').includes('trial_period_days'));
+  const failProv = await callCheckout({ prices: T30, providerSubsFail: true });
+  ok('D.16e sin poder comprobarlo ⇒ no se abre ninguna sesión (fail closed)',
+    failProv.res.code === 503 && !failProv.calls.some(c => c.url.endsWith('/v1/checkout/sessions')));
   // ══ LO QUE SE MUESTRA ES LO QUE SE COBRA, O NO SE COBRA ════════════════
   // El catálogo decide DOS cosas que hasta ahora nadie contrastaba entre sí: el
   // importe que el paywall PINTA y el precio que Stripe COBRA. Son dos columnas
