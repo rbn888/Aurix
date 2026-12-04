@@ -33808,3 +33808,30 @@ html.aurix-is-premium .dashboard-top.hero-card::after { content: ''; position: a
 html.aurix-is-premium .menu-identity-badge[data-tier="premium"] { color: #1a1206; background: linear-gradient(180deg, #f0d9a2, #d4af5d);
   box-shadow: 0 0 12px rgba(212,175,93,0.28); }
 html.aurix-is-premium .aurix-intv21 > .intcc-hero, html.aurix-is-premium .aurix-intv21 .intcc-m-hero { border-top-color: rgba(230,196,128,0.38); }
+
+/* v883 · INFORME SEMANAL / MENSUAL — aviso discreto bajo el patrimonio (mismo oro sutil de lo Premium) y una hoja
+   sobria: el periodo, la rentabilidad certificada en grande, el valor y el capital en una línea, y los cambios. */
+.rpt-banner { display: flex; align-items: center; gap: 10px; width: 100%; margin: 12px 0 0; padding: 12px 16px; border-radius: 14px; cursor: pointer;
+  font: inherit; font-size: 14px; text-align: left; color: var(--text-primary, #e8ecf4);
+  background: linear-gradient(180deg, rgba(230,196,128,0.08), rgba(230,196,128,0.03)), var(--elev-1, #0b1019);
+  border: 1px solid rgba(230,196,128,0.30); }
+.rpt-banner[hidden] { display: none; }
+.rpt-banner:hover { border-color: rgba(240,212,154,0.55); }
+.rpt-banner-mark { width: 8px; height: 8px; border-radius: 50%; flex: 0 0 auto; background: linear-gradient(180deg, #f0d9a2, #d4af5d); box-shadow: 0 0 10px rgba(212,175,93,0.5); }
+.rpt-banner-t { flex: 1 1 auto; min-width: 0; font-weight: 650; }
+.rpt-banner-go { flex: 0 0 auto; font-weight: 700; color: rgb(230,196,128); }
+.rpt-sheet { gap: 16px; }
+.rpt-eyebrow { font-size: 11.5px; font-weight: 800; letter-spacing: .2em; text-transform: uppercase; color: rgb(230,196,128); }
+.rpt-block { display: flex; flex-direction: column; gap: 6px; padding: 14px; border-radius: 14px; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.07); }
+.rpt-k { font-size: 11px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--text-tertiary, #9097a6); }
+.rpt-ret { font-size: 32px; line-height: 1.1; font-weight: 800; letter-spacing: -0.02em; color: var(--text-bright, #fff); font-variant-numeric: tabular-nums; }
+.rpt-ret.is-up { color: var(--status-positive-text, #6fd6a0); }
+.rpt-ret.is-down { color: var(--status-negative-text, #ff9a85); }
+.rpt-ret.is-none { font-size: 16px; font-weight: 650; color: var(--text-secondary, #b8bfcc); }
+.rpt-note { font-size: 12.5px; color: var(--text-tertiary, #9097a6); }
+.rpt-line { margin: 0; font-size: 14.5px; line-height: 1.5; color: var(--text-primary, #e8ecf4); }
+.rpt-line.is-muted { color: var(--text-tertiary, #9097a6); }
+.rpt-list { margin: 0; padding-left: 18px; display: grid; gap: 6px; font-size: 14.5px; line-height: 1.45; color: var(--text-primary, #e8ecf4); }
+.rpt-cta { align-self: center; min-height: 46px; padding: 0 24px; border-radius: 999px; color: #f6e7c4; border: 1px solid rgba(230,196,128,0.55);
+  background: linear-gradient(180deg, rgba(230,196,128,0.18), rgba(230,196,128,0.06)), #0d1426; font-weight: 700; }
+.rpt-cta:hover { color: #fff4dc; border-color: rgba(240,212,154,0.85); }
