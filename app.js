@@ -1205,7 +1205,11 @@ function safeRedirect(path, source) {
   const base    = window.location.origin + (onAurix ? '/Aurix/' : '/');
   // Carry the incremented bounce count on the target so the bound survives the navigation without storage.
   const sep = target.indexOf('?') >= 0 ? '&' : '?';
-  window.location.href = base + target + sep + _AURIX_REDIRECT_URL_PARAM + '=' + nextBounce;
+  const url = base + target + sep + _AURIX_REDIRECT_URL_PARAM + '=' + nextBounce;
+  // v877 · ATRÁS DESDE EL ACCESO — la redirección SUSTITUYE la página (replace), no la apila: si se
+  // apilaba, «atrás» en la pantalla del correo volvía a la app sin sesión (un portfolio vacío) en
+  // vez de a la landing de la que venía el usuario. Mismo destino y mismo contador de rebotes.
+  try { window.location.replace(url); } catch (_) { window.location.href = url; }
   return true;
 }
 
