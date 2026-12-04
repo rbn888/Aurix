@@ -13,5 +13,6 @@ ok('1 · la figura lleva relleno negro #040507', /\.section \.shot-fig:not\(\.he
 ok('2 · la imagen no repite relleno y redondea sus esquinas', /img,\s*\n\.section \.shot-fig:not\(\.hero-visual\):hover img\{ padding:0;[^}]*border-radius:calc\(var\(--radius-lg\) - clamp\(8px, 2\.4vw, 12px\)\)/.test(blk));
 ok('3 · la regla es la última del fichero (gana a la de móvil)', i > css.lastIndexOf('INTEL-V2-LAYERS:END'));
 ok('4 · cubre las tres capturas (Posiciones, Mercados, Espacio)', (html.match(/<figure class="shot-fig(?! hero-visual)[^"]*">/g) || []).length === 3);
+ok('5 · Mercados sin rótulo debajo de la captura', !/lp\.mkt\.note|Interface shown in Spanish/.test(html) && !/lp\.mkt\.note/.test(fs.readFileSync(path.join(__dirname, '..', 'landing', 'app.js'), 'utf8')));
 console.log('\n' + pass + ' passed, ' + fail + ' failed');
 if (fail) process.exit(1);

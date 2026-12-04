@@ -1828,4 +1828,3 @@ html[lang="es"] .iv2-shot .iv2-ans[data-q="3"]{ left:68.8%; top:67.02%; width:28
 .section .shot-fig:not(.hero-visual) img,
 .section .shot-fig:not(.hero-visual):hover img{ padding:0; background:transparent;
   border-radius:calc(var(--radius-lg) - clamp(8px, 2.4vw, 12px)); box-shadow:0 0 0 1px rgba(110,160,255,.14); }
-.section .shot-fig:not(.hero-visual) > .shot-caption{ margin:10px 4px 2px; }
