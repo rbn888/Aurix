@@ -26838,10 +26838,10 @@ function _renderDashboardPlans() {
     // subrejilla compartida, así que cabecera, cifra, visual, métricas y CTA quedan a la misma
     // altura en toda la fila sin estirar ninguna tarjeta con huecos.
     return `
-      <article class="wspl-card has-cover${enter ? ' is-enter' : ''}" data-wspl-id="${esc(p.id)}" data-wspl-kind="${esc(it.kind)}" data-wspl-ref="${esc(ref)}" data-ws-accent="${esc(spec.accent || 'blue')}">
-        ${/* Remate visual — la portada de su capacidad COMPLEMENTA (decorativa, sin cifras); los
-              datos del documento siguen mandando debajo. Sustituye al icono grande. */''}
-        <div class="wspl-cover" aria-hidden="true">${_wsCapCoverBgHtml(spec.tool)}${_wsCapCoverHtml(spec.tool)}</div>
+      <article class="wspl-card${enter ? ' is-enter' : ''}" data-wspl-id="${esc(p.id)}" data-wspl-kind="${esc(it.kind)}" data-wspl-ref="${esc(ref)}" data-ws-accent="${esc(spec.accent || 'blue')}">
+        ${/* v879 · PLANES SIN PORTADA — decisión del founder: en el Panel el inversor quiere ver SUS cifras, no
+              una ilustración. La tarjeta del plan es su resumen (nombre, cifra principal, proporción,
+              métricas, «Continuar»); las portadas se quedan en las herramientas (Espacio y accesos fijados). */''}
         <div class="wspl-card-id">
           <button type="button" class="dash-grip" title="${esc(t('dash_grip'))}" aria-label="${esc(t('dash_grip') + ' — ' + nm)}" aria-describedby="dashReorderHintPlans">
             <svg viewBox="0 0 10 16" aria-hidden="true"><circle cx="2.5" cy="3" r="1.3"/><circle cx="7.5" cy="3" r="1.3"/><circle cx="2.5" cy="8" r="1.3"/><circle cx="7.5" cy="8" r="1.3"/><circle cx="2.5" cy="13" r="1.3"/><circle cx="7.5" cy="13" r="1.3"/></svg>
