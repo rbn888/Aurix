@@ -80252,6 +80252,10 @@ function render(animate = false) {
   _categoryViewMounted = (activeCategory !== null);
   try { _aurixPrivSyncUI(); } catch (_) {}   // v880 · el ojo dice su estado en el idioma activo
   try { _aurixRecRenderBanner(); } catch (_) {}   // v881 · aportaciones periódicas por confirmar
+  // v883 · PREMIUM, CON DISCRECIÓN — quien ya es Premium ve el mismo oro de la oferta en tres sitios (filo de su
+  // patrimonio, su distintivo y el borde de su análisis). Sólo con el plan CONFIRMADO por el servidor: mientras
+  // se resuelve, nada (sin destellos de un estado que aún no se sabe).
+  try { document.documentElement.classList.toggle('aurix-is-premium', !!(typeof _aurixEntLoaded === 'function' && _aurixEntLoaded() && hasAurixPremiumAccess())); } catch (_) {}
   assets.forEach(asset => {
     migrateLegacyAssetToTransactions(asset);
     sanitizeTransactionPrices(asset);

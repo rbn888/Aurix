@@ -33799,3 +33799,12 @@ html body .pgw-card:hover .pgw-cta, html body .pgw-card .pgw-cta:hover { color: 
   background: linear-gradient(180deg, rgba(230,196,128,0.24), rgba(230,196,128,0.08)), #0d1426; }
 html body .pgw-card .pgw-cta:focus-visible { outline-color: rgba(240,212,154,0.9); }
 html body .aurix-premium-modal .aurix-premium-value-lead { color: rgb(230,196,128); letter-spacing: .18em; }
+
+/* v883 · TOQUES DORADOS PARA QUIEN YA ES PREMIUM — sutiles: un filo, un distintivo y un borde. Ni cifras, ni
+   verdes/rojos, ni botones cambian. Sólo con `html.aurix-is-premium` (plan confirmado por el servidor). */
+html.aurix-is-premium .dashboard-top.hero-card { position: relative; }
+html.aurix-is-premium .dashboard-top.hero-card::after { content: ''; position: absolute; top: 0; left: 18%; right: 18%; height: 1px;
+  pointer-events: none; z-index: 2; background: linear-gradient(90deg, transparent, rgba(240,212,154,0.75), transparent); }
+html.aurix-is-premium .menu-identity-badge[data-tier="premium"] { color: #1a1206; background: linear-gradient(180deg, #f0d9a2, #d4af5d);
+  box-shadow: 0 0 12px rgba(212,175,93,0.28); }
+html.aurix-is-premium .aurix-intv21 > .intcc-hero, html.aurix-is-premium .aurix-intv21 .intcc-m-hero { border-top-color: rgba(230,196,128,0.38); }
