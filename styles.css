@@ -33432,3 +33432,16 @@ button.intv14-cmp-range.is-off:hover { background: var(--elev-2); border-color: 
 html.aurix-private .aurix-priv-toggle .aurix-priv-eye { display: none; }
 html.aurix-private .aurix-priv-toggle .aurix-priv-eye-off { display: block; }
 html.aurix-private .aurix-priv-toggle { color: var(--text-link, #8fb3ff); }
+
+/* v880 · MEMBRESÍA SIN SALTO (P1-14) — en móvil Ajustes era una tarjeta CENTRADA: cuando su contenido crecía
+   (la tarjeta «Gestionar mi plan» llega tras consultar la suscripción, o al cambiar de sección) su borde
+   superior subía y la ✕ cambiaba de sitio bajo el dedo. Anclada arriba, crece hacia abajo y la ✕ no se mueve.
+   Mismo alto máximo (con scroll interno) restando ese margen superior. */
+@media (max-width: 768px) {
+  #settingsOverlay { align-items: flex-start; }
+  #settingsOverlay .modal--settings {
+    align-self: flex-start;
+    margin-top: calc(env(safe-area-inset-top, 0px) + 64px);
+    max-height: calc(100dvh - env(safe-area-inset-top, 0px) - 64px - var(--aurix-modal-safe-bottom) - 16px);
+  }
+}
