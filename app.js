@@ -85024,6 +85024,13 @@ txOverlay.addEventListener('click', e => { if (e.target === txOverlay) closeTxMo
 // Y si no hay precio de mercado con el que valorar la posición, esa fila NO se
 // publica: un cero ahí diría que la posición no vale nada (§38).
 // Todo en la divisa del ACTIVO, que es la del precio por unidad: no se mezcla.
+// v885 — valor de la operación. El oro guarda qty = peso (g|oz|kg) y price = USD por ONZA; `qty * price`
+// daba 100 g × 3.782 = 378.200 (≈12.159 real). Para oro se valora con el MISMO dueño que la posición
+// (`assetNativeValue`: gramos × pureza × precio/OZ_TO_G); el resto sigue siendo qty × price.
+function _aurixTxOpValue(asset, qty, price) {
+  if (asset && asset.ticker === 'XAU' && asset.karat) return assetNativeValue({ ...asset, qty, price });
+  return qty * price;
+}
 function _aurixTxUpdatePreview() {
   const box = document.getElementById('txPreview');
   if (!box) return;
@@ -85039,7 +85046,7 @@ function _aurixTxUpdatePreview() {
   const after  = isSell ? (held - qty) : (held + qty);
   const set = (id, v) => { const e = document.getElementById(id); if (e) e.textContent = v; };
   set('txOpLabel', t(isSell ? 'txOpProceeds' : 'txOpCost'));
-  set('txOpValue', formatDisplay(qty * price, cur));
+  set('txOpValue', formatDisplay(_aurixTxOpValue(asset, qty, price), cur));
   set('txAfterQtyLabel', t('txQtyAfter'));
   set('txAfterQty', formatQty(Math.max(0, after)));
   const mkt = Number(asset.price);
