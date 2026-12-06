@@ -76,6 +76,8 @@ const fund = () => ({ id: 'f1', type: 'etf', qty: 10, price: 100, costBasis: 900
     && G('aurixRecSave')('f1', { amount: 10, freq: 'weekly', day: 3, start: '2026-01-01' }) === true);
   const c = fund(); cx.setAssets([c]); G('aurixRecConfirm')('f1', '2026-09-05', 1, 100);
   G('aurixRecDismiss')('f1', '2026-10-05'); G('aurixRecDismiss')('f1', '2026-11-05');
+  // v885 · sin depender del día en que corre: se descartan también las que hayan vencido después (el 5-12…).
+  G('aurixRecPending')().forEach(p => { if (p && p.date) G('aurixRecDismiss')('f1', p.date); });
   G('aurixRecRemove')('f1');
   ok('16 · quitar el calendario no toca las compras confirmadas', !c.recurring && c.transactions.some(t => t.rec === 'r1:2026-09-05'));
   ok('17 · liquidez, inmuebles, metales y posiciones cerradas fuera', ['cash', 'real_estate', 'metal'].every(tp => !G('_aurixRecSupported')({ type: tp }))

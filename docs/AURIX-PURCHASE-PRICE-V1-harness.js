@@ -190,7 +190,8 @@ console.log('10 — recompute + owner wiring (source contracts):');
   ok('10.4 submit tail recomputes: save() + render(true) + onPortfolioChange(true)', /save\(\);\s*\n\s*render\(true\);\s*\n\s*closeModal\(\);[\s\S]{0,120}onPortfolioChange\(true\)/.test(app));
   ok('10.5 field shown for ALL priced market assets incl gold; XAU labelled per-oz; hidden on deselect', /_ppg\.style\.display = '';\s*\n\s*const _ppu = document\.getElementById\('purchasePriceUnit'\); if \(_ppu\) _ppu\.textContent = \(entry\.ticker === 'XAU'\) \? t\('purchasePricePerOz'\) : '';/.test(app) && /purchasePriceGroup'\); if \(_ppg\) _ppg\.style\.display = 'none';/.test(app));
   ok('10.6 real-estate + cash paths create NO purchase-price tx (excluded)', /type:\s*'real_estate'/.test(app) && /type:\s*'cash'/.test(app));
-  ok('10.9 gold uses the canonical per-oz unit — NO parallel conversion added (label only)', /purchasePricePerOz: ' por onza'/.test(app) && /purchasePricePerOz: ' per oz'/.test(app) && /id="purchasePriceUnit"/.test(html));
+  // v885 · la etiqueta dice ahora «onza troy (31,1 g)» para que, con gramos elegidos, no parezca un error.
+  ok('10.9 gold uses the canonical per-oz unit — NO parallel conversion added (label only)', /purchasePricePerOz: ' por onza troy \(31,1 g\)'/.test(app) && /purchasePricePerOz: ' per troy oz \(31\.1 g\)'/.test(app) && /id="purchasePriceUnit"/.test(html));
   ok('10.7 HTML: optional purchase-price field sits between Quantity and Custodian in #qtyGroup', /id="assetPurchasePrice"/.test(html) && html.indexOf('id="assetPurchasePrice"') > html.indexOf('id="assetQty"') && html.indexOf('id="assetPurchasePrice"') < html.indexOf('id="assetLocationType"'));
   ok('10.8 helper copy present (ES+EN "Average price paid per unit")', /purchasePriceHint: 'Precio medio pagado por unidad\.'/.test(app) && /purchasePriceHint: 'Average price paid per unit\.'/.test(app));
 }

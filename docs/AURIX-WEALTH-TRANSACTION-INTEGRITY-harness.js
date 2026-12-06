@@ -119,9 +119,12 @@ const cashOp = new Function('_nativeToUSD', '_aurixNewFlowId', '_aurixCaptureFlo
 
 // El owner del efecto económico de una compra/venta NO-cash.
 let JOURNAL = [];
-const _ledgerTrade = new Function('_aurixJournalAppend', '_nativeToUSD', '_aurixCaptureFlow', 'window',
+// v885 · el coste de la operación sale de la fórmula única `_aurixTxNativeAmount` (la real, no un doble).
+const _aurixTxNativeAmount = new Function('_goldGrams', '_goldPurity', 'OZ_TO_G',
+  fnSource('_aurixTxNativeAmount') + '\n;return _aurixTxNativeAmount;')(_goldGrams, _goldPurity, OZ_TO_G);
+const _ledgerTrade = new Function('_aurixJournalAppend', '_nativeToUSD', '_aurixCaptureFlow', 'window', '_aurixTxNativeAmount',
   fnSource('_ledgerTrade') + '\n;return _ledgerTrade;')(
-    (type, id, d) => JOURNAL.push({ type, id, d }), _nativeToUSD, _aurixCaptureFlow, {});
+    (type, id, d) => JOURNAL.push({ type, id, d }), _nativeToUSD, _aurixCaptureFlow, {}, _aurixTxNativeAmount);
 
 const _aurixTwrChain = new Function(fnSource('_aurixTwrChain') + '\n;return _aurixTwrChain;')();
 

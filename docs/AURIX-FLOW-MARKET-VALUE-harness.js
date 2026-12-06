@@ -15,7 +15,7 @@ const ctx = { flows, Number, Object, Math, isFinite, window: {},
   _aurixCaptureFlow: (kind, usd, ts, id, note, src, extra) => flows.push({ kind, usd, id, intent: extra && extra.intent, costUSD: extra && extra.costUSD }) };
 vm.createContext(ctx);
 const OZ = app.match(/\nconst OZ_TO_G = [^;]+;/)[0], PT = app.match(/\nconst _PURITY_TABLE = [^;]+;/)[0];
-vm.runInContext(OZ + PT + ['_goldPurity', '_goldGrams', 'liquidityNominal', 'assetNativeValue', '_ledgerTrade'].map(n => { try { return fnSrc(n); } catch (e) { if (n === 'liquidityNominal') return 'function liquidityNominal(a){return Number(a.qty)||0;}'; throw e; } }).join('\n'), ctx);
+vm.runInContext(OZ + PT + ['_goldPurity', '_goldGrams', '_aurixTxNativeAmount', 'liquidityNominal', 'assetNativeValue', '_ledgerTrade'].map(n => { try { return fnSrc(n); } catch (e) { if (n === 'liquidityNominal') return 'function liquidityNominal(a){return Number(a.qty)||0;}'; throw e; } }).join('\n'), ctx);
 const last = () => flows[flows.length - 1];
 const near = (a, b) => Math.abs(a - b) < 1e-6;
 // P0-09 · oro
@@ -46,7 +46,7 @@ ok('R1 en una venta el coste va con signo (−400)', near(last().costUSD, -400),
 ok('R1 «coste registrado» sale de _aurixFlowCostUSD (no de amountUSD)', /let _src = \(typeof _aurixFlowCostUSD === 'function'\) \? _aurixFlowCostUSD\(f\) : f\.amountUSD;/.test(app));
 // Revisión financiera (2.ª, alto): en OTRO dispositivo no hay costUSD ⇒ el coste se reconstruye de la transacción.
 { const c2 = { Number, String, Math, assets: [{ id: 'p', assetCurrency: 'USD', transactions: [{ type: 'buy', qty: 10, price: 150, ts: 5, mkt: 200 }, { type: 'sell', qty: 2, price: 210, ts: 9 }] }],
-    _nativeToUSD: (v, c) => (c === 'EUR' ? v * 1.1 : v) }; vm.createContext(c2); vm.runInContext(app.match(/\nconst _AURIX_FLOW_MARKET_SINCE = [^;]+;/)[0] + fnSrc('_aurixFlowCostUSD'), c2);
+    _nativeToUSD: (v, c) => (c === 'EUR' ? v * 1.1 : v) }; vm.createContext(c2); vm.runInContext(app.match(/\nconst _AURIX_FLOW_MARKET_SINCE = [^;]+;/)[0] + OZ + PT + ['_goldPurity', '_goldGrams', '_aurixTxNativeAmount', '_aurixFlowCostUSD'].map(fnSrc).join('\n'), c2);   // v885 · importe por la fórmula única
   ok('R3 otro dispositivo (sin costUSD): coste = 10 × 150 de la transacción, no los 2.000 a mercado', near(c2._aurixFlowCostUSD({ assetId: 'p', ts: 5, amountUSD: 2000 }), 1500));
   ok('R3 venta: coste con signo (−2 × 210)', near(c2._aurixFlowCostUSD({ assetId: 'p', ts: 9, amountUSD: -420 }), -420));
   ok('R3 sin transacción: costUSD local y, si no, amountUSD (filas anteriores a v876)', near(c2._aurixFlowCostUSD({ assetId: 'x', ts: 1, amountUSD: 700, costUSD: 600 }), 600) && near(c2._aurixFlowCostUSD({ assetId: 'x', ts: 1, amountUSD: 700 }), 700));

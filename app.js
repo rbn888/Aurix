@@ -5541,7 +5541,7 @@ const T = {
     purchasePriceLabel: 'Precio de compra',
     purchasePriceOptional: ' (opcional)',
     purchasePriceHint: 'Precio medio pagado por unidad.',
-    purchasePricePerOz: ' por onza',
+    purchasePricePerOz: ' por onza troy (31,1 g)',   // v885 · con gramos elegidos, la etiqueta dice por qué es por onza
     // Bottom nav
     tabHome:     'Inicio',
     tabInsights: 'Insights',
@@ -9406,7 +9406,7 @@ const T = {
     purchasePriceLabel: 'Purchase price',
     purchasePriceOptional: ' (optional)',
     purchasePriceHint: 'Average price paid per unit.',
-    purchasePricePerOz: ' per oz',
+    purchasePricePerOz: ' per troy oz (31.1 g)',
     filterAll: 'All', filterCrypto: 'Crypto', filterStock: 'Stocks',
     filterEtf: 'ETF / Funds', filterMetal: 'Metals', filterRE: 'Real Estate',
     reName: 'Property name', reValueLabel: 'Property value',
@@ -13869,7 +13869,8 @@ function _ledgerTrade(asset, type, qty, price, ts, realized) {
       const usd = _nativeToUSD(_flowNative, asset.assetCurrency);
       // El COSTE de la operación (cantidad × precio de la operación) viaja aparte: es lo que Inteligencia
       // publica como «coste registrado» (`_aurixRegisteredOperations`), y ya no es el importe del flujo.
-      const _costUSD = _nativeToUSD((Number(qty) || 0) * (Number(price) || 0), asset.assetCurrency);
+      // v885 · el coste con la fórmula única (el oro guardaba ~31× más: gramos × precio por onza).
+      const _costUSD = _nativeToUSD(_aurixTxNativeAmount(asset, { qty: Number(qty) || 0, price: Number(price) || 0 }), asset.assetCurrency);
       if (Number.isFinite(usd) && usd > 0) {
         // A1 — la intención aquí la determina el MECANISMO sin ambigüedad: ésta es
         // la ruta interna de compraventa, declarada interna por el propio contrato
@@ -14223,7 +14224,7 @@ function _aurixFlowCostUSD(f) {
     const tx = (a && Array.isArray(a.transactions))
       ? a.transactions.find(t => t && Number(t.ts) === Number(f.ts) && String(t.type || 'buy').toLowerCase() === side && !t.opening) : null;
     if (tx && Number.isFinite(Number(tx.qty)) && Number.isFinite(Number(tx.price)) && typeof _nativeToUSD === 'function') {
-      const usd = _nativeToUSD(Math.abs(Number(tx.qty) * Number(tx.price)), a.assetCurrency);
+      const usd = _nativeToUSD(_aurixTxNativeAmount(a, tx), a.assetCurrency);   // v885 · oro: gramos × pureza ÷ onza
       if (Number.isFinite(usd)) return sign * usd;
     }
     if (Number.isFinite(Number(f.costUSD))) return Number(f.costUSD);
@@ -16665,6 +16666,19 @@ function _goldGrams(qty, unit) {
   if (unit === 'oz') return qty * OZ_TO_G;
   if (unit === 'kg') return qty * 1000;
   return qty;
+}
+// v885 · EL IMPORTE DE UNA OPERACIÓN, en la moneda del activo y con UNA sola fórmula. El oro físico
+// guarda la cantidad en su unidad (g | oz | kg) y el precio por ONZA troy: su importe es gramos ×
+// pureza ÷ OZ_TO_G × precio, la misma conversión que `assetNativeValue` y el coste. `qty × price`
+// multiplicaba gramos por el precio de la onza (10 g a 3.650 US$/oz salían 36.501 US$ en vez de 1.173).
+// `px` permite valorar con otro precio (p. ej. el de mercado del momento); por defecto, el de la operación.
+function _aurixTxNativeAmount(asset, tx, px) {
+  const qty = Number(tx && tx.qty), price = Number(px != null ? px : (tx && tx.price));
+  if (!Number.isFinite(qty) || !Number.isFinite(price)) return NaN;
+  if (asset && asset.karat && String(asset.ticker || '').toUpperCase() === 'XAU') {   // `karat` truthy, como assetNativeValue
+    return Math.abs(_goldGrams(qty, asset.goldUnit || 'g') * _goldPurity(asset.karat) * (price / OZ_TO_G));
+  }
+  return Math.abs(qty * price);
 }
 
 // LIQ-2: canonical liquidity valuation helpers — single source of truth
@@ -52850,8 +52864,12 @@ try {
           if (!a || !Array.isArray(a.transactions)) return;
           a.transactions.forEach(tx => {
             if (!tx || !Number.isFinite(tx.ts) || !Number.isFinite(tx.qty) || !Number.isFinite(tx.price)) return;
-            const nat = Math.abs(Number(tx.qty) * Number(tx.price));
-            const usd = (typeof _nativeToUSD === 'function') ? _nativeToUSD(nat, a.assetCurrency) : nat;
+            // v885 · espejo EXACTO del backfill real: precio de mercado si la tx lo guardó, fórmula única del
+            // oro y ancla EUR. Si no, las claves del forense no coincidían con las de verdad.
+            const _fpx = (Number.isFinite(Number(tx.mkt)) && Number(tx.mkt) > 0) ? Number(tx.mkt) : Number(tx.price);
+            const nat = _aurixTxNativeAmount(a, tx, _fpx);
+            const _fcur = String(a.assetCurrency || 'USD').toUpperCase();
+            const usd = (_fcur === 'EUR') ? nat / _AURIX_EUR_ANCHOR : ((typeof _nativeToUSD === 'function') ? _nativeToUSD(nat, a.assetCurrency) : nat);
             if (!Number.isFinite(usd) || usd <= 0) return;
             const sell = String(tx.type || '').toLowerCase() === 'sell';
             const signed = sell ? -usd : usd;
@@ -60528,7 +60546,17 @@ function _aurixMktRenderHead(vm, opts) {
         : '';
     } catch (_) { iconEl.innerHTML = ''; }
   }
-  _aurixMktHeadField(document.getElementById('mktPrvName'),   id.name,   id.name.value);
+  // v885 · los metales se nombran en el idioma de la app («Oro», no «Gold» en español): el nombre del
+  // proveedor viene en inglés. Sólo el rótulo; símbolo, precio y datos no cambian.
+  const _mktLocName = (() => {
+    try {
+      const raw = String((id.ticker && id.ticker.value) || '').toUpperCase().trim();
+      const mm = /^(XAU|XAG)(\/?USD)?$/.exec(raw);   // sólo el metal al contado, no un índice como ^XAU
+      const m = t('metalNames');
+      return (mm && m && typeof m === 'object' && m[mm[1]]) ? m[mm[1]] : null;
+    } catch (_) { return null; }
+  })();
+  _aurixMktHeadField(document.getElementById('mktPrvName'),   id.name,   _mktLocName || id.name.value);
   _aurixMktHeadField(document.getElementById('mktPrvSymbol'), id.ticker, id.ticker.value);
 
   // Tipo: etiqueta traducida del propio tipo canónico del view model.
@@ -85319,10 +85347,16 @@ function _mngRenderTx() {
     let date = ''; try { date = new Date(tx.ts).toLocaleDateString(lang === 'en' ? 'en-GB' : 'es-ES', { day: '2-digit', month: 'short', year: 'numeric' }); } catch (_) {}
     const isBuy  = tx.type === 'buy';
     const label  = isBuy ? t('txTypeBuy') : t('txTypeSell');
-    const amount = (Number(tx.qty) || 0) * (Number(tx.price) || 0);
+    // v885 · el importe con la fórmula única (el oro ya no sale ~31× inflado) y, en el oro, la
+    // cantidad con SU unidad y el precio rotulado «/oz»: 10 g @ 3.650 US$/oz, no «10 @ 3.650 US$».
+    const amt0   = _aurixTxNativeAmount(a, tx);
+    const amount = Number.isFinite(amt0) ? amt0 : 0;
+    const _gold  = a.karat != null && String(a.ticker || '').toUpperCase() === 'XAU';
+    const _qtyTx = _gold ? formatQty(tx.qty) + ' ' + (a.goldUnit || 'g') : formatQty(tx.qty);
+    const _pxTx  = '@ ' + formatCurrency(tx.price, cur) + (_gold ? '/oz' : '');
     return `<div class="mng-tx-row ${isBuy ? 'up' : 'down'}">
       <span class="mng-tx-type">${escHtml(label)}</span>
-      <span class="mng-tx-meta">${escHtml([formatQty(tx.qty), '@ ' + formatCurrency(tx.price, cur), date].filter(Boolean).join(' · '))}</span>
+      <span class="mng-tx-meta">${escHtml([_qtyTx, _pxTx, date].filter(Boolean).join(' · '))}</span>
       <span class="mng-tx-amount">${escHtml(formatCurrency(amount, cur))}</span>
     </div>`;
   }).join('');
@@ -86470,6 +86504,7 @@ function _aurixPreloadBootIcons() {
     // wealth-ledger can run its one-time, idempotent backfill. Additive only;
     // no behaviour change if the listener/module is absent.
     try { window.dispatchEvent(new CustomEvent('aurix:portfolio-ready')); } catch (_) {}
+    try { if (typeof _settingsPopulate === 'function') _settingsPopulate(); } catch (_) {}   // v885 · sesión ya resuelta
 
     // 2a. RESET-6 tombstone — restore sane defaults before any render so
     // stale UI prefs from the prior session never leak across the reload.
@@ -91335,6 +91370,9 @@ function _aurixEntApplyToUi(features) {
   try { _wsDocsPullOnce(); } catch (_) {}
   // Y, si se recargó dentro de un documento, se reabre (una vez, con el derecho ya resuelto).
   try { _wsWorkRestoreOnce(); } catch (_) {}
+  // v885 · Ajustes se rellena AQUÍ también (sesión y plan resueltos), no sólo al abrirse: antes, con la
+  // sesión Premium activa, el panel oculto decía «Local · sin sesión» y el email vacío hasta abrirlo.
+  try { if (typeof _settingsPopulate === 'function') _settingsPopulate(); } catch (_) {}
   // La pestaña activa, si su contenido depende del derecho.
   try {
     const tab = (typeof currentTab !== 'undefined') ? currentTab : null;
@@ -93850,8 +93888,10 @@ try {
     const type = a.type || 'other';
     const cat = (TYPE_META[type] && TYPE_META[type].label) || type;
     const ccy = String(a.assetCurrency || a.currency || baseCurrency || 'USD').toUpperCase();
-    const qty = Number(a.qty), px = Number(a.price);
-    const amount = (Number.isFinite(qty) && Number.isFinite(px)) ? qty * px : null;
+    // v885 · el importe sale de la MISMA valoración que el Panel (`assetNativeValue`, en la moneda del
+    // activo). `qty × price` multiplicaba GRAMOS de oro por el precio de la ONZA: 100 g salían 378.200 US$.
+    let amount = null;
+    try { const v = Number(assetNativeValue(a)); amount = Number.isFinite(v) ? v : null; } catch (_) { amount = null; }
     const name = (type === 'cash') ? '' : String(a.name || a.ticker || '');
     const rows = [
       `<div class="onb-sum-row"><dt>${esc(t('onbSumCategory'))}</dt><dd>${esc(cat)}${name ? ' · ' + esc(name) : ''}</dd></div>`,
