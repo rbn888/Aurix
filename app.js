@@ -5393,6 +5393,7 @@ const T = {
     estimatedVal:    'Valor estimado:',
     addToPortfolio:  'Añadir a cartera',
     mkt_owned_add:   'En cartera · Registrar compra',
+    mkt_owned_chip:  'En tu patrimonio',
     mkt_quote_na:    'Cotización no disponible',
     mkt_quoted_in:   c => `Cotiza en ${c}`,
     ccyNotSupported: 'Esta moneda todavía no es compatible con la valoración total',
@@ -9268,6 +9269,7 @@ const T = {
     estimatedVal:    'Estimated value:',
     addToPortfolio:  'Add to portfolio',
     mkt_owned_add:   'In portfolio · Record a buy',
+    mkt_owned_chip:  'In your wealth',
     mkt_quote_na:    'Quote not available',
     mkt_quoted_in:   c => `Quoted in ${c}`,
     ccyNotSupported: 'This currency is not yet supported in the total valuation',
@@ -67662,6 +67664,18 @@ function _aurixMktOwnedAsset(item) {
     return list.find(a => _aurixSameAssetIdentity(a, sel, { lenientCcy: true })) || null;
   } catch (_) { return null; }
 }
+// v886 · ¿Tienes este activo? Para la marca «En tu patrimonio» de Mercado. El oro y la plata físicos se
+// guardan como XAU/XAG (con quilates y unidad) y la fila de Materias es XAUUSD: se reconocen por el METAL,
+// cualquier quilate. El resto, por el juez de identidad de siempre. Sólo lectura: no decide fusiones.
+function _aurixMktOwnsItem(item) {
+  try {
+    if (_aurixMktAddableType(item) === 'metal') {
+      const m = /^(XAU|XAG)(USD)?$/.exec(normalizeSymbol(item.ticker || item.symbol || ''));
+      if (m) return ((typeof activeAssets === 'function') ? activeAssets() : []).some(a => a && String(a.ticker || '').toUpperCase() === m[1]);
+    }
+    return !!_aurixMktOwnedAsset(item);
+  } catch (_) { return false; }
+}
 function _aurixMktToSelection(item) {
   const type = _aurixMktAddableType(item);
   if (!type) return null;
@@ -69336,6 +69350,10 @@ function renderMarketItem(item, idx) {
   const watched = !_wlForeign && isInWatchlist(normSym);
   const idMeta = [
     `<span class="mkt-id-ticker">${escHtml(item.symbol)}</span>`,
+    // v886 · lo que YA tienes se dice en la propia fila (Materias no marcaba tu oro). Mismo juez de
+    // identidad que el botón «Ver posición» de la ficha; justo tras el ticker para que el recorte
+    // móvil no lo esconda. Un token derivado no es el activo principal: no hereda la marca.
+    (!_idDerived && _aurixMktOwnsItem(item)) ? `<span class="mkt-id-owned">${escHtml(t('mkt_owned_chip'))}</span>` : '',
     _idDerived ? `<span class="mkt-id-deriv">${escHtml(t('search_token_label'))}</span>` : '',
     _idChain
       ? `<span>${escHtml(_idChain)}</span>`

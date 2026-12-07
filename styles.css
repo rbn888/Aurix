@@ -33912,3 +33912,7 @@ html.aurix-is-premium .aurix-intv21 > .intcc-hero, html.aurix-is-premium .aurix-
   #aurixSignal.aurix-signal--health .aurix-signal-sep, #aurixSignal.aurix-signal--health #aurixSignalCtaLabel { display: none; }
   #aurixSignal.aurix-signal--health .aurix-signal-cta { margin-left: 6px; }
 }
+
+/* v886 · Mercado — «En tu patrimonio»: lo que ya tienes, dicho en la fila. Dorado discreto (el tono de
+   lo propio), sin caja: es metadato, no botón. */
+#marketList .mkt-id-owned { color: rgba(232,196,120,0.92); font-weight: 600; }

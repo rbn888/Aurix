@@ -61,7 +61,7 @@ const sandbox = {
   _marketHistoryCache: new Map(),
   _aurixMktTimeframe: '7D',
   normalizeSymbol: s => String(s || '').toUpperCase(),
-  isInWatchlist: () => false,
+  isInWatchlist: () => false, _aurixMktOwnsItem: () => false,
   escHtml: s => String(s == null ? '' : s).replace(/[<>&"]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c])),
   _assetIconHtml: () => '<i class="asset-icon"></i>',
   _aurixMktExpFlag: () => true,

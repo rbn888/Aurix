@@ -98,7 +98,7 @@ const seg = (() => {
   if (!m || !pre) return null;
   try {
     // R6: la moneda de cotización se dice como tal y sólo si no es la elegida (aquí EUR).
-    return new Function('item', 'escHtml', '_aurixMktShortType', '_aurixShortContract', '_aurixMktIsIndex', 'baseCurrency', 't', 'isInWatchlist', 'normSym',
+    return new Function('item', 'escHtml', '_aurixMktShortType', '_aurixShortContract', '_aurixMktIsIndex', 'baseCurrency', 't', 'isInWatchlist', 'normSym', '_aurixMktOwnsItem',
       pre + '\nconst idMeta = [' + m[1] + '].filter(Boolean);\nreturn idMeta.join(" · ");')
       .bind(null);
   } catch (_) { return null; }
@@ -107,7 +107,7 @@ const esc = s => String(s);
 const shortC = a => { const s = String(a || ''); return s.length <= 12 ? s : s.slice(0, 6) + '…' + s.slice(-4); };
 const shortT = t => ({ crypto: 'Cripto', stock: 'Acción', etf: 'ETF' })[String(t).toLowerCase()] || String(t);
 const tStub = k => (k === 'mkt_quoted_in' ? c => 'Cotiza en ' + c : k);
-const line = it => seg ? seg(it, esc, shortT, shortC, ty => /^(index|indices)$/.test(String(ty || '')), 'EUR', tStub, () => false, String(it.symbol || '')).replace(/<[^>]+>/g, '') : null;
+const line = it => seg ? seg(it, esc, shortT, shortC, ty => /^(index|indices)$/.test(String(ty || '')), 'EUR', tStub, () => false, String(it.symbol || ''), () => false).replace(/<[^>]+>/g, '') : null;
 ok('3.7 la línea de identidad es ejecutable', typeof seg === 'function');
 if (typeof seg === 'function') {
   const usdcMain    = { symbol: 'USDC', type: 'crypto', currency: 'USD', symbolCollision: true };
