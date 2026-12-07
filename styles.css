@@ -33991,3 +33991,16 @@ html.aurix-is-premium .aurix-intv21 > .intcc-hero, html.aurix-is-premium .aurix-
   .cat-card .cat-card-return-m { font-size: 15px; font-weight: 750; letter-spacing: -0.005em; }
   .cat-card .cat-card-return-m .cat-card-return-lab { font-size: 12px; font-weight: 500; color: rgba(220,230,250,0.6); }
 }
+
+/* ══ v889 · ROTULOS Y MENU LEGIBLES SOBRE EL FONDO OSCURO ═════════════════════════════════════════════
+   Revisión del founder (07-12): «PATRIMONIO», «EVOLUCIÓN DEL PATRIMONIO» y el menú Panel / Mercado /
+   Inteligencia / Espacio se leían grises y costaba leerlos. Siguen siendo SECUNDARIOS frente a la cifra
+   (no blancos puros), pero con contraste suficiente (≈ AA sobre #0b1220). El activo del menú sigue blanco
+   con su subrayado; sólo suben los inactivos. */
+.summary-label.card-title, .summary-label .card-title,
+.chart-title.card-title { color: rgba(226, 234, 250, 0.86); }
+@media (min-width: 769px) {
+  .header-tab { color: rgba(226, 234, 250, 0.84); font-weight: 550; }
+  .header-tab:hover { color: #fff; }
+  .header-tab.active { color: #fff; font-weight: 650; }
+}
