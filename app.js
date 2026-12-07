@@ -8671,8 +8671,8 @@ const T = {
     onbAddAnother:        '+ Añadir otro activo',
     onbSumCategory:       'Categoría',
     onbSumAmount:         'Importe',
-    onbSumCurrency:       'Moneda',
-    onbSumFx:             'Registrado en {c}. Tu patrimonio se muestra en {b} (moneda base) con el tipo de cambio de Aurix. Cámbiala en Ajustes.',
+    onbSumCurrency:       'Cotiza en',
+    onbSumFx:             'Cotiza en {c}. Lo ves en {b}, tu moneda base, con el tipo de cambio de Aurix. Puedes cambiarla en Ajustes.',
     onbProgressStep:      'Paso {n} de {t}',
     onbCatExamplesAria:   'Aurix reúne, por ejemplo',
     onbGoDashboard:       'Ver mi patrimonio',
@@ -12073,8 +12073,8 @@ const T = {
     onbAddAnother:        '+ Add another asset',
     onbSumCategory:       'Category',
     onbSumAmount:         'Amount',
-    onbSumCurrency:       'Currency',
-    onbSumFx:             'Recorded in {c}. Your wealth is shown in {b} (base currency) using the Aurix exchange rate. Change it in Settings.',
+    onbSumCurrency:       'Quoted in',
+    onbSumFx:             'Quoted in {c}. You see it in {b}, your base currency, using the Aurix exchange rate. You can change it in Settings.',
     onbProgressStep:      'Step {n} of {t}',
     onbCatExamplesAria:   'Aurix brings together, for example',
     onbGoDashboard:       'View my wealth',
@@ -17206,6 +17206,14 @@ function computeCostBasisFromTransactions(asset) {
   return buys.reduce((sum, tx) => sum + tx.qty * tx.price, 0);
 }
 
+// v890 · P0-3 — precio de compra escrito en la MONEDA BASE → moneda del activo, UNA conversión, con el mismo
+// tipo que valora la cartera (`toBase`). Sin precio válido o sin tipo conocido → NaN (el llamador usa el vivo).
+function _aurixPurchasePriceToNative(ppBase, assetCurrency) {
+  const v = Number(ppBase);
+  if (!(Number.isFinite(v) && v > 0)) return NaN;
+  const k = toBase(1, String(assetCurrency || 'USD').toUpperCase());   // base por 1 unidad de la moneda del activo
+  return (Number.isFinite(k) && k > 0) ? v / k : NaN;
+}
 function syncCostBasisFromTransactions(asset) {
   // AURIX-CLOSED-POSITIONS-1: closed → zero remaining cost basis. The gain is
   // already captured in realizedPnL; this keeps every cost-basis aggregation
@@ -82493,7 +82501,7 @@ async function selectAsset(entry) {
   // (no parallel conversion), and the unit is labelled explicitly. Real-estate/manual/
   // cash paths never reach this reveal.
   { const _ppg = document.getElementById('purchasePriceGroup'); if (_ppg) _ppg.style.display = ''; _aurixAddMoreSummary(true);
-    const _ppu = document.getElementById('purchasePriceUnit'); if (_ppu) _ppu.textContent = (entry.ticker === 'XAU') ? t('purchasePricePerOz') : ''; }
+    const _ppu = document.getElementById('purchasePriceUnit'); if (_ppu) _ppu.textContent = ' (' + getCurrencySymbol(baseCurrency) + ')' + ((entry.ticker === 'XAU') ? t('purchasePricePerOz') : ''); }   // v890 · P0-3: la moneda en la que se escribe, siempre visible
   // GOLD-UX-2: per-asset CTA copy. Non-gold assets keep the canonical
   // "Añadir a cartera" / "Add to portfolio"; gold enters disabled
   // with "Completa los datos" until the user finishes the flow.
@@ -84093,7 +84101,13 @@ assetForm.addEventListener('submit', e => {
   // is empty for XAU and `_effectivePrice === pendingPrice`. The live price (`asset.price`,
   // `spotPriceAtAdd`, `manualNav`) is NEVER overwritten by this value.
   const _ppRaw = (function () { const el = document.getElementById('assetPurchasePrice'); return el ? _aurixReadNumberInput(el) : NaN; })();
-  const _effectivePrice = (Number.isFinite(_ppRaw) && _ppRaw > 0) ? _ppRaw : pendingPrice;
+  // v890 · P0-3 (auditoría 07-12) — EL PRECIO DE COMPRA SE ESCRIBE EN LA MONEDA BASE (la que el usuario ve:
+  // el formulario le enseña los precios en €), y la operación se guarda en la moneda del ACTIVO. Antes el
+  // número se guardaba tal cual: 42.000 € quedaban como 42.000 US$ y el coste salía ÷1,087 (BTC +11,8 % en vez
+  // de +2,8 %; 1 USDC = 1 € mostraba pérdida). Se convierte UNA vez, con el mismo tipo que valora la cartera.
+  // Si el tipo no se conoce, no se inventa: se usa el precio vivo (comportamiento de campo vacío).
+  const _ppNative = _aurixPurchasePriceToNative(_ppRaw, (selectedDbAsset && selectedDbAsset.ticker === 'XAU') ? 'USD' : (pendingCurrency || 'USD'));
+  const _effectivePrice = (Number.isFinite(_ppNative) && _ppNative > 0) ? _ppNative : pendingPrice;
 
   const { ticker, type, coinId = null, marketSymbol = null } = selectedDbAsset;
   const isGoldAsset = ticker === 'XAU';
@@ -94186,7 +94200,8 @@ try {
     const name = (type === 'cash') ? '' : String(a.name || a.ticker || '');
     const rows = [
       `<div class="onb-sum-row"><dt>${esc(t('onbSumCategory'))}</dt><dd>${esc(cat)}${name ? ' · ' + esc(name) : ''}</dd></div>`,
-      amount != null && amount > 0 ? `<div class="onb-sum-row"><dt>${esc(t('onbSumAmount'))}</dt><dd>${esc(_onbMoney(amount, ccy))}</dd></div>` : '',
+      // v890 · P0-3 — el importe en la moneda del USUARIO (la del formulario), no en la de cotización.
+      amount != null && amount > 0 ? `<div class="onb-sum-row"><dt>${esc(t('onbSumAmount'))}</dt><dd>${esc((function () { const b = toBase(amount, ccy); return Number.isFinite(b) ? formatBase(b) : _onbMoney(amount, ccy); })())}</dd></div>` : '',
       `<div class="onb-sum-row"><dt>${esc(t('onbSumCurrency'))}</dt><dd>${esc(ccy)}</dd></div>`,
     ].join('');
     const fx = (ccy !== String(baseCurrency || '').toUpperCase())
