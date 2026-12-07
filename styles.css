@@ -33988,8 +33988,11 @@ html.aurix-is-premium .aurix-intv21 > .intcc-hero, html.aurix-is-premium .aurix-
   }
 }
 @media (max-width: 768px) {
-  .cat-card .cat-card-return-m { font-size: 15px; font-weight: 750; letter-spacing: -0.005em; }
-  .cat-card .cat-card-return-m .cat-card-return-lab { font-size: 12px; font-weight: 500; color: rgba(220,230,250,0.6); }
+  .cat-card .cat-card-return-m { font-size: 15px; font-weight: 750; letter-spacing: -0.005em; white-space: nowrap; }
+  /* El rótulo en su propia línea: «desde tu compra» no cabe junto a la cifra en una tarjeta de media pantalla. */
+  .cat-card .cat-card-return-m .cat-card-return-lab {
+    display: block; margin: 2px 0 0; font-size: 11.5px; font-weight: 500; letter-spacing: 0; color: rgba(220,230,250,0.6);
+  }
 }
 
 /* ══ v889 · ROTULOS Y MENU LEGIBLES SOBRE EL FONDO OSCURO ═════════════════════════════════════════════
