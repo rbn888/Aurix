@@ -5395,6 +5395,16 @@ const T = {
     fabAdd:          'Añadir',
     mkt_owned_add:   'En cartera · Registrar compra',
     mkt_owned_chip:  'En tu patrimonio',
+    mktVmPeriodHigh: 'Máximo del periodo',
+    mktVmPeriodLow:  'Mínimo del periodo',
+    mktVmHigh52w:    'Máximo 52 semanas',
+    mktVmLow52w:     'Mínimo 52 semanas',
+    mktVmAvailableHigh: 'Máximo del histórico disponible',
+    mktVmAvailableLow:  'Mínimo del histórico disponible',
+    mktPosTitle:     'Tu posición',
+    mktPosQty:       'Cantidad',
+    mktPosValue:     'Valor',
+    mktPosPnl:       'Desde tu compra',
     mkt_owned_suggest:      'De tu patrimonio',
     mkt_owned_suggest_lead: 'Aún no sigues ningún activo. Estos ya los tienes: toca la estrella para seguirlos.',
     mkt_quote_na:    'Cotización no disponible',
@@ -9298,6 +9308,16 @@ const T = {
     fabAdd:          'Add',
     mkt_owned_add:   'In portfolio · Record a buy',
     mkt_owned_chip:  'In your wealth',
+    mktVmPeriodHigh: 'Period high',
+    mktVmPeriodLow:  'Period low',
+    mktVmHigh52w:    '52-week high',
+    mktVmLow52w:     '52-week low',
+    mktVmAvailableHigh: 'High of available history',
+    mktVmAvailableLow:  'Low of available history',
+    mktPosTitle:     'Your position',
+    mktPosQty:       'Quantity',
+    mktPosValue:     'Value',
+    mktPosPnl:       'Since purchase',
     mkt_owned_suggest:      'From your wealth',
     mkt_owned_suggest_lead: 'You are not following any asset yet. You already own these: tap the star to follow them.',
     mkt_quote_na:    'Quote not available',
@@ -60648,6 +60668,47 @@ function _aurixMktHeadField(el, field, text) {
   el.textContent = text; el.hidden = false; return true;
 }
 
+// v894 · FICHA DE ACTIVO, UN SALTO DE NIVEL (founder 07-12) — el modelo de vista ya calculaba máximo y mínimo del
+// periodo y de 52 semanas (con su ventana y cobertura) y la ficha no los enseñaba. Se publican TAL CUAL los da el
+// VM (sólo los que existen; nunca un hueco), convertidos a la moneda base con el conversor de Mercado. Y si el
+// usuario tiene el activo, «Tu posición»: cantidad, valor y ganancia desde su compra, de los MISMOS owners que el
+// Panel (assetValueUSD / assetPnLBase). Cero cálculos nuevos, cero escritura.
+function _aurixMktRenderStats(vm) {
+  const dl = document.getElementById('mktPrvStats'), pos = document.getElementById('mktPrvPos');
+  if (dl) {
+    const fields = (vm && Array.isArray(vm.derivedFields)) ? vm.derivedFields : [];
+    const ccy = (vm && vm.valuesCurrency) || 'USD';
+    const cells = fields.map(e => {
+      const v = (typeof _aurixMktToBase === 'function') ? _aurixMktToBase(Number(e.field && e.field.value), ccy) : NaN;
+      const lab = t((vm.labels && vm.labels[e.key]) || '');
+      if (!Number.isFinite(v) || !lab || typeof lab !== 'string') return '';
+      return `<div class="mkt-prv-stat"><dt>${escHtml(lab)}</dt><dd>${escHtml(formatBase(v))}</dd></div>`;
+    }).filter(Boolean);
+    dl.innerHTML = cells.join(''); dl.hidden = !cells.length;
+  }
+  if (pos) {
+    let html = '';
+    try {
+      const a = (typeof _aurixMktOwnedAsset === 'function' && _aurixMktItem) ? _aurixMktOwnedAsset(_aurixMktItem) : null;
+      if (a && !isClosedAsset(a)) {
+        const vUsd = Number(assetValueUSD(a)), vBase = Number.isFinite(vUsd) ? toBase(vUsd, 'USD') : NaN;
+        const pnl = assetPnLBase(a);
+        const isGold = String(a.ticker || '').toUpperCase() === 'XAU' && a.karat;
+        const qty = isGold ? (formatQty(a.qty) + ' ' + (a.goldUnit || 'g')) : (a.type === 'crypto' ? formatQty(a.qty) + ' ' + String(a.ticker || '').toUpperCase() : formatQty(a.qty) + ' ' + t('units'));
+        const cell = (k, v, cls) => `<div class="mkt-prv-stat${cls ? ' ' + cls : ''}"><dt>${escHtml(t(k))}</dt><dd>${escHtml(v)}</dd></div>`;
+        html = `<h4 class="mkt-prv-pos-title">${escHtml(t('mktPosTitle'))}</h4><dl class="mkt-prv-stats is-pos">`
+          + cell('mktPosQty', qty)
+          + (Number.isFinite(vBase) ? cell('mktPosValue', formatBase(vBase)) : '')
+          + ((pnl && Number.isFinite(pnl.abs) && Number(a.costBasis) > 0)
+              ? cell('mktPosPnl', (pnl.abs >= 0 ? '+' : '−') + formatBase(Math.abs(pnl.abs)) + ' (' + (pnl.abs >= 0 ? '+' : '−') + Math.abs(pnl.pct).toFixed(1).replace('.', lang === 'en' ? '.' : ',') + ' %)', pnl.abs >= 0 ? 'is-up' : 'is-down')
+              : '')
+          + `</dl>`;
+      }
+    } catch (_) { html = ''; }
+    pos.innerHTML = html; pos.hidden = !html;
+  }
+}
+
 function _aurixMktRenderHead(vm, opts) {
   if (!vm) return;
   const o  = opts || {};
@@ -60757,6 +60818,8 @@ function _aurixMktRenderHead(vm, opts) {
     if (isStale && label) { freshEl.textContent = label; freshEl.hidden = false; }
     else                  { freshEl.textContent = '';    freshEl.hidden = true;  }
   }
+
+  try { _aurixMktRenderStats(vm); } catch (_) {}   // v894 · datos del periodo + tu posición
 }
 
 // Deja la cabecera en blanco: al cerrar y abrir otro activo no puede quedar ni un dato
@@ -60891,6 +60954,7 @@ function _aurixMktTeardown() {
   if (rangesHost) rangesHost.innerHTML = '';
   _aurixMktSetMeta('');
   _aurixMktItem = null;
+  { const st = document.getElementById('mktPrvStats'), ps = document.getElementById('mktPrvPos'); if (st) { st.innerHTML = ''; st.hidden = true; } if (ps) { ps.innerHTML = ''; ps.hidden = true; } }   // v894
   // MARKET-V2-02B — al cerrar no puede sobrevivir NADA del activo anterior: ni serie, ni
   // meta, ni cabecera pintada. El token se bumpea para que cualquier respuesta en vuelo
   // de la ficha que se cierra sea descartada al llegar.
