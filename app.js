@@ -88902,10 +88902,13 @@ function _aurixRenderMenuIdentity() {
 
   if (exit) {
     // v876 · P1-04 — «Cerrar sesión» pide confirmación (antes salía a un toque).
-    exit.addEventListener('click', () => {
+    // v886 · con la confirmación ESTÁNDAR (título + «Cancelar» / «Cerrar sesión»), no con la hoja de
+    // opciones de Workspace: aquélla parecía otro menú y se leía como un doble clic sin sentido (04-12).
+    exit.addEventListener('click', async () => {
       closeMenu();
-      if (typeof _wsChoiceModal !== 'function') { signOut(); return; }
-      _wsChoiceModal({ title: t('menuLogoutConfirm'), options: [{ label: t('menuLogout'), danger: true, run: () => signOut() }] });
+      if (typeof _aurixConfirm !== 'function') { signOut(); return; }
+      const ok = await _aurixConfirm({ title: t('menuLogout'), message: t('menuLogoutConfirm'), confirmLabel: t('menuLogout'), cancelLabel: t('wsmodal_cancel'), danger: true });
+      if (ok) signOut();
     });
   }
 })();
