@@ -8536,9 +8536,11 @@ const T = {
     settingsPrefs:            'Preferencias',
     settingsLang:             'Idioma',
     settingsCurrency:         'Moneda base',
-    settingsContrast:         'Bordes',
-    settingsContrastStd:      'Estándar',
-    settingsContrastMore:     'Reforzados',
+    // v886 · el rótulo antiguo («Bordes») no se entendía (revisión 04-12). Es el contraste alto del
+    // sistema (prefers-contrast), y así se llama.
+    settingsContrast:         'Contraste',
+    settingsContrastStd:      'Normal',
+    settingsContrastMore:     'Alto',
     // SETTINGS-INVESTOR-PROFILE-1 — investor profile section copy.
     // Tone: tuning, not banking. No "risk tolerance assessment" wording.
     settingsProfileTitle:        'Perfil inversor',
@@ -11941,9 +11943,9 @@ const T = {
     settingsPrefs:            'Preferences',
     settingsLang:             'Language',
     settingsCurrency:         'Base currency',
-    settingsContrast:         'Borders',
-    settingsContrastStd:      'Standard',
-    settingsContrastMore:     'Enhanced',
+    settingsContrast:         'Contrast',
+    settingsContrastStd:      'Normal',
+    settingsContrastMore:     'High',
     settingsProfileTitle:        'Investor profile',
     settingsPrefsTitle:          'Preferences',
     settingsProfileSub:          'Adjust how Aurix interprets your portfolio signals.',

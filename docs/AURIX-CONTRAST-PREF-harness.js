@@ -21,8 +21,8 @@ ok('1 sin elección: sigue al sistema (estándar)', C(null, false)._aurixContras
 ok('2 sin elección: sigue al sistema (reforzado si lo pide)', C(null, true)._aurixContrastChoice() === 'more');
 ok('3 la elección manual gana al sistema', C('standard', true)._aurixContrastChoice() === 'standard' && C('more', false)._aurixContrastChoice() === 'more');
 ok('4 se aplica en el <head> antes de la primera pintura', /localStorage\.getItem\('aurix_pref_contrast'\); if \(_ct === 'more' \|\| _ct === 'standard'\) document\.documentElement\.setAttribute\('data-contrast', _ct\);/.test(html));
-ok('5 Preferencias ofrece Estándar / Reforzados, traducidos', /data-contrast-choice="standard"[^>]*data-i18n="settingsContrastStd"/.test(html) && /data-contrast-choice="more"[^>]*data-i18n="settingsContrastMore"/.test(html)
-  && /settingsContrastMore:\s*'Reforzados'/.test(app) && /settingsContrastMore:\s*'Enhanced'/.test(app));
+ok('5 Preferencias ofrece Contraste Normal / Alto, traducidos (v886: «Bordes» no se entendía)', /data-contrast-choice="standard"[^>]*data-i18n="settingsContrastStd"/.test(html) && /data-contrast-choice="more"[^>]*data-i18n="settingsContrastMore"/.test(html)
+  && /settingsContrast:\s*'Contraste'/.test(app) && /settingsContrastMore:\s*'Alto'/.test(app) && /settingsContrastMore:\s*'High'/.test(app) && !/Reforzados|'Enhanced'|'Borders'/.test(app));
 ok('6 «Reforzados» refuerza tokens Y las tarjetas con borde literal', /:root\[data-contrast="more"\] \{[^}]*--border-subtle:\s*rgba\(255,255,255,0\.22\)/.test(css)
   && /:root\[data-contrast="more"\] :is\([^)]*\.cat-card[^)]*\.intcc-card[^)]*\.wsh-card[^)]*\) \{\s*border-color: rgba\(190, 212, 255, 0\.40\) !important;/.test(css));
 ok('7 «Estándar» apaga el refuerzo aunque el sistema lo pida', /@media \(prefers-contrast: more\) \{\s*:root:not\(\[data-contrast="standard"\]\) \{/.test(css));
