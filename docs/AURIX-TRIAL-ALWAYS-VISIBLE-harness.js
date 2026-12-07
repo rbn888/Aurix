@@ -23,6 +23,7 @@ ok('7 · el pie cambia «se activa en cuanto se confirma el pago» por el aviso 
 ok('8 · la pantalla consulta la prueba al abrirse y se repinta al llegar', /_aurixTrialSrvLoad\(\)\.then\(\(\) => \{ if \(_open && _el && _pwTrialDays\(\)\) \{ _el\.innerHTML = _buildHtml\(\); _focusClose\(\); \} \}\)/.test(app));
 ok('9 · Membresía: «Tienes N días de Premium gratis esperándote» y el botón la empieza', /offerDesc\.textContent = t\('settingsTrialWaiting'\)\(d\);/.test(app) && /offerCta\.textContent  = t\('pw_trial_cta'\)\(d\);/.test(app) && /settingsTrialWaiting: d => `Tienes \$\{d\} días de Premium gratis esperándote/.test(app));
 ok('10 · el regalo («Activar mis 30 días gratis») sigue abriendo la pantalla de planes, que ahora la pone delante', /_aurixWoClose\('cta'\);\n      try \{ openUpgradeIntent\(\{ featureKey: 'intelligence\.full', source: 'welcome-offer' \}\); \} catch \(_\) \{\}/.test(app));
+ok('10b · el anual dice lo que se COBRA (69,99 € al año) y el mensual equivalente sólo entre paréntesis', /pw_trial_after_year:  \(pm, py\) => pm \? `Después, \$\{py\} al año \(\$\{pm\}\/mes\)`/.test(app) && /`Then \$\{py\} a year \(\$\{pm\}\/month\)`/.test(app));
 ok('11 · textos en los dos idiomas', /pw_trial_cta:         d => `Start my \$\{d\} free days`/.test(app) && /pw_trial_micro:       'We ask for your card/.test(app));
 console.log('\n' + (fail ? 'FAIL' : 'PASS') + ' — ' + pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);
