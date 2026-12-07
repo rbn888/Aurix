@@ -85772,13 +85772,29 @@ async function _adsDeleteActive() {
 // dashboard. The logo now only goes Home (handler above); nothing re-enters
 // hero on a logo click.
 
+// v887 · TOCAR LA BARRA INFERIOR SALE DE LO QUE ESTÉ ABIERTO (revisión 04-12: con «Añadir activo» abierto,
+// pulsar Panel o Mercado no hacía nada visible). Sólo hojas TRANSITORIAS, y sólo si están abiertas; cada una
+// por su propio cierre (que ya limpia su estado). No se toca el onboarding ni un diálogo de confirmación:
+// ésos piden una respuesta. Lo que el usuario tecleó en una hoja de alta no se guardaba sin confirmar, así
+// que cerrar no pierde nada registrado.
+function _aurixCloseTransientSheets() {
+  const isOpen = el => !!(el && el.classList && el.classList.contains('open'));
+  try { if (isOpen(modalOverlay))  closeModal(); } catch (_) {}
+  try { if (isOpen(addOverlay))    closeAddModal(); } catch (_) {}
+  try { if (isOpen(reduceOverlay)) closeReduceModal(); } catch (_) {}
+  try { if (isOpen(txOverlay))     closeTxModal(); } catch (_) {}
+  try { if (isOpen(document.getElementById('assetManageOverlay'))) closeAssetManage(); } catch (_) {}
+  try { if (typeof window.closeAurixPremiumModal === 'function') window.closeAurixPremiumModal(); } catch (_) {}
+}
 document.querySelectorAll('#bottomNav .item[data-tab]').forEach(el => {
   el.addEventListener('click', () => {
     const tab = el.dataset.tab;
+    _aurixCloseTransientSheets();
     // GLOBAL-SEARCH-1: bottom-nav search opens the Global Search overlay,
     // NOT the Add Asset modal. "Add" inside the overlay routes through
     // openModal + selectAsset (the existing add-asset flow).
     if (tab === 'search') { openGlobalSearch(); return; }
+    try { closeGlobalSearch(); } catch (_) {}
     document.querySelectorAll('#bottomNav .item').forEach(i => i.classList.remove('active'));
     el.classList.add('active');
     switchTab(tab);
