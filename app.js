@@ -80834,13 +80834,24 @@ function escHtml(str) {
 //   4. provider/symbol CDN (crypto: spothq by symbol; stock/etf: FMP by symbol)
 //   5. null → the caller renders the premium initial/badge fallback.
 // Back-compat: also accepts the legacy (symbolString, type) call form.
+// v889 · Los ETF de Vanguard sirven como logo su PALABRA («Vanguard», roja, en un lienzo cuadrado): a 22–32 px
+// se queda en una raya roja (revisión del founder). Para ellos, el monograma de Aurix (el respaldo de siempre)
+// se lee mejor que cualquier imagen. Por nombre (Vanguard…) o por sus tickers más comunes.
+const _AURIX_WORDMARK_ETF = new Set(['VTI','VOO','VT','VXUS','VEA','VWO','BND','BNDX','VIG','VYM','VGT','VNQ','VUG','VTV','VB','VO','VV','VTWO','VHT','VDE','VFH','VCR','VDC','VIS','VAW','VPU','VOX','VSS','VGK','VPL','VBR','VBK','VOE','VOT','VMBS','VCIT','VCSH','VGIT','VGSH','VGLT','VTIP','VWOB','VYMI','VXF','ESGV','VSGX','MGK','MGV','MGC']);
+function _aurixWordmarkEtf(a) {
+  const t = String((a && a.type) || '').toLowerCase();
+  if (t !== 'etf' && t !== 'fund') return false;
+  return /vanguard/i.test(String(a.name || '')) || _AURIX_WORDMARK_ETF.has(String(a.ticker || a.symbol || '').toUpperCase().trim());
+}
 function getAssetLogo(assetOrSymbol, maybeType) {
   if (assetOrSymbol && typeof assetOrSymbol === 'object') {
     const a = assetOrSymbol;
+    if (_aurixWordmarkEtf(a)) return null;
     if (typeof a.image === 'string' && /^https:\/\//.test(a.image)) return a.image;   // 1
     if (typeof a.logo  === 'string' && /^https:\/\//.test(a.logo))  return a.logo;    // 2
     return _resolveLogoBySymbol(a.ticker || a.symbol || '', a.type || '');            // 3+4
   }
+  if (_aurixWordmarkEtf({ ticker: assetOrSymbol, type: maybeType })) return null;
   return _resolveLogoBySymbol(assetOrSymbol || '', maybeType);                        // legacy (symbol,type)
 }
 function _resolveLogoBySymbol(symbol, type) {

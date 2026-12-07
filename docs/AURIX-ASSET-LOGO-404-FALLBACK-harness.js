@@ -17,7 +17,8 @@ function ok(n, c, i) { if (c) { pass++; console.log('  ✓ ' + n + (i ? '  [' + 
 const sb = { console: { warn() {} }, RegExp, String };
 sb.CLEAN_LOGO_OVERRIDE = {};   // stub (only the crypto branch reads it; missing key ⇒ CDN URL)
 vm.createContext(sb);
-['_resolveLogoBySymbol', 'getAssetLogo', '_aurixIconImgError', '_aurixIconImgOk'].forEach(n => vm.runInContext(fn(n), sb));
+vm.runInContext(app.slice(app.indexOf('const _AURIX_WORDMARK_ETF ='), app.indexOf(';', app.indexOf('const _AURIX_WORDMARK_ETF =')) + 1), sb);
+['_aurixWordmarkEtf', '_resolveLogoBySymbol', 'getAssetLogo', '_aurixIconImgError', '_aurixIconImgOk'].forEach(n => vm.runInContext(fn(n), sb));
 const call = (f, ...a) => { sb.__a = a; return vm.runInContext(f + '.apply(null, __a)', sb); };
 
 console.log('AURIX-ASSET-LOGO-404-FALLBACK — SPEC DSH.PROD.CONSOLE-404.AUDIT.06\n');

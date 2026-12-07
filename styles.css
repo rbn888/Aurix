@@ -34045,3 +34045,28 @@ html.aurix-is-premium .aurix-intv21 > .intcc-hero, html.aurix-is-premium .aurix-
   .detail-asset-row .dar-right > .dar-pnl { width: 156px; }
   .detail-asset-row .dar-right > .dar-cat-pct { width: 78px; }
 }
+
+/* ══ v889 · UN SOLO LENGUAJE DE ICONO: EL DISCO DEL PANEL ══════════════════════════════════════════════
+   Revisión del founder (07-12): en el Panel cada logo es un disco limpio; dentro de una categoría el mismo logo
+   iba dentro de una BALDOSA cuadrada con borde azul y en Mercado en un cuadrado de radio 9 con aro y margen
+   interior — «menos premium» (Bitcoin incluido). Ahora los tres hablan igual: disco, el logo llenándolo, el
+   pozo y el hilo del token compartido (--asset-well / --asset-well-ring). Sin logo, el monograma en el mismo disco. */
+.dar-badge { border-radius: 50%; }
+.dar-badge.badge--has-logo,
+.dar-badge.stock.badge--has-logo,
+.dar-badge.etf.badge--has-logo {
+  background: none !important; border: 0 !important; box-shadow: none !important;
+}
+.dar-badge .asset-badge-logo,
+.dar-badge.stock .asset-badge-logo,
+.dar-badge.etf .asset-badge-logo {
+  width: 36px; height: 36px; border-radius: 50%; object-fit: contain;
+}
+@media (max-width: 768px) {
+  .dar-badge .asset-badge-logo,
+  .dar-badge.stock .asset-badge-logo,
+  .dar-badge.etf .asset-badge-logo { width: 32px; height: 32px; }
+}
+#marketList .asset-icon { border-radius: 50%; box-shadow: none; }
+#marketList .asset-icon img,
+#marketList .asset-icon > img { padding: 0; border-radius: 50%; }
