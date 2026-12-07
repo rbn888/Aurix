@@ -33,7 +33,11 @@
        flash-then-shift when the stylesheet finishes parsing (v876 · P2-10: era
        #05070f, un negro distinto que saltaba al cargar styles.css). */
     html, body { background:#040507; margin:0; color-scheme:dark; }
-  </style>
+  
+    /* v895 · P1-3 */
+    .auth-legal { margin: 10px 0 0; font-size: 12px; line-height: 1.45; color: rgba(220,230,250,0.6); text-align: center; }
+    .auth-legal a { color: rgba(170,200,255,0.95); text-decoration: underline; text-underline-offset: 2px; }
+</style>
   <title>AURIX — Acceso</title>
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" type="image/svg+xml" href="icon.svg">
@@ -360,6 +364,8 @@
                autocomplete="email">
         <button id="auth-submit" class="auth-btn" data-i18n="lg.sendCode">Enviar código de acceso</button>
         <p id="auth-error" class="auth-error"></p>
+        <!-- v895 · P1-3 (auditoría 07-12): confianza en el registro — qué se acepta al continuar, con enlace. -->
+        <p class="auth-legal"><span data-i18n="lg.legalPre">Al continuar aceptas las</span> <a href="terms.html" target="_blank" rel="noopener noreferrer" data-i18n="lg.legalTerms">Condiciones</a> <span data-i18n="lg.legalAnd">y la</span> <a href="privacy.html" target="_blank" rel="noopener noreferrer" data-i18n="lg.legalPrivacy">Política de privacidad</a>.</p>
       </div>
 
       <!-- OTP step (shown after email is sent) -->
@@ -533,7 +539,7 @@
     // redirect breaker / pending-login state, or corrupt Supabase auth storage. These are read-only
     // diagnostics + narrowly-scoped self-heal. They NEVER touch portfolio / holdings / chart / history
     // data and NEVER log a secret. app.js already exposes aurixClearAuthRedirectState for the app page.
-    var AURIX_LOGIN_BUILD = 502;   // bumped ONLY when login.html changes (see version.json.loginhtml)
+    var AURIX_LOGIN_BUILD = 503;   // bumped ONLY when login.html changes (see version.json.loginhtml)
     function _storageAvailable() {
       try { var k = '__aurix_probe__'; localStorage.setItem(k, '1'); localStorage.removeItem(k); return true; } catch (_) { return false; }
     }
@@ -741,6 +747,7 @@
         'lg.privateBeta': 'Beta privada',
         'lg.err.email': 'Introduce un email válido',
         'lg.err.otpFormat': 'Introduce un código válido (6-8 dígitos).',
+        'lg.legalPre': 'Al continuar aceptas las', 'lg.legalTerms': 'Condiciones', 'lg.legalAnd': 'y la', 'lg.legalPrivacy': 'Política de privacidad',
         'lg.err.rate': 'Demasiados intentos. Espera unos segundos.',
         'lg.err.otp-invalid': 'Código incorrecto o caducado.',
         'lg.err.network': 'No se pudo conectar. Revisa tu conexión.',
@@ -780,6 +787,7 @@
         'lg.privateBeta': 'Private Beta',
         'lg.err.email': 'Enter a valid email',
         'lg.err.otpFormat': 'Enter a valid code (6–8 digits).',
+        'lg.legalPre': 'By continuing you accept the', 'lg.legalTerms': 'Terms', 'lg.legalAnd': 'and the', 'lg.legalPrivacy': 'Privacy policy',
         'lg.err.rate': 'Too many attempts. Please wait a few seconds.',
         'lg.err.otp-invalid': 'Incorrect or expired code.',
         'lg.err.network': 'Could not connect. Check your connection.',
