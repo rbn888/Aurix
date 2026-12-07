@@ -48,12 +48,13 @@ rej('14 · precio 0, negativo o no numérico: no', () => mk(), ['a1', 1, 'buy', 
 rej('15 · dos operaciones con la misma fecha y tipo: ambiguo, no se adivina', () => { const x = mk(); x.transactions.push({ type: 'buy', qty: 1, price: 1, ts: 1 }); return x; }, ['a1', 1, 'buy', 120], 'ambiguous');
 rej('16 · operación inexistente', () => mk(), ['a1', 99, 'buy', 120], 'no_tx');
 rej('17 · venta pendiente (repetición no exacta): no se edita', () => { const x = mk(); x.transactions = [{ type: 'sell', qty: 5, price: 200, ts: 1 }, { type: 'buy', qty: 10, price: 100, ts: 2 }]; return x; }, ['a1', 2, 'buy', 120], 'not_reconstructible');
+rej('17b · operación guardada con precio 0 (venta sin cotización): no se edita (inflaría el realizado y fabricaría un flujo)', () => { const x = mk(); x.transactions[1].price = 0; delete x.transactions[1].mkt; x.realizedPnL = 0; return x; }, ['a1', 2, 'sell', 120], 'not_editable');
 // El ledger deriva el flujo de `mkt` antes que de `price` (por eso congelar `mkt` deja la aportación intacta).
 ok('18 · el backfill del ledger valora con `mkt` antes que con `price`', /const _txPx = \(Number\.isFinite\(Number\(tx\.mkt\)\) && Number\(tx\.mkt\) > 0\) \? Number\(tx\.mkt\) : Number\(tx\.price\);/.test(app));
 // UI: sólo el precio
 const wire = app.slice(app.indexOf('// v887 · editar el precio de una operación, en la propia fila.'), app.indexOf("document.addEventListener('keydown', e => { if (e.key === 'Escape' && ov.classList.contains('open')) closeAssetManage(); });"));
 ok('19 · el editor tiene UN solo campo (precio): ni cantidad, ni tipo, ni fecha', (wire.match(/<input /g) || []).length === 1 && !/txTypeHidden|txQtyInput|type="date"|data-txtype/.test(wire));
-ok('20 · la fila sólo ofrece «Editar precio» donde se puede', /const _txEditable = _txTy !== 'cash' && _txTy !== 'real_estate' && !isClosedAsset\(a\);/.test(app) && /const _editable = _txEditable && tx\.opening !== true && Number\.isFinite\(Number\(tx\.ts\)\);/.test(app));
+ok('20 · la fila sólo ofrece «Editar precio» donde se puede', /const _txEditable = _txTy !== 'cash' && _txTy !== 'real_estate' && !isClosedAsset\(a\);/.test(app) && /const _editable = _txEditable && tx\.opening !== true && Number\.isFinite\(Number\(tx\.ts\)\) && Number\(tx\.price\) > 0;/.test(app));
 ok('21 · textos en los dos idiomas', /mngTxEditPrice:           'Editar precio'/.test(app) && /mngTxEditPrice:           'Edit price'/.test(app));
 console.log('\n' + (fail ? 'FAIL' : 'PASS') + ' — ' + pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);

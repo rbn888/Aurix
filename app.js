@@ -85472,11 +85472,15 @@ function _aurixEditTxPrice(assetId, ts, type, newPrice) {
   const tx = hits[0];
   if (tx.opening === true) return { ok: false, reason: 'not_editable' };
   const oldPx = Number(tx.price);
+  // Una operación guardada SIN precio (venta con el activo aún sin cotizar: price 0) no se edita: su
+  // realizado se acumuló en 0, no por la fórmula, y la diferencia lo inflaría en todo el coste retirado;
+  // y sin base que congelar, el ledger derivaría un flujo que nunca existió (revisión financiera).
+  if (!(Number.isFinite(oldPx) && oldPx > 0)) return { ok: false, reason: 'not_editable' };
   if (oldPx === px) return { ok: true, unchanged: true };
   const before = _aurixAvgCostReplay(asset, txs);
   const after  = _aurixAvgCostReplay(asset, txs.map(x => x === tx ? Object.assign({}, x, { price: px }) : x));
   if (!before.clean || !after.clean || !Number.isFinite(after.realized - before.realized)) return { ok: false, reason: 'not_reconstructible' };
-  if (!(Number.isFinite(Number(tx.mkt)) && Number(tx.mkt) > 0) && Number.isFinite(oldPx) && oldPx > 0) tx.mkt = oldPx;
+  if (!(Number.isFinite(Number(tx.mkt)) && Number(tx.mkt) > 0)) tx.mkt = oldPx;
   tx.price = px; tx.pv = _AURIX_TX_PRICE_CONTRACT; tx.pvPrice = px;
   const dRealized = after.realized - before.realized;
   if (Math.abs(dRealized) > 1e-9) asset.realizedPnL = Number(asset.realizedPnL || 0) + dRealized;
@@ -85514,7 +85518,7 @@ function _mngRenderTx() {
     const _pxTx  = '@ ' + formatCurrency(tx.price, cur) + (_gold ? '/oz' : '');
     // v887 · «Editar precio»: sólo donde la revisión financiera lo certifica (no liquidez, inmueble,
     // posición cerrada ni asiento de apertura) y sólo con una operación identificable por fecha.
-    const _editable = _txEditable && tx.opening !== true && Number.isFinite(Number(tx.ts));
+    const _editable = _txEditable && tx.opening !== true && Number.isFinite(Number(tx.ts)) && Number(tx.price) > 0;
     return `<div class="mng-tx-row ${isBuy ? 'up' : 'down'}" data-tx-ts="${escHtml(String(tx.ts))}" data-tx-type="${escHtml(String(tx.type || ''))}">
       <span class="mng-tx-type">${escHtml(label)}</span>
       <span class="mng-tx-meta">${escHtml([_qtyTx, _pxTx, date].filter(Boolean).join(' · '))}</span>
