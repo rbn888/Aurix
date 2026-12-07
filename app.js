@@ -80212,7 +80212,9 @@ function _initIntelligenceCommandCenter() {
       if (typeof supabaseClient !== 'undefined' && supabaseClient && supabaseClient.auth
           && typeof supabaseClient.auth.onAuthStateChange === 'function') {
         supabaseClient.auth.onAuthStateChange((ev) => {
-          if (ev === 'SIGNED_OUT' || ev === 'SIGNED_IN' || ev === 'USER_UPDATED') _aurixChatReset(ev);
+          // v888 · USER_UPDATED NO es un cambio de cuenta: lo emite guardar el nombre en Ajustes (misma persona),
+          // y borraba la conversación en curso. Un cambio real de cuenta ya lo detecta `_aurixChatOwnerGuard()`.
+          if (ev === 'SIGNED_OUT' || ev === 'SIGNED_IN') _aurixChatReset(ev);
         });
       }
     } catch (_) {}
@@ -92346,11 +92348,19 @@ function _aurixSyncDisplayNameToAccount(v) {
     const val = v ? String(v).trim().slice(0, 40) : null;
     const cur = (currentUser.user_metadata && currentUser.user_metadata.display_name) || null;
     if ((cur || null) === (val || null)) return;
+    const me = currentUser.id;
+    if (typeof _aurixActiveUserId !== 'undefined' && _aurixActiveUserId && me !== _aurixActiveUserId) return;
     // Al instante en esta sesión (el menú y Ajustes leen primero la cuenta): sin esto, vaciar el nombre
     // seguiría mostrando el antiguo hasta que respondiera el servidor.
     try { currentUser.user_metadata = Object.assign({}, currentUser.user_metadata || {}, { display_name: val }); } catch (_) {}
-    supabaseClient.auth.updateUser({ data: { display_name: val } }).then(r => {
-      try { if (r && r.data && r.data.user) currentUser = r.data.user; } catch (_) {}
+    // La sesión (el token) se comparte entre pestañas: si en otra se entró con OTRA cuenta, escribir aquí
+    // pondría el nombre de esta persona en la cuenta de la otra. Se comprueba justo antes (revisión).
+    Promise.resolve(typeof supabaseClient.auth.getSession === 'function' ? supabaseClient.auth.getSession() : null).then(res => {
+      const sess = res && res.data && res.data.session;
+      if (!sess || !sess.user || sess.user.id !== me) return null;
+      return supabaseClient.auth.updateUser({ data: { display_name: val } });
+    }).then(r => {
+      try { if (r && r.data && r.data.user && r.data.user.id === me && currentUser && currentUser.id === me) currentUser = r.data.user; } catch (_) {}
     }).catch(() => {});
   } catch (_) {}
 }
