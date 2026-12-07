@@ -34161,3 +34161,6 @@ html.aurix-is-premium .aurix-intv21 > .intcc-hero, html.aurix-is-premium .aurix-
   #marketPreviewOverlay .mkt-prv-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   #marketPreviewOverlay .mkt-prv-stat dd { font-size: 14px; }
 }
+
+/* v896 · rótulo visible de la medida (rentabilidad / variación del valor). */
+.intv22-metric-cap { margin: 8px 0 0; font-size: 12.5px; line-height: 1.45; color: rgba(220,230,250,0.66); }

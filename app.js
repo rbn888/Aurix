@@ -6207,7 +6207,9 @@ const T = {
     intv22_h_ret_down: l => `${l}, tus inversiones perdieron valor sin contar aportaciones ni retiradas.`,
     intv22_h_ret_flat: l => `${l}, tus inversiones se mantuvieron sin contar aportaciones ni retiradas.`,
     intv22_m_top: 'Mayor inversión', intv22_m_effective: 'Reparto', intv22_m_liquidity: 'Liquidez',
-    intv22_m_return: 'Rentabilidad', intv22_m_value: 'Valor',
+    intv22_m_return: 'Rentabilidad', intv22_m_value: 'Variación del valor',
+    intv22_cap_return: 'Rentabilidad sin contar tus aportaciones ni retiradas: lo que han ganado o perdido tus inversiones.',
+    intv22_cap_value: 'Variación del valor: cuánto ha crecido tu cartera, aportaciones incluidas.',
     intv22_m_top_aria: 'Peso de la mayor posición', intv22_m_effective_aria: 'Reparto efectivo, en posiciones equivalentes',
     intv22_m_liquidity_aria: 'Peso de la liquidez', intv22_m_return_aria: 'Rentabilidad sin aportaciones ni retiradas',
     intv22_m_value_aria: 'Valor de la cartera, con aportaciones y retiradas',
@@ -9988,7 +9990,9 @@ const T = {
     intv22_h_ret_down: l => `${l}, your investments lost value, excluding contributions and withdrawals.`,
     intv22_h_ret_flat: l => `${l}, your investments held steady, excluding contributions and withdrawals.`,
     intv22_m_top: 'Largest investment', intv22_m_effective: 'Spread', intv22_m_liquidity: 'Cash',
-    intv22_m_return: 'Return', intv22_m_value: 'Value',
+    intv22_m_return: 'Return', intv22_m_value: 'Value change',
+    intv22_cap_return: 'Return excluding your contributions and withdrawals: what your investments have gained or lost.',
+    intv22_cap_value: 'Value change: how much your portfolio has grown, contributions included.',
     intv22_m_top_aria: 'Weight of the largest position', intv22_m_effective_aria: 'Effective spread, in equivalent positions',
     intv22_m_liquidity_aria: 'Weight of cash', intv22_m_return_aria: 'Return excluding contributions and withdrawals',
     intv22_m_value_aria: 'Portfolio value, including contributions and withdrawals',
@@ -78274,6 +78278,7 @@ function _intv22EvoModuleHtml(esc) {
           <button type="button" class="intv21-chip${m === sel.metric ? ' is-on' : ''}" data-intv21-evo-metric="${esc(m)}" aria-pressed="${m === sel.metric ? 'true' : 'false'}" aria-label="${esc(_intv4T('intv22_m_' + m + '_aria'))}"${_intv4T('intv22_note_' + m) ? ` title="${esc(_intv4T('intv22_note_' + m))}" aria-describedby="intv7-evo-note-${esc(m)}"` : ''}>${esc(_intv4T('intv22_m_' + m))}</button>`).join('')}
         </div>
         ${/* La explicación de «Reparto» existe UNA vez en el documento; el chip la referencia. */ sel.metrics.filter(m => _intv4T('intv22_note_' + m)).map(m => `<span class="intcc-sr-only" id="intv7-evo-note-${esc(m)}">${esc(_intv4T('intv22_note_' + m))}</span>`).join('')}
+        ${/* v896 · opción 1 del founder (07-12): rentabilidad y variación del valor se ROTULAN a la vista — miden cosas distintas y por eso pueden no coincidir con el Panel. */ (sel.metric === 'return' || sel.metric === 'value') ? `<p class="intv22-metric-cap">${esc(_intv4T('intv22_cap_' + sel.metric))}</p>` : ''}
         <div class="intv21-seg is-win" role="group" aria-label="${esc(_intv4T('intv21_evo_win_aria'))}"${sel.wins.length < 2 ? ' hidden' : ''}>${sel.wins.map(w => `
           <button type="button" class="intv21-chip${w === sel.win ? ' is-on' : ''}" data-intv21-evo-win="${esc(w)}" aria-pressed="${w === sel.win ? 'true' : 'false'}">${esc(_intv4T('intv21_win_' + w))}</button>`).join('')}
         </div>
