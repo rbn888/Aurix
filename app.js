@@ -8315,6 +8315,12 @@ const T = {
     menuLangLabel:            'Idioma',
     menuCurrLabel:            'Moneda',
     menuLogout:               'Cerrar sesión',
+    mngTxEditPrice:           'Editar precio',
+    mngTxPriceLabel:          'Precio de la operación',
+    mngTxSave:                'Guardar',
+    mngTxEditNote:            'Sólo cambia el precio. Para corregir la cantidad, registra una compra o una venta.',
+    mngTxErrPrice:            'Escribe un precio mayor que 0.',
+    mngTxErrGeneric:          'No se ha podido guardar ahora. Inténtalo de nuevo en un momento.',
     menuLogoutConfirm:        '¿Cerrar sesión en este dispositivo?',
     mktTf_1M: '30D', mktTf_1Y: '1A', mktTf_ALL: 'TOTAL',   // v876 · P1-07: las etiquetas del Panel
     // WN.P1 refinement — Aurix Premium modal (fully localized)
@@ -11746,6 +11752,12 @@ const T = {
     menuLangLabel:            'Language',
     menuCurrLabel:            'Currency',
     menuLogout:               'Sign out',
+    mngTxEditPrice:           'Edit price',
+    mngTxPriceLabel:          'Transaction price',
+    mngTxSave:                'Save',
+    mngTxEditNote:            'Only the price changes. To correct the quantity, record a buy or a sell.',
+    mngTxErrPrice:            'Enter a price above 0.',
+    mngTxErrGeneric:          'Could not save right now. Please try again in a moment.',
     menuLogoutConfirm:        'Sign out on this device?',
     mktTf_1M: '30D', mktTf_1Y: '1Y', mktTf_ALL: 'ALL',
     // WN.P1 refinement — Aurix Premium modal (fully localized)
@@ -17200,34 +17212,46 @@ function syncCostBasisFromTransactions(asset) {
   // so value − cost was ~OZ_TO_G/purity× off (correct % but wrong absolute P&L). Normalise each
   // lot with the SAME canonical conversion used by assetNativeValue — no second formula, no
   // change to transactions[] or the live price. Non-gold path is byte-identical (qty × price).
+  asset.costBasis = _aurixAvgCostReplay(asset, asset.transactions).cost;
+}
+// v886 · COSTE MEDIO, en orden cronológico. Antes una venta restaba su importe A PRECIO DE VENTA:
+// comprar 10 a 100 y vender 5 a 200 dejaba coste 0 (no 500) y la fila sin beneficio; vender con
+// pérdida la contaba dos veces (en `realizedPnL`, que la venta ya acumula a coste medio, y otra vez
+// aquí). Ahora una venta retira `cantidad × coste medio vigente`: el mismo modelo con el que la ruta
+// de venta calcula el realizado, así que realizado + no realizado = valor − lo pagado.
+// Una venta que queda ANTES de la compra que la respalda (reloj desfasado entre dispositivos, o una
+// venta antigua sin `ts`) no se pierde: lo que no cubre queda PENDIENTE y sale de las compras
+// siguientes, igual que la cantidad (que suma sin ordenar). Si no, el coste se quedaba entero con la
+// mitad de unidades: una pérdida fabricada (revisión financiera).
+// v887 · UNA sola repetición para el coste Y el realizado (editar el precio de una operación ajusta el
+// realizado por diferencia con ella). `clean` = ninguna venta quedó pendiente: sólo entonces el realizado
+// reconstruido es exacto (lo pendiente se vendió sin coste conocido en ese instante).
+function _aurixAvgCostReplay(asset, transactions) {
   const isGold = asset.ticker === 'XAU' && asset.karat;
-  // v886 · COSTE MEDIO, en orden cronológico. Antes una venta restaba su importe A PRECIO DE VENTA:
-  // comprar 10 a 100 y vender 5 a 200 dejaba coste 0 (no 500) y la fila sin beneficio; vender con
-  // pérdida la contaba dos veces (en `realizedPnL`, que la venta ya acumula a coste medio, y otra vez
-  // aquí). Ahora una venta retira `cantidad × coste medio vigente`: el mismo modelo con el que la ruta
-  // de venta calcula el realizado, así que realizado + no realizado = valor − lo pagado.
-  const txs = asset.transactions.map((tx, i) => ({ tx, i }))
+  const lotOf = (qty, price) => isGold
+    ? _goldGrams(qty, asset.goldUnit || 'g') * _goldPurity(asset.karat) * (price / OZ_TO_G)
+    : qty * price;
+  const txs = (Array.isArray(transactions) ? transactions : []).map((tx, i) => ({ tx, i }))
     .sort((a, b) => ((Number(a.tx.ts) || 0) - (Number(b.tx.ts) || 0)) || (a.i - b.i));
-  // Una venta que queda ANTES de la compra que la respalda (reloj desfasado entre dispositivos, o una
-  // venta antigua sin `ts`) no se pierde: lo que no cubre queda PENDIENTE y sale de las compras
-  // siguientes, igual que la cantidad (que suma sin ordenar). Si no, el coste se quedaba entero con la
-  // mitad de unidades: una pérdida fabricada (revisión financiera).
-  let totalCost = 0, heldQty = 0, pendingSell = 0;
+  let totalCost = 0, heldQty = 0, pendingSell = 0, realized = 0, clean = true;
   const _sellOut = q => { const out = Math.min(q, heldQty); if (heldQty > 0) totalCost -= totalCost * (out / heldQty); heldQty -= out; return q - out; };
   for (const { tx } of txs) {
+    if (!tx) continue;
     const qty   = Number(tx.qty)   || 0;
     const price = Number(tx.price) || 0;
     if (tx.type === 'buy') {
-      totalCost += isGold
-        ? _goldGrams(qty, asset.goldUnit || 'g') * _goldPurity(asset.karat) * (price / OZ_TO_G)
-        : qty * price;
+      totalCost += lotOf(qty, price);
       heldQty += qty;
       if (pendingSell > 0) pendingSell = _sellOut(pendingSell);
     } else if (tx.type === 'sell') {
-      pendingSell += _sellOut(qty);
+      const before = totalCost, outQty = Math.min(qty, heldQty);
+      const left = _sellOut(qty);
+      if (left > 0) clean = false;
+      realized += lotOf(outQty, price) - (before - totalCost);
+      pendingSell += left;
     }
   }
-  asset.costBasis = Math.max(0, totalCost);
+  return { cost: Math.max(0, totalCost), realized, clean };
 }
 
 function migrateLegacyAssetToTransactions(asset) {
@@ -85422,6 +85446,47 @@ function closeAssetManage() {
   if (ov) { ov.classList.remove('open'); ov.setAttribute('aria-hidden', 'true'); }
   document.body.classList.remove('modal-open');
 }
+// v887 · EDITAR EL PRECIO DE UNA OPERACIÓN (informe 05-12, A3). SÓLO el precio: es lo único que la
+// revisión financiera certifica hoy. Cantidad, tipo, fecha o borrar cambian el VALOR de la cartera en el
+// instante de la edición sin un flujo que lo neutralice (la rentabilidad lo leería como mercado) y la
+// guarda de sincronización no los propaga — por eso no se ofrecen. El precio sólo mueve el coste:
+//   · se CONSERVAN todos los campos de la operación (rec, mkt, execDate, flowId, opening…);
+//   · la base de su flujo se CONGELA antes (`tx.mkt` = precio anterior si no la tenía): el backfill del
+//     ledger valora con `mkt` antes que con `price`, así que su aportación no cambia;
+//   · se localiza por (ts, tipo), no por posición: la lista se pinta invertida y un sync puede reordenarla;
+//   · el realizado se ajusta POR DIFERENCIA con la misma repetición que el coste (sin tocar lo que no
+//     salga de las operaciones); si la repetición no es exacta (venta pendiente), no se edita;
+//   · nada se escribe con la barrera de persistencia cerrada.
+// Devuelve { ok } o { ok:false, reason }.
+function _aurixEditTxPrice(assetId, ts, type, newPrice) {
+  if (typeof _aurixPersistenceReady === 'function' && !_aurixPersistenceReady()) return { ok: false, reason: 'not_ready' };
+  const asset = (Array.isArray(assets) ? assets : []).find(a => a && a.id === assetId);
+  if (!asset) return { ok: false, reason: 'no_asset' };
+  const ty = String(asset.type || '').toLowerCase();
+  if (ty === 'cash' || ty === 'real_estate' || isClosedAsset(asset)) return { ok: false, reason: 'not_editable' };
+  const px = Number(newPrice);
+  if (!Number.isFinite(px) || px <= 0) return { ok: false, reason: 'bad_price' };
+  const txs = Array.isArray(asset.transactions) ? asset.transactions : [];
+  const hits = txs.filter(x => x && Number(x.ts) === Number(ts) && x.type === type);
+  if (hits.length !== 1) return { ok: false, reason: hits.length ? 'ambiguous' : 'no_tx' };
+  const tx = hits[0];
+  if (tx.opening === true) return { ok: false, reason: 'not_editable' };
+  const oldPx = Number(tx.price);
+  if (oldPx === px) return { ok: true, unchanged: true };
+  const before = _aurixAvgCostReplay(asset, txs);
+  const after  = _aurixAvgCostReplay(asset, txs.map(x => x === tx ? Object.assign({}, x, { price: px }) : x));
+  if (!before.clean || !after.clean || !Number.isFinite(after.realized - before.realized)) return { ok: false, reason: 'not_reconstructible' };
+  if (!(Number.isFinite(Number(tx.mkt)) && Number(tx.mkt) > 0) && Number.isFinite(oldPx) && oldPx > 0) tx.mkt = oldPx;
+  tx.price = px; tx.pv = _AURIX_TX_PRICE_CONTRACT; tx.pvPrice = px;
+  const dRealized = after.realized - before.realized;
+  if (Math.abs(dRealized) > 1e-9) asset.realizedPnL = Number(asset.realizedPnL || 0) + dRealized;
+  syncCostBasisFromTransactions(asset);
+  try { _aurixJournalAppend('edit_transaction', asset.id, { ts: tx.ts, side: type, field: 'price', before: oldPx, after: px, realizedDelta: dRealized }, null); } catch (_) {}
+  save('edit-transaction');
+  try { render(); } catch (_) {}
+  try { onPortfolioChange(true); } catch (_) {}
+  return { ok: true };
+}
 function _mngRenderTx() {
   const a = assets.find(x => x.id === _mngAssetId);
   const el = document.getElementById('mngTx'); if (!el || !a) return;
@@ -85434,6 +85499,8 @@ function _mngRenderTx() {
     el.innerHTML = `<div class="mng-tx-empty">${escHtml(_msg)}</div>`;
     return;
   }
+  const _txTy = String(a.type || '').toLowerCase();
+  const _txEditable = _txTy !== 'cash' && _txTy !== 'real_estate' && !isClosedAsset(a);
   el.innerHTML = txs.slice().reverse().map(tx => {
     let date = ''; try { date = new Date(tx.ts).toLocaleDateString(lang === 'en' ? 'en-GB' : 'es-ES', { day: '2-digit', month: 'short', year: 'numeric' }); } catch (_) {}
     const isBuy  = tx.type === 'buy';
@@ -85445,10 +85512,14 @@ function _mngRenderTx() {
     const _gold  = a.karat != null && String(a.ticker || '').toUpperCase() === 'XAU';
     const _qtyTx = _gold ? formatQty(tx.qty) + ' ' + (a.goldUnit || 'g') : formatQty(tx.qty);
     const _pxTx  = '@ ' + formatCurrency(tx.price, cur) + (_gold ? '/oz' : '');
-    return `<div class="mng-tx-row ${isBuy ? 'up' : 'down'}">
+    // v887 · «Editar precio»: sólo donde la revisión financiera lo certifica (no liquidez, inmueble,
+    // posición cerrada ni asiento de apertura) y sólo con una operación identificable por fecha.
+    const _editable = _txEditable && tx.opening !== true && Number.isFinite(Number(tx.ts));
+    return `<div class="mng-tx-row ${isBuy ? 'up' : 'down'}" data-tx-ts="${escHtml(String(tx.ts))}" data-tx-type="${escHtml(String(tx.type || ''))}">
       <span class="mng-tx-type">${escHtml(label)}</span>
       <span class="mng-tx-meta">${escHtml([_qtyTx, _pxTx, date].filter(Boolean).join(' · '))}</span>
       <span class="mng-tx-amount">${escHtml(formatCurrency(amount, cur))}</span>
+      ${_editable ? `<button type="button" class="mng-tx-edit" data-mng-tx-edit>${escHtml(t('mngTxEditPrice'))}</button>` : ''}
     </div>`;
   }).join('');
 }
@@ -85493,6 +85564,41 @@ async function _mngDelete() {
       const tx = document.getElementById('mngTx'); if (!tx) return;
       const show = tx.hidden; if (show) _mngRenderTx();
       tx.hidden = !show; b.setAttribute('aria-expanded', show ? 'true' : 'false');
+    }
+  });
+  // v887 · editar el precio de una operación, en la propia fila.
+  document.getElementById('mngTx')?.addEventListener('click', e => {
+    const row = e.target.closest && e.target.closest('.mng-tx-row'); if (!row) return;
+    const a = assets.find(x => x.id === _mngAssetId); if (!a) return;
+    const ts = Number(row.dataset.txTs), ty = row.dataset.txType;
+    const tx = (a.transactions || []).find(x => x && Number(x.ts) === ts && x.type === ty);
+    if (e.target.closest('[data-mng-tx-edit]')) {
+      if (!tx) return;
+      const cur = (a.assetCurrency || 'USD').toUpperCase();
+      const unit = (a.karat != null && String(a.ticker || '').toUpperCase() === 'XAU') ? ' / oz' : '';
+      row.classList.add('is-editing');
+      row.innerHTML = `<div class="mng-tx-editor">
+        <label class="mng-tx-edit-lbl">${escHtml(t('mngTxPriceLabel'))} (${escHtml(cur + unit)})</label>
+        <input type="text" inputmode="decimal" class="mng-tx-edit-input" autocomplete="off" aria-label="${escHtml(t('mngTxPriceLabel'))}">
+        <p class="mng-tx-edit-note">${escHtml(t('mngTxEditNote'))}</p>
+        <p class="mng-tx-edit-err" role="alert"></p>
+        <div class="mng-tx-edit-acts">
+          <button type="button" class="mng-tx-edit-cancel" data-mng-tx-cancel>${escHtml(t('wsmodal_cancel'))}</button>
+          <button type="button" class="mng-tx-edit-save" data-mng-tx-save>${escHtml(t('mngTxSave'))}</button>
+        </div>
+      </div>`;
+      const inp = row.querySelector('.mng-tx-edit-input');
+      try { _aurixSetNumberInput(inp, Number(tx.price)); } catch (_) { inp.value = String(tx.price); }
+      try { inp.focus(); inp.select(); } catch (_) {}
+      return;
+    }
+    if (e.target.closest('[data-mng-tx-cancel]')) { _mngRenderTx(); return; }
+    if (e.target.closest('[data-mng-tx-save]')) {
+      const inp = row.querySelector('.mng-tx-edit-input'), err = row.querySelector('.mng-tx-edit-err');
+      const px = _aurixReadNumberInput(inp);
+      const res = _aurixEditTxPrice(a.id, ts, ty, px);
+      if (!res.ok) { if (err) err.textContent = t(res.reason === 'bad_price' ? 'mngTxErrPrice' : 'mngTxErrGeneric'); return; }
+      _mngRenderTx();
     }
   });
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && ov.classList.contains('open')) closeAssetManage(); });

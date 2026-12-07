@@ -21,7 +21,7 @@ const ctx = { Number, Math, Object, Array, Date, console };
 vm.createContext(ctx);
 vm.runInContext('const _AURIX_TX_PRICE_CONTRACT = ' + (m ? m[1] : 'undefined') + '; const OZ_TO_G = 31.1034768; const _PURITY_TABLE = {24:1,22:0.9167,21:0.875,18:0.75,14:0.5833,10:0.4167,9:0.375};', ctx);
 ['_goldPurity', '_goldGrams', 'isClosedAsset', '_aurixLegacyClippedPrice', 'sanitizeTransactionPrices',
- 'syncCostBasisFromTransactions', 'syncQtyFromTransactions', 'migrateLegacyAssetToTransactions'].forEach(fn => vm.runInContext(fnSrc(fn), ctx));
+ '_aurixAvgCostReplay', 'syncCostBasisFromTransactions', 'syncQtyFromTransactions', 'migrateLegacyAssetToTransactions'].forEach(fn => vm.runInContext(fnSrc(fn), ctx));
 const G = (n) => vm.runInContext(n, ctx);
 function render(a, times) {
   for (let i = 0; i < (times || 1); i++) {

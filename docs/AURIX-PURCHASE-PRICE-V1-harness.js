@@ -33,7 +33,7 @@ vm.createContext(ctx);
 // Constants + tiny stubs the extracted fns close over (values match app.js).
 vm.runInContext('const _AURIX_TX_PRICE_CONTRACT = 2; const OZ_TO_G = 31.1034768; const _PURITY_TABLE = {24:1,22:0.9167,21:0.875,18:0.75,14:0.5833,10:0.4167,9:0.375}; function liquidityNominal(a){ return a.qty; } function toBase(v){ return v; }', ctx);
 ['_goldPurity', '_goldGrams', 'isClosedAsset', 'assetNativeValue', 'avgBuyPrice',
- 'computeCostBasisFromTransactions', 'syncCostBasisFromTransactions', 'syncQtyFromTransactions',
+ 'computeCostBasisFromTransactions', '_aurixAvgCostReplay', 'syncCostBasisFromTransactions', 'syncQtyFromTransactions',
  'migrateLegacyAssetToTransactions', 'sanitizeTransactionPrices', 'assetPnLBase'].forEach(fn => {
   vm.runInContext(fnSrc(fn), ctx);
 });

@@ -15,7 +15,7 @@ const cx = { Number, Math, String, Object, Array };
 vm.createContext(cx);
 const grab = n => app.slice(app.indexOf(n), app.indexOf(';', app.indexOf(n)) + 1);
 vm.runInContext([grab('const OZ_TO_G ='), grab('const _PURITY_TABLE ='), fnSrc('_goldPurity'), fnSrc('_goldGrams'), fnSrc('_aurixTxNativeAmount'),
-  fnSrc('isClosedAsset'), fnSrc('syncCostBasisFromTransactions')].join('\n'), cx);
+  fnSrc('isClosedAsset'), fnSrc('_aurixAvgCostReplay'), fnSrc('syncCostBasisFromTransactions')].join('\n'), cx);
 const near = (a, b, t) => Math.abs(a - b) <= (t || 1e-9);
 const cost = txs => { const a = { ticker: 'X', type: 'stock', qty: 0, transactions: txs }; cx.syncCostBasisFromTransactions(a); return a.costBasis; };
 ok('1 · 10 a 100, vender 5 a 200 ⇒ coste 500 (antes 0)', near(cost([{ type: 'buy', qty: 10, price: 100, ts: 1 }, { type: 'sell', qty: 5, price: 200, ts: 2 }]), 500));
