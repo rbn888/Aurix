@@ -34111,3 +34111,30 @@ html.aurix-is-premium .aurix-intv21 > .intcc-hero, html.aurix-is-premium .aurix-
   .cat-card .cat-card-content { margin-left: 8px; }
   #marketList .mkt-id-owned, #marketList .mkt-id-quote { display: none; }
 }
+
+/* ══ v891 · «TU ESPACIO» CON EL MISMO LENGUAJE QUE EL PANEL ═════════════════════════════════════════════
+   Founder (07-12): las tarjetas de Tu espacio eran «demasiado coloridas» frente al resto (halo de color por
+   capacidad, borde tintado, brillo al pasar) y la herramienta fijada traía una imagen grande. Ahora usan el
+   MISMO material que las tarjetas de categoría: vidrio azul sobrio, borde azul tenue. El acento de cada
+   capacidad queda en lo que informa —su icono y un filo superior discreto—, no en el fondo. Las cifras
+   conservan su color semántico (verde = disponible/cobrado, ámbar = vencido). La herramienta fijada es un
+   acceso compacto: nombre + «Abrir», sin portada. */
+#wsPlansSection .wspl-card {
+  background:
+    radial-gradient(130% 130% at 12% 0%, rgba(74,130,240,0.10), transparent 58%),
+    linear-gradient(165deg, rgba(30,44,74,0.46), rgba(15,21,37,0.54));
+  border: 1px solid rgba(74,130,240,0.16);
+  box-shadow: none;
+}
+#wsPlansSection .wspl-card::before { height: 2px; opacity: .55; background: linear-gradient(90deg, rgba(var(--ws-a),0.9), transparent 70%); }
+#wsPlansSection .wspl-card:hover { border-color: rgba(74,130,240,0.32); box-shadow: none; }
+#wsPlansSection .wspin-card {
+  grid-template-areas: "id go menu"; padding: 4px 4px 4px 8px; min-height: 0;
+  background: linear-gradient(165deg, rgba(30,44,74,0.46), rgba(15,21,37,0.54));
+  border: 1px solid rgba(74,130,240,0.16); box-shadow: none;
+}
+#wsPlansSection .wspin-card > .wspin-cover { display: none; }
+#wsPlansSection .wspin-card:hover { border-color: rgba(74,130,240,0.32); }
+@media (max-width: 479px) {
+  #wsPlansSection .wspin-card { grid-template-columns: minmax(0, 1fr) auto auto; grid-template-areas: "id go menu"; }
+}
