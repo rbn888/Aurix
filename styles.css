@@ -34090,3 +34090,24 @@ html.aurix-is-premium .aurix-intv21 > .intcc-hero, html.aurix-is-premium .aurix-
   margin: 2px 0 4px; font-size: 13px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: #e8c478;
 }
 .aurix-premium-plan.is-trial .aurix-premium-plan-billed { color: rgba(226, 234, 250, 0.72); }
+
+/* ══ v891 · BLOQUE 1b (founder 07-12) ════════════════════════════════════════════════════════════════
+   1 · Tarjeta del Panel: más aire entre el % y «DESDE TU COMPRA».
+   2 · Ficha de activo de Mercado: el icono es el disco de toda la app (sin cuadrado ni aro).
+   3 · Móvil · «+ Añadir» del Patrimonio: botón con texto y aire al borde, en vez de un «+» pegado a la derecha.
+   4 · Móvil · tarjetas de categoría: los puntos de arrastre dejan aire a la cifra.
+   5 · Móvil · Mercado: «En tu patrimonio» y «Cotiza en…» se cortaban («En tu patri…»): fuera de la línea en
+       móvil (en escritorio se quedan). La estrella y el resto de la fila no cambian. */
+@media (min-width: 769px) { .cat-card .cat-card-return { gap: 5px; } }
+#marketPreviewOverlay .mkt-prv-icon { border-radius: 50%; box-shadow: none; }
+#marketPreviewOverlay .mkt-prv-icon img { border-radius: 50%; }
+@media (max-width: 768px) {
+  .dashboard-top .portfolio-actions-mobile .fab-trigger {
+    width: auto; min-width: 0; height: 36px; padding: 0 14px 0 11px; margin: 1px 4px 0 0;
+    display: inline-flex; align-items: center; gap: 6px; border-radius: 18px;
+    font-size: 14px; font-weight: 600; line-height: 1;
+  }
+  .dashboard-top .portfolio-actions-mobile .fab-trigger .fab-plus { font-size: 18px; font-weight: 500; line-height: 1; margin-top: -1px; }
+  .cat-card .cat-card-content { margin-left: 8px; }
+  #marketList .mkt-id-owned, #marketList .mkt-id-quote { display: none; }
+}

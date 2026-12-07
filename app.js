@@ -5392,6 +5392,7 @@ const T = {
     qtyGold:         u => `Cantidad (${u})`,
     estimatedVal:    'Valor estimado:',
     addToPortfolio:  'Añadir a cartera',
+    fabAdd:          'Añadir',
     mkt_owned_add:   'En cartera · Registrar compra',
     mkt_owned_chip:  'En tu patrimonio',
     mkt_owned_suggest:      'De tu patrimonio',
@@ -9290,6 +9291,7 @@ const T = {
     qtyGold:         u => `Quantity (${u})`,
     estimatedVal:    'Estimated value:',
     addToPortfolio:  'Add to portfolio',
+    fabAdd:          'Add',
     mkt_owned_add:   'In portfolio · Record a buy',
     mkt_owned_chip:  'In your wealth',
     mkt_owned_suggest:      'From your wealth',
@@ -69465,7 +69467,7 @@ function renderMarketItem(item, idx) {
     // El precio ya está en la moneda elegida: la moneda de COTIZACIÓN sólo se dice si es otra, y
     // diciendo lo que es («Cotiza en USD»), no como si fuera la del precio mostrado. Un índice no cotiza en moneda.
     (item.currency && !_aurixMktIsIndex(item.type) && String(item.currency).toUpperCase() !== String(baseCurrency).toUpperCase())
-      ? `<span>${escHtml(t('mkt_quoted_in')(String(item.currency).toUpperCase()))}</span>` : '',
+      ? `<span class="mkt-id-quote">${escHtml(t('mkt_quoted_in')(String(item.currency).toUpperCase()))}</span>` : '',
   ].filter(Boolean).join('<i class="mkt-id-sep" aria-hidden="true">·</i>');
   return `
     <div class="market-row" data-symbol="${normSym}" data-quote-key="${escHtml(_sparkKey)}"${item.canonicalKey ? ` data-canon="${escHtml(String(item.canonicalKey))}"` : ''} role="button" tabindex="0" aria-label="${escHtml(item.symbol)}">
@@ -69552,7 +69554,7 @@ function fmtMktPrice(p, ccy, sign) {
 
 // ── Bottom nav ─────────────────────────────────────────────
 const TAB_KEYS = { home: 'tabHome', insights: 'tabInsights', market: 'tabMarket', profile: 'tabProfile' };
-const NAV_ORDER = ['home', 'market', 'search', 'intelligence', 'workspace'];
+const NAV_ORDER = ['home', 'market', 'intelligence', 'workspace'];   // v891 · «Buscar» fuera de la barra (founder 07-12): buscar vive en Mercado y en Añadir activo
 
 function enforceNavOrder() {
   const container = document.getElementById('bottomNav');

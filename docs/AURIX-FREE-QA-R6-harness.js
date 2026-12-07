@@ -80,7 +80,7 @@ console.log('\nC1 — la fila curada conserva la moneda de su cotización:');
 console.log('\nC7 — la moneda de cotización se dice como tal:');
 {
   const row = fnSrc('renderMarketItem');
-  ok('«Cotiza en X» sólo si es otra que la elegida y no es un índice', /String\(item\.currency\)\.toUpperCase\(\) !== String\(baseCurrency\)\.toUpperCase\(\)\)\s*\? `<span>\$\{escHtml\(t\('mkt_quoted_in'\)/.test(row));
+  ok('«Cotiza en X» sólo si es otra que la elegida y no es un índice', /String\(item\.currency\)\.toUpperCase\(\) !== String\(baseCurrency\)\.toUpperCase\(\)\)\s*\? `<span class=\"mkt-id-quote\">\$\{escHtml\(t\('mkt_quoted_in'\)/.test(row));
   ok('clave mkt_quoted_in en ES y EN', /mkt_quoted_in:   c => `Cotiza en \$\{c\}`/.test(app) && /mkt_quoted_in:   c => `Quoted in \$\{c\}`/.test(app));
   ok('la ficha aplica la misma regla', /parts\.push\(t\('mkt_quoted_in'\)\(String\(id\.currency\.value\)\.toUpperCase\(\)\)\)/.test(app));
   ok('el tipo de sólo-mostrar NO entra en el motor de la cartera', !/USDINR|INR:/.test(konst('_AURIX_FX_PAIRS')) && /'USD' \+ c \+ '=X'/.test(fnSrc('_aurixFxDisplayFetch')));

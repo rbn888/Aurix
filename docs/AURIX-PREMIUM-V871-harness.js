@@ -201,7 +201,9 @@ console.log('\nE — consistencia visual:');
      && !/body\.workspace-active:not\(\.ws-cover\) \.header \{\s*padding-left: clamp/.test(css));
   ok('los cuatro enlaces de Ayuda sin subrayado (un solo estilo)', /\n\.settings-action \{ text-decoration: none; \}/.test(css));
   const nav = html.slice(html.indexOf('<nav class="bottom-nav" id="bottomNav">'), html.indexOf('</nav>', html.indexOf('id="bottomNav"')));
-  const want = { home: 'navDashboard', market: 'navMarket', search: 'tipSearch', intelligence: 'navIntelligence', workspace: 'navWorkspace' };
+  // v891 · «Buscar» sale de la barra (founder 07-12): cuatro secciones, como en escritorio.
+  const want = { home: 'navDashboard', market: 'navMarket', intelligence: 'navIntelligence', workspace: 'navWorkspace' };
+  ok('la barra inferior ya no lleva «Buscar» (v891)', !/data-tab="search"/.test(nav));
   ok('cada icono de la barra inferior tiene su nombre traducible', Object.keys(want).every(k => new RegExp('data-tab="' + k + '"[^]*?<span class="item-label" data-i18n="' + want[k] + '">').test(nav)));
   ok('la barra no cambia de altura (60 px + área segura)', /height: calc\(60px \+ env\(safe-area-inset-bottom\)\);/.test(css) && !/\.bottom-nav \{[^}]*height: (?!calc\(60px)/.test(css.slice(css.indexOf('PREMIUM v871 · E — cada icono'))));
 }
