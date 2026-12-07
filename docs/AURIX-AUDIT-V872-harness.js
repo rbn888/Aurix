@@ -64,9 +64,9 @@ console.log('\n2.1 / 2.5 / 2.6 — repintados:');
 
 console.log('\n2.2 / 2.4 / 2.8 / 2.9 — etiquetas y formato:');
 {
-  ok('tarjeta de categoría: «vs coste» / «vs cost» en escritorio y móvil',
+  ok('tarjeta de categoría: rotulada frente a la compra («desde tu compra» / «since purchase», v889) en escritorio y móvil',
      /\$\{catReturn\.text\}\$\{_vsCost\}<\/span>`/.test(app) && (app.match(/\$\{catReturn\.text\}\$\{_vsCost\}/g) || []).length === 2
-     && /catVsCost: 'vs coste'/.test(app) && /catVsCost: 'vs cost'/.test(app));
+     && /catVsCost: 'desde tu compra'/.test(app) && /catVsCost: 'since purchase'/.test(app));
   ok('2.2 el refresco silencioso de precios conserva «vs coste» (v875)',
      (app.match(/innerHTML = escHtml\(rt\.text\) \+ _vsCost/g) || []).length === 2);
   ok('selectores de «Tu evolución» con una opción: ocultos', /sel\.metrics\.length < 2 \? ' hidden' : ''/.test(app) && /sel\.wins\.length < 2 \? ' hidden' : ''/.test(app) && /\.intv21-seg\[hidden\] \{ display: none !important; \}/.test(css));

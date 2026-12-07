@@ -33971,3 +33971,23 @@ html.aurix-is-premium .aurix-intv21 > .intcc-hero, html.aurix-is-premium .aurix-
 .add-more-details[open] > .add-more-summary::before { transform: rotate(45deg); }
 .add-more-details > .form-group, .add-more-details > .wl-loc-field { margin-top: 6px; }
 @media (prefers-reduced-motion: reduce) { .add-more-summary::before { transition: none; } }
+
+/* ══ v889 · LA RENTABILIDAD DE CADA CATEGORÍA, CON PRESENCIA ═══════════════════════════════════════
+   Revisión del founder (07-12): «−7,97 % vs coste» medía 13,5 px junto a una cifra de 23 px y se perdía.
+   Es lo que el usuario viene a mirar: pasa a ser la segunda cifra de la tarjeta, con el rótulo DEBAJO en
+   pequeño (cifra arriba, contexto abajo, como en las plataformas institucionales). Mismo dato, mismo color,
+   mismo formateador; sólo jerarquía. Móvil: un paso de tamaño, sin tocar su composición. */
+@media (min-width: 769px) {
+  .cat-card .cat-card-return {
+    display: inline-flex; flex-direction: column; align-items: flex-end; gap: 2px;
+    font-size: 20px; font-weight: 750; letter-spacing: -0.01em; line-height: 1.05; opacity: 1;
+  }
+  .cat-card .cat-card-return .cat-card-return-lab {
+    margin-left: 0; font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase;
+    color: rgba(220,230,250,0.58);
+  }
+}
+@media (max-width: 768px) {
+  .cat-card .cat-card-return-m { font-size: 15px; font-weight: 750; letter-spacing: -0.005em; }
+  .cat-card .cat-card-return-m .cat-card-return-lab { font-size: 12px; font-weight: 500; color: rgba(220,230,250,0.6); }
+}

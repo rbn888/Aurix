@@ -5169,7 +5169,7 @@ const T = {
     chartRet24Label: 'Rentabilidad 24 h',
     chartDataSince: d => `Datos desde el ${d}`,
     chartValueChange: 'Variación del valor',
-    catVsCost: 'vs coste',
+    catVsCost: 'desde tu compra',   // v889 · «vs coste» sonaba técnico; dice lo mismo: frente a lo que pagaste
     chartValueSinceNote: d => `Variación del valor desde el ${d}, primera fecha con valoración comparable. La curva conserva toda tu historia.`,
     dshRet24: (p) => `Rentabilidad 24 h: ${p}`,
     dshRet24Money: (p, m) => `Rentabilidad 24 h: ${p} · ${m}`,
@@ -9071,7 +9071,7 @@ const T = {
     chartRet24Label: '24 h return',
     chartDataSince: d => `Data since ${d}`,
     chartValueChange: 'Value change',
-    catVsCost: 'vs cost',
+    catVsCost: 'since purchase',
     chartValueSinceNote: d => `Value change since ${d}, the first date with a comparable valuation. The chart keeps your full history.`,
     dshRet24: (p) => `24 h return: ${p}`,
     dshRet24Money: (p, m) => `24 h return: ${p} · ${m}`,
