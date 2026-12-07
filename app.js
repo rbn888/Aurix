@@ -94343,7 +94343,9 @@ try {
         // la de nadie. Es una preferencia de PRESENTACIÓN; los datos se guardan en su moneda nativa.
         try {
           let savedBase = null; try { savedBase = localStorage.getItem(BASE_KEY); } catch (_) {}
-          if (lang === 'es' && baseCurrency === 'USD' && savedBase == null) _applyCurrencyChange('EUR');
+          // v886 · también en inglés (revisión 04-12): Aurix cobra en euros, y una cuenta nueva con el
+          // navegador en inglés arrancaba en USD. Se puede cambiar en Preferencias como siempre.
+          if (baseCurrency === 'USD' && savedBase == null) _applyCurrencyChange('EUR');
         } catch (_) {}
         _openOnboardingOverlay();
       }
