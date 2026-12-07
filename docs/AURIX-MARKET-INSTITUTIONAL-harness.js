@@ -701,7 +701,7 @@ console.log('\n16 — Market V2 bloque 2B (header, precio y temporalidades):');
   }
   ['_aurixMktVmField','_aurixMktVmNone','_aurixMktVmType','_aurixMktCatalogRecord','_aurixMktSeriesStats',
    '_aurixMktVmCoverage','_aurixMktBuildDetailVM','_aurixMktVmDeps','_aurixMktSnapshotOf','_aurixMktCurrentVM',
-   '_aurixMktHeadField','_aurixMktRenderHead','_aurixMktResetHead'].forEach(n => vm2.runInContext(fnSource(n), ctx2));
+   '_aurixMktHeadField','_aurixCuratedNameFor','_aurixMktRenderHead','_aurixMktResetHead'].forEach(n => vm2.runInContext(fnSource(n), ctx2));
   const DAY = 864e5, NOW = 1_750_000_000_000;
   const daily = (d, base, step) => { const a = []; for (let i = d; i >= 0; i--) a.push({ time: NOW - i * DAY, value: base + (d - i) * step }); return a; };
   // Devuelve una INSTANTÁNEA por valor. Devolver `els` haría que todas las llamadas

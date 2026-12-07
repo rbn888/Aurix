@@ -60576,7 +60576,7 @@ function _aurixMktRenderHead(vm, opts) {
       return (mm && m && typeof m === 'object' && m[mm[1]]) ? m[mm[1]] : null;
     } catch (_) { return null; }
   })();
-  _aurixMktHeadField(document.getElementById('mktPrvName'),   id.name,   _mktLocName || id.name.value);
+  _aurixMktHeadField(document.getElementById('mktPrvName'),   id.name,   _mktLocName || _aurixCuratedNameFor(id.ticker && id.ticker.value, id.name.value) || id.name.value);
   _aurixMktHeadField(document.getElementById('mktPrvSymbol'), id.ticker, id.ticker.value);
 
   // Tipo: etiqueta traducida del propio tipo canónico del view model.
@@ -81079,9 +81079,20 @@ function _aurixStripLegalSuffix(name) {
   return s || String(name || '').trim();
 }
 // Build the institutional commercial name from the STORED asset (no external lookup).
+// v886 · un nombre que es SÓLO el ticker («AAPL») no es un nombre: se usa el curado de Mercado
+// (`_MKT_DISPLAY_NAMES`, «Apple Inc.») si existe. Revisión 04-12: el detalle de Apple se titulaba «AAPL».
+function _aurixCuratedNameFor(ticker, name) {
+  try {
+    const tk = String(ticker || '').trim();
+    if (!tk || (name && String(name).trim().toUpperCase() !== tk.toUpperCase())) return null;
+    return (typeof _MKT_DISPLAY_NAMES !== 'undefined' && _MKT_DISPLAY_NAMES[normalizeSymbol(tk)]) || null;
+  } catch (_) { return null; }
+}
 function _aurixInstitutionalDisplayName(a) {
-  const name = String((a && a.name) || '').trim();
+  const name = String((a && a.name) || '').trim() || String(_aurixCuratedNameFor(a && a.ticker, '') || '');
   if (!name) return (a && a.ticker) || '';
+  const cur = _aurixCuratedNameFor(a && a.ticker, name);
+  if (cur) return (a && a.type === 'stock') ? _aurixStripLegalSuffix(cur) : cur;
   // Equities only: remove legal corporate suffixes. Everything else (fund/etf/index/crypto/
   // other) keeps its full descriptor so class/Acc/Dist/currency/UCITS are never lost.
   if (a && a.type === 'stock') return _aurixStripLegalSuffix(name);

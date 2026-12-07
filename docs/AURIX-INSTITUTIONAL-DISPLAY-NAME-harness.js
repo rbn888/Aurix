@@ -22,7 +22,7 @@ ctx.lang = 'es';
 ctx.T = { es: { metalNames: { XAU: 'Oro', XAG: 'Plata' } } };
 vm.createContext(ctx);
 ['_AURIX_INSTITUTIONAL_DISPLAY_NAME', '_AURIX_LEGAL_SUFFIXES'].forEach(c => vm.runInContext(konstSrc(c), ctx));
-['_aurixStripLegalSuffix', '_aurixInstitutionalDisplayName', 'getDisplayName'].forEach(f => vm.runInContext(fnSrc(f), ctx));
+['_aurixStripLegalSuffix', '_aurixCuratedNameFor', '_aurixInstitutionalDisplayName', 'getDisplayName'].forEach(f => vm.runInContext(fnSrc(f), ctx));
 const dn = a => vm.runInContext('getDisplayName', ctx)(a);
 const strip = s => vm.runInContext('_aurixStripLegalSuffix', ctx)(s);
 
@@ -99,7 +99,7 @@ ok('0 overlay global enrutado por getDisplayName (bypass eliminado)', app.indexO
   vm.createContext(ctx2);
   vm.runInContext('const _AURIX_INSTITUTIONAL_DISPLAY_NAME = false;', ctx2);
   vm.runInContext(konstSrc('_AURIX_LEGAL_SUFFIXES'), ctx2);
-  ['_aurixStripLegalSuffix', '_aurixInstitutionalDisplayName', 'getDisplayName'].forEach(f => vm.runInContext(fnSrc(f), ctx2));
+  ['_aurixStripLegalSuffix', '_aurixCuratedNameFor', '_aurixInstitutionalDisplayName', 'getDisplayName'].forEach(f => vm.runInContext(fnSrc(f), ctx2));
   const off = vm.runInContext('getDisplayName', ctx2);
   ok('9 flag OFF → nombre verbatim (Apple Inc.)', off({ type: 'stock', ticker: 'AAPL', name: 'Apple Inc.' }) === 'Apple Inc.');
   ok('9 flag OFF → metal aún traducido', off({ type: 'metal', ticker: 'XAU', name: 'Oro (Gold)' }) === 'Oro');
