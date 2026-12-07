@@ -17197,15 +17197,27 @@ function syncCostBasisFromTransactions(asset) {
   // lot with the SAME canonical conversion used by assetNativeValue — no second formula, no
   // change to transactions[] or the live price. Non-gold path is byte-identical (qty × price).
   const isGold = asset.ticker === 'XAU' && asset.karat;
-  let totalCost = 0;
-  for (const tx of asset.transactions) {
+  // v886 · COSTE MEDIO, en orden cronológico. Antes una venta restaba su importe A PRECIO DE VENTA:
+  // comprar 10 a 100 y vender 5 a 200 dejaba coste 0 (no 500) y la fila sin beneficio; vender con
+  // pérdida la contaba dos veces (en `realizedPnL`, que la venta ya acumula a coste medio, y otra vez
+  // aquí). Ahora una venta retira `cantidad × coste medio vigente`: el mismo modelo con el que la ruta
+  // de venta calcula el realizado, así que realizado + no realizado = valor − lo pagado.
+  const txs = asset.transactions.map((tx, i) => ({ tx, i }))
+    .sort((a, b) => ((Number(a.tx.ts) || 0) - (Number(b.tx.ts) || 0)) || (a.i - b.i));
+  let totalCost = 0, heldQty = 0;
+  for (const { tx } of txs) {
     const qty   = Number(tx.qty)   || 0;
     const price = Number(tx.price) || 0;
-    const lot = isGold
-      ? _goldGrams(qty, asset.goldUnit || 'g') * _goldPurity(asset.karat) * (price / OZ_TO_G)
-      : qty * price;
-    if (tx.type === 'buy')  totalCost += lot;
-    if (tx.type === 'sell') totalCost -= lot;
+    if (tx.type === 'buy') {
+      totalCost += isGold
+        ? _goldGrams(qty, asset.goldUnit || 'g') * _goldPurity(asset.karat) * (price / OZ_TO_G)
+        : qty * price;
+      heldQty += qty;
+    } else if (tx.type === 'sell') {
+      const out = Math.min(qty, heldQty);
+      if (heldQty > 0) totalCost -= totalCost * (out / heldQty);
+      heldQty -= out;
+    }
   }
   asset.costBasis = Math.max(0, totalCost);
 }
@@ -84288,8 +84300,10 @@ reduceForm.addEventListener('submit', e => {
   // can later consume the transactions[] array without schema changes.
   const avgCostPerUnit = (asset.costBasis && asset.qty > 0) ? asset.costBasis / asset.qty : 0;
   const currentPrice   = Number(asset.price);
+  // v886 · el importe de lo vendido con la fórmula única: en el oro, `(precio por onza − coste por
+  // gramo) × gramos` fabricaba miles de beneficio. Fuera del oro es idéntico a (precio − medio) × qty.
   const realized       = (Number.isFinite(currentPrice) && currentPrice > 0)
-    ? (currentPrice - avgCostPerUnit) * amount
+    ? _aurixTxNativeAmount(asset, { qty: amount, price: currentPrice }) - avgCostPerUnit * amount
     : 0;
   if (!Array.isArray(asset.transactions)) asset.transactions = [];
   const _sellTs    = Date.now();
