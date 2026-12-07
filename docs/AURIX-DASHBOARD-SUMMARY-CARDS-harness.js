@@ -43,7 +43,7 @@ ok('3 icons take the left (flex:1), stay static in-flow inside the foot', /\.cat
 ok('3 base foot is layout-transparent (display:contents) → mobile icons unchanged', /\.cat-card-foot\s*\{\s*display:\s*contents;\s*\}/.test(css));
 
 // ── 4 the % is the SAME number/calc/format as the category DETAIL header ──────
-ok('4 card return reuses computeCategoryPerformance (same as detail)', /computeCategoryPerformance\(/.test(rd) && /_aurixPositionFromAsset/.test(rd));
+ok('4 card return reuses computeCategoryPerformance (same as detail)', /computeCategoryPerformance\(/.test(rd) && /_aurixPositionInBase/.test(rd));
 // SPEC 66 — the grouping key now flows through the single-source resolver _aurixDisplayCategory
 // (funds fold into the Fondos/ETF group). The card and the detail still filter the SAME asset set;
 // only the shared helper replaced the inline `TYPE_META[a.type] ? a.type : 'other'` expression.

@@ -31,7 +31,7 @@ function near(a, b, eps) { return Math.abs(a - b) <= (eps || 1e-6); }
 const ctx = { Number, Math, Object, Array, Date, console };
 vm.createContext(ctx);
 // Constants + tiny stubs the extracted fns close over (values match app.js).
-vm.runInContext('const _AURIX_TX_PRICE_CONTRACT = 2; const OZ_TO_G = 31.1034768; const _PURITY_TABLE = {24:1,22:0.9167,21:0.875,18:0.75,14:0.5833,10:0.4167,9:0.375}; function liquidityNominal(a){ return a.qty; }', ctx);
+vm.runInContext('const _AURIX_TX_PRICE_CONTRACT = 2; const OZ_TO_G = 31.1034768; const _PURITY_TABLE = {24:1,22:0.9167,21:0.875,18:0.75,14:0.5833,10:0.4167,9:0.375}; function liquidityNominal(a){ return a.qty; } function toBase(v){ return v; }', ctx);
 ['_goldPurity', '_goldGrams', 'isClosedAsset', 'assetNativeValue', 'avgBuyPrice',
  'computeCostBasisFromTransactions', 'syncCostBasisFromTransactions', 'syncQtyFromTransactions',
  'migrateLegacyAssetToTransactions', 'sanitizeTransactionPrices', 'assetPnLBase'].forEach(fn => {

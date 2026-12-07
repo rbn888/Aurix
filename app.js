@@ -16949,8 +16949,13 @@ function assetPnLBase(asset) {
   const value = assetNativeValue(asset);
   const cost  = asset.costBasis || 0;
   if (!cost || cost <= 0) return { abs: 0, pct: 0 };
-  const abs = value - cost;
-  const pct = (abs / cost) * 100;
+  const pct = ((value - cost) / cost) * 100;
+  // v886 · EL IMPORTE, EN LA MONEDA BASE. Valor y coste viven en la moneda del activo; `abs` se
+  // pintaba con `formatBase` SIN convertir, así que un activo en US$ con base € enseñaba los dólares
+  // con «€» (oro +39,17 «€» cuando eran +36,2 €; BTC −158,63 en vez de −146,68). Se convierte una
+  // vez, con el MISMO tipo que el valor de la fila. Sin tipo (moneda no cubierta) no hay cifra.
+  const abs = toBase(value - cost, (asset.assetCurrency || 'USD').toUpperCase());
+  if (!Number.isFinite(abs) || !Number.isFinite(pct)) return null;
   return { abs, pct };
 }
 
@@ -17046,13 +17051,24 @@ function _aurixPositionFromAsset(asset) {
     costBasis: Number.isFinite(cost) ? cost : null,
   };
 }
+// v886 · LA MISMA POSICIÓN, EN LA MONEDA BASE, para las vistas que SUMAN posiciones (cabecera de
+// categoría, tarjeta del Panel, auditoría): sumar US$ con € y pintarlo con `formatBase` daba una cifra
+// que no era ninguna de las dos. Mismo tipo que el valor de la fila; el factor es lineal, así que el %
+// de cada posición no cambia. Sin tipo → sin precio (no disponible). Inteligencia sigue leyendo la
+// versión NATIVA de arriba (convierte ella misma, una vez).
+function _aurixPositionInBase(asset) {
+  const pos = _aurixPositionFromAsset(asset);
+  const fx = toBase(1, String((asset && asset.assetCurrency) || 'USD').toUpperCase());
+  const inBase = v => (v != null && Number.isFinite(v) && Number.isFinite(fx)) ? v * fx : null;
+  return Object.assign(pos, { currentPrice: inBase(pos.currentPrice), averagePurchasePrice: inBase(pos.averagePurchasePrice), costBasis: inBase(pos.costBasis) });
+}
 // READ-ONLY diagnostic: window.aurixCategoryPerformanceAudit(category) — proves the aggregate reconciles
 // with the sum of the individual rows. Never mutates state; never reads portfolioHistory/categoryHistory.
 function _aurixCategoryPerformanceAudit(category) {
   const key = String((category != null ? category : (typeof activeCategory !== 'undefined' ? activeCategory : '')) || '').toLowerCase();
   const src = (typeof activeAssets === 'function') ? activeAssets() : (typeof assets !== 'undefined' && Array.isArray(assets) ? assets : []);
   const catAssets = src.filter(a => _aurixDisplayCategory(a.type) === key);
-  const positions = catAssets.map(_aurixPositionFromAsset);
+  const positions = catAssets.map(_aurixPositionInBase);
   const perfs = positions.map((pos, i) => Object.assign({ name: catAssets[i] && (catAssets[i].name || catAssets[i].ticker || catAssets[i].symbol) || null }, computePositionPerformance(pos)));
   const agg = computeCategoryPerformance(positions);
   const rowPnLSum = perfs.filter(p => p.state === 'ready').reduce((s, p) => s + p.absolutePnL, 0);
@@ -59881,7 +59897,7 @@ function _aurixCategoryPerfUpdateHeader(panel, type) {
   const src = (typeof activeAssets === 'function') ? activeAssets() : (typeof assets !== 'undefined' && Array.isArray(assets) ? assets : []);
   const positions = src
     .filter(a => _aurixDisplayCategory(a.type) === key)
-    .map(_aurixPositionFromAsset);
+    .map(_aurixPositionInBase);
   const agg = computeCategoryPerformance(positions);
   // Missing data must never surface a fake number.
   if (!agg || agg.absolutePnL == null || agg.returnPct == null || agg.state === 'empty' || agg.state === 'missing_cost_basis' || agg.state === 'missing_price') {
@@ -63723,7 +63739,7 @@ function _aurixCatReturnDisplay(type) {
   let agg = null;
   try {
     const src = (typeof activeAssets === 'function') ? activeAssets() : [];
-    const positions = src.filter(a => _aurixDisplayCategory(a.type) === key).map(_aurixPositionFromAsset);
+    const positions = src.filter(a => _aurixDisplayCategory(a.type) === key).map(_aurixPositionInBase);
     agg = computeCategoryPerformance(positions);
   } catch (_) { return null; }
   if (!agg || agg.returnPct == null || (agg.state !== 'ready' && agg.state !== 'partial')) return null;
@@ -80613,7 +80629,13 @@ function render(animate = false) {
       if (!buys.length) return '';
       const avg         = avgBuyPrice(asset);
       const totalBought = buys.reduce((s, tx) => s + tx.qty, 0);
-      const avgFmt      = avg != null ? formatCurrency(avg, assetCurr) : '—';
+      // v886 · en la moneda base (mismo tipo que valor y beneficio) y el original pequeño al lado:
+      // «3.650,10 US$» junto a un valor en € obligaba a convertir de cabeza. El oro, por onza.
+      const _avgCur     = String(assetCurr || 'USD').toUpperCase(), _avgUnit = isGold ? '/oz' : '';
+      const _avgBase    = (avg != null) ? toBase(avg, _avgCur) : NaN;
+      const avgFmt      = avg == null ? '—'
+        : (_avgCur === String(baseCurrency).toUpperCase() || !Number.isFinite(_avgBase)) ? formatCurrency(avg, assetCurr) + _avgUnit
+        : formatBase(_avgBase) + _avgUnit + ` <span class="orig-price">${formatCurrency(avg, assetCurr)}${_avgUnit}</span>`;
       // AURIX-MOBILE-CATEGORY-POLISH-1 (#7): explicit label instead of the
       // cryptic "∅" — a new user understands "Precio medio de compra".
       return `<div class="dar-tx-info"><span class="dar-metric-label">${t('darAvgLabel')}: </span>${avgFmt}</div>`;
