@@ -33919,3 +33919,15 @@ html.aurix-is-premium .aurix-intv21 > .intcc-hero, html.aurix-is-premium .aurix-
 /* v886 · Seguimiento — «De tu patrimonio»: lo que tienes y aún no sigues, como sugerencia. */
 #marketList .mkt-owned-suggest-lead { text-align: left; margin: 4px 0 10px; padding: 0 4px; }
 #marketList .mkt-owned-suggest-head { margin-top: 14px; }
+
+/* v886 · PORTADA FREE DE WORKSPACE — las nueve capacidades dejan de ser CAJAS. Aun hundidas en el panel,
+   nueve rectángulos con borde se leían como nueve botones que no hacían nada (revisión 04-12). Son
+   contenido: una lista con su icono, sin fondo ni borde. El único accionable sigue siendo el CTA dorado. */
+.wsfc .wsfc-cap {
+  background: transparent;
+  border-color: transparent;
+  min-height: 44px;
+  padding: 6px 4px;
+  border-radius: 0;
+  cursor: default;
+}
