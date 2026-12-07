@@ -9,7 +9,7 @@ let pass = 0, fail = 0;
 const ok = (n, c, x) => { if (c) { pass++; console.log('  ✓ ' + n); } else { fail++; console.log('  ✗ ' + n + (x !== undefined ? '  →  ' + JSON.stringify(x) : '')); } };
 console.log('AURIX-REAL-ESTATE-CLARITY — v876 · P0-13\n');
 function cat(type, pct) {
-  const ctx = { lang: 'es', Intl, Math, Number, String, activeAssets: () => [{ type }], _aurixDisplayCategory: t => t, _aurixPositionFromAsset: a => a,
+  const ctx = { lang: 'es', Intl, Math, Number, String, activeAssets: () => [{ type }], _aurixDisplayCategory: t => t, _aurixPositionFromAsset: a => a, _aurixPositionInBase: a => a,
     computeCategoryPerformance: () => ({ returnPct: pct, state: 'ready' }) };
   vm.createContext(ctx); vm.runInContext(fnSrc('_aurixPctDigits') + fnSrc('_aurixCatReturnDisplay'), ctx);
   return ctx._aurixCatReturnDisplay(type);
