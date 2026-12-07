@@ -5924,6 +5924,7 @@ const T = {
     intel_liq_cta_body:  'Si la registras, Aurix medirá tu patrimonio completo. Ni el importe ni la fecha los pone Aurix: los pones tú.',
     intel_liq_cta_add:   'Añadir liquidez en Aurix',
     intel_liq_cta_later: 'Ahora no',
+    intel_liq_done:      'Liquidez registrada. Inteligencia ya mide tu patrimonio con ella.',
     intel_opt_deliberate:  'Sí, es una decisión propia',
     intel_opt_not_deliberate: 'No, no lo había decidido',
     intel_opt_complete:    'Sí, está todo',
@@ -9746,6 +9747,7 @@ const T = {
     intel_liq_cta_body:  'Record it and Aurix will measure your whole wealth. Aurix sets neither the amount nor the date: you do.',
     intel_liq_cta_add:   'Add cash in Aurix',
     intel_liq_cta_later: 'Not now',
+    intel_liq_done:      'Cash recorded. Intelligence now measures your wealth including it.',
     intel_q_goal_why:      'It orders what Aurix shows you first.',
     intel_opt_deliberate:  'Yes, a decision of mine',
     intel_opt_not_deliberate: 'No, I had not decided it',
@@ -84998,7 +85000,37 @@ liquidityForm.addEventListener('submit', e => {
   render(true);
   closeLiquidityModal();
   onPortfolioChange(true);
+  try { _aurixLiqCtaResolveOnDeposit(); } catch (_) {}
 });
+// v892 · INTELIGENCIA REACCIONA A LA LIQUIDEZ (founder 07-12): con «sí, tengo liquidez sin registrar» la
+// pregunta abría el formulario, el usuario añadía su liquidez… y la tarjeta seguía pidiéndolo, sin ninguna
+// respuesta. Ahora, al REGISTRAR liquidez (desde ahí o desde cualquier entrada), la petición se da por
+// atendida con el MISMO acuse que «Ahora no» (viaja entre dispositivos), Aurix lo confirma y la pantalla
+// de Inteligencia se repinta con el patrimonio completo. No cambia la respuesta guardada ni ninguna cifra.
+function _aurixLiqCtaResolveOnDeposit() {
+  let pending = false;
+  try {
+    const ctx = _aurixIntelContext({}) || {};      // la MISMA lectura que pinta la tarjeta (respuestas sustituidas fuera)
+    const f = (ctx.fields && ctx.fields.unregistered_liquidity) || null;
+    const acked = !!(ctx.ack && ctx.ack['ctx:unregistered_liquidity'] && ctx.ack['ctx:unregistered_liquidity'].state === 'acknowledged');
+    pending = !!(f && f.value === 'yes' && f.superseded !== true && !acked);
+  } catch (_) { pending = false; }
+  if (!pending) return false;
+  let closed = false;
+  try { closed = _aurixIntelAcknowledge('ctx:unregistered_liquidity', {}); } catch (_) { closed = false; }
+  if (!closed) return false;
+  try { _aurixShowToast(t('intel_liq_done')); } catch (_) {}
+  try {
+    if (typeof currentTab !== 'undefined' && currentTab === 'intelligence') {
+      const ph0 = document.getElementById('tabPlaceholder') || document.querySelector('.tab-placeholder--intel');
+      if (ph0 && typeof renderIntelligenceTab === 'function') {
+        ph0.innerHTML = renderIntelligenceTab();
+        if (typeof _initIntelligenceCommandCenter === 'function') _initIntelligenceCommandCenter();
+      }
+    }
+  } catch (_) {}
+  return true;
+}
 
 liquidityClose.addEventListener('click', closeLiquidityModal);
 liquidityOverlay.addEventListener('click', e => {
