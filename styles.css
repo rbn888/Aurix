@@ -34081,3 +34081,12 @@ html.aurix-is-premium .aurix-intv21 > .intcc-hero, html.aurix-is-premium .aurix-
 @media (max-width: 400px) {
   .cat-card .cat-card-value { font-size: min(19px, 4.9vw); }
 }
+
+/* ══ v890 · P0-1 — LA PRUEBA DELANTE EN LA PANTALLA DE PLANES ══════════════════════════════════════════
+   Mientras el servidor confirma la prueba, cada plan abre con «30 días gratis» en dorado (el tono del regalo,
+   el mismo de la oferta de bienvenida) y «0 € hoy» como cifra; el precio de después, debajo y en pequeño. */
+.aurix-premium-eyebrow.is-trial { color: #e8c478; }
+.aurix-premium-plan.is-trial .pw-trial-lead {
+  margin: 2px 0 4px; font-size: 13px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: #e8c478;
+}
+.aurix-premium-plan.is-trial .aurix-premium-plan-billed { color: rgba(226, 234, 250, 0.72); }

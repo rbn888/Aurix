@@ -8421,6 +8421,14 @@ const T = {
     pw_b4_b: 'Objetivos, presupuesto, préstamos y comparador de rentabilidad, guardados en tu cuenta.',
     pw_trust: 'Pago seguro con Stripe. Aurix nunca ve ni guarda tu tarjeta.',
     pw_micro: 'Tu plan se activa en cuanto se confirma el pago.',
+    pw_trial_eyebrow:     d => `Tu regalo · ${d} días gratis`,
+    pw_trial_lead:        d => `${d} días gratis`,
+    pw_trial_today:       m => `${m} hoy`,
+    pw_trial_after_year:  (pm, py) => pm ? `Después, ${pm}/mes (${py} al año)` : `Después, ${py} al año`,
+    pw_trial_after_month: pm => `Después, ${pm}/mes`,
+    pw_trial_cta:         d => `Empezar mis ${d} días gratis`,
+    settingsTrialWaiting: d => `Tienes ${d} días de Premium gratis esperándote. Hoy no se cobra nada y cancelas cuando quieras.`,
+    pw_trial_micro:       'Te pedimos la tarjeta para que no se corte tu acceso al terminar. Hoy no se cobra nada: te avisamos 7 días antes y cancelas cuando quieras.',
     pw_confirming:     'Confirmando tu pago…',
     pw_active:         '¡Premium activado!',
     pw_pending:        'El pago se está confirmando. Tu plan se activará en unos minutos.',
@@ -11847,6 +11855,14 @@ const T = {
     pw_b4_b: 'Goals, budget, loans and a return comparator, saved to your account.',
     pw_trust: 'Secure payment with Stripe. Aurix never sees or stores your card.',
     pw_micro: 'Your plan activates as soon as the payment is confirmed.',
+    pw_trial_eyebrow:     d => `Your gift · ${d} days free`,
+    pw_trial_lead:        d => `${d} days free`,
+    pw_trial_today:       m => `${m} today`,
+    pw_trial_after_year:  (pm, py) => pm ? `Then ${pm}/month (${py} a year)` : `Then ${py} a year`,
+    pw_trial_after_month: pm => `Then ${pm}/month`,
+    pw_trial_cta:         d => `Start my ${d} free days`,
+    settingsTrialWaiting: d => `You have ${d} days of Premium free waiting for you. Nothing is charged today and you can cancel anytime.`,
+    pw_trial_micro:       'We ask for your card so your access is not interrupted when it ends. Nothing is charged today: we remind you 7 days before and you can cancel anytime.',
     pw_confirming:     'Confirming your payment…',
     pw_active:         'Premium activated!',
     pw_pending:        'Your payment is being confirmed. Your plan will activate in a few minutes.',
@@ -17208,6 +17224,13 @@ function computeCostBasisFromTransactions(asset) {
 
 // v890 · P0-3 — precio de compra escrito en la MONEDA BASE → moneda del activo, UNA conversión, con el mismo
 // tipo que valora la cartera (`toBase`). Sin precio válido o sin tipo conocido → NaN (el llamador usa el vivo).
+// ¿Hay tipo REAL y actual para convertir entre estas dos monedas? Misma moneda → sí. USD es la unidad.
+function _aurixFxLiveBetween(a, b) {
+  const x = String(a || 'USD').toUpperCase(), y = String(b || 'USD').toUpperCase();
+  if (x === y) return true;
+  const live = c => c === 'USD' || (typeof _aurixFxLookup === 'function' && _aurixFxLookup(c).status === 'live');
+  return live(x) && live(y);
+}
 function _aurixPurchasePriceToNative(ppBase, assetCurrency) {
   const v = Number(ppBase);
   if (!(Number.isFinite(v) && v > 0)) return NaN;
@@ -84105,8 +84128,17 @@ assetForm.addEventListener('submit', e => {
   // el formulario le enseña los precios en €), y la operación se guarda en la moneda del ACTIVO. Antes el
   // número se guardaba tal cual: 42.000 € quedaban como 42.000 US$ y el coste salía ÷1,087 (BTC +11,8 % en vez
   // de +2,8 %; 1 USDC = 1 € mostraba pérdida). Se convierte UNA vez, con el mismo tipo que valora la cartera.
-  // Si el tipo no se conoce, no se inventa: se usa el precio vivo (comportamiento de campo vacío).
-  const _ppNative = _aurixPurchasePriceToNative(_ppRaw, (selectedDbAsset && selectedDbAsset.ticker === 'XAU') ? 'USD' : (pendingCurrency || 'USD'));
+  // Sin tipo REAL y actual el alta espera (ver `_aurixFxLiveBetween`): un coste guardado no se rehace.
+  const _ppCcy = String((selectedDbAsset && selectedDbAsset.ticker === 'XAU') ? 'USD' : (pendingCurrency || 'USD')).toUpperCase();
+  // Revisión financiera: el coste se guarda UNA vez y para siempre, así que se convierte sólo con el tipo
+  // REAL y actual. Con el respaldo fijo (0,92, «no es una cotización») o uno caducado, 42.000 € quedarían
+  // como 45.652 US$ para siempre: el alta espera unos segundos al tipo real en vez de guardar uno aproximado.
+  if (Number.isFinite(_ppRaw) && _ppRaw > 0 && !_aurixFxLiveBetween(_ppCcy, baseCurrency)) {
+    try { _aurixFxRefresh(); } catch (_) {}
+    setLookupStatus('error', t('ccyRatePending'));
+    return;
+  }
+  const _ppNative = _aurixPurchasePriceToNative(_ppRaw, _ppCcy);
   const _effectivePrice = (Number.isFinite(_ppNative) && _ppNative > 0) ? _ppNative : pendingPrice;
 
   const { ticker, type, coinId = null, marketSymbol = null } = selectedDbAsset;
@@ -92240,6 +92272,22 @@ function _settingsPopulate() {
     try { offerCta.setAttribute('data-i18n', k); } catch (_) {}
     offerCta.textContent = _settingsT(k);
   }
+  // v890 · P0-2 (auditoría 07-12) — LA OFERTA NO SE PIERDE: Membresía decía «Aurix Free · plan actual» sin
+  // mencionar que la cuenta tiene la prueba disponible. Mientras el SERVIDOR la confirme, la tarjeta lo dice y
+  // el botón la empieza (abre la pantalla de planes, que ya la pone delante). Sin confirmación, el texto de siempre.
+  try {
+    if (!_offerPrem && !_grantedOnly && typeof _aurixTrialSrv !== 'undefined') {
+      const uid = (typeof _aurixWoUid === 'function') ? _aurixWoUid() : '';
+      const known = _aurixTrialSrv.loaded && _aurixTrialSrv.uid === uid;
+      if (!known && !_aurixTrialSrv.loading && uid && typeof _aurixTrialSrvLoad === 'function') {
+        _aurixTrialSrvLoad().then(r => { if (r && r.eligible) { try { _settingsPopulate(); } catch (_) {} } }).catch(() => {});
+      } else if (known && _aurixTrialSrv.eligible && _aurixTrialSrv.days > 0) {
+        const d = Math.floor(_aurixTrialSrv.days);
+        if (offerDesc) { offerDesc.removeAttribute('data-i18n'); offerDesc.textContent = t('settingsTrialWaiting')(d); }
+        if (offerCta)  { offerCta.removeAttribute('data-i18n');  offerCta.textContent  = t('pw_trial_cta')(d); }
+      }
+    }
+  } catch (_) {}
 
   // AURIX-MONETIZATION-1 · Phase 7 — Account reflects the REAL Supabase session.
   // currentUser is the single source of truth (set in the auth-restore handler).
@@ -93778,11 +93826,43 @@ try {
   // ANUAL PRIMERO: es la decisión de producto, así que es la tarjeta destacada y
   // la primera del DOM (también en lectores de pantalla y en móvil, donde el
   // orden visual es el orden del documento).
+  // v890 · P0-1/P0-2 (auditoría 07-12, founder: «es una fricción enorme que no debe existir») — RE-DECIDE la
+  // v882 («la pantalla de planes NO anuncia la prueba»): el botón «Activar mis 30 días gratis» llevaba a un muro
+  // de precios sin una palabra del regalo, y tras ver la oferta una vez ningún camino la volvía a mencionar.
+  // Ahora la pantalla de planes —destino de TODOS los muros— pone la prueba delante mientras el SERVIDOR la
+  // confirme para esta cuenta (`/api/billing/trial`, misma regla que aplica el checkout). Sin confirmación,
+  // no se promete nada (fail closed). Devuelve los días, o 0.
+  function _pwTrialDays() {
+    try {
+      if (typeof _aurixTrialSrv === 'undefined' || !_aurixTrialSrv.loaded || !_aurixTrialSrv.eligible) return 0;
+      if (typeof _aurixWoUid === 'function' && _aurixTrialSrv.uid !== _aurixWoUid()) return 0;
+      return Math.floor(Number(_aurixTrialSrv.days)) || 0;
+    } catch (_) { return 0; }
+  }
   function _planCard(row, featured) {
     const isYear = row.billing_interval === 'year';
     const saving = isYear ? _aurixBillingAnnualSaving() : null;
     const per = isYear ? t('pw_per_year') : t('pw_per_month');
     const chosen = _chosenPlan === row.billing_interval;
+    const trial = _pwTrialDays();
+    if (trial) {
+      // EL REGALO DELANTE: «0 € hoy» es la cifra; lo que viene después, debajo y en pequeño (ambas ciertas).
+      const after = isYear
+        ? t('pw_trial_after_year')(saving ? _aurixBillingMoney(saving.perMonth, saving.currency) : null, _aurixBillingMoney(row.amount_cents, row.currency))
+        : t('pw_trial_after_month')(_aurixBillingMoney(row.amount_cents, row.currency));
+      return `
+      <div class="aurix-premium-plan aurix-premium-standard is-trial${featured ? ' is-featured' : ''}${chosen ? ' is-chosen' : ''}"${chosen ? ' data-plan-chosen="1"' : ''}>
+        ${featured && isYear ? `<span class="pw-reco">${esc(t('pw_reco'))}</span>` : ''}
+        <h3 class="aurix-premium-plan-title">${esc(isYear ? t('pw_annual') : t('pw_monthly'))}</h3>
+        <p class="pw-trial-lead">${esc(t('pw_trial_lead')(trial))}</p>
+        <div class="aurix-premium-price">
+          <span class="aurix-premium-price-amount">${esc(t('pw_trial_today')(_aurixBillingMoney(0, row.currency)))}</span>
+        </div>
+        <p class="aurix-premium-plan-billed">${esc(after)}</p>
+        <button type="button" class="aurix-premium-cta${featured ? ' is-premium' : ' is-monthly'}"
+                data-premium-buy="${esc(row.billing_interval)}">${esc(t('pw_trial_cta')(trial))}</button>
+      </div>`;
+    }
     return `
       <div class="aurix-premium-plan aurix-premium-standard${featured ? ' is-featured' : ''}${chosen ? ' is-chosen' : ''}"${chosen ? ' data-plan-chosen="1"' : ''}>
         ${featured && isYear ? `<span class="pw-reco">${esc(t('pw_reco'))}</span>` : ''}
@@ -93867,7 +93947,7 @@ try {
         <header class="aurix-premium-header">
           ${/* v882 · decisión del founder: la pantalla de planes NO anuncia la prueba (el regalo vive en la
                 oferta de bienvenida, que podrá caducar). La pasarela de Stripe sí lo indica, como es debido. */''}
-          <span class="aurix-premium-eyebrow">${esc(t('pw_eyebrow'))}</span>
+          <span class="aurix-premium-eyebrow${(!managed && _pwTrialDays()) ? ' is-trial' : ''}">${esc((!managed && _pwTrialDays()) ? t('pw_trial_eyebrow')(_pwTrialDays()) : t('pw_eyebrow'))}</span>
           <h2 id="aurixPremiumTitle" class="aurix-premium-tagline">${esc(t('pw_title'))}</h2>
           <p class="aurix-premium-sub">${esc(t('pw_sub'))}</p>
           ${(function () {
@@ -93888,7 +93968,7 @@ try {
           ${(!managed && (year || month)) ? `<p class="aurix-premium-terms is-after-benefits">${esc(t('pw_terms'))}</p>` : ''}
           ${/* PREMIUM v871 · F — sin suscripción no hay pago: el pie de pago no aplica. */''}
           ${grantedOnly ? '' : `<p class="aurix-premium-trust-1">${esc(t('pw_trust'))}</p>
-          <p class="aurix-premium-microcopy">${esc(t('pw_micro'))}</p>`}
+          <p class="aurix-premium-microcopy">${esc((!managed && _pwTrialDays()) ? t('pw_trial_micro') : t('pw_micro'))}</p>`}
           ${managed ? '' : `<button type="button" class="aurix-premium-stayfree">${esc(t('pw_stay_free'))}</button>`}
         </footer>
       </div>`;
@@ -93990,6 +94070,12 @@ try {
       const b = _el && (_el.querySelector('.is-chosen [data-premium-buy]') || _el.querySelector('.aurix-premium-close'));
       if (b) { try { b.focus(); } catch (_) {} }
     };
+    // v890 · P0-1 — la prueba se consulta al abrir (si aún no se sabía) y la pantalla se repinta al llegar.
+    try {
+      if (typeof _aurixTrialSrvLoad === 'function' && !(typeof _aurixTrialSrv !== 'undefined' && _aurixTrialSrv.loaded && _aurixTrialSrv.uid === _aurixWoUid())) {
+        _aurixTrialSrvLoad().then(() => { if (_open && _el && _pwTrialDays()) { _el.innerHTML = _buildHtml(); _focusClose(); } }).catch(() => {});
+      }
+    } catch (_) {}
     try {
       if (typeof _aurixBillingPricesLoad === 'function') {
         _aurixBillingPricesLoad().then(() => {

@@ -14,7 +14,7 @@ const cx = { Number, Math, String, Object, Array, baseCurrency: 'EUR', usdToEur:
 vm.createContext(cx);
 const grab = n => app.slice(app.indexOf(n), app.indexOf(';', app.indexOf(n)) + 1);
 vm.runInContext([grab('const OZ_TO_G ='), grab('const _PURITY_TABLE ='), fnSrc('_goldPurity'), fnSrc('_goldGrams'), fnSrc('toBase'), fnSrc('assetNativeValue'),
-  fnSrc('isClosedAsset'), fnSrc('_aurixAvgCostReplay'), fnSrc('syncCostBasisFromTransactions'), fnSrc('assetPnLBase'), fnSrc('_aurixPurchasePriceToNative'),
+  fnSrc('isClosedAsset'), fnSrc('_aurixAvgCostReplay'), fnSrc('syncCostBasisFromTransactions'), fnSrc('assetPnLBase'), fnSrc('_aurixPurchasePriceToNative'), fnSrc('_aurixFxLiveBetween'), 'var __st = "live"; function _aurixFxLookup(c){ return c === "EUR" ? { rate: 1.0871, status: __st } : { rate: null, status: "unknown" }; }',
   'function liquidityNominal(a){ return Number(a && a.qty || 0); }'].join('\n'), cx);
 const near = (a, b, t) => Math.abs(a - b) <= (t || 0.05);
 // Precios de mercado del 07-12 (en €, del informe) → nativo USD.
@@ -34,9 +34,13 @@ ok('3 · total −13,8 % (no −6,24 %)', near((val / cost - 1) * 100, -13.8, 0.
 ok('4 · USDC comprado a 1 € con mercado a 0,92 € muestra −8 %, no ≈0', near(rows.USDC.pct, -8, 0.05), rows.USDC.pct);
 ok('5 · activo en la moneda base: sin conversión', cx._aurixPurchasePriceToNative(100, 'EUR') === 100);
 ok('6 · precio vacío, cero o moneda sin tipo → NaN (el alta usa el precio vivo, nunca inventa)', Number.isNaN(cx._aurixPurchasePriceToNative(NaN, 'USD')) && Number.isNaN(cx._aurixPurchasePriceToNative(0, 'USD')) && Number.isNaN(cx._aurixPurchasePriceToNative(10, 'SEK')));
-ok('7 · el alta usa la conversión (activo cotizado y oro en USD)', /const _ppNative = _aurixPurchasePriceToNative\(_ppRaw, \(selectedDbAsset && selectedDbAsset\.ticker === 'XAU'\) \? 'USD' : \(pendingCurrency \|\| 'USD'\)\);/.test(app)
+ok('7 · el alta usa la conversión (activo cotizado y oro en USD)', /const _ppCcy = String\(\(selectedDbAsset && selectedDbAsset\.ticker === 'XAU'\) \? 'USD' : \(pendingCurrency \|\| 'USD'\)\)\.toUpperCase\(\);/.test(app) && /const _ppNative = _aurixPurchasePriceToNative\(_ppRaw, _ppCcy\);/.test(app)
   && /const _effectivePrice = \(Number\.isFinite\(_ppNative\) && _ppNative > 0\) \? _ppNative : pendingPrice;/.test(app));
 ok('8 · el campo dice en qué moneda se escribe («(€)»)', /_ppu\.textContent = ' \(' \+ getCurrencySymbol\(baseCurrency\) \+ '\)'/.test(app));
 ok('9 · el resumen del alta enseña el importe en la moneda del usuario y dice «Cotiza en», no «Registrado en»', /const b = toBase\(amount, ccy\); return Number\.isFinite\(b\) \? formatBase\(b\)/.test(app) && !/Registrado en \{c\}/.test(app) && /onbSumCurrency:       'Cotiza en'/.test(app));
+ok('10 · con el tipo real y actual se puede convertir', cx._aurixFxLiveBetween('USD', 'EUR') === true && cx._aurixFxLiveBetween('EUR', 'EUR') === true);
+cx.__st = 'approx';
+ok('11 · con el respaldo fijo o un tipo caducado NO (el alta espera al tipo real, no guarda un coste aproximado para siempre)', cx._aurixFxLiveBetween('USD', 'EUR') === false);
+ok('12 · el alta bloquea con «obteniendo el tipo» y lo pide', /if \(Number\.isFinite\(_ppRaw\) && _ppRaw > 0 && !_aurixFxLiveBetween\(_ppCcy, baseCurrency\)\) \{\n    try \{ _aurixFxRefresh\(\); \} catch \(_\) \{\}\n    setLookupStatus\('error', t\('ccyRatePending'\)\);\n    return;/.test(app));
 console.log('\n' + (fail ? 'FAIL' : 'PASS') + ' — ' + pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);

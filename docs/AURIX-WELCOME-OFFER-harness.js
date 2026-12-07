@@ -54,9 +54,11 @@ ok('11 · lo legal, breve y fiel a lo que se cobra: importe y periodicidad reale
   && /wo_legal:\s*\(d, pm, py\) => `\$\{d\} days free\. Then \$\{py\} a year \(\$\{pm\} a month equivalent\), renewing automatically\. We remind you first\.`/.test(app)
   && /t\('wo_legal'\)\(d, pM, pY\)/.test(app) && /wo_reassure:\s*'Cancela cuando quieras, sin compromiso'/.test(app));
 ok('12 · sin urgencia ni prueba social inventadas', !/wo_[a-z_]+:\s*[^\n]*(solo hoy|últimas plazas|miles de|only today|thousands)/i.test(app));
-ok('13 · la pantalla de planes NO anuncia la prueba (decisión del founder): ni sello, ni «N días gratis», ni nota de prueba',
-  (() => { const pc = app.slice(app.indexOf('function _planCard('), app.indexOf('function _buildHtml(')); const bh = app.slice(app.indexOf('function _buildHtml('), app.indexOf('function _buildHtml(') + 9000);
-    return !/pw_cta_trial|pw_trial|trial_days/.test(pc) && !/has-gift|wo-gift|_aurixTrialFor/.test(bh); })());
+ok('13 · v890 (auditoría 07-12, re-decide la v882 por orden del founder): la pantalla de planes pone la prueba DELANTE sólo si el SERVIDOR la confirma — «0 € hoy», «Empezar mis N días gratis», aviso tranquilo de tarjeta; sin confirmación, los precios de siempre',
+  (() => { const pc = app.slice(app.indexOf('function _pwTrialDays('), app.indexOf('function _buildHtml('));
+    return /if \(typeof _aurixTrialSrv === 'undefined' \|\| !_aurixTrialSrv\.loaded \|\| !_aurixTrialSrv\.eligible\) return 0;/.test(pc)
+      && /t\('pw_trial_cta'\)\(trial\)/.test(pc) && /t\('pw_trial_today'\)\(_aurixBillingMoney\(0, row\.currency\)\)/.test(pc)
+      && /pw_trial_micro:       'Te pedimos la tarjeta para que no se corte tu acceso al terminar\. Hoy no se cobra nada/.test(app); })());
 ok('14 · «Ver todo lo que incluye Premium» (bajo la muestra, sobre el titular) abre una pantalla SUPERPUESTA (no agranda la tarjeta), con su propio botón de activar',
   /<button type="button" class="wo-more-btn" data-wo="more"/.test(app) && /<section class="wo-panel" id="woPanel"[^>]*hidden>/.test(app)
   && /\.wo-panel \{ position: absolute; inset: 0;/.test(fs.readFileSync(path.join(__dirname, '..', 'styles.css'), 'utf8'))

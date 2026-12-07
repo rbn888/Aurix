@@ -1227,6 +1227,7 @@ console.log('\nF2 · el paywall renderizado (cinco estados)');
     const _wsfcPublishedCaps = () => (${JSON.stringify(CAPS)});
     const _capsPub = () => { try { return _wsfcPublishedCaps(); } catch (_) { return []; } };
     const _capName = c => { try { const v = t(c.nameKey); return (typeof v === 'string' && v) ? v : ''; } catch (_) { return ''; } };
+    ${inner('_pwTrialDays')}
     ${inner('_planCard')}
     ${inner('_valueBlocks')}
     ${inner('_buildHtml')}
