@@ -89936,6 +89936,17 @@ function _aurixWatchlistRows() {
 }
 
 // ── Market Store (live prices + smooth interpolation) ──────
+// v895 · P1-2 (auditoría 07-12: «BTC $46,931» con base EUR) — el almacén guarda el precio en la moneda de
+// COTIZACIÓN (cripto en USD; el resto, la de su activo) y se pintaba con `formatBase` SIN convertir. Ahora pasa
+// por `formatDisplay` (una conversión, el mismo tipo que el Panel).
+function _aurixWlFmt(key, value) {
+  let ccy = 'USD';
+  try {
+    const a = (Array.isArray(assets) ? assets : []).find(x => x && String(x.ticker || '').toUpperCase() === String(key || '').toUpperCase());
+    if (a && a.type !== 'crypto' && a.assetCurrency) ccy = String(a.assetCurrency).toUpperCase();
+  } catch (_) {}
+  return formatDisplay(value, ccy);
+}
 const marketStore = (() => {
   const POLL_MS = 5000;
   let _prices       = {};  // key → { price, prev, display, target, history, isReal }
@@ -90067,7 +90078,7 @@ const marketStore = (() => {
 
   // ── DOM helpers ──────────────────────────────────────────
   function _updateDOM(key, value) {
-    const text = value ? formatBase(value) : '--';
+    const text = value ? _aurixWlFmt(key, value) : '--';
     const dash = document.querySelector('.watchlist-price[data-key="' + key + '"]');
     if (dash) dash.textContent = text;
     const modal = document.querySelector('.watchlist-modal-row[data-key="' + key + '"] .watchlist-modal-price');
@@ -90333,7 +90344,7 @@ const marketStore = (() => {
       return '<div class="watchlist-row' + (seeded ? ' seeded' : '') + '" data-key="' + r.key + '">' +
         symCell +
         '<canvas class="watchlist-spark placeholder" data-key="' + r.key + '"></canvas>' +
-        '<span class="watchlist-price" data-key="' + r.key + '">' + (price ? formatBase(price) : '—') + '</span>' +
+        '<span class="watchlist-price" data-key="' + r.key + '">' + (price ? _aurixWlFmt(r.key, price) : '—') + '</span>' +
       '</div>';
     }).join('');
     content.innerHTML = '<div class="watchlist-preview">' + html + '</div>';
@@ -90390,7 +90401,7 @@ function _wlRenderBody() {
       const key       = r.key;
       const pd        = marketStore.getPrice(key);
       const rawPrice  = pd?.display ?? pd?.price ?? r.price;
-      const price     = rawPrice ? formatBase(rawPrice) : '—';
+      const price     = rawPrice ? _aurixWlFmt(key, rawPrice) : '—';
       const editClass = _wlEditing ? ' editing' : '';
       const removeBtn = _wlEditing
         ? '<button class="remove-btn" data-key="' + key + '">✕</button>'
