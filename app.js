@@ -5394,6 +5394,8 @@ const T = {
     addToPortfolio:  'Añadir a cartera',
     mkt_owned_add:   'En cartera · Registrar compra',
     mkt_owned_chip:  'En tu patrimonio',
+    mkt_owned_suggest:      'De tu patrimonio',
+    mkt_owned_suggest_lead: 'Aún no sigues ningún activo. Estos ya los tienes: toca la estrella para seguirlos.',
     mkt_quote_na:    'Cotización no disponible',
     mkt_quoted_in:   c => `Cotiza en ${c}`,
     ccyNotSupported: 'Esta moneda todavía no es compatible con la valoración total',
@@ -9272,6 +9274,8 @@ const T = {
     addToPortfolio:  'Add to portfolio',
     mkt_owned_add:   'In portfolio · Record a buy',
     mkt_owned_chip:  'In your wealth',
+    mkt_owned_suggest:      'From your wealth',
+    mkt_owned_suggest_lead: 'You are not following any asset yet. You already own these: tap the star to follow them.',
     mkt_quote_na:    'Quote not available',
     mkt_quoted_in:   c => `Quoted in ${c}`,
     ccyNotSupported: 'This currency is not yet supported in the total valuation',
@@ -66312,6 +66316,22 @@ function renderMyAssetsBlock(data) {
       if (Date.now() - (extra._wlTs || 0) > _AURIX_WL_REFRESH_MS) _aurixWlRefresh(k, extra);
     });
   }
+  // v886 · LO QUE TIENES Y NO SIGUES, sugerido aquí mismo (informe 05-12: Seguimiento mostraba sólo
+  // Bitcoin y ni el oro ni Apple del usuario). Sólo una sugerencia: nada se añade solo, la estrella de
+  // cada fila es la que lo sigue. Mismo universo cargado y mismo juez de «lo tienes» que la marca de la fila.
+  const _ownSeen = new Set();
+  const ownedSuggest = (data.length ? data : []).filter(item => {
+    const k = normalizeSymbol(item.symbol || item.provider_id);
+    if (!k || watchedSet.has(k) || _ownSeen.has(k)) return false;
+    if (!_aurixMktOwnsItem(item)) return false;
+    _ownSeen.add(k); return true;
+  }).slice(0, 8);
+  const ownedHtml = ownedSuggest.length
+    ? `<div class="market-section-header mkt-owned-suggest-head">${t('mkt_owned_suggest')}</div>${filtered.length ? '' : _aurixMktTableHeaderHtml()}${ownedSuggest.map(renderMarketItem).join('')}`
+    : '';
+  if (!filtered.length && ownedHtml) {
+    return `<div class="empty-watchlist-helper mkt-owned-suggest-lead">${t('mkt_owned_suggest_lead')}</div>${ownedHtml}`;
+  }
   if (!filtered.length) {
     return `
       <div class="empty-watchlist">
@@ -66338,7 +66358,7 @@ function renderMyAssetsBlock(data) {
         return a.symbol.localeCompare(b.symbol);
       });
   const tableHeader = _aurixMktTableHeaderHtml();
-  return `<div class="market-section-header">${t('tab_watchlist')}</div>${tableHeader}${sorted.map(renderMarketItem).join('')}`;
+  return `<div class="market-section-header">${t('tab_watchlist')}</div>${tableHeader}${sorted.map(renderMarketItem).join('')}${ownedHtml}`;
 }
 
 function renderAllAssets(data) {

@@ -33916,3 +33916,6 @@ html.aurix-is-premium .aurix-intv21 > .intcc-hero, html.aurix-is-premium .aurix-
 /* v886 · Mercado — «En tu patrimonio»: lo que ya tienes, dicho en la fila. Dorado discreto (el tono de
    lo propio), sin caja: es metadato, no botón. */
 #marketList .mkt-id-owned { color: rgba(232,196,120,0.92); font-weight: 600; }
+/* v886 · Seguimiento — «De tu patrimonio»: lo que tienes y aún no sigues, como sugerencia. */
+#marketList .mkt-owned-suggest-lead { text-align: left; margin: 4px 0 10px; padding: 0 4px; }
+#marketList .mkt-owned-suggest-head { margin-top: 14px; }

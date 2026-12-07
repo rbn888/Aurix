@@ -83,7 +83,7 @@ vm.runInContext('globalThis.__sa = searchAllAssets; globalThis.__sbf = searchByF
   `, ctx);
   const wlStart = app.indexOf('const _aurixWlExtra');
   vm.runInContext(app.slice(wlStart, app.indexOf('function renderMyAssetsBlock', wlStart)), ctx);
-  ['_searchResultToMarketItem', 'renderMyAssetsBlock'].forEach(f => vm.runInContext(fnSrc(f), ctx));
+  vm.runInContext('function _aurixMktOwnsItem(){ return false; }', ctx); ['_searchResultToMarketItem', 'renderMyAssetsBlock'].forEach(f => vm.runInContext(fnSrc(f), ctx));
   const universe = [{ symbol: 'BTC', price: 1, change24h: 0 }];
   ctx.__wl = ['BTC', '0P0001CLDK'];
   let html = vm.runInContext('renderMyAssetsBlock', ctx)(universe);
