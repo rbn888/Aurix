@@ -447,8 +447,8 @@ console.log('\n6 · Tus planes se diferencia, se ordena y se gobierna:');
   const sp = fnSrc('_wsSpaceMenu');
   ok('6.19 el viaje de VUELTA existe: Mi espacio ofrece volver a añadirlo',
     /wsmse_dash_add/.test(sp) && /wsmse_dash_remove/.test(sp) && /_wsPlanDashSet\(/.test(sp));
-  ok('6.20 …y sólo donde significa algo (las clases que el Resumen publica)',
-    /_WSPL_TYPES\[/.test(sp));
+  ok('6.20 …y sólo donde significa algo (las PLANTILLAS que el Resumen publica; v891: una herramienta no se publica como plan)',
+    /_wsDocDashable\(/.test(sp));
 
   // §44 — la proporción se mide o no se pinta.
   const shareOf = docs => R(ctx({ docs: docs }), '_renderDashboardPlans()');

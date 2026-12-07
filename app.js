@@ -25365,7 +25365,7 @@ function _wsSpaceMenu(ref, anchor) {
     try {
       if (ref.indexOf('workspace:') === 0) {
         const d = _ws4Projects().find(x => x && x.id === ref.slice(10));
-        return (d && _WSPL_TYPES[d.type]) ? { kind: 'workspace', id: d.id, on: _wsPlanOnDash(d) } : null;
+        return _wsDocDashable(d) ? { kind: 'workspace', id: d.id, on: _wsPlanOnDash(d) } : null;
       }
       if (ref.indexOf('goal:') === 0) {
         const g = _wsgGoals().find(x => x && x.id === ref.slice(5));
@@ -26478,9 +26478,18 @@ const _WSPL_TYPES = Object.freeze({
 // escritores, `_wsToolCommit` y `_wsbCommit`, y duplicar). Un documento de plantilla ANTERIOR, sin
 // ninguna de las dos marcas, se publicaba por omisión y conserva esa publicación heredada para no
 // vaciar Dashboards existentes; quitarlo deja la marca y ya no vuelve solo.
+// v891 · HERRAMIENTAS ≠ PLANES (founder 07-12, re-decide «cierre Workspace §2»): un cálculo guardado de una
+// HERRAMIENTA (interés compuesto, préstamo, escenarios: `optIn`) ya NO se publica en el Panel como «plan» —
+// «Interés compuesto 3» ensuciaba el Resumen—. Una herramienta se FIJA como acceso directo («Herramientas
+// fijadas») y sus cálculos viven en «Mis documentos» dentro de ella. Nada se borra: la marca `dashPinned`
+// antigua se ignora y el documento sigue en su almacén. En «Tus planes» sólo PLANTILLAS con datos vivos.
+function _wsDocDashable(d) {
+  const spec = d && _WSPL_TYPES[d.type];
+  return !!(spec && !spec.optIn);
+}
 function _wsPlanOnDash(p) {
   const spec = p && _WSPL_TYPES[p.type];
-  if (!spec) return false;
+  if (!spec || spec.optIn) return false;
   if (p.dashPinned === true) return true;
   if (p.dashHidden === true || spec.optIn) return false;
   return true;   // documento de plantilla heredado, sin marcas
@@ -26925,7 +26934,7 @@ function _wsSavedMenuOpen(anchor, ref, opts) {
     if (kind === 'goal') pinned = (_wsgGoals().find(x => x && x.id === id) || {}).dashPinned === true;
     else {
       const d = _ws4Projects().find(x => x && x.id === id) || null;
-      dashable = !!(d && _WSPL_TYPES[d.type]);
+      dashable = _wsDocDashable(d);
       pinned = _wsPlanOnDash(d);
     }
   } catch (_) {}
@@ -27578,7 +27587,7 @@ function _wsCapDocs(cat) {
   const type = _WS_CAT_DOCTYPE[cat]; if (!type) return [];
   let c = []; try { c = _wsSaveCandidates(type, null); } catch (_) { c = []; }
   let raw = []; try { raw = _ws4Projects(); } catch (_) { raw = []; }
-  return c.map(d => { const p = raw.find(x => x && x.id === d.id) || null; return Object.assign({}, d, { kind: 'workspace', onDash: !!p && _wsPlanOnDash(p), dashable: !!(p && _WSPL_TYPES[p.type]) }); });
+  return c.map(d => { const p = raw.find(x => x && x.id === d.id) || null; return Object.assign({}, d, { kind: 'workspace', onDash: !!p && _wsPlanOnDash(p), dashable: _wsDocDashable(p) }); });
 }
 // Abrir UN documento de una capacidad (o uno nuevo con `id === _WS_NEW_DOC`), por su owner.
 function _wsCapOpenDoc(cat, id, origin) {
@@ -31492,7 +31501,7 @@ function _wsToolSaveBarHtml() {
   const _capRef = _wsCanonRef('tool', _wsToolActive);
   let _openDoc = null;
   try { _openDoc = _wsToolEditId ? (_ws4Projects().find(x => x && x.id === _wsToolEditId) || null) : null; } catch (_) { _openDoc = null; }
-  const _dashItem = (_openDoc && _WSPL_TYPES[_openDoc.type])
+  const _dashItem = _wsDocDashable(_openDoc)
     ? `<button type="button" class="wsg-menu-item" data-wsdoc-dash="${esc(_openDoc.id)}">${esc(t(_wsPlanOnDash(_openDoc) ? 'wsmse_dash_remove' : 'wscap_dash_add'))}</button>`
     : ((_capRef && _wsIsToolCapRef(_capRef)) ? `<button type="button" class="wsg-menu-item" data-wscap-dash="${esc(_capRef)}">${esc(t(_wsIsDashTool(_capRef) ? 'wscap_pin_remove' : 'wscap_pin_add'))}</button>` : '');
   const lifecycle = (_openItem || _lifeItems || _dashItem) ? `
