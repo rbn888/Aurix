@@ -5495,6 +5495,9 @@ const T = {
     darAvgLabel:    'Precio medio de compra',
     darWeightLabel: 'Peso en categoría',
     darPnlLabel:    'Ganancia/Pérdida',
+    darValueLabel:  'Valor',
+    darWeightShort: 'Peso',
+    darChangeLabel: '24 h',
     // AURIX-ASSET-DETAIL-1
     'ad.back': 'Volver', 'ad.manage': 'Gestionar', 'ad.buy': 'Comprar', 'ad.sell': 'Vender',
     'ad.viewTx': 'Ver transacciones', 'ad.delete': 'Eliminar activo',
@@ -9372,6 +9375,9 @@ const T = {
     darAvgLabel:    'Average buy price',
     darWeightLabel: 'Weight in category',
     darPnlLabel:    'Gain/Loss',
+    darValueLabel:  'Value',
+    darWeightShort: 'Weight',
+    darChangeLabel: '24h',
     // AURIX-ASSET-DETAIL-1
     'ad.back': 'Back', 'ad.manage': 'Manage', 'ad.buy': 'Buy', 'ad.sell': 'Sell',
     'ad.viewTx': 'View transactions', 'ad.delete': 'Delete asset',
@@ -80730,7 +80736,7 @@ function render(animate = false) {
       const darChangeCls  = typeof change24 === 'number'
         ? (change24 > 0.005 ? 'up' : change24 < -0.005 ? 'down' : 'flat') : '';
       const darChangeHtml = (!isCash && darChangeCls)
-        ? `<span class="dar-change ${darChangeCls}">${change24 >= 0 ? '+' : '−'}${((typeof _aurixPctDigits === 'function') ? _aurixPctDigits(Math.abs(change24), 2) : (Math.abs(change24)).toFixed(2))}%</span>`
+        ? `<span class="dar-change ${darChangeCls}" data-lab="${escHtml(t('darChangeLabel'))}">${change24 >= 0 ? '+' : '−'}${((typeof _aurixPctDigits === 'function') ? _aurixPctDigits(Math.abs(change24), 2) : (Math.abs(change24)).toFixed(2))}%</span>`
         : '';
 
       const qtyStr = (() => {
@@ -80767,10 +80773,10 @@ function render(animate = false) {
           ${txInfo}
         </div>
         <div class="dar-right">
-          <div class="dar-value ${isCash ? '' : flashClass}"${(!isCash && prevValueBase != null) ? ` data-from="${prevValueBase.toFixed(6)}" data-to="${valueBase.toFixed(6)}"` : ''}>${primaryValueText}</div>
+          <div class="dar-value ${isCash ? '' : flashClass}" data-lab="${escHtml(t('darValueLabel'))}"${(!isCash && prevValueBase != null) ? ` data-from="${prevValueBase.toFixed(6)}" data-to="${valueBase.toFixed(6)}"` : ''}>${primaryValueText}</div>
           ${cashIsCrossCurrency ? `<span class="dar-fx">≈ ${formatBase(valueBase)}</span>` : ''}
-          ${pnlData ? `<span class="dar-pnl ${pnlData.abs >= 0 ? 'up' : 'down'}"><span class="dar-metric-label">${t('darPnlLabel')}: </span>${pnlData.abs >= 0 ? '+' : '−'}${formatBase(Math.abs(pnlData.abs))} (${pnlData.abs >= 0 ? '+' : '−'}${((typeof _aurixPctDigits === 'function') ? _aurixPctDigits(Math.abs(pnlData.pct), 1) : (Math.abs(pnlData.pct)).toFixed(1))}%)</span>` : ''}
-          ${categoryValue > 0 ? `<span class="dar-cat-pct"><span class="dar-metric-label">${t('darWeightLabel')}: </span>${((typeof _aurixPctDigits === 'function') ? _aurixPctDigits((valueBase / categoryValue) * 100, 1) : ((valueBase / categoryValue) * 100).toFixed(1))}%</span>` : ''}
+          ${pnlData ? `<span class="dar-pnl ${pnlData.abs >= 0 ? 'up' : 'down'}" data-lab="${escHtml(t('darPnlLabel'))}"><span class="dar-metric-label">${t('darPnlLabel')}: </span>${pnlData.abs >= 0 ? '+' : '−'}${formatBase(Math.abs(pnlData.abs))} (${pnlData.abs >= 0 ? '+' : '−'}${((typeof _aurixPctDigits === 'function') ? _aurixPctDigits(Math.abs(pnlData.pct), 1) : (Math.abs(pnlData.pct)).toFixed(1))}%)</span>` : ''}
+          ${categoryValue > 0 ? `<span class="dar-cat-pct" data-lab="${escHtml(t('darWeightShort'))}"><span class="dar-metric-label">${t('darWeightLabel')}: </span>${((typeof _aurixPctDigits === 'function') ? _aurixPctDigits((valueBase / categoryValue) * 100, 1) : ((valueBase / categoryValue) * 100).toFixed(1))}%</span>` : ''}
           ${darChangeHtml}
           <div class="dar-actions">${darActionsHtml}</div>
         </div>`;

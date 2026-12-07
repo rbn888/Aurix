@@ -34004,3 +34004,41 @@ html.aurix-is-premium .aurix-intv21 > .intcc-hero, html.aurix-is-premium .aurix-
   .header-tab:hover { color: #fff; }
   .header-tab.active { color: #fff; font-weight: 650; }
 }
+
+/* ══ v889 · FILA DE ACTIVO DENTRO DE UNA CATEGORÍA — MÉTRICAS EN COLUMNAS, CON RÓTULO ══════════════════
+   Revisión del founder (07-12): valor, ganancia, peso y 24 h se apilaban pegados al borde derecho junto a
+   «Gestionar», sin rótulo (41,8 % y −1,50 % no decían qué eran). En escritorio pasan a ser columnas con su
+   rótulo encima, alineadas entre filas (ancho fijo, cifras tabulares) y con «Gestionar» centrado a su
+   derecha — la lectura de una plataforma financiera. Mismos datos y colores. El móvil no cambia. */
+@media (min-width: 769px) {
+  .detail-asset-row { align-items: center; padding-top: 16px; padding-bottom: 16px; }
+  .detail-asset-row .dar-right {
+    flex-direction: row; align-items: center; justify-content: flex-end; gap: 0;
+  }
+  .detail-asset-row .dar-right > [data-lab] {
+    display: flex; flex-direction: column; align-items: flex-end; justify-content: center;
+    flex: 0 0 auto; width: 118px; padding: 0 0 0 18px; text-align: right; white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+  .detail-asset-row .dar-right > [data-lab]::before {
+    content: attr(data-lab); display: block; margin-bottom: 6px;
+    font-size: 10.5px; font-weight: 600; letter-spacing: .07em; text-transform: uppercase;
+    color: rgba(220, 230, 250, 0.55); line-height: 1;
+  }
+  .detail-asset-row .dar-right .dar-metric-label { display: none; }
+  .detail-asset-row .dar-right > .dar-value { font-size: 17px; line-height: 1.1; }
+  .detail-asset-row .dar-right > .dar-pnl   { font-size: 14px; font-weight: 700; width: 178px; line-height: 1.1; }
+  .detail-asset-row .dar-right > .dar-cat-pct { font-size: 14px; font-weight: 600; color: rgba(232, 238, 250, 0.88); width: 90px; line-height: 1.1; }
+  /* 24 h: la cifra sin pastilla, en su color, como el resto de columnas. */
+  .detail-asset-row .dar-right > .dar-change { background: none; padding: 0 0 0 18px; border-radius: 0; font-size: 14px; width: 90px; line-height: 1.1; }
+  .detail-asset-row .dar-right > .dar-change.flat { color: rgba(220, 230, 250, 0.6); }
+  .detail-asset-row .dar-fx { align-self: center; padding-left: 12px; }
+  .detail-asset-row .dar-actions { margin: 0 0 0 26px; align-self: center; }
+}
+/* Escritorio estrecho (tablet horizontal): la columna de 24 h cede su sitio antes que nada se monte. */
+@media (min-width: 769px) and (max-width: 1100px) {
+  .detail-asset-row .dar-right > .dar-change { display: none; }
+  .detail-asset-row .dar-right > [data-lab] { width: 104px; padding-left: 14px; }
+  .detail-asset-row .dar-right > .dar-pnl { width: 156px; }
+  .detail-asset-row .dar-right > .dar-cat-pct { width: 78px; }
+}
