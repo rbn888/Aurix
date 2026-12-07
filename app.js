@@ -81267,21 +81267,21 @@ const _AURIX_ETF_DB = [
   // ── Nasdaq 100 ──
   { ticker:'QQQ',    marketSymbol:'QQQ',    name:'Invesco QQQ Trust',                          manager:'Invesco',   exchange:'NASDAQ',   currency:'USD', isin:'US46090E1038', aliases:['nasdaq','nasdaq 100','nasdaq100','qqq'] },
   { ticker:'QQQM',   marketSymbol:'QQQM',   name:'Invesco NASDAQ 100 ETF',                     manager:'Invesco',   exchange:'NASDAQ',   currency:'USD', isin:'US46138G6492', aliases:['nasdaq','nasdaq 100','nasdaq100','qqqm'] },
-  { ticker:'EQQQ.L', marketSymbol:'EQQQ.L', name:'Invesco EQQQ NASDAQ-100 UCITS ETF',          manager:'Invesco',   exchange:'LSE',      currency:'USD', isin:'IE0032077012', aliases:['nasdaq','nasdaq 100','nasdaq100','eqqq'] },
+  { ticker:'EQQQ.L', marketSymbol:'EQQQ.L', name:'Invesco EQQQ NASDAQ-100 UCITS ETF',          manager:'Invesco',   exchange:'LSE',      currency:'GBP', isin:'IE0032077012', aliases:['nasdaq','nasdaq 100','nasdaq100','eqqq'] },
   { ticker:'CNDX.L', marketSymbol:'CNDX.L', name:'iShares NASDAQ 100 UCITS ETF (Acc)',         manager:'iShares',   exchange:'LSE',      currency:'USD', isin:'IE00B53SZB19', aliases:['nasdaq','nasdaq 100','nasdaq100','cndx'] },
   // ── MSCI World ──
-  { ticker:'IWDA.AS',marketSymbol:'IWDA.AS',name:'iShares Core MSCI World UCITS ETF (Acc)',    manager:'iShares',   exchange:'EURONEXT', currency:'USD', isin:'IE00B4L5Y983', aliases:['msci world','world','iwda'] },
-  { ticker:'SWDA.L', marketSymbol:'SWDA.L', name:'iShares Core MSCI World UCITS ETF (LSE)',    manager:'iShares',   exchange:'LSE',      currency:'USD', isin:'IE00B4L5Y983', aliases:['msci world','world','swda'] },
+  { ticker:'IWDA.AS',marketSymbol:'IWDA.AS',name:'iShares Core MSCI World UCITS ETF (Acc)',    manager:'iShares',   exchange:'EURONEXT', currency:'EUR', isin:'IE00B4L5Y983', aliases:['msci world','world','iwda'] },
+  { ticker:'SWDA.L', marketSymbol:'SWDA.L', name:'iShares Core MSCI World UCITS ETF (LSE)',    manager:'iShares',   exchange:'LSE',      currency:'GBP', isin:'IE00B4L5Y983', aliases:['msci world','world','swda'] },
   { ticker:'EUNL.DE',marketSymbol:'EUNL.DE',name:'iShares Core MSCI World UCITS ETF (Xetra)',  manager:'iShares',   exchange:'XETRA',    currency:'EUR', isin:'IE00B4L5Y983', aliases:['msci world','world','eunl'] },
   { ticker:'URTH',   marketSymbol:'URTH',   name:'iShares MSCI World ETF',                     manager:'iShares',   exchange:'NYSEARCA', currency:'USD', isin:'US46434V4234', aliases:['msci world','world','urth'] },
   // ── All World ──
   { ticker:'VWCE.DE',marketSymbol:'VWCE.DE',name:'Vanguard FTSE All-World UCITS ETF (Acc)',    manager:'Vanguard',  exchange:'XETRA',    currency:'EUR', isin:'IE00BK5BQT80', aliases:['all world','all-world','ftse all world','vwce'] },
-  { ticker:'VWRL.L', marketSymbol:'VWRL.L', name:'Vanguard FTSE All-World UCITS ETF (Dist)',   manager:'Vanguard',  exchange:'LSE',      currency:'USD', isin:'IE00B3RBWM25', aliases:['all world','all-world','ftse all world','vwrl'] },
+  { ticker:'VWRL.L', marketSymbol:'VWRL.L', name:'Vanguard FTSE All-World UCITS ETF (Dist)',   manager:'Vanguard',  exchange:'LSE',      currency:'GBP', isin:'IE00B3RBWM25', aliases:['all world','all-world','ftse all world','vwrl'] },
   { ticker:'ACWI',   marketSymbol:'ACWI',   name:'iShares MSCI ACWI ETF',                      manager:'iShares',   exchange:'NASDAQ',   currency:'USD', isin:'US4642882579', aliases:['all world','acwi','msci acwi'] },
   // ── Oro (§3: oro spot/físico ya existente aparte) ──
   { ticker:'GLD',     marketSymbol:'GLD',     name:'SPDR Gold Shares',                         manager:'SPDR',      exchange:'NYSEARCA', currency:'USD', isin:'US78463V1070', aliases:['gold','oro','gold etf','gld'] },
   { ticker:'IAU',     marketSymbol:'IAU',     name:'iShares Gold Trust',                       manager:'iShares',   exchange:'NYSEARCA', currency:'USD', isin:'US4642851053', aliases:['gold','oro','gold etf','iau'] },
-  { ticker:'SGLN.L',  marketSymbol:'SGLN.L',  name:'iShares Physical Gold ETC',                manager:'iShares',   exchange:'LSE',      currency:'USD', isin:'IE00B4ND3602', aliases:['gold','oro','gold etf','sgln'] },
+  { ticker:'SGLN.L',  marketSymbol:'SGLN.L',  name:'iShares Physical Gold ETC',                manager:'iShares',   exchange:'LSE',      currency:'GBP', isin:'IE00B4ND3602', aliases:['gold','oro','gold etf','sgln'] },
   { ticker:'PHAU.L',  marketSymbol:'PHAU.L',  name:'WisdomTree Physical Gold',                 manager:'WisdomTree',exchange:'LSE',      currency:'USD', isin:'JE00B1VS3770', aliases:['gold','oro','gold etf','phau'] },
   { ticker:'4GLD.DE', marketSymbol:'4GLD.DE', name:'Xetra-Gold ETC',                           manager:'Deka',      exchange:'XETRA',    currency:'EUR', isin:'DE000A0S9GB0', aliases:['gold','oro','gold etf','4gld','xetra gold'] },
 ];
