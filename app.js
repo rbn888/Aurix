@@ -6333,6 +6333,9 @@ const T = {
     intv21_mv_up: 'Impulsaron el resultado',
     intv21_mv_down: 'Lo frenaron',
     intv21_mv_foot: 'Contribución al resultado en puntos porcentuales, sin aportaciones ni retiradas. No es la subida del activo.',
+    intv21_mv_rest:   'Resto de tus activos',
+    intv21_mv_unattr: 'Sin atribuir a un activo',
+    intv21_mv_total:  'Total del periodo',
     intv21_scn_title: 'Dependencias y escenarios',
     intv5_sim_lead: 'Elige un movimiento y compara su efecto en tus principales dependencias.',
     intv8_dep_kind: 'Dependencia', intv8_dep_note: 'Escenario uniforme sobre los pesos actuales; no es una previsión.',
@@ -10101,6 +10104,9 @@ const T = {
     intv21_mv_up: 'Lifted the result',
     intv21_mv_down: 'Held it back',
     intv21_mv_foot: 'Contribution to the result in percentage points, excluding contributions and withdrawals. Not the asset\'s own rise.',
+    intv21_mv_rest:   'Rest of your assets',
+    intv21_mv_unattr: 'Not attributable to one asset',
+    intv21_mv_total:  'Total for the period',
     intv21_scn_title: 'Dependencies and scenarios',
     intv5_sim_lead: 'Choose a move and compare its effect on your main dependencies.',
     intv8_dep_kind: 'Dependency', intv8_dep_note: 'Uniform scenario on current weights; not a forecast.',
@@ -77209,8 +77215,29 @@ function _intv21MoversHtml(att, esc) {
       <p class="intv21-mv-period">${esc(period)}</p>
       ${att.ups.length ? `<p class="intv21-mv-h">${esc(_intv4T('intv21_mv_up'))}</p><ul class="intv21-mv-list">${att.ups.map(x => row(x, 'up')).join('')}</ul>` : ''}
       ${att.downs.length ? `<p class="intv21-mv-h">${esc(_intv4T('intv21_mv_down'))}</p><ul class="intv21-mv-list">${att.downs.map(x => row(x, 'down')).join('')}</ul>` : ''}
+      ${_intv21MoversCloseHtml(att, esc)}
       <p class="intv21-foot">${esc(_intv4T('intv21_mv_foot'))}</p>
     </section>`;
+}
+// v893 · «QUÉ MOVIÓ» CUADRA A LA VISTA (informe 05-12: «suma −6,98 frente a −7,2»). Las filas son los 3 que más
+// suben y los 3 que más bajan; faltaba decir el resto. Se cierra con «Resto de tus activos», «Sin atribuir a un
+// activo» (la diferencia de método entre la suma por activo y el total encadenado; sólo si no es cero) y «Total
+// del periodo», calculados sobre los valores YA REDONDEADOS de las filas, de modo que lo pintado suma exacto.
+function _intv21MoversCloseHtml(att, esc) {
+  try {
+    if (!att || !Number.isFinite(att.sum) || !Number.isFinite(att.twr)) return '';
+    const r2 = v => Math.round(v * 100) / 100;
+    const shown = att.ups.concat(att.downs);
+    const shownR = shown.reduce((a, x) => a + r2(x.c), 0);
+    const rest = r2(att.sum - shown.reduce((a, x) => a + x.c, 0));
+    const total = r2(att.twr);
+    const unattr = r2(total - shownR - rest);
+    const line = (k, v, cls) => `<li class="intv21-mv-close-row${cls ? ' ' + cls : ''}"><span>${esc(_intv4T(k))}</span><span>${esc(_intv21Pp(v))}</span></li>`;
+    return `<ul class="intv21-mv-close">${
+      Math.abs(rest) >= 0.01 ? line('intv21_mv_rest', rest) : ''}${
+      Math.abs(unattr) >= 0.01 ? line('intv21_mv_unattr', unattr) : ''}${
+      line('intv21_mv_total', total, 'is-total')}</ul>`;
+  } catch (_) { return ''; }
 }
 
 // ── DEPENDENCIAS Y ESCENARIOS ───────────────────────────────────────────────

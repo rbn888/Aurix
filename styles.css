@@ -34138,3 +34138,8 @@ html.aurix-is-premium .aurix-intv21 > .intcc-hero, html.aurix-is-premium .aurix-
 @media (max-width: 479px) {
   #wsPlansSection .wspin-card { grid-template-columns: minmax(0, 1fr) auto auto; grid-template-areas: "id go menu"; }
 }
+
+/* v893 · «Qué movió» se cierra con el resto y el total, para que lo pintado sume exacto. */
+.intv21-mv-close { list-style: none; margin: 12px 0 0; padding: 10px 0 0; border-top: 1px solid rgba(255,255,255,0.08); }
+.intv21-mv-close-row { display: flex; justify-content: space-between; gap: 12px; padding: 3px 0; font-size: 13px; color: rgba(226,234,250,0.72); font-variant-numeric: tabular-nums; }
+.intv21-mv-close-row.is-total { color: #fff; font-weight: 650; }
