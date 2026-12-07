@@ -34070,3 +34070,14 @@ html.aurix-is-premium .aurix-intv21 > .intcc-hero, html.aurix-is-premium .aurix-
 #marketList .asset-icon { border-radius: 50%; box-shadow: none; }
 #marketList .asset-icon img,
 #marketList .asset-icon > img { padding: 0; border-radius: 50%; }
+
+/* ══ v889 · UNA CIFRA DE DINERO NUNCA SE PARTE ════════════════════════════════════════════════════════
+   Founder (07-12): «la € no puede bajar abajo en solitario». El formateador ya une cifra y símbolo con un
+   espacio no separable, pero la garantía vive aquí, para CUALQUIER origen del texto: ningún importe ni %
+   de estas superficies salta de línea. En móviles muy estrechos la cifra de la tarjeta se ajusta al ancho
+   en vez de partirse. */
+.cat-card-value, .summary-total, .dar-value, .asset-value-amount,
+.cat-card-return, .cat-card-return-m, .dar-pnl, .dar-cat-pct, .dar-change { white-space: nowrap; }
+@media (max-width: 400px) {
+  .cat-card .cat-card-value { font-size: min(19px, 4.9vw); }
+}
