@@ -17208,7 +17208,12 @@ function syncCostBasisFromTransactions(asset) {
   // de venta calcula el realizado, así que realizado + no realizado = valor − lo pagado.
   const txs = asset.transactions.map((tx, i) => ({ tx, i }))
     .sort((a, b) => ((Number(a.tx.ts) || 0) - (Number(b.tx.ts) || 0)) || (a.i - b.i));
-  let totalCost = 0, heldQty = 0;
+  // Una venta que queda ANTES de la compra que la respalda (reloj desfasado entre dispositivos, o una
+  // venta antigua sin `ts`) no se pierde: lo que no cubre queda PENDIENTE y sale de las compras
+  // siguientes, igual que la cantidad (que suma sin ordenar). Si no, el coste se quedaba entero con la
+  // mitad de unidades: una pérdida fabricada (revisión financiera).
+  let totalCost = 0, heldQty = 0, pendingSell = 0;
+  const _sellOut = q => { const out = Math.min(q, heldQty); if (heldQty > 0) totalCost -= totalCost * (out / heldQty); heldQty -= out; return q - out; };
   for (const { tx } of txs) {
     const qty   = Number(tx.qty)   || 0;
     const price = Number(tx.price) || 0;
@@ -17217,10 +17222,9 @@ function syncCostBasisFromTransactions(asset) {
         ? _goldGrams(qty, asset.goldUnit || 'g') * _goldPurity(asset.karat) * (price / OZ_TO_G)
         : qty * price;
       heldQty += qty;
+      if (pendingSell > 0) pendingSell = _sellOut(pendingSell);
     } else if (tx.type === 'sell') {
-      const out = Math.min(qty, heldQty);
-      if (heldQty > 0) totalCost -= totalCost * (out / heldQty);
-      heldQty -= out;
+      pendingSell += _sellOut(qty);
     }
   }
   asset.costBasis = Math.max(0, totalCost);

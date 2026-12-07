@@ -22,6 +22,8 @@ ok('1 · 10 a 100, vender 5 a 200 ⇒ coste 500 (antes 0)', near(cost([{ type: '
 ok('2 · vender con pérdida (5 a 50) ⇒ coste 500 (antes 750: la pérdida contaba dos veces)', near(cost([{ type: 'buy', qty: 10, price: 100, ts: 1 }, { type: 'sell', qty: 5, price: 50, ts: 2 }]), 500));
 ok('3 · coste medio entre compras: 10 a 100 + 10 a 200, vender 10 ⇒ 1.500', near(cost([{ type: 'buy', qty: 10, price: 100, ts: 1 }, { type: 'buy', qty: 10, price: 200, ts: 2 }, { type: 'sell', qty: 10, price: 999, ts: 3 }]), 1500));
 ok('4 · el ORDEN es el cronológico, no el del array', near(cost([{ type: 'sell', qty: 5, price: 1, ts: 3 }, { type: 'buy', qty: 10, price: 100, ts: 1 }, { type: 'buy', qty: 10, price: 200, ts: 2 }]), 3000 * 15 / 20));
+ok('4b · venta ordenada ANTES de su compra (reloj desfasado): queda pendiente y sale de la compra ⇒ 500, no 1.000', near(cost([{ type: 'sell', qty: 5, price: 100, ts: 1 }, { type: 'buy', qty: 10, price: 100, ts: 2 }]), 500));
+ok('4c · venta sin ts frente a compras con ts', near(cost([{ type: 'buy', qty: 10, price: 100, ts: 5 }, { type: 'sell', qty: 5, price: 100 }]), 500));
 ok('5 · sin ventas, igual que antes (Σ compras)', near(cost([{ type: 'buy', qty: 2, price: 10, ts: 1 }, { type: 'buy', qty: 3, price: 20, ts: 2 }]), 80));
 ok('6 · vender todo ⇒ 0; vender más de lo que hay no da negativo', near(cost([{ type: 'buy', qty: 4, price: 10, ts: 1 }, { type: 'sell', qty: 9, price: 10, ts: 2 }]), 0));
 const gold = { ticker: 'XAU', karat: 24, goldUnit: 'g', type: 'metal', qty: 0, transactions: [{ type: 'buy', qty: 100, price: 3000, ts: 1 }, { type: 'sell', qty: 50, price: 4000, ts: 2 }] };
