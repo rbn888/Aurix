@@ -33954,3 +33954,20 @@ html.aurix-is-premium .aurix-intv21 > .intcc-hero, html.aurix-is-premium .aurix-
 }
 .mng-tx-edit-cancel { background: transparent; color: rgba(255,255,255,0.75); border: 1px solid rgba(255,255,255,0.16); }
 .mng-tx-edit-save { background: var(--aurix-blue, #4A82F0); color: #fff; border: 0; }
+
+/* v887 · Alta de activo — opcionales plegados (precio de compra y custodio). Un rótulo discreto con su
+   flecha; abierto, los campos aparecen en su sitio de siempre. */
+.add-more-details { margin-top: 10px; border-top: 1px solid rgba(255,255,255,0.08); padding-top: 8px; }
+.add-more-summary {
+  list-style: none; cursor: pointer; min-height: 40px; display: flex; align-items: center; gap: 8px;
+  font-size: 13px; font-weight: 600; color: rgba(220,230,250,0.72);
+}
+.add-more-summary::-webkit-details-marker { display: none; }
+.add-more-summary::before {
+  content: ''; width: 7px; height: 7px; flex: 0 0 auto;
+  border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor;
+  transform: rotate(-45deg); transition: transform .15s ease;
+}
+.add-more-details[open] > .add-more-summary::before { transform: rotate(45deg); }
+.add-more-details > .form-group, .add-more-details > .wl-loc-field { margin-top: 6px; }
+@media (prefers-reduced-motion: reduce) { .add-more-summary::before { transition: none; } }

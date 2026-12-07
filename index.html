@@ -1477,6 +1477,11 @@
                  P&L). Empty ⇒ live price is used. Revealed only for priced market/DB assets
                  (stock/etf/fund/crypto); hidden for gold (spot-based) + real-estate. Nested in
                  #qtyGroup so it sits between Quantity and Custodian and shares its show/hide. -->
+            <!-- v887 · PLEGADO (revisión 04-12): precio de compra y custodio son opcionales y en el móvil
+                 empujaban la cantidad y el valor bajo el teclado. Nativo <details>: cerrado por defecto,
+                 accesible sin JS; los campos conservan sus id y su lógica. -->
+            <details class="add-more-details" id="addMoreDetails">
+              <summary class="add-more-summary" data-i18n="addMoreSummary">Precio de compra y custodio (opcional)</summary>
             <div class="form-group" id="purchasePriceGroup" style="display:none">
               <label for="assetPurchasePrice">
                 <span data-i18n="purchasePriceLabel">Precio de compra</span><span id="purchasePriceUnit" class="pp-unit"></span><span class="label-optional" data-i18n="purchasePriceOptional"> (opcional)</span>
@@ -1516,6 +1521,7 @@
                 </datalist>
               </div>
             </div>
+            </details>
           </div>
 
           <!-- ADD-ASSET-MOBILE-FOOTER-1 — groups "Valor estimado" + CTA into one action

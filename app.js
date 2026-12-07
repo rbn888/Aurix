@@ -5541,6 +5541,7 @@ const T = {
     manualPriceLabel: 'Precio por unidad',
     manualPriceOptional: ' (opcional)',
     // PURCHASE-PRICE-V1 — optional real purchase price (market/DB assets)
+    addMoreSummary:      'Precio de compra y custodio (opcional)',
     purchasePriceLabel: 'Precio de compra',
     purchasePriceOptional: ' (opcional)',
     purchasePriceHint: 'Precio medio pagado por unidad.',
@@ -9417,6 +9418,7 @@ const T = {
     manualPriceLabel: 'Price per unit',
     manualPriceOptional: ' (optional)',
     // PURCHASE-PRICE-V1 — optional real purchase price (market/DB assets)
+    addMoreSummary:      'Purchase price and custodian (optional)',
     purchasePriceLabel: 'Purchase price',
     purchasePriceOptional: ' (optional)',
     purchasePriceHint: 'Average price paid per unit.',
@@ -82471,7 +82473,7 @@ async function selectAsset(entry) {
   // and assetPnLBase consumes qty×price) — so the field is entered + persisted per oz
   // (no parallel conversion), and the unit is labelled explicitly. Real-estate/manual/
   // cash paths never reach this reveal.
-  { const _ppg = document.getElementById('purchasePriceGroup'); if (_ppg) _ppg.style.display = '';
+  { const _ppg = document.getElementById('purchasePriceGroup'); if (_ppg) _ppg.style.display = ''; _aurixAddMoreSummary(true);
     const _ppu = document.getElementById('purchasePriceUnit'); if (_ppu) _ppu.textContent = (entry.ticker === 'XAU') ? t('purchasePricePerOz') : ''; }
   // GOLD-UX-2: per-asset CTA copy. Non-gold assets keep the canonical
   // "Añadir a cartera" / "Add to portfolio"; gold enters disabled
@@ -82627,7 +82629,7 @@ function clearSelectedAsset() {
   if (_gsEl) _gsEl.style.display = 'none';
   // PURCHASE-PRICE-V1 — deselecting hides the purchase-price field so it never lingers
   // into the real-estate / manual / idle flows (re-selecting a priced asset re-reveals it).
-  { const _ppg = document.getElementById('purchasePriceGroup'); if (_ppg) _ppg.style.display = 'none'; }
+  { const _ppg = document.getElementById('purchasePriceGroup'); if (_ppg) _ppg.style.display = 'none'; _aurixAddMoreSummary(false); }
   // GOLD-1B: restore the ISIN entry when leaving a physical-gold
   // selection so the user can switch to ETF/fund/manual input again.
   const _isinEl = document.getElementById('isinOrWrap');
@@ -83182,6 +83184,16 @@ if (typeof window !== 'undefined' && !window.__AURIX_VVH_LISTENER__) {
   }
 }
 
+// v887 · el desplegable de opcionales del alta dice lo que contiene: con precio de compra («Precio de compra y
+// custodio») o sólo el custodio (oro, inmueble, manual). `reset` lo cierra para un alta nueva.
+function _aurixAddMoreSummary(withPrice, reset) {
+  try {
+    const d = document.getElementById('addMoreDetails'); if (!d) return;
+    const sm = d.querySelector('.add-more-summary');
+    if (withPrice != null && sm) { const k = withPrice ? 'addMoreSummary' : 'wlLocLabel'; sm.setAttribute('data-i18n', k); sm.textContent = t(k); }
+    if (reset) d.open = false;
+  } catch (_) {}
+}
 function openModal(opts) {
   // ADD-V2.1: optional Step-1 type picker. Default = show picker.
   // Internal callers that need to skip the picker (edit-RE, category
@@ -83195,6 +83207,7 @@ function openModal(opts) {
   // WL.2: clear any location/custodian left from a previous add so it never
   // bleeds into the next asset. Pre-fill on edit is handled at the call site.
   try { _wlResetLocationForm(); } catch (_) {}
+  _aurixAddMoreSummary(false, true);
   try {
     if (typeof liquidityOverlay !== 'undefined' && liquidityOverlay &&
         liquidityOverlay.classList.contains('open')) {
