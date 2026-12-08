@@ -661,7 +661,7 @@ try { if (typeof window !== 'undefined') _aurixInstallDiagnosticsShare(window); 
 // APPJS_V y que el `app.js?v=` que index solicita. Si se queda atrás, `executedVersion`
 // nunca iguala a `expected`, la coherencia es imposible y el aviso "nueva versión
 // disponible" se queda fijo para siempre por muchas recargas que haga el usuario.
-try { if (typeof window !== 'undefined') window.__AURIX_APPJS_VERSION__ = '859'; } catch (_) {}
+try { if (typeof window !== 'undefined') window.__AURIX_APPJS_VERSION__ = '860'; } catch (_) {}
 
 // ── OWNER ÚNICO DEL AVISO "NUEVA VERSIÓN DISPONIBLE" ────────────────────────────
 // Esta app NO tiene Service Worker: todas las referencias a `navigator.serviceWorker` sólo
@@ -5411,6 +5411,9 @@ const T = {
     mkt_owned_suggest_lead: 'Aún no sigues ningún activo. Estos ya los tienes: toca la estrella para seguirlos.',
     mkt_quote_na:    'Cotización no disponible',
     mkt_quoted_in:   c => `Cotiza en ${c}`,
+    mkt_unit_oz:     'por onza troy',
+    mkt_unit_bbl:    'por barril',
+    mkt_unit_mmbtu:  'por MMBtu',
     ccyNotSupported: 'Esta moneda todavía no es compatible con la valoración total',
     ccyRatePending:  'Obteniendo el tipo de cambio de esta moneda. Inténtalo de nuevo en unos segundos.',
     mkt_owned_open:  'Ver posición',
@@ -9346,6 +9349,9 @@ const T = {
     mkt_owned_suggest_lead: 'You are not following any asset yet. You already own these: tap the star to follow them.',
     mkt_quote_na:    'Quote not available',
     mkt_quoted_in:   c => `Quoted in ${c}`,
+    mkt_unit_oz:     'per troy ounce',
+    mkt_unit_bbl:    'per barrel',
+    mkt_unit_mmbtu:  'per MMBtu',
     ccyNotSupported: 'This currency is not yet supported in the total valuation',
     ccyRatePending:  'Fetching the exchange rate for this currency. Try again in a few seconds.',
     mkt_owned_open:  'View position',
@@ -60942,10 +60948,15 @@ function _aurixMktRenderStats(vm) {
   if (dl) {
     const fields = (vm && Array.isArray(vm.derivedFields)) ? vm.derivedFields : [];
     const ccy = (vm && vm.valuesCurrency) || 'USD';
+    // v900 · en TOTAL el máximo/mínimo del periodo y el del histórico disponible son la MISMA cifra:
+    // se dice una vez (la del periodo), no dos con rótulos distintos.
+    const _shown = {};
     const cells = fields.map(e => {
       const v = (typeof _aurixMktToBase === 'function') ? _aurixMktToBase(Number(e.field && e.field.value), ccy) : NaN;
       const lab = t((vm.labels && vm.labels[e.key]) || '');
       if (!Number.isFinite(v) || !lab || typeof lab !== 'string') return '';
+      if (e.key === 'periodHigh' || e.key === 'periodLow') _shown[e.key] = formatBase(v);
+      if ((e.key === 'availableHigh' && _shown.periodHigh === formatBase(v)) || (e.key === 'availableLow' && _shown.periodLow === formatBase(v))) return '';
       return `<div class="mkt-prv-stat"><dt>${escHtml(lab)}</dt><dd>${escHtml(formatBase(v))}</dd></div>`;
     }).filter(Boolean);
     dl.innerHTML = cells.join(''); dl.hidden = !cells.length;
@@ -69813,6 +69824,8 @@ function renderMarketItem(item, idx) {
     // diciendo lo que es («Cotiza en USD»), no como si fuera la del precio mostrado. Un índice no cotiza en moneda.
     (item.currency && !_aurixMktIsIndex(item.type) && String(item.currency).toUpperCase() !== String(baseCurrency).toUpperCase())
       ? `<span class="mkt-id-quote">${escHtml(t('mkt_quoted_in')(String(item.currency).toUpperCase()))}</span>` : '',
+    // v900 · una materia prima sin unidad no se puede leer: 3.510 € ¿por qué? Onza troy, barril, MMBtu.
+    _aurixMktUnitKey(item.symbol) ? `<span class="mkt-id-unit">${escHtml(t(_aurixMktUnitKey(item.symbol)))}</span>` : '',
   ].filter(Boolean).join('<i class="mkt-id-sep" aria-hidden="true">·</i>');
   return `
     <div class="market-row" data-symbol="${normSym}" data-quote-key="${escHtml(_sparkKey)}"${item.canonicalKey ? ` data-canon="${escHtml(String(item.canonicalKey))}"` : ''} role="button" tabindex="0" aria-label="${escHtml(item.symbol)}">
@@ -69851,6 +69864,10 @@ function safeNumber(val, fallback = '—') {
 // fuera USD (EUNL a 128,65 € salía 117,38 €). Un índice no es dinero: son puntos, sin símbolo y sin
 // convertir. Sólo si todavía no hay tipo para esa moneda se muestra en su moneda real, con su código.
 const _AURIX_MKT_CCY_SIGN = { EUR: '€', GBP: '£', CAD: 'CA$', CHF: 'CHF ', JPY: 'JP¥', AUD: 'A$', HKD: 'HK$' };
+const _AURIX_MKT_UNIT = { XAUUSD: 'mkt_unit_oz', 'GC=F': 'mkt_unit_oz', XAGUSD: 'mkt_unit_oz', 'SI=F': 'mkt_unit_oz',
+  XPTUSD: 'mkt_unit_oz', 'PL=F': 'mkt_unit_oz', XPDUSD: 'mkt_unit_oz', 'PA=F': 'mkt_unit_oz',
+  'BZ=F': 'mkt_unit_bbl', WTI: 'mkt_unit_bbl', 'CL=F': 'mkt_unit_bbl', 'NG=F': 'mkt_unit_mmbtu' };
+function _aurixMktUnitKey(sym) { return _AURIX_MKT_UNIT[String(sym || '').toUpperCase()] || null; }
 function _aurixMktIsIndex(type) { return /^(index|indices|indice)$/.test(String(type || '').toLowerCase()); }
 function safePriceIn(val, ccy, type) {
   if (typeof val !== 'number' || !Number.isFinite(val) || val <= 0) return '—';
