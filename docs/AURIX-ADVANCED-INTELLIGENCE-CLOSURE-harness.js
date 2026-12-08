@@ -742,7 +742,8 @@ console.log('\n§6 · Salud visible desde el primer activo');
   ok('6.6 CUENTA A publica la card de Salud con anillo, % y UN estado',
     /class="intcc-card-title intcc-hero-health-label"/.test(rA.html)
     && /class="intcc-health-badge/.test(rA.html)
-    && /class="intcc-score-val">\d+<\/span><span class="intcc-score-suffix">%/.test(rA.html),
+    // v902 · la Salud se lee «30 / 100», no «30 %» (un % se confundía con rentabilidad).
+    && /class="intcc-score-val">\d+<\/span><span class="intcc-score-suffix">\/100/.test(rA.html),
     (rA.html.match(/intcc-score-val">[^<]*/) || [''])[0]);
   ok('6.7 y NADA debajo del estado: ni detalle de disponibilidad ni nota de contexto',
     !/intv8-disp-detail/.test(rA.html) && !/intv8-h-note/.test(rA.html));
