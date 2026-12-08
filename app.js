@@ -6801,6 +6801,8 @@ const T = {
     // motor, no el patrimonio, y los días salían de la serie de nivel aunque no
     // hubiera ninguna dimensión comparada.
     intv17_first_ref:  'Aurix está creando tu primera referencia histórica.',
+    // v899 · con curva ya dibujada, decir «creando tu primera referencia» la contradecía.
+    intv17_first_ref_viz: 'Tu evolución ya se está registrando. Con unos días más, Aurix podrá comparar periodos.',
     // Cambio NETO entre dos fechas, no quietud del intervalo (REMATE §2 sigue en pie).
     intv17_head_both:  (a, b, thr) => `Entre el ${a} y el ${b}, el reparto de tu cartera y el peso de tu liquidez apenas cambiaron` + (thr ? ` (menos de ${thr} puntos).` : '.'),
     intv17_head_liq:   (a, b, thr) => `Entre el ${a} y el ${b}, el peso de tu liquidez apenas cambió` + (thr ? ` (menos de ${thr} puntos).` : '.'),
@@ -10407,6 +10409,7 @@ const T = {
     intv6_memory_accruing: 'Aurix is accumulating your wealth history.',
     // ── YOUR EVOLUTION · a real comparison or nothing ───────────────────────
     intv17_first_ref:  'Aurix is building your first historical reference.',
+    intv17_first_ref_viz: 'Your evolution is already being recorded. In a few more days, Aurix will compare periods.',
     intv17_head_both:  (a, b, thr) => `Between ${a} and ${b}, your portfolio mix and your cash weight barely changed` + (thr ? ` (less than ${thr} points).` : '.'),
     intv17_head_liq:   (a, b, thr) => `Between ${a} and ${b}, your cash weight barely changed` + (thr ? ` (less than ${thr} points).` : '.'),
     intv17_head_mix:   (a, b, thr) => `Between ${a} and ${b}, your asset-class mix barely changed` + (thr ? ` (less than ${thr} points).` : '.'),
@@ -73955,7 +73958,7 @@ function _intv4MemoryHtml(core, esc, alreadyPublished, intel, excludeFields, lim
     <section class="intcc-card intcc-timeline intv4-memory is-accruing"
              data-obs="${esc(String(nObs))}" data-compact="1" data-no-comparison="1">
       <h3 class="intcc-card-title">${esc(_intv4T('intv4_memory_title'))}</h3>
-      <p class="intcc-empty-body">${esc(_intv4T('intv17_first_ref'))}</p>
+      <p class="intcc-empty-body">${esc(_intv4T(evoViz ? 'intv17_first_ref_viz' : 'intv17_first_ref'))}</p>
       ${evoViz}
     </section>`;
 }
