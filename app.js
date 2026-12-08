@@ -661,7 +661,7 @@ try { if (typeof window !== 'undefined') _aurixInstallDiagnosticsShare(window); 
 // APPJS_V y que el `app.js?v=` que index solicita. Si se queda atrás, `executedVersion`
 // nunca iguala a `expected`, la coherencia es imposible y el aviso "nueva versión
 // disponible" se queda fijo para siempre por muchas recargas que haga el usuario.
-try { if (typeof window !== 'undefined') window.__AURIX_APPJS_VERSION__ = '860'; } catch (_) {}
+try { if (typeof window !== 'undefined') window.__AURIX_APPJS_VERSION__ = '861'; } catch (_) {}
 
 // ── OWNER ÚNICO DEL AVISO "NUEVA VERSIÓN DISPONIBLE" ────────────────────────────
 // Esta app NO tiene Service Worker: todas las referencias a `navigator.serviceWorker` sólo
@@ -5097,6 +5097,7 @@ const T = {
     chartCalculatingAria:'Calculando rendimiento',
     chartPartialHistory: 'Recopilando datos',   // v884 · antes «Historial parcial» (sonaba a fallo)
     chartUpdating: 'Actualizando tu evolución',
+    chartReconLabel: 'Reconstruido con tus fechas de compra',
     chartAvailableHistory:'Rentabilidad no calculable',   // v843 — antes «Historial disponible» (no explicaba la limitación)
     chartInsufficientHistory: 'Historial insuficiente',
     chartReturnUnavailable:   'Rentabilidad no calculable',   // v843 — mismo significado ⇒ mismo texto
@@ -9056,6 +9057,7 @@ const T = {
     chartCalculatingAria:'Calculating performance',
     chartPartialHistory: 'Gathering data',      // v884 · was «Partial history»
     chartUpdating: 'Updating your evolution',
+    chartReconLabel: 'Rebuilt from your purchase dates',
     chartAvailableHistory:'Return not calculable',
     chartInsufficientHistory: 'Insufficient history',
     chartReturnUnavailable:   'Return not calculable',
@@ -45741,6 +45743,170 @@ function _aurixChartRenderUpdating(hostEl) {
   try { if (typeof _aurixChartStateI18n === 'function') label = _aurixChartStateI18n('chartUpdating', label); } catch (_) {}
   try { hostEl.innerHTML = '<div class="chart-loading-skin wsc-hold wsc-updating" aria-live="polite">' + _AURIX_CHART_HOLD_SVG + '<div class="wsc-updating-label"><i aria-hidden="true"></i>' + label + '</div></div>'; } catch (_) {}
 }
+// ── v901 · HISTORIA RECONSTRUIDA CON TUS FECHAS DE COMPRA (fase 3b) ──────────────────────────────
+// Revisión financiera previa (08-12): COMPUTABLE SÓLO CON CONDICIONES ESTRICTAS, todas aquí:
+//  1. Sólo antes del primer punto REAL de la serie, y sólo si TODAS las operaciones con fecha se
+//     registraron antes de ese punto (si no, la unión mentiría: el activo «aparecería» dos veces).
+//  2. Cualquier operación sin fecha de compra bloquea: antes de su registro su tenencia es DESCONOCIDA
+//     y «sin dato» nunca es 0. También la liquidez (su saldo pasado no se conoce).
+//  3. Mismo perímetro que el gráfico: patrimonio invertible (el inmueble queda fuera).
+//  4. Cierre diario ajustado por splits (Yahoo `close`; CoinGecko por id): sin huecos de más de 4 días.
+//  5. Tipo EUR/USD del MISMO día (EURUSD=X), nunca el ancla fija.
+//  6. Unión con tolerancia: si el último día reconstruido no casa con el primer punto real, no se dibuja.
+// Es una capa SÓLO de dibujo: no se guarda, no entra en el LKG, ni en el %, ni en 24H, ni en Inteligencia.
+const _AURIX_RECON_TOL = 0.06;               // 6 %: precio de cierre frente a foto intradía
+const _AURIX_RECON_MAX_GAP_DAYS = 4;         // fines de semana y festivos de bolsa
+const _AURIX_RECON_MAX_SPAN_DAYS = 365;      // cierres diarios disponibles (1 año)
+let _aurixReconCache = { key: null, state: 'idle', series: null, reason: null };
+function _aurixReconDay(ms) { const d = new Date(ms); return d.getUTCFullYear() + '-' + String(d.getUTCMonth() + 1).padStart(2, '0') + '-' + String(d.getUTCDate()).padStart(2, '0'); }
+function _aurixReconDayMs(day) { const p = String(day).split('-'); return Date.UTC(+p[0], +p[1] - 1, +p[2]); }
+// ¿Se puede reconstruir? Devuelve { ok, reason, plan } — plan: activos con su fuente y operaciones.
+function _aurixReconEligibility(firstRealTs, list) {
+  const out = { ok: false, reason: null, plan: null, earliestDay: null };
+  try {
+    if (!Number.isFinite(firstRealTs)) { out.reason = 'no_real_history'; return out; }
+    const base = String(typeof baseCurrency !== 'undefined' ? baseCurrency : 'EUR').toUpperCase();
+    if (base !== 'EUR' && base !== 'USD') { out.reason = 'base_ccy'; return out; }
+    const src = Array.isArray(list) ? list : ((typeof activeAssets === 'function') ? activeAssets() : []);
+    const plan = []; let earliest = null;
+    for (const a of src) {
+      if (!a) continue;
+      const ty = String(a.type || '').toLowerCase();
+      if (ty === 'real_estate') continue;                                            // fuera del perímetro
+      if (ty === 'cash') { if (Number(a.qty) > 0) { out.reason = 'cash_undated'; return out; } continue; }
+      const txs = Array.isArray(a.transactions) ? a.transactions : [];
+      if (!txs.length) { out.reason = 'position_without_transactions'; return out; }
+      let qty = 0;
+      for (const tx of txs) {
+        const d = (typeof _aurixValidExecDate === 'function') ? _aurixValidExecDate(tx && tx.execDate) : null;
+        if (!d) { out.reason = 'undated_transaction'; return out; }
+        if (!(Number(tx.ts) < firstRealTs)) { out.reason = 'dated_after_first_point'; return out; }
+        const q = Number(tx.qty); if (!(q > 0)) { out.reason = 'bad_qty'; return out; }
+        qty += (tx.type === 'sell' ? -q : q);
+        if (!earliest || d < earliest) earliest = d;
+      }
+      if (Math.abs(qty - Number(a.qty)) > 1e-6 * Math.max(1, Math.abs(Number(a.qty)))) { out.reason = 'qty_mismatch'; return out; }
+      const ccy = String(a.assetCurrency || 'USD').toUpperCase();
+      if (ty === 'crypto' && a.coinId) plan.push({ id: a.id, kind: 'cg', key: String(a.coinId), ccy: 'USD', txs });
+      else if ((ty === 'stock' || ty === 'etf' || ty === 'fund') && a.marketSymbol && (ccy === 'USD' || ccy === 'EUR')) plan.push({ id: a.id, kind: 'yh', key: String(a.marketSymbol), ccy, txs });
+      else { out.reason = 'unsupported_asset'; return out; }
+    }
+    if (!plan.length || !earliest) { out.reason = 'nothing_to_reconstruct'; return out; }
+    if (_aurixReconDayMs(earliest) >= _aurixReconDayMs(_aurixReconDay(firstRealTs))) { out.reason = 'no_gap'; return out; }
+    if ((firstRealTs - _aurixReconDayMs(earliest)) / 864e5 > _AURIX_RECON_MAX_SPAN_DAYS) { out.reason = 'span_too_long'; return out; }
+    out.ok = true; out.plan = plan; out.earliestDay = earliest; out.base = base;
+    return out;
+  } catch (_) { out.reason = 'error'; return out; }
+}
+// Cierres diarios { 'AAAA-MM-DD': close } con relleno hacia delante de hasta 4 días (mercado cerrado).
+function _aurixReconCloseOn(map, day) {
+  let t = _aurixReconDayMs(day);
+  for (let i = 0; i <= _AURIX_RECON_MAX_GAP_DAYS; i++) { const k = _aurixReconDay(t - i * 864e5); if (Number.isFinite(map[k]) && map[k] > 0) return map[k]; }
+  return NaN;
+}
+// Serie diaria pura (sin red): de la primera fecha de compra al día anterior al primer punto real.
+function _aurixReconBuildSeries(elig, closes, eurusd, firstRealTs, firstRealValue) {
+  const out = { ok: false, reason: null, points: [] };
+  const endDay = _aurixReconDay(firstRealTs);
+  const valueOn = (day) => {
+    let total = 0;
+    for (const p of elig.plan) {
+      let q = 0;
+      for (const tx of p.txs) if (String(tx.execDate) <= day) q += (tx.type === 'sell' ? -Number(tx.qty) : Number(tx.qty));
+      if (Math.abs(q) < 1e-12) continue;
+      const c = _aurixReconCloseOn(closes[p.id] || {}, day);
+      if (!Number.isFinite(c)) return NaN;
+      let v = q * c;
+      if (p.ccy !== elig.base) {
+        const fx = _aurixReconCloseOn(eurusd || {}, day);                               // USD por 1 EUR
+        if (!Number.isFinite(fx)) return NaN;
+        v = (p.ccy === 'USD' && elig.base === 'EUR') ? v / fx : v * fx;
+      }
+      total += v;
+    }
+    return total;
+  };
+  for (let t = _aurixReconDayMs(elig.earliestDay); _aurixReconDay(t) < endDay; t += 864e5) {
+    const day = _aurixReconDay(t), v = valueOn(day);
+    if (!Number.isFinite(v)) { out.reason = 'price_gap'; return out; }
+    out.points.push({ ts: t + 12 * 3600e3, value: +v.toFixed(2), reconstructed: true });
+  }
+  if (!out.points.length) { out.reason = 'no_gap'; return out; }
+  const atJoin = valueOn(endDay);
+  if (!Number.isFinite(atJoin) || !(firstRealValue > 0) || Math.abs(atJoin - firstRealValue) / firstRealValue > _AURIX_RECON_TOL) { out.reason = 'join_mismatch'; out.points = []; return out; }
+  out.ok = true;
+  return out;
+}
+async function _aurixReconFetchCloses(p) {
+  const map = {};
+  if (p.kind === 'cg') {
+    const r = await fetch(PRICES_PROXY + '/history?id=' + encodeURIComponent(p.key) + '&days=365');
+    const j = r.ok ? await r.json() : null;
+    (j && Array.isArray(j.prices) ? j.prices : []).forEach(x => { if (Array.isArray(x) && Number.isFinite(x[1]) && x[1] > 0) map[_aurixReconDay(x[0])] = x[1]; });
+  } else {
+    const r = await fetch(PRICES_PROXY + '/history-yahoo?symbol=' + encodeURIComponent(p.key) + '&range=1y');
+    const j = r.ok ? await r.json() : null;
+    if (!j || j.ok !== true || String(j.currency || '').toUpperCase() !== p.ccy) return null;   // otra moneda: no se adivina
+    (Array.isArray(j.points) ? j.points : []).forEach(x => { if (x && Number.isFinite(x.close) && x.close > 0) map[_aurixReconDay(x.time)] = x.close; });
+  }
+  return Object.keys(map).length ? map : null;
+}
+// Marca de la unión: una línea discontinua donde empiezan tus datos reales y, a su izquierda,
+// «Reconstruido con tus fechas de compra». Sin unión no se pinta nada.
+function _aurixReconJoinIndex(joinTs, pts) {
+  if (!Number.isFinite(joinTs) || !Array.isArray(pts)) return -1;
+  for (let i = 0; i < pts.length; i++) { const tt = Number(pts[i] && (pts[i].time != null ? pts[i].time : pts[i].ts)); if (tt >= joinTs) return i; }
+  return -1;
+}
+function _aurixReconLabel() { try { return (typeof _aurixChartStateI18n === 'function') ? _aurixChartStateI18n('chartReconLabel', 'Reconstruido con tus fechas de compra') : 'Reconstruido con tus fechas de compra'; } catch (_) { return 'Reconstruido con tus fechas de compra'; } }
+function _aurixReconJoinHtml(joinTs, pts, px, W) {
+  try {
+    const i = _aurixReconJoinIndex(joinTs, pts); if (i <= 0 || !px || !px[i] || !(W > 0)) return '';
+    const x = (px[i].x / W) * 100; if (!isFinite(x)) return '';
+    return '<div class="wsc-recon-join" style="left:' + x.toFixed(2) + '%" aria-hidden="true"></div>'
+      + '<div class="wsc-recon-label" style="right:' + (100 - x).toFixed(2) + '%">' + _aurixReconLabel() + '</div>';
+  } catch (_) { return ''; }
+}
+function _aurixReconJoinSvg(joinTs, pts, px) {
+  try {
+    const i = _aurixReconJoinIndex(joinTs, pts); if (i <= 0 || !px || !px[i]) return '';
+    const x = Number(px[i].x); if (!isFinite(x)) return '';
+    return '<line class="mob-recon-join" x1="' + x.toFixed(1) + '" y1="24" x2="' + x.toFixed(1) + '" y2="236" stroke="rgba(159,176,199,0.45)" stroke-dasharray="5 6" vector-effect="non-scaling-stroke"/>'
+      + '<text class="mob-recon-label" x="' + Math.max(20, x - 10).toFixed(1) + '" y="44" text-anchor="end" fill="rgba(159,176,199,0.75)" font-size="17" font-family="-apple-system,BlinkMacSystemFont,Inter,sans-serif">' + _aurixReconLabel().replace(/&/g, '&amp;').replace(/</g, '&lt;') + '</text>';
+  } catch (_) { return ''; }
+}
+// Lo que pinta el gráfico: puntos reconstruidos para ESTE rango (o nada). Lanza la carga una vez.
+function _aurixReconForRange(range, realPoints) {
+  try {
+    const r = String(range || '').toLowerCase();
+    if (r === '24h' || !Array.isArray(realPoints) || realPoints.length < 2) return null;
+    const first = realPoints[0], now = Date.now(), span = _AURIX_EMG_RANGE_MS[r];
+    if (Number.isFinite(span) && first.ts <= now - span + 864e5) return null;          // la historia real ya cubre el rango
+    const elig = _aurixReconEligibility(first.ts);
+    if (!elig.ok) { _aurixReconCache = { key: null, state: 'off', series: null, reason: elig.reason }; return null; }
+    const key = elig.base + '|' + first.ts + '|' + JSON.stringify(elig.plan.map(p => [p.key, p.txs.map(x => [x.type, x.qty, x.execDate, x.ts])]));
+    if (_aurixReconCache.key !== key) {
+      _aurixReconCache = { key, state: 'loading', series: null, reason: null };
+      (async () => {
+        try {
+          const closes = {};
+          for (const p of elig.plan) { const m = await _aurixReconFetchCloses(p); if (!m) throw new Error('closes'); closes[p.id] = m; }
+          let eurusd = null;
+          if (elig.plan.some(p => p.ccy !== elig.base)) eurusd = await _aurixReconFetchCloses({ kind: 'yh', key: 'EURUSD=X', ccy: 'USD' });
+          const s = _aurixReconBuildSeries(elig, closes, eurusd, first.ts, first.value);
+          if (_aurixReconCache.key !== key) return;
+          _aurixReconCache = { key, state: s.ok ? 'ready' : 'off', series: s.ok ? s.points : null, reason: s.reason };
+          if (s.ok) { try { _aurixLastVisualSig.desktop = null; _aurixLastVisualSig.mobile = null; } catch (_) {} try { updateChart(); } catch (_) {} }
+        } catch (_) { if (_aurixReconCache.key === key) _aurixReconCache = { key, state: 'off', series: null, reason: 'fetch_failed' }; }
+      })();
+      return null;
+    }
+    if (_aurixReconCache.state !== 'ready' || !Array.isArray(_aurixReconCache.series)) return null;
+    const from = Number.isFinite(span) ? now - span : -Infinity;
+    const pts = _aurixReconCache.series.filter(p => p.ts >= from && p.ts < first.ts);
+    return pts.length ? pts : null;
+  } catch (_) { return null; }
+}
 function _aurixChartHoldSkeleton(hostEl) {
   if (!hostEl) return;
   try { if (hostEl.querySelector('.chart-loading-skin.wsc-hold')) return; } catch (_) {}
@@ -56848,6 +57014,10 @@ function _wscPaintEmergency(changeEl, hostEl, opts) {
   }
 
   try { if (typeof _aurixSetChartSkin === 'function') _aurixSetChartSkin(surface, 'ready'); } catch (_) {}
+  // v901 · historia reconstruida (sólo dibujo): se antepone a la serie REAL ya publicada (LKG y % intactos).
+  let _reconJoinTs = null;
+  try { const _rcn = (typeof _aurixReconForRange === 'function') ? _aurixReconForRange(emg.range, emg.points) : null;
+    if (_rcn) { _reconJoinTs = emg.points[0].ts; emg = Object.assign({}, emg, { points: _rcn.concat(emg.points) }); } } catch (_) { _reconJoinTs = null; }
   const tone = (_frcTone != null) ? _frcTone : emg.color;   // SPEC.19: contract colour when ON, else emg.color (up|down|flat)
   const W = _WSC_VIEW_W, H = _WSC_VIEW_H;
   // PREMIUM RENDERER — draw the validated points through the ORIGINAL institutional geometry
@@ -56887,7 +57057,7 @@ function _wscPaintEmergency(changeEl, hostEl, opts) {
           '<path class="wsc-line" d="' + _lineD + '" pathLength="1" fill="none" vector-effect="non-scaling-stroke" shape-rendering="geometricPrecision" style="stroke-width:' + _polish.strokeWidth + 'px" filter="url(#wscGlow-' + uid + ')" pointer-events="none"/>' +
         '</svg>' +
         '<div class="wsc-ylabs">' + _yLabels + '</div>' +
-        _lastDot +
+        _lastDot + _aurixReconJoinHtml(_reconJoinTs, rc.ok ? rc.visiblePoints : null, _px, W) +
       '</div>' +
     '</div>';
   // FIX 3 — desktop hover: attach the premium tooltip to the .wsc-plot div (the interactive layer).
@@ -57495,6 +57665,9 @@ function renderAurixMobileLiteChart(range, token) {
         // labels so numbers breathe and never touch the card edge. Visual only: the value SCALE, data, tick
         // positions and animations are unchanged; the curve/area/end simply map into the slightly narrower box.
         const _mbox = { left: 14, right: 900, top: 24, bottom: 236 };
+        let _reconJoinTsM = null;   // v901 · historia reconstruida (sólo dibujo), igual que en escritorio
+        try { const _rcnM = (typeof _aurixReconForRange === 'function') ? _aurixReconForRange(r, emg.points) : null;
+          if (_rcnM) { _reconJoinTsM = emg.points[0].ts; emg = Object.assign({}, emg, { points: _rcnM.concat(emg.points) }); } } catch (_) { _reconJoinTsM = null; }
         const _rc = renderValidatedPortfolioChartWithInstitutionalRenderer(emg.points, { range: r, vw: VBW, vh: VBH, box: _mbox });
         const built = _rc.ok
           ? { linePath: _rc.linePath, areaPath: _rc.areaPath, pixels: _rc.visiblePixels, points: _rc.visiblePoints }
@@ -57524,7 +57697,7 @@ function renderAurixMobileLiteChart(range, token) {
             ((_rc.ok && _rc.gapAreaPath) ? '<path class="aurix-lite-gap-area" d="' + _rc.gapAreaPath + '" fill="url(#' + gid + ')" stroke="none" pointer-events="none"/>' : '') +
             ((_rc.ok && _rc.gapLinkPath) ? '<path class="aurix-lite-gap-link" d="' + _rc.gapLinkPath + '" fill="none" stroke="' + stroke + '" vector-effect="non-scaling-stroke" pointer-events="none"/>' : '') +   // FASE 3 — enlace de laguna
             '<path class="aurix-lite-line" pathLength="1" d="' + built.linePath + '" fill="none" stroke="' + stroke + '" stroke-width="2.25" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke" pointer-events="none"/>' +
-            _mYlabels +
+            _mYlabels + _aurixReconJoinSvg(_reconJoinTsM, built.points, built.pixels) +
           '</svg>';
         if (typeof token === 'number' && token !== _aurixMobileLiteToken) return;   // superseded just before paint
         host.innerHTML = svg;

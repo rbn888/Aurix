@@ -34,7 +34,8 @@ ck('G1.2 the render contract never invokes a chart renderer',
 ck('G1.3 the heavy Chart.js fns hard-gate on AURIX_MOBILE_SAFE (≥6 gates)', heavyGates >= 6);
 ck('G1.4 the institutional WEB engine is used by the lite renderer as a PURE path source (no DOM)',
    // window widened: BLOCK-B added the LKG republish branch inside this function (no DOM, no engine change).
-   /renderAurixMobileLiteChart[\s\S]{0,10200}renderValidatedPortfolioChartWithInstitutionalRenderer\(/.test(app) ||
+   // v899/v901: guarda «nunca una diagonal» e historia reconstruida (sólo dibujo) antes del render — sin DOM ni motor nuevo.
+   /renderAurixMobileLiteChart[\s\S]{0,11500}renderValidatedPortfolioChartWithInstitutionalRenderer\(/.test(app) ||
    /renderAurixMobileLiteChart[\s\S]{0,12000}renderAurixInstitutionalChart\(/.test(app));
 
 // ── G2 — no mobile chart can use Chart.js ──

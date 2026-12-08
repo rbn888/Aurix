@@ -34218,3 +34218,7 @@ dl.mkt-prv-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax
 .pp-date-label { display: block; margin-top: 14px; }
 .pp-date-input { color-scheme: dark; min-height: 44px; font-variant-numeric: tabular-nums; }
 .pp-date-input[aria-invalid="true"] { border-color: rgba(240,137,127,0.6); }
+
+/* v901 · unión entre la historia reconstruida y tus datos reales */
+.wsc-recon-join { position: absolute; top: 14%; bottom: 14%; width: 0; border-left: 1px dashed rgba(159,176,199,0.45); pointer-events: none; }
+.wsc-recon-label { position: absolute; top: 9%; margin-right: 8px; font-size: 11.5px; font-weight: 500; letter-spacing: .01em; color: rgba(205,218,240,0.72); white-space: nowrap; pointer-events: none; }
