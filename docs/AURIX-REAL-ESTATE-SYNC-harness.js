@@ -10,7 +10,7 @@ let pass = 0, fail = 0;
 const ok = (n, c, x) => { if (c) { pass++; console.log('  ✓ ' + n); } else { fail++; console.log('  ✗ ' + n + (x !== undefined ? '  →  ' + JSON.stringify(x) : '')); } };
 console.log('AURIX-REAL-ESTATE-SYNC — v897\n');
 const FNS = ['_wsReNewDraft', '_wsReDefaults', '_wsReProps', '_wsRePanelAssets', '_wsReAssetCcy', '_wsReAssetValue', '_wsReLinked', '_wsRePanelCommit',
-  '_wsRePullFromPanel', '_wsRePushToPanel', '_wsReCreateInPanel', '_wsRePanelUnlinked', '_wsReLinkAsset', '_wsReAdd', '_wsReAct'];
+  '_wsRePanelWritable', '_wsRePersistLink', '_wsRePullFromPanel', '_wsRePushToPanel', '_wsReCreateInPanel', '_wsRePanelUnlinked', '_wsReLinkAsset', '_wsReAdd', '_wsReAct', '_wsReCardLinkHtml'];
 const constSrc = (app.match(/\nconst _WSRE_PANEL_CCY = [^\n]+/) || [''])[0];
 function box(assets, props, ccy) {
   const ctx = { Date, Math, Number, String, Object, Array, Set, JSON, console,
@@ -20,7 +20,10 @@ function box(assets, props, ccy) {
     _wsDraftMissing: () => [], _wsDraftRequired: () => {}, _wsReRerender: () => {}, _wsFocusInView: () => {}, _aurixShowToast: () => {},
     _wsConfirm: fn => fn(), _ledgerTrade: () => { ctx.calls.ledger++; },
     _wsToolStateSet: () => { ctx.calls.state++; },
+    _wsReEditSnap: null, _wsToolEditId: null, ready: true, _wsToolCommit: () => { ctx.calls.commit = (ctx.calls.commit || 0) + 1; },
+    _intccEsc: x => String(x), _wsCanonicalNumStr: n => String(Number(n)),
   };
+  ctx._aurixPersistenceReady = () => ctx.ready;
   ctx.activeAssets = () => ctx.assets.filter(a => a.lifecycleStatus !== 'closed');
   ctx.save = () => { ctx.calls.save++; }; ctx.render = () => {}; ctx.onPortfolioChange = () => { ctx.calls.poc++; };
   vm.createContext(ctx);
@@ -79,7 +82,25 @@ const reA = (o) => Object.assign({ id: 'a1', name: 'Piso Centro', type: 'real_es
   c._wsRePullFromPanel();
   ok('u si el activo ya no está en el Panel, los datos de aquí se conservan', P[0].value === 250000 && P[0].rent === 900); }
 
-// 5 · Superficie
+// 5 · Revisión financiera
+{ const A = [reA()]; const P = [{ id: 'p1', name: 'Piso Centro', value: 250000, rent: 900, assetId: 'a1', mortgage: 50000 }]; const c = box(A, P, 'EUR');
+  c._wsReAct('edit', 'p1');
+  A[0].qty = 300000; A[0].costBasis = 300000;          // otro dispositivo sube el valor mientras se edita
+  c._wsReDraft.mortgage = '60000';                       // el usuario sólo toca la hipoteca
+  c._wsReAdd();
+  ok('x editar sin tocar valor no pisa el valor llegado del Panel ni guarda', A[0].qty === 300000 && A[0].costBasis === 300000 && c.calls.save === 0, [A[0].qty, c.calls.save]);
+  ok('y y la herramienta refleja el valor del Panel con la hipoteca nueva', c._wsToolInputs.properties[0].value === 300000 && c._wsToolInputs.properties[0].mortgage === 60000, c._wsToolInputs.properties[0]); }
+{ const P = [{ id: 'p1', name: 'Ático', value: 300000 }]; const c = box([], P, 'EUR'); c.ready = false;
+  ok('z cuenta sin cargar: no se escribe en el Panel', c._wsReCreateInPanel(P[0]) === null && c.assets.length === 0 && c.calls.save === 0);
+  c.ready = true; c._wsToolEditId = 'doc1'; c._wsReAct('panel', 'p1');
+  ok('aa con documento guardado, el vínculo se guarda en el mismo acto', c.assets.length === 1 && P[0].assetId && c.calls.commit === 1, c.calls); }
+{ const A = [reA()]; const P = [{ id: 'p1', name: 'Piso', value: 250000 }]; const c = box(A, P, 'EUR');
+  ok('bb con un inmueble del Panel sin conectar no se ofrece «Añadir al Panel»', c._wsReCardLinkHtml(P[0]) === '');
+  A[0].assetCurrency = 'USD';
+  ok('cc en otra moneda sí se ofrece', /data-wsre-act="panel"/.test(c._wsReCardLinkHtml(P[0]))); }
+ok('dd el borrador de edición usa la forma canónica (3 decimales no se leen como miles)', /value: cn\(p\.value\)/.test(app) && /_wsCanonicalNumStr\(v\)/.test(app));
+
+// 6 · Superficie
 ok('v la herramienta pinta la franja «En tu Panel» y sincroniza al pintar', /_wsRePullFromPanel\(\);\n  const props = _wsReProps\(\);/.test(app) && /\$\{_wsRePanelStripHtml\(\)\}/.test(app));
 ok('w textos en los dos idiomas', (app.match(/wsre_link_title:/g) || []).length === 2 && (app.match(/wsre_unlinked:/g) || []).length === 2);
 console.log('\n' + (fail ? 'FAIL' : 'PASS') + ' — ' + pass + ' passed, ' + fail + ' failed');
