@@ -86026,7 +86026,8 @@ function openAssetDetailModal(assetId) {
     if (!txs.length) {
       txList.innerHTML = `<div class="ad-tx-empty">${t('noTransactions')}</div>`;
     } else {
-      txList.innerHTML = txs.map((tx, i) => {
+      // v901 · ordenadas por la fecha que se enseña; `data-index` sigue siendo la posición ORIGINAL.
+      txList.innerHTML = txs.map((tx, i) => ({ tx, i })).sort((x, y) => (_aurixTxShownTs(x.tx) - _aurixTxShownTs(y.tx)) || (x.i - y.i)).map(({ tx, i }) => {
         const date  = new Date(_aurixTxShownTs(tx)).toLocaleDateString(lang === 'en' ? 'en-GB' : 'es-ES', { day: '2-digit', month: '2-digit', year: '2-digit' });
         const label = tx.type === 'buy' ? t('txTypeBuy') : t('txTypeSell');
         const cls   = tx.type === 'buy' ? 'tx-buy' : 'tx-sell';
@@ -86206,7 +86207,7 @@ function _mngRenderTx() {
   }
   const _txTy = String(a.type || '').toLowerCase();
   const _txEditable = _txTy !== 'cash' && _txTy !== 'real_estate' && !isClosedAsset(a);
-  el.innerHTML = txs.slice().reverse().map(tx => {
+  el.innerHTML = txs.map((tx, i) => ({ tx, i })).sort((x, y) => (_aurixTxShownTs(y.tx) - _aurixTxShownTs(x.tx)) || (y.i - x.i)).map(({ tx }) => tx).map(tx => {
     let date = ''; try { date = new Date(_aurixTxShownTs(tx)).toLocaleDateString(lang === 'en' ? 'en-GB' : 'es-ES', { day: '2-digit', month: 'short', year: 'numeric' }); } catch (_) {}
     const isBuy  = tx.type === 'buy';
     const label  = isBuy ? t('txTypeBuy') : t('txTypeSell');

@@ -25,5 +25,7 @@ ok('h fecha inválida: no se guarda nada (sale antes de mutar)', add.indexOf('if
 ok('i ningún motor ordena por execDate (coste medio y flujos por ts)', !/execDate/.test(fnSrc('_aurixAvgCostReplay')) && !/execDate/.test(fnSrc('_aurixBackfillFlowsFromTransactions')) && !/execDate/.test(fnSrc('_ledgerTrade')));
 ok('j el campo existe, es de fecha y no deja elegir futuro', /<input type="date" id="assetPurchaseDate"/.test(html) && /_ppd\.max = _aurixRecYmd\(new Date\(\)\)/.test(app));
 ok('k textos en los dos idiomas', /purchaseDateLabel:   'Fecha de compra'/.test(app) && /purchaseDateLabel:   'Purchase date'/.test(app));
+ok('l v901 · las listas visibles se ordenan por la fecha que enseñan; editar/borrar siguen usando la posición ORIGINAL', /txs\.map\(\(tx, i\) => \(\{ tx, i \}\)\)\.sort\(\(x, y\) => \(_aurixTxShownTs\(x\.tx\) - _aurixTxShownTs\(y\.tx\)\) \|\| \(x\.i - y\.i\)\)\.map\(\(\{ tx, i \}\)/.test(app) && /data-index="\$\{i\}"/.test(app));
+ok('m los avisos de comportamiento siguen ordenando por registro (no cambian)', /return all\.sort\(\(a, b\) => b\.ts - a\.ts\);/.test(fnSrc('getAllTransactions')));
 console.log('\n' + (fail ? 'FAIL' : 'PASS') + ' — ' + pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);
