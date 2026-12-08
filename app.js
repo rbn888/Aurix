@@ -51450,20 +51450,20 @@ function _aurixBadgeRet24(emg) {
     return (r && Number.isFinite(r.pct)) ? r : null;
   } catch (_) { return null; }
 }
-// v899 · Rentabilidad del rango para el badge: el owner TWR compartido; si no certifica, la del motor
-// del gráfico cuando él la da por buena (también sin aportaciones). Nunca la variación del valor.
+// v899 · DECISIÓN DEL FOUNDER (08-12): EL % DEL PANEL ES RENTABILIDAD EN TODOS LOS RANGOS.
+// Desde 7D el badge publicaba «Variación del valor» (aportaciones incluidas): quien metía mucho dinero
+// en una cartera a −50 % veía +14 %. Ahora publica la rentabilidad SIN aportaciones del propio motor
+// del gráfico (`emg.returnPct`, `returnState === 'ok'`). UNA sola fuente, a propósito (revisión
+// financiera): es la que colorea la línea, viaja dentro del frame publicado (un LKG restaurado conserva
+// SU cifra), comparte el «desde» de TOTAL y su importe en €. Mezclarla con el TWR de Inteligencia daba
+// línea verde con % rojo y cifras que cambiaban de fórmula al recargar. La LÍNEA sigue siendo patrimonio.
 function _aurixBadgeRangeRet(emg) {
   try {
     if (!emg || emg.state !== 'ready') return null;
-    const r = String(emg.range || '').toLowerCase();
-    if (r === '24h') return null;
-    const tw = (typeof _aurixPanelRetRange === 'function') ? _aurixPanelRetRange(r) : null;
-    if (tw) return { pct: tw.pct, value: Number.isFinite(tw.money) ? tw.money : null, color: tw.pct > 0.05 ? 'up' : (tw.pct < -0.05 ? 'down' : 'flat') };
-    if (emg.returnState === 'ok' && Number.isFinite(emg.returnPct)) {
-      const v = Number(emg.returnValue);
-      return { pct: emg.returnPct, value: Number.isFinite(v) ? v : null, color: emg.returnPct > 0.05 ? 'up' : (emg.returnPct < -0.05 ? 'down' : 'flat') };
-    }
-    return null;
+    if (String(emg.range || '').toLowerCase() === '24h') return null;
+    if (emg.returnState !== 'ok' || !Number.isFinite(emg.returnPct)) return null;
+    const v = Number(emg.returnValue);
+    return { pct: emg.returnPct, value: Number.isFinite(v) ? v : null, color: emg.returnPct > 0.05 ? 'up' : (emg.returnPct < -0.05 ? 'down' : 'flat') };
   } catch (_) { return null; }
 }
 // Los demás periodos se NOMBRAN: «30D · Rentabilidad», para que el título diga de qué habla.
@@ -51484,8 +51484,7 @@ function _aurixEmergencyBadgeText(emg) {
     }
     const rr = (typeof _aurixBadgeRangeRet === 'function') ? _aurixBadgeRangeRet(emg) : null;
     const pct = rr ? rr.pct : emg.returnPct, val = rr ? rr.value : emg.returnValue;
-    // € sin importe fiable (TWR con flujos): se muestra el %, nunca un € inventado.
-    const mode = (typeof activePerfMode !== 'undefined' && activePerfMode === 'curr' && Number.isFinite(val)) ? 'curr' : 'pct';
+    const mode = (typeof activePerfMode !== 'undefined' && activePerfMode === 'curr') ? 'curr' : 'pct';
     if (mode === 'curr') return ((typeof _dshFmtMoney2 === 'function') ? _dshFmtMoney2(val) : (typeof _dshFmtMoney0 === 'function') ? _dshFmtMoney0(val) : ((val >= 0 ? '+' : '') + Math.round(val))) + _aurixReturnSinceSuffix(emg);
     const pf = (typeof _dshFmtPct === 'function') ? _dshFmtPct(pct) : null;
     return (pf ? pf.text : ((pct >= 0 ? '+' : '') + pct.toFixed(2) + '%')) + _aurixReturnSinceSuffix(emg);
@@ -64602,34 +64601,6 @@ function _aurixPanelRet24() {
         && Number.isFinite(p.endAt) && now - p.endAt <= 6 * 3600e3 && p.endAt <= now + 6e5
         // Inteligencia además falla cerrado con el reloj por detrás del último dato (`_aurixTodayDataStale`).
         && p.endAt <= now)) return null;
-    let money = null;
-    const noFlows = !p.flowCount && !p.externalFlowCount && !p.tradeFlowCount && !p.unmatchedFlows;
-    if (noFlows && p.startValue > 0 && Number.isFinite(p.endValue)) {
-      const simple = (p.endValue / p.startValue - 1) * 100;
-      if (Math.abs(simple - p.returnPct) < 0.005) money = p.endValue - p.startValue;
-    }
-    return { pct: p.returnPct, money, endAt: p.endAt };
-  } catch (_) { return null; }
-}
-// v899 · DECISIÓN DEL FOUNDER (08-12): EL % DEL PANEL ES RENTABILIDAD EN TODOS LOS RANGOS.
-// Desde 7D el badge publicaba «Variación del valor» (aportaciones incluidas): quien metía mucho
-// dinero en una cartera a −50 % veía +14 %. Ahora 7D/30D/1A/TOTAL usan el MISMO owner que 24H y que
-// Inteligencia (`_aurixInvestablePerformance`, TWR sin aportaciones ni retiradas) con las mismas
-// puertas de frescura. La LÍNEA sigue siendo el patrimonio: sube si aportas, y eso es verdad.
-const _aurixPanelRetMemo = {};
-function _aurixPanelRetRange(range) {
-  try {
-    const r = String(range || '').toLowerCase();
-    if (r === '24h') return _aurixPanelRet24();
-    if (['7d', '30d', '1y', 'all'].indexOf(r) < 0 || typeof _aurixInvestablePerformance !== 'function') return null;
-    const now = (typeof _aurixNow === 'function') ? _aurixNow() : Date.now();
-    const key = String(typeof baseCurrency !== 'undefined' ? baseCurrency : '') + '|' + String(typeof lastRefreshAt !== 'undefined' ? lastRefreshAt : '');
-    const m = _aurixPanelRetMemo[r];
-    let p;
-    if (m && m.key === key && now - m.at < 4000) p = m.p;
-    else { p = _aurixInvestablePerformance(r); _aurixPanelRetMemo[r] = (p && p.valid) ? { key, at: now, p } : null; }
-    if (!(p && p.valid && Number.isFinite(p.returnPct) && p.coversNominal !== false
-        && Number.isFinite(p.endAt) && now - p.endAt <= 6 * 3600e3 && p.endAt <= now)) return null;
     let money = null;
     const noFlows = !p.flowCount && !p.externalFlowCount && !p.tradeFlowCount && !p.unmatchedFlows;
     if (noFlows && p.startValue > 0 && Number.isFinite(p.endValue)) {

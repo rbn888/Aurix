@@ -237,11 +237,9 @@ console.log('\n0 — (v899, decisión del founder) el % del Panel es RENTABILIDA
   ok('y la etiqueta lo dice: «30D · Rentabilidad»', ctx.html(emg) === '<span class="wsc-metric-lab">30D · Rentabilidad</span><span class="wsc-metric-val">+0.40%</span>', ctx.html(emg));
   ctx.activePerfMode = 'curr';
   ok('en modo € el importe es el resultado sin flujos (+4 €), no +104 €', ctx.txt(emg) === '+4 €', ctx.txt(emg));
-  ctx.RR = { pct: -50, money: null };
-  ok('con TWR y flujos (sin importe fiable) el modo € muestra el %, nunca un € inventado', ctx.txt(emg) === '-50.00%', ctx.txt(emg));
   ctx.activePerfMode = 'pct';
-  ok('el owner TWR compartido (24H e Inteligencia) manda sobre la cifra del motor: −50 %, rojo', ctx.txt(emg) === '-50.00%' && ctx.tone(emg, 'up') === 'down');
-  ctx.RR = null;
+  ok('UNA sola fuente: la cifra del motor (la que colorea la línea), aunque exista otra', /emg\.returnState !== 'ok'/.test(fnSrc('_aurixBadgeRangeRet')) && !/_aurixInvestablePerformance|_aurixPanelRetRange/.test(fnSrc('_aurixBadgeRangeRet')));
+  ok('caída real tras una aportación: rojo', ctx.tone(Object.assign({}, emg, { returnPct: -50, returnValue: -500 }), 'up') === 'down');
   ok('una retirada que baja el valor NO pinta rojo si la rentabilidad sube', ctx.tone({ range: '30d', state: 'ready', baselineValue: 1000, currentValue: 900, returnPct: 0.4, returnState: 'ok' }, 'flat') === 'up');
   ok('sin rentabilidad certificada: sin etiqueta y nunca «Variación del valor»', ctx.html({ range: '7d', state: 'ready', returnPct: 0.4, returnState: 'insufficient_return_history' }) === '<span class="wsc-metric-val">+0.40%</span>');
   ok('el motor no cambia: el badge sólo se pinta cuando su contrato lo permite (misma rama `ok`)',
