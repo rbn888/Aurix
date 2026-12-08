@@ -34186,7 +34186,7 @@ html.aurix-is-premium .aurix-intv21 > .intcc-hero, html.aurix-is-premium .aurix-
 .wsre-card-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: auto; padding-top: 10px; border-top: 1px solid rgba(120,160,255,0.08); min-height: 41px; }
 .wsre-card-foot .wsre-card-acts { margin-top: 0; }
 .wsre-card-status { display: inline-flex; align-items: center; gap: 7px; font-size: 12.5px; font-weight: 600; color: #9fc2ff; white-space: nowrap; }
-.wsre-card-status i { width: 7px; height: 7px; border-radius: 50%; background: #4d8dff; box-shadow: 0 0 0 3px rgba(77,141,255,0.16); }
+.wsre-card-status i { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 3px rgba(77,141,255,0.16); }
 .wsre-topanel { display: inline-flex; align-items: center; gap: 6px; height: 30px; font: inherit; font-size: 12.5px; font-weight: 600; color: #e6c483; background: rgba(224,177,92,0.06); border: 1px solid rgba(224,177,92,0.30); padding: 0 11px 0 9px; border-radius: 8px; cursor: pointer; white-space: nowrap; }
 .wsre-topanel:hover { background: rgba(224,177,92,0.12); border-color: rgba(224,177,92,0.45); }
 .wsre-topanel svg { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
