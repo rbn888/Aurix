@@ -61248,7 +61248,15 @@ function _aurixMktRenderHead(vm, opts) {
   if (priceEl) {
     const _pxOk = (pr.current.state !== 'unavailable' && typeof safePrice === 'function');
     // Sin cotización: el «—» se acompaña de su significado para lectores de pantalla.
-    if (_pxOk) priceEl.textContent = (typeof safePriceIn === 'function') ? safePriceIn(pr.current.value, (_aurixMktItem || {}).currency, (_aurixMktItem || {}).type) : safePrice(pr.current.value);
+    if (_pxOk) {
+      priceEl.textContent = (typeof safePriceIn === 'function') ? safePriceIn(pr.current.value, (_aurixMktItem || {}).currency, (_aurixMktItem || {}).type) : safePrice(pr.current.value);
+      // v903 · UN precio por instrumento: la ficha trae la cotización más reciente; su fila en la lista se
+      // pone al día con la MISMA cifra (antes quedaban 44.051,76 € en la lista y 44.065,58 € en la ficha).
+      try {
+        const _sym = (typeof normalizeSymbol === 'function' && _aurixMktItem) ? normalizeSymbol(_aurixMktItem.symbol) : null;
+        if (_sym && typeof document !== 'undefined') document.querySelectorAll('.market-row[data-symbol="' + String(_sym).replace(/"/g, '') + '"] .col-price').forEach(c => { c.textContent = priceEl.textContent; });
+      } catch (_) {}
+    }
     else priceEl.innerHTML = '—<span class="intcc-sr-only">' + _intccEsc(t('mkt_quote_na')) + '</span>';
   }
 
