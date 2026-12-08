@@ -9,13 +9,14 @@ let pass = 0, fail = 0;
 function ok(n, c, info) { if (c) { pass++; console.log('  ✓ ' + n + (info ? '  [' + info + ']' : '')); } else { fail++; console.log('  ✗ ' + n + (info ? '  [' + info + ']' : '')); } }
 console.log('AURIX-CHART-TITLE-TODAY — v875 · P0-02\n');
 let R24 = { pct: -0.4231, money: -4.23 };
-const T = { chartRet24Label: 'Rentabilidad 24 h', chartValueChange: 'Variación del valor', range1y: '1A', rangeAll: 'TOTAL', chartReturnSince: d => 'desde ' + d };
-const sb = { activePerfMode: 'pct', t: k => T[k], _aurixPanelRet24: () => R24, Number, String, Math, Date,
+const T = { chartRet24Label: 'Rentabilidad 24 h', chartRangeReturn: 'Rentabilidad', range1y: '1A', rangeAll: 'TOTAL', chartReturnSince: d => 'desde ' + d };
+let RR = null;
+const sb = { activePerfMode: 'pct', t: k => T[k], _aurixPanelRet24: () => R24, _aurixPanelRetRange: () => RR, Number, String, Math, Date,
   _intv21Pct: (v) => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(2).replace('.', ',') + '%',
   _dshFmtMoney2: v => (v > 0 ? '+' : v < 0 ? '-' : '') + Math.abs(v).toFixed(2).replace('.', ',') + ' €',
   _dshFmtPct: v => ({ text: (v >= 0 ? '+' : '') + v.toFixed(2).replace('.', ',') + '%' }), lang: 'es' };
 vm.createContext(sb);
-['_aurixChartValueChange', '_aurixBadgeRet24', '_aurixBadgeRangeTag', '_aurixEmergencyBadgeText', '_aurixEmergencyBadgeHtml', '_aurixEmergencyBadgeTone', '_aurixReturnSinceDate', '_aurixReturnSinceSuffix']
+['_aurixBadgeRangeRet', '_aurixBadgeRet24', '_aurixBadgeRangeTag', '_aurixEmergencyBadgeText', '_aurixEmergencyBadgeHtml', '_aurixEmergencyBadgeTone', '_aurixReturnSinceDate', '_aurixReturnSinceSuffix']
   .forEach(n => vm.runInContext(fn(n), sb));
 const H = e => vm.runInContext('_aurixEmergencyBadgeHtml(' + JSON.stringify(e) + ')', sb);
 const TO = e => vm.runInContext('_aurixEmergencyBadgeTone(' + JSON.stringify(e) + ', "up")', sb);
@@ -26,10 +27,15 @@ sb.activePerfMode = 'curr';
 ok('c 24H en € ⇒ el importe del Panel', /−?-?4,23 €/.test(H(e24)));
 sb.activePerfMode = 'pct';
 R24 = null;
-ok('d sin cifra del Panel ⇒ el título de siempre, nombrado', /24H · Variación del valor/.test(H(e24)) && TO(e24) === 'up');
-const e30 = { range: '30d', firstTs: 0, baselineTs: 0, currentTs: 30 * 864e5, baselineValue: 1000, currentValue: 1020, returnPct: 2 };
-ok('e 30D ⇒ «30D · Variación del valor»', /30D · Variación del valor/.test(H(e30)));
-ok('f 1A ⇒ «1A · …» con su «desde»', /1A · Variación del valor/.test(H(Object.assign({}, e30, { range: '1y', returnSinceTs: 0 }))));
+ok('d sin cifra del Panel en 24H ⇒ sin etiqueta y sin variación del valor', !/Variación del valor/.test(H(e24)) && !/Rentabilidad/.test(H(e24)));
+// v899 · decisión del founder: desde 7D el badge es RENTABILIDAD (sin aportaciones), nunca variación del valor.
+const e30 = { range: '30d', state: 'ready', firstTs: 0, baselineTs: 0, currentTs: 30 * 864e5, baselineValue: 1000, currentValue: 11500, returnPct: null, returnState: 'insufficient_return_history' };
+RR = { pct: -50, money: null };
+ok('e 30D con aportación grande ⇒ «30D · Rentabilidad» −50 %, no +1050 %', /30D · Rentabilidad<\/span><span class="wsc-metric-val">-50,00%/.test(H(e30)) && TO(e30) === 'down', H(e30));
+RR = null;
+const e30ok = Object.assign({}, e30, { returnPct: 2, returnValue: 20, returnState: 'ok' });
+ok('f sin TWR, la rentabilidad certificada del motor; 1A con su «desde»', /30D · Rentabilidad/.test(H(e30ok)) && /1A · Rentabilidad/.test(H(Object.assign({}, e30ok, { range: '1y', returnSinceTs: 0 }))));
+ok('f2 sin ninguna rentabilidad certificada ⇒ sin etiqueta (nunca variación del valor)', !/Rentabilidad|Variación/.test(H(e30)));
 ok('g la línea del Panel repinta el título 24H sólo cuando su cifra CAMBIA', /_prev !== String\(r\.pct\) && typeof activeRange !== 'undefined' && String\(activeRange\)\.toLowerCase\(\) === '24h'/.test(src));
 ok('h textos es/en', /chartRet24Label: 'Rentabilidad 24 h'/.test(src) && /chartRet24Label: '24 h return'/.test(src));
 console.log('\n' + (fail ? 'FAIL' : 'PASS') + ' — ' + pass + ' passed, ' + fail + ' failed');

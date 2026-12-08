@@ -5170,6 +5170,7 @@ const T = {
     chartRet24Label: 'Rentabilidad 24 h',
     chartDataSince: d => `Datos desde el ${d}`,
     chartValueChange: 'Variación del valor',
+    chartRangeReturn: 'Rentabilidad',
     catVsCost: 'desde tu compra',   // v889 · «vs coste» sonaba técnico; dice lo mismo: frente a lo que pagaste
     chartValueSinceNote: d => `Variación del valor desde el ${d}, primera fecha con valoración comparable. La curva conserva toda tu historia.`,
     dshRet24: (p) => `Rentabilidad 24 h: ${p}`,
@@ -9117,6 +9118,7 @@ const T = {
     chartRet24Label: '24 h return',
     chartDataSince: d => `Data since ${d}`,
     chartValueChange: 'Value change',
+    chartRangeReturn: 'Return',
     catVsCost: 'since purchase',
     chartValueSinceNote: d => `Value change since ${d}, the first date with a comparable valuation. The chart keeps your full history.`,
     dshRet24: (p) => `24 h return: ${p}`,
@@ -16586,9 +16588,8 @@ function _aurixReturnContextNote(published) {
     if (!Number.isFinite(pct)) return '';
     // PREMIUM v871 · 0 — con «Variación del valor» la cifra ES la de la línea: nada que explicar por
     // flujos, y el «desde» habla de variación, no de rentabilidad.
-    const _vc = (typeof _aurixChartValueChange === 'function') ? _aurixChartValueChange(published) : null;
-    if (Number.isFinite(published.returnSinceTs)) return t(_vc ? 'chartValueSinceNote' : 'chartReturnSinceNote')(_aurixReturnSinceDate(published.returnSinceTs));
-    if (_vc) return '';
+    // v899 · el badge ya es rentabilidad en todos los rangos (no «variación del valor»).
+    if (Number.isFinite(published.returnSinceTs)) return t('chartReturnSinceNote')(_aurixReturnSinceDate(published.returnSinceTs));
     // Sólo si la curva visible y el % miden la MISMA ventana: con otra base (prefijo de servidor, 24H
     // parcial) la diferencia no se debe a los flujos y la frase sería falsa.
     if (published.firstTs !== published.baselineTs || published.lastTs !== published.currentTs) return '';
@@ -51445,7 +51446,23 @@ function _aurixBadgeRet24(emg) {
     return (r && Number.isFinite(r.pct)) ? r : null;
   } catch (_) { return null; }
 }
-// Los demás periodos se NOMBRAN: «30D · Variación del valor», para que el título diga de qué habla.
+// v899 · Rentabilidad del rango para el badge: el owner TWR compartido; si no certifica, la del motor
+// del gráfico cuando él la da por buena (también sin aportaciones). Nunca la variación del valor.
+function _aurixBadgeRangeRet(emg) {
+  try {
+    if (!emg || emg.state !== 'ready') return null;
+    const r = String(emg.range || '').toLowerCase();
+    if (r === '24h') return null;
+    const tw = (typeof _aurixPanelRetRange === 'function') ? _aurixPanelRetRange(r) : null;
+    if (tw) return { pct: tw.pct, value: Number.isFinite(tw.money) ? tw.money : null, color: tw.pct > 0.05 ? 'up' : (tw.pct < -0.05 ? 'down' : 'flat') };
+    if (emg.returnState === 'ok' && Number.isFinite(emg.returnPct)) {
+      const v = Number(emg.returnValue);
+      return { pct: emg.returnPct, value: Number.isFinite(v) ? v : null, color: emg.returnPct > 0.05 ? 'up' : (emg.returnPct < -0.05 ? 'down' : 'flat') };
+    }
+    return null;
+  } catch (_) { return null; }
+}
+// Los demás periodos se NOMBRAN: «30D · Rentabilidad», para que el título diga de qué habla.
 function _aurixBadgeRangeTag(emg) {
   const r = String((emg && emg.range) || '').toLowerCase();
   if (r === '1y') return t('range1y');
@@ -51461,9 +51478,10 @@ function _aurixEmergencyBadgeText(emg) {
       if (curr) return (typeof _dshFmtMoney2 === 'function') ? _dshFmtMoney2(r24.money) : String(r24.money);
       return (typeof _intv21Pct === 'function') ? _intv21Pct(r24.pct, 2, true) : ((r24.pct >= 0 ? '+' : '') + r24.pct.toFixed(2) + '%');
     }
-    const vc = (typeof _aurixChartValueChange === 'function') ? _aurixChartValueChange(emg) : null;
-    const pct = vc ? vc.pct : emg.returnPct, val = vc ? vc.value : emg.returnValue;
-    const mode = (typeof activePerfMode !== 'undefined' && activePerfMode === 'curr') ? 'curr' : 'pct';
+    const rr = (typeof _aurixBadgeRangeRet === 'function') ? _aurixBadgeRangeRet(emg) : null;
+    const pct = rr ? rr.pct : emg.returnPct, val = rr ? rr.value : emg.returnValue;
+    // € sin importe fiable (TWR con flujos): se muestra el %, nunca un € inventado.
+    const mode = (typeof activePerfMode !== 'undefined' && activePerfMode === 'curr' && Number.isFinite(val)) ? 'curr' : 'pct';
     if (mode === 'curr') return ((typeof _dshFmtMoney2 === 'function') ? _dshFmtMoney2(val) : (typeof _dshFmtMoney0 === 'function') ? _dshFmtMoney0(val) : ((val >= 0 ? '+' : '') + Math.round(val))) + _aurixReturnSinceSuffix(emg);
     const pf = (typeof _dshFmtPct === 'function') ? _dshFmtPct(pct) : null;
     return (pf ? pf.text : ((pct >= 0 ? '+' : '') + pct.toFixed(2) + '%')) + _aurixReturnSinceSuffix(emg);
@@ -51477,10 +51495,10 @@ function _aurixEmergencyBadgeHtml(emg) {
     if (r24 && typeof t === 'function') {
       const l = t('chartRet24Label');
       if (typeof l === 'string' && l && l !== 'chartRet24Label') lab = '<span class="wsc-metric-lab">' + l + '</span>';
-    } else if ((typeof _aurixChartValueChange === 'function') && _aurixChartValueChange(emg) && typeof t === 'function') {
-      const l = t('chartValueChange');
+    } else if ((typeof _aurixBadgeRangeRet === 'function') && _aurixBadgeRangeRet(emg) && typeof t === 'function') {
+      const l = t('chartRangeReturn');
       const tag = (typeof _aurixBadgeRangeTag === 'function') ? _aurixBadgeRangeTag(emg) : '';
-      if (typeof l === 'string' && l && l !== 'chartValueChange') lab = '<span class="wsc-metric-lab">' + (tag ? tag + ' · ' : '') + l + '</span>';
+      if (typeof l === 'string' && l && l !== 'chartRangeReturn') lab = '<span class="wsc-metric-lab">' + (tag ? tag + ' · ' : '') + l + '</span>';
     }
   } catch (_) { lab = ''; }
   return lab + '<span class="wsc-metric-val">' + _aurixEmergencyBadgeText(emg) + '</span>';
@@ -51488,8 +51506,8 @@ function _aurixEmergencyBadgeHtml(emg) {
 function _aurixEmergencyBadgeTone(emg, fallback) {
   const r24 = (typeof _aurixBadgeRet24 === 'function') ? _aurixBadgeRet24(emg) : null;
   if (r24) return r24.pct > 0 ? 'up' : (r24.pct < 0 ? 'down' : 'flat');   // mismo umbral que la línea del Panel
-  const vc = (typeof _aurixChartValueChange === 'function') ? _aurixChartValueChange(emg) : null;
-  return vc ? vc.color : fallback;
+  const rr = (typeof _aurixBadgeRangeRet === 'function') ? _aurixBadgeRangeRet(emg) : null;
+  return rr ? rr.color : fallback;
 }
 // TOTAL anclado «desde fecha fiable»: el % dice desde cuándo, para no leerse como toda la historia.
 function _aurixReturnSinceDate(ts) {
@@ -64580,6 +64598,34 @@ function _aurixPanelRet24() {
         && Number.isFinite(p.endAt) && now - p.endAt <= 6 * 3600e3 && p.endAt <= now + 6e5
         // Inteligencia además falla cerrado con el reloj por detrás del último dato (`_aurixTodayDataStale`).
         && p.endAt <= now)) return null;
+    let money = null;
+    const noFlows = !p.flowCount && !p.externalFlowCount && !p.tradeFlowCount && !p.unmatchedFlows;
+    if (noFlows && p.startValue > 0 && Number.isFinite(p.endValue)) {
+      const simple = (p.endValue / p.startValue - 1) * 100;
+      if (Math.abs(simple - p.returnPct) < 0.005) money = p.endValue - p.startValue;
+    }
+    return { pct: p.returnPct, money, endAt: p.endAt };
+  } catch (_) { return null; }
+}
+// v899 · DECISIÓN DEL FOUNDER (08-12): EL % DEL PANEL ES RENTABILIDAD EN TODOS LOS RANGOS.
+// Desde 7D el badge publicaba «Variación del valor» (aportaciones incluidas): quien metía mucho
+// dinero en una cartera a −50 % veía +14 %. Ahora 7D/30D/1A/TOTAL usan el MISMO owner que 24H y que
+// Inteligencia (`_aurixInvestablePerformance`, TWR sin aportaciones ni retiradas) con las mismas
+// puertas de frescura. La LÍNEA sigue siendo el patrimonio: sube si aportas, y eso es verdad.
+const _aurixPanelRetMemo = {};
+function _aurixPanelRetRange(range) {
+  try {
+    const r = String(range || '').toLowerCase();
+    if (r === '24h') return _aurixPanelRet24();
+    if (['7d', '30d', '1y', 'all'].indexOf(r) < 0 || typeof _aurixInvestablePerformance !== 'function') return null;
+    const now = (typeof _aurixNow === 'function') ? _aurixNow() : Date.now();
+    const key = String(typeof baseCurrency !== 'undefined' ? baseCurrency : '') + '|' + String(typeof lastRefreshAt !== 'undefined' ? lastRefreshAt : '');
+    const m = _aurixPanelRetMemo[r];
+    let p;
+    if (m && m.key === key && now - m.at < 4000) p = m.p;
+    else { p = _aurixInvestablePerformance(r); _aurixPanelRetMemo[r] = (p && p.valid) ? { key, at: now, p } : null; }
+    if (!(p && p.valid && Number.isFinite(p.returnPct) && p.coversNominal !== false
+        && Number.isFinite(p.endAt) && now - p.endAt <= 6 * 3600e3 && p.endAt <= now)) return null;
     let money = null;
     const noFlows = !p.flowCount && !p.externalFlowCount && !p.tradeFlowCount && !p.unmatchedFlows;
     if (noFlows && p.startValue > 0 && Number.isFinite(p.endValue)) {

@@ -218,51 +218,44 @@ console.log('\nF — Membresía: con acceso Premium se ve como Premium:');
   ok('la ventana Premium no muestra pie de pago cuando no hay suscripción', /\$\{grantedOnly \? '' : `<p class="aurix-premium-trust-1">/.test(app));
 }
 
-console.log('\n0 — una sola rentabilidad 24 h; el gráfico dice «Variación del valor»:');
+console.log('\n0 — (v899, decisión del founder) el % del Panel es RENTABILIDAD en todos los rangos:');
 {
   const ctx = {
-    lang: 'es', activePerfMode: 'pct',
-    t: (k) => ({ chartValueChange: 'Variación del valor' })[k] || k,
+    lang: 'es', activePerfMode: 'pct', RR: null,
+    t: (k) => ({ chartRangeReturn: 'Rentabilidad', range1y: '1A', rangeAll: 'TOTAL' })[k] || k,
     _dshFmtPct: (p) => ({ text: (p > 0 ? '+' : (p < 0 ? '-' : '')) + Math.abs(p).toFixed(2) + '%' }),
     _dshFmtMoney0: (n) => (n > 0 ? '+' : '') + Math.round(n) + ' €',
     _aurixReturnSinceSuffix: () => '',
   };
+  ctx._aurixPanelRetRange = () => ctx.RR;
   vm.createContext(ctx);
-  vm.runInContext(fnSrc('_aurixChartValueChange') + fnSrc('_aurixEmergencyBadgeText') + fnSrc('_aurixEmergencyBadgeHtml') + fnSrc('_aurixEmergencyBadgeTone')
-    + '; this.vc = _aurixChartValueChange; this.txt = _aurixEmergencyBadgeText; this.html = _aurixEmergencyBadgeHtml; this.tone = _aurixEmergencyBadgeTone;', ctx);
+  vm.runInContext(fnSrc('_aurixBadgeRangeRet') + fnSrc('_aurixBadgeRangeTag') + fnSrc('_aurixEmergencyBadgeText') + fnSrc('_aurixEmergencyBadgeHtml') + fnSrc('_aurixEmergencyBadgeTone')
+    + '; this.txt = _aurixEmergencyBadgeText; this.html = _aurixEmergencyBadgeHtml; this.tone = _aurixEmergencyBadgeTone;', ctx);
   // Aportación de 100 € en una cartera de 1.000 € que además ganó 4 €: rentabilidad +0,40 %, valor +10,40 %.
-  const emg = { baselineValue: 1000, currentValue: 1104, returnPct: 0.4, returnValue: 4, color: 'up' };
-  ok('el badge publica la variación del VALOR (baseline → actual del mismo frame), no la rentabilidad', ctx.txt(emg) === '+10.40%', ctx.txt(emg));
-  ok('y la etiqueta lo dice: «Variación del valor»', ctx.html(emg) === '<span class="wsc-metric-lab">Variación del valor</span><span class="wsc-metric-val">+10.40%</span>', ctx.html(emg));
+  const emg = { range: '30d', state: 'ready', baselineValue: 1000, currentValue: 1104, returnPct: 0.4, returnValue: 4, returnState: 'ok', color: 'up' };
+  ok('una aportación NO sube el %: el badge publica la rentabilidad (+0,40 %), no la variación del valor (+10,40 %)', ctx.txt(emg) === '+0.40%', ctx.txt(emg));
+  ok('y la etiqueta lo dice: «30D · Rentabilidad»', ctx.html(emg) === '<span class="wsc-metric-lab">30D · Rentabilidad</span><span class="wsc-metric-val">+0.40%</span>', ctx.html(emg));
   ctx.activePerfMode = 'curr';
-  ok('en modo € el importe es la variación del valor (+104 €), no el resultado sin flujos', ctx.txt(emg) === '+104 €', ctx.txt(emg));
+  ok('en modo € el importe es el resultado sin flujos (+4 €), no +104 €', ctx.txt(emg) === '+4 €', ctx.txt(emg));
+  ctx.RR = { pct: -50, money: null };
+  ok('con TWR y flujos (sin importe fiable) el modo € muestra el %, nunca un € inventado', ctx.txt(emg) === '-50.00%', ctx.txt(emg));
   ctx.activePerfMode = 'pct';
-  ok('el color sigue a la cifra visible: una retirada que baja el valor se pinta en rojo aunque la rentabilidad suba',
-     ctx.tone({ baselineValue: 1000, currentValue: 900, returnPct: 0.4 }, 'up') === 'down');
-  ok('24H parcial (base tras un escalón de capital): sin «Variación del valor», la cifra del motor como antes',
-     ctx.vc(Object.assign({}, emg, { partial24hPublished: true })) === null && ctx.txt(Object.assign({}, emg, { partial24hPublished: true })) === '+0.40%');
-  ok('base distinta del inicio de la línea y sin «desde»: tampoco', ctx.vc(Object.assign({}, emg, { firstTs: 1, baselineTs: 2 })) === null
-     && !!ctx.vc(Object.assign({}, emg, { firstTs: 1, baselineTs: 2, returnSinceTs: 2 })));
-  ctx._AURIX_EMG_RANGE_MS = { '24h': 864e5, '7d': 6048e5 };
-  ok('frame LKG restaurado sin bandera de parcial: 15 h de 24 H no cubren el rango ⇒ sin etiqueta',
-     ctx.vc(Object.assign({}, emg, { range: '24h', firstTs: 0, baselineTs: 0, currentTs: 15 * 3600e3 })) === null
-     && !!ctx.vc(Object.assign({}, emg, { range: '24h', firstTs: 0, baselineTs: 0, currentTs: 864e5 })));
-  delete ctx._AURIX_EMG_RANGE_MS;
-  ok('sin baseline medible no se inventa: cifra del motor, sin etiqueta',
-     ctx.html({ returnPct: 0.4, returnValue: 4 }) === '<span class="wsc-metric-val">+0.40%</span>' && ctx.tone({ returnPct: 0.4 }, 'up') === 'up');
+  ok('el owner TWR compartido (24H e Inteligencia) manda sobre la cifra del motor: −50 %, rojo', ctx.txt(emg) === '-50.00%' && ctx.tone(emg, 'up') === 'down');
+  ctx.RR = null;
+  ok('una retirada que baja el valor NO pinta rojo si la rentabilidad sube', ctx.tone({ range: '30d', state: 'ready', baselineValue: 1000, currentValue: 900, returnPct: 0.4, returnState: 'ok' }, 'flat') === 'up');
+  ok('sin rentabilidad certificada: sin etiqueta y nunca «Variación del valor»', ctx.html({ range: '7d', state: 'ready', returnPct: 0.4, returnState: 'insufficient_return_history' }) === '<span class="wsc-metric-val">+0.40%</span>');
   ok('el motor no cambia: el badge sólo se pinta cuando su contrato lo permite (misma rama `ok`)',
      /if \(contract\.state === 'ok'\) \{\s*el\.innerHTML = \(typeof _aurixEmergencyBadgeHtml === 'function'\)/.test(fnSrc('_aurixEmergencyPaintBadgeNode'))
      && /out\.grossPct = startV !== 0/.test(fnSrc('_aurixComputePeriodReturn')) && /out\.returnPct = \+neutralPct\.toFixed\(4\);/.test(fnSrc('_aurixComputePeriodReturn')));
   {
-    const c2 = { t: (k) => k === 'chartValueSinceNote' ? (d => 'VS ' + d) : (k === 'chartReturnSinceNote' ? (d => 'RS ' + d) : k), _aurixReturnSinceDate: (x) => 'D' + x };
+    const c2 = { t: (k) => k === 'chartReturnSinceNote' ? (d => 'RS ' + d) : (k === 'chartReturnFlowNote' ? 'FLOW' : k), _aurixReturnSinceDate: (x) => 'D' + x };
     vm.createContext(c2);
-    vm.runInContext(fnSrc('_aurixChartValueChange') + fnSrc('_aurixReturnContextNote') + '; this.n = _aurixReturnContextNote;', c2);
+    vm.runInContext(fnSrc('_aurixReturnContextNote') + '; this.n = _aurixReturnContextNote;', c2);
     const pub = { returnState: 'ok', returnPct: 2, firstTs: 1, baselineTs: 1, lastTs: 9, currentTs: 9, firstValue: 60000, lastValue: 50400, baselineValue: 60000, currentValue: 50400, netFlows: -10000 };
-    ok('la burbuja ya no dice «el porcentaje es la rentabilidad sin aportaciones» sobre una variación del valor', c2.n(pub) === '');
-    ok('y el «desde» de TOTAL habla de variación del valor, no de rentabilidad', c2.n(Object.assign({}, pub, { returnSinceTs: 5 })) === 'VS D5');
-    ok('sin variación medible (24H parcial) la burbuja original se mantiene', c2.n(Object.assign({}, pub, { partial24hPublished: true, returnSinceTs: 5 })) === 'RS D5');
+    ok('curva abajo y % arriba por una retirada: la burbuja lo explica (la curva es patrimonio, el % rentabilidad)', c2.n(pub) === 'FLOW');
+    ok('y el «desde» de TOTAL habla de rentabilidad', c2.n(Object.assign({}, pub, { returnSinceTs: 5 })) === 'RS D5');
   }
-  ok('la etiqueta existe en los dos idiomas', val('es', 'chartValueChange') === 'Variación del valor' && val('en', 'chartValueChange') === 'Value change');
+  ok('la etiqueta existe en los dos idiomas', val('es', 'chartRangeReturn') === 'Rentabilidad' && val('en', 'chartRangeReturn') === 'Return');
 }
 {
   const NOW = 1.8e12;
