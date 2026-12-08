@@ -126,7 +126,7 @@ console.log('4 — first Buy visible in View Transactions:');
 {
   const a = newAsset({ ticker: 'BTC', type: 'crypto', qty: 1, price: 60000, costBasis: 38000, transactions: [{ type: 'buy', qty: 1, price: 38000, ts: 1 }] });
   ok('4.1 exactly one Buy tx present with the entered price + qty + ts', a.transactions.length === 1 && a.transactions[0].type === 'buy' && a.transactions[0].price === 38000 && a.transactions[0].qty === 1 && a.transactions[0].ts === 1);
-  ok('4.2 the View-Transactions renderer reads tx.type/qty/price/ts directly (openAssetDetailModal)', /new Date\(tx\.ts\)/.test(app) && /formatCurrency\(tx\.price/.test(app) && /formatQty\(tx\.qty\)/.test(app));
+  ok('4.2 the View-Transactions renderer reads tx.type/qty/price/ts directly (openAssetDetailModal)', (/new Date\(tx\.ts\)/.test(app) || /new Date\(_aurixTxShownTs\(tx\)\)/.test(app)) && /formatCurrency\(tx\.price/.test(app) && /formatQty\(tx\.qty\)/.test(app));
 }
 
 // ── 5 second Buy re-weights the average correctly ───────────────────────────────

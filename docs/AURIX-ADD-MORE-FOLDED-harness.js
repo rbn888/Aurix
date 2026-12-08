@@ -17,6 +17,6 @@ ok('3 · la cantidad queda FUERA, arriba', html.indexOf('id="assetQty"') < d0 &&
 ok('4 · sigue dentro de #qtyGroup (comparte su mostrar/ocultar)', html.lastIndexOf('id="qtyGroup"', d0) > html.lastIndexOf('</div><!-- /.add-v2-left -->', d0));
 ok('5 · al abrir un alta nueva se cierra y el rótulo vuelve a «sólo custodio»', /_wlResetLocationForm\(\); \} catch \(_\) \{\}\n  _aurixAddMoreSummary\(false, true\);/.test(app));
 ok('6 · el rótulo cambia con el precio de compra visible / oculto', /_ppg\.style\.display = ''; _aurixAddMoreSummary\(true\);/.test(app) && /_ppg\.style\.display = 'none'; _aurixAddMoreSummary\(false\); \}/.test(app));
-ok('7 · textos en los dos idiomas', /addMoreSummary:      'Precio de compra y custodio \(opcional\)'/.test(app) && /addMoreSummary:      'Purchase price and custodian \(optional\)'/.test(app));
+ok('7 · textos en los dos idiomas', /addMoreSummary:      'Precio, fecha de compra y custodio \(opcional\)'/.test(app) && /addMoreSummary:      'Purchase price, date and custodian \(optional\)'/.test(app));
 console.log('\n' + (fail ? 'FAIL' : 'PASS') + ' — ' + pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);

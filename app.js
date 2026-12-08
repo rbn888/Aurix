@@ -82893,8 +82893,8 @@ async function selectAsset(entry) {
   // (no parallel conversion), and the unit is labelled explicitly. Real-estate/manual/
   // cash paths never reach this reveal.
   { const _ppg = document.getElementById('purchasePriceGroup'); if (_ppg) _ppg.style.display = ''; _aurixAddMoreSummary(true);
-    const _ppd = document.getElementById('assetPurchaseDate'); if (_ppd) { _ppd.value = ''; _ppd.removeAttribute('aria-invalid'); try { _ppd.max = _aurixRecYmd(new Date()); } catch (_) {} }
     const _ppu = document.getElementById('purchasePriceUnit'); if (_ppu) _ppu.textContent = ' (' + getCurrencySymbol(baseCurrency) + ')' + ((entry.ticker === 'XAU') ? t('purchasePricePerOz') : ''); }   // v890 · P0-3: la moneda en la que se escribe, siempre visible
+  { const _ppd = document.getElementById('assetPurchaseDate'); if (_ppd) { _ppd.value = ''; _ppd.removeAttribute('aria-invalid'); try { _ppd.max = _aurixRecYmd(new Date()); } catch (_) {} } }   // v899
   // GOLD-UX-2: per-asset CTA copy. Non-gold assets keep the canonical
   // "Añadir a cartera" / "Add to portfolio"; gold enters disabled
   // with "Completa los datos" until the user finishes the flow.
@@ -84585,7 +84585,6 @@ assetForm.addEventListener('submit', e => {
   let normalFlashId = existing?.id;
   const _exec = _aurixReadExecDate();
   if (!_exec.ok) return;   // fecha inválida o futura: se marca el campo y no se guarda nada
-  const _execX = _exec.date ? { execDate: _exec.date } : {};
   const _buyTs = Date.now();
   if (existing) {
     // AURIX-CLOSED-POSITIONS-1: re-buying a closed position reactivates the
@@ -84596,7 +84595,8 @@ assetForm.addEventListener('submit', e => {
     existing.qty    = +(existing.qty + qty).toFixed(8);
     existing.price  = pendingPrice;
     if (!existing.transactions) existing.transactions = [];
-    existing.transactions.push(Object.assign({ type: 'buy', qty, price: _effectivePrice, ts: _buyTs, pv: _AURIX_TX_PRICE_CONTRACT, pvPrice: _effectivePrice, mkt: pendingPrice }, _execX));
+    existing.transactions.push({ type: 'buy', qty, price: _effectivePrice, ts: _buyTs, pv: _AURIX_TX_PRICE_CONTRACT, pvPrice: _effectivePrice, mkt: pendingPrice });
+    if (_exec.date) existing.transactions[existing.transactions.length - 1].execDate = _exec.date;   // v899 · sólo se muestra
     if (_newLoc) existing.location = _newLoc;   // WL.2: conserve unless user set one
     _ledgerTrade(existing, 'buy', qty, _effectivePrice, _buyTs);
   } else {
@@ -84654,8 +84654,9 @@ assetForm.addEventListener('submit', e => {
         resaleMargin:      pendingResaleMargin,
         resaleFactor:      +(Math.max(0, Math.min(1, 1 - pendingResaleMargin / 100))).toFixed(4),
       } : {}),
-      transactions:  [Object.assign({ type: 'buy', qty, price: _effectivePrice, ts: _buyTs, pv: _AURIX_TX_PRICE_CONTRACT, pvPrice: _effectivePrice, mkt: pendingPrice }, _execX)],
+      transactions:  [{ type: 'buy', qty, price: _effectivePrice, ts: _buyTs, pv: _AURIX_TX_PRICE_CONTRACT, pvPrice: _effectivePrice, mkt: pendingPrice }],
     });
+    { const _na = assets.find(a => a.id === normalFlashId); if (_exec.date && _na && Array.isArray(_na.transactions) && _na.transactions[0]) _na.transactions[0].execDate = _exec.date; }   // v899 · sólo se muestra
     _ledgerTrade(assets.find(a => a.id === normalFlashId), 'buy', qty, _effectivePrice, _buyTs);
   }
 

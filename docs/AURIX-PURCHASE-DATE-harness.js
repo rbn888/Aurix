@@ -19,7 +19,7 @@ ok('c futura se rechaza', ctx._aurixValidExecDate(ctx._aurixRecYmd(fut)) === nul
 ok('d inexistente (31/02) o mal formada se rechaza', ctx._aurixValidExecDate('2024-02-31') === null && ctx._aurixValidExecDate('15/03/2024') === null && ctx._aurixValidExecDate('') === null);
 ok('e se muestra la fecha declarada; sin ella, la del registro', new Date(ctx._aurixTxShownTs({ ts: 5, execDate: '2024-03-15' })).getDate() === 15 && ctx._aurixTxShownTs({ ts: 5 }) === 5);
 const add = app.slice(app.indexOf('const _exec = _aurixReadExecDate();'), app.indexOf('const _exec = _aurixReadExecDate();') + 3000);
-ok('f el registro sigue en `ts: _buyTs` (= ahora) y la fecha va aparte', /const _buyTs = Date\.now\(\);/.test(add) && /ts: _buyTs, pv: _AURIX_TX_PRICE_CONTRACT, pvPrice: _effectivePrice, mkt: pendingPrice \}, _execX\)/.test(add));
+ok('f el registro sigue en `ts: _buyTs` (= ahora) y la fecha va aparte', /const _buyTs = Date\.now\(\);/.test(add) && /ts: _buyTs, pv: _AURIX_TX_PRICE_CONTRACT, pvPrice: _effectivePrice, mkt: pendingPrice \}\);\n    if \(_exec\.date\) existing\.transactions\[existing\.transactions\.length - 1\]\.execDate = _exec\.date;/.test(add) && /_na\.transactions\[0\]\.execDate = _exec\.date;/.test(app));
 ok('g el ledger y los flujos siguen usando el instante del registro', /_ledgerTrade\(existing, 'buy', qty, _effectivePrice, _buyTs\);/.test(add));
 ok('h fecha inválida: no se guarda nada (sale antes de mutar)', add.indexOf('if (!_exec.ok) return;') < add.indexOf('existing.costBasis'));
 ok('i ningún motor ordena por execDate (coste medio y flujos por ts)', !/execDate/.test(fnSrc('_aurixAvgCostReplay')) && !/execDate/.test(fnSrc('_aurixBackfillFlowsFromTransactions')) && !/execDate/.test(fnSrc('_ledgerTrade')));
