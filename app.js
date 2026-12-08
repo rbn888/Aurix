@@ -5559,7 +5559,7 @@ const T = {
     // PURCHASE-PRICE-V1 — optional real purchase price (market/DB assets)
     addMoreSummary:      'Precio, fecha de compra y custodio (opcional)',
     purchaseDateLabel:   'Fecha de compra',
-    purchaseDateHint:    'Si la dejas vacía, cuenta como hoy.',
+    purchaseDateHint:    'Se guarda en tus operaciones. No cambia tus cifras.',
     purchasePriceLabel: 'Precio de compra',
     purchasePriceOptional: ' (opcional)',
     purchasePriceHint: 'Precio medio pagado por unidad.',
@@ -9484,7 +9484,7 @@ const T = {
     // PURCHASE-PRICE-V1 — optional real purchase price (market/DB assets)
     addMoreSummary:      'Purchase price, date and custodian (optional)',
     purchaseDateLabel:   'Purchase date',
-    purchaseDateHint:    'Leave it empty and it counts as today.',
+    purchaseDateHint:    'Saved in your transactions. It does not change your figures.',
     purchasePriceLabel: 'Purchase price',
     purchasePriceOptional: ' (optional)',
     purchasePriceHint: 'Average price paid per unit.',
@@ -83625,7 +83625,7 @@ function _aurixReadExecDate() {
   const raw = el ? String(el.value || '').trim() : '';
   if (!raw) return { ok: true, date: null };
   const v = _aurixValidExecDate(raw);
-  if (!v) { try { el.setAttribute('aria-invalid', 'true'); el.focus(); } catch (_) {} return { ok: false, date: null }; }
+  if (!v) { try { const d = document.getElementById('addMoreDetails'); if (d) d.open = true; el.setAttribute('aria-invalid', 'true'); el.focus(); } catch (_) {} return { ok: false, date: null }; }
   try { el.removeAttribute('aria-invalid'); } catch (_) {}
   return { ok: true, date: v };
 }
