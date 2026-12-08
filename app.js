@@ -16886,8 +16886,36 @@ function costBasisUSD(asset) {
   return Number.isFinite(v) ? _nativeToUSD(v, asset && asset.assetCurrency) : 0;
 }
 function realizedPnLUSD(asset) {
-  const v = Number(asset && asset.realizedPnL);
+  const v = _aurixRealizedPnL(asset);
   return Number.isFinite(v) ? _nativeToUSD(v, asset && asset.assetCurrency) : 0;
+}
+// v905 · ORO VENDIDO ANTES DE v886. Hasta el despliegue de v886 (2026-12-07 09:57:17 UTC) la venta de
+// oro acumulaba en `realizedPnL` `(precio por onza − coste medio por unidad) × cantidad`, con el coste en
+// escalas que cambiaron con el tiempo (antes de GOLD-PNL-UNIT-1 también iba inflado) y, en una ventana de
+// mayo, ventas que no acumulaban nada. No hay resta que lo arregle en todos los casos. En el oro el
+// realizado sale ENTERO de sus ventas, así que se publica la repetición canónica del coste medio (la
+// misma que el coste y que `_aurixEditTxPrice`): exacta en cualquier escala, unidad y reloj. Si no es
+// reconstruible (una venta sin compra que la respalde) NO se publica cifra (NaN): mejor ninguna que una
+// inventada. Se corrige AL LEER, sin reescribir nada guardado; deshacerlo es quitar esto.
+// Sólo se aplica si alguna venta es anterior al corte (o no tiene fecha): con todas posteriores, lo
+// guardado ya lo escribió la fórmula buena y se respeta tal cual.
+const _AURIX_GOLD_REALIZED_FIX_UNTIL = Date.UTC(2026, 11, 7, 9, 57, 17);
+function _aurixGoldRealizedNeedsReplay(asset) {
+  if (!asset || asset.ticker !== 'XAU' || !asset.karat || !Array.isArray(asset.transactions)) return false;
+  return asset.transactions.some(tx => tx && tx.type === 'sell' && !(Number(tx.ts) >= _AURIX_GOLD_REALIZED_FIX_UNTIL));
+}
+// El realizado que se PUBLICA (nativo). Todo lector pasa por aquí (también services/wealth-engine.js);
+// las escrituras siguen sumando sobre el campo guardado.
+function _aurixRealizedPnL(asset) {
+  if (_aurixGoldRealizedNeedsReplay(asset)) {
+    // Una venta guardada sin precio (activo sin cotizar al vender) no tiene importe conocido: el replay
+    // la contaría como pérdida de todo su coste. Mismo criterio que `_aurixEditTxPrice`: no se publica.
+    if (asset.transactions.some(tx => tx && tx.type === 'sell' && !(Number(tx.price) > 0))) return NaN;
+    const r = _aurixAvgCostReplay(asset, asset.transactions);
+    return (r && r.clean && Number.isFinite(r.realized)) ? r.realized : NaN;
+  }
+  const v = Number(asset && asset.realizedPnL);
+  return Number.isFinite(v) ? v : 0;
 }
 
 // ── AURIX-CLOSED-POSITIONS-1 · position lifecycle ──────────────────────────
@@ -17235,7 +17263,7 @@ function getCanonicalPosition(asset) {
   const avgCost        = qty > 0 ? costBasis / qty : 0;
   const currentValue   = qty * currentPrice;
   const unrealized     = costBasis > 0 ? currentValue - costBasis : 0;
-  const realized       = Number(asset.realizedPnL || 0);
+  const realized       = _aurixRealizedPnL(asset);
   const canonical      = (typeof resolveAsset === 'function')
     ? resolveAsset(asset.ticker || asset.symbol)
     : null;
@@ -42242,7 +42270,7 @@ function _aurixFactLedger(opts) {
     try {
       const allList = (typeof assets !== 'undefined' && Array.isArray(assets)) ? assets : invList;
       for (const a of allList) {
-        const rp0 = Number(a && a.realizedPnL);
+        const rp0 = a ? _aurixRealizedPnL(a) : NaN;
         if (Number.isFinite(rp0) && rp0 < 0) realisedSeen++;
         // CIERRE AUTORITATIVO = EVENTO TERMINAL. `lifecycleStatus === 'closed'` no
         // es una ausencia: es el estado que escribe la venta total, y demuestra que

@@ -99,8 +99,9 @@
       if (_isInvested(a) && Number(a.costBasis || 0) > 0) {
         unreal += _valUSD(a) - _costUSD(a);      // mark-to-market on open positions
       }
-      const r = Number(a.realizedPnL || 0);
-      if (r) real += _toUSD(r, a.assetCurrency || 'USD');
+      // v905 · el realizado publicado (oro anterior a v886 reconstruido; NaN = no se publica).
+      const r = (typeof _aurixRealizedPnL === 'function') ? _aurixRealizedPnL(a) : Number(a.realizedPnL || 0);
+      if (Number.isFinite(r) && r) real += _toUSD(r, a.assetCurrency || 'USD');
     }
     const total = unreal + real;
     return {
@@ -202,7 +203,8 @@
     var catUSD = 0;
     for (var i = 0; i < arr.length; i++) { var v = _valUSD(arr[i]); if (v > 0 && _effType(arr[i], meta) === myType) catUSD += v; }
     var weightCat = catUSD > 0 ? (valueUSD / catUSD) * 100 : null;
-    var realizedUSD = _toUSD(Number(a.realizedPnL || 0), cur);
+    var _rp = (typeof _aurixRealizedPnL === 'function') ? _aurixRealizedPnL(a) : Number(a.realizedPnL || 0);
+    var realizedUSD = Number.isFinite(_rp) ? _toUSD(_rp, cur) : NaN;   // v905 · NaN = no se publica
     var pair = function (usd) { return { usd: usd, base: _toBase(usd) }; };
     return {
       assetId: a.id, ticker: a.ticker, name: a.name, type: a.type,
