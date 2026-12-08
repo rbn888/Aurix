@@ -8890,6 +8890,7 @@ const T = {
     signalInsightsCta:           'Ver análisis',
     signalHealthCta:             'Ver análisis',
     compositionTitle:            'Composición de cartera',
+    compositionOpen:             'Ver composición de cartera',
     compositionClose:            'Cerrar',
     compositionCenterSub:        'Cartera',
     // AURIX-WORKSPACE-TEASER-POLISH-1: natural one-word-ish health states for
@@ -12327,6 +12328,7 @@ const T = {
     signalInsightsCta:           'View analysis',
     signalHealthCta:             'View analysis',
     compositionTitle:            'Portfolio composition',
+    compositionOpen:             'View portfolio composition',
     compositionClose:            'Close',
     compositionCenterSub:        'Portfolio',
     teaserHealthState:           l => `Health: ${l}`,
