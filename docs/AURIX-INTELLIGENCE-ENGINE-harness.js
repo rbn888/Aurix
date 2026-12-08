@@ -1706,9 +1706,10 @@ group('V · estabilización · lo que el founder reprodujo en QA autenticada');
   // SALUD queda deliberadamente minimalista: título + anillo + % + UN estado.
   // El detalle y la chip de cobertura se retiraron de la SUPERFICIE (siguen en el
   // contrato del owner), así que lo que se certifica es justo esa reducción.
-  ok('V.4 Salud conserva nombre, anillo, porcentaje y UN estado',
+  // v902 · la cifra se lee sobre 100 («30/100»): un «%» se confundía con rentabilidad.
+  ok('V.4 Salud conserva nombre, anillo, cifra (sobre 100) y UN estado',
     /esc\(t\('intcc_health_title'\)\)/.test(src) && /intcc-score-ring/.test(src)
-    && /intcc-health-badge/.test(src) && /score\.score != null \? '%' : ''/.test(src));
+    && /intcc-health-badge/.test(src) && /score\.score != null \? '\/100' : ''/.test(src));
   ok('V.4b …y ya NO publica el detalle de posiciones ni la chip de cobertura',
     !/intv8-h-conf/.test(src) && !/intel_disp_detail'\)\(/.test(src)
     && !/intel_h_conf_high/.test(src));
