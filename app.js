@@ -69825,7 +69825,7 @@ function renderMarketItem(item, idx) {
     (item.currency && !_aurixMktIsIndex(item.type) && String(item.currency).toUpperCase() !== String(baseCurrency).toUpperCase())
       ? `<span class="mkt-id-quote">${escHtml(t('mkt_quoted_in')(String(item.currency).toUpperCase()))}</span>` : '',
     // v900 · una materia prima sin unidad no se puede leer: 3.510 € ¿por qué? Onza troy, barril, MMBtu.
-    _aurixMktUnitKey(item.symbol) ? `<span class="mkt-id-unit">${escHtml(t(_aurixMktUnitKey(item.symbol)))}</span>` : '',
+    (typeof _aurixMktUnitKey === 'function' && _aurixMktUnitKey(item.symbol)) ? `<span class="mkt-id-unit">${escHtml(t(_aurixMktUnitKey(item.symbol)))}</span>` : '',
   ].filter(Boolean).join('<i class="mkt-id-sep" aria-hidden="true">·</i>');
   return `
     <div class="market-row" data-symbol="${normSym}" data-quote-key="${escHtml(_sparkKey)}"${item.canonicalKey ? ` data-canon="${escHtml(String(item.canonicalKey))}"` : ''} role="button" tabindex="0" aria-label="${escHtml(item.symbol)}">
