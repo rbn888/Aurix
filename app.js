@@ -5098,6 +5098,7 @@ const T = {
     chartPartialHistory: 'Recopilando datos',   // v884 · antes «Historial parcial» (sonaba a fallo)
     chartUpdating: 'Actualizando tu evolución',
     chartReconLabel: 'Reconstruido con tus fechas de compra',
+    chartTipRecon: 'Valor reconstruido',
     chartAvailableHistory:'Rentabilidad no calculable',   // v843 — antes «Historial disponible» (no explicaba la limitación)
     chartInsufficientHistory: 'Historial insuficiente',
     chartReturnUnavailable:   'Rentabilidad no calculable',   // v843 — mismo significado ⇒ mismo texto
@@ -9060,6 +9061,7 @@ const T = {
     chartPartialHistory: 'Gathering data',      // v884 · was «Partial history»
     chartUpdating: 'Updating your evolution',
     chartReconLabel: 'Rebuilt from your purchase dates',
+    chartTipRecon: 'Rebuilt value',
     chartAvailableHistory:'Return not calculable',
     chartInsufficientHistory: 'Insufficient history',
     chartReturnUnavailable:   'Return not calculable',
@@ -45771,13 +45773,14 @@ function _aurixReconEligibility(firstRealTs, list) {
     if (!Number.isFinite(firstRealTs)) { out.reason = 'no_real_history'; return out; }
     const base = String(typeof baseCurrency !== 'undefined' ? baseCurrency : 'EUR').toUpperCase();
     if (base !== 'EUR' && base !== 'USD') { out.reason = 'base_ccy'; return out; }
-    const src = Array.isArray(list) ? list : ((typeof activeAssets === 'function') ? activeAssets() : []);
+    // TODAS las posiciones, cerradas incluidas: una venta (nunca fechada) bloquea; saltarlas borraría su pasado.
+    const src = Array.isArray(list) ? list : ((typeof assets !== 'undefined' && Array.isArray(assets)) ? assets : []);
     const plan = []; let earliest = null;
     for (const a of src) {
       if (!a) continue;
       const ty = String(a.type || '').toLowerCase();
       if (ty === 'real_estate') continue;                                            // fuera del perímetro
-      if (ty === 'cash') { if (Number(a.qty) > 0) { out.reason = 'cash_undated'; return out; } continue; }
+      if (ty === 'cash') { if (Number(a.qty) > 0 || (Array.isArray(a.transactions) && a.transactions.length)) { out.reason = 'cash_undated'; return out; } continue; }
       const txs = Array.isArray(a.transactions) ? a.transactions : [];
       if (!txs.length) { out.reason = 'position_without_transactions'; return out; }
       let qty = 0;
@@ -45846,12 +45849,14 @@ async function _aurixReconFetchCloses(p) {
   if (p.kind === 'cg') {
     const r = await fetch(PRICES_PROXY + '/history?id=' + encodeURIComponent(p.key) + '&days=365');
     const j = r.ok ? await r.json() : null;
-    (j && Array.isArray(j.prices) ? j.prices : []).forEach(x => { if (Array.isArray(x) && Number.isFinite(x[1]) && x[1] > 0) map[_aurixReconDay(x[0])] = x[1]; });
+    // El punto de las 00:00 UTC de CoinGecko es el CIERRE del día anterior.
+    (j && Array.isArray(j.prices) ? j.prices : []).forEach(x => { if (Array.isArray(x) && Number.isFinite(x[1]) && x[1] > 0) map[_aurixReconDay(x[0] - 1)] = x[1]; });
   } else {
     const r = await fetch(PRICES_PROXY + '/history-yahoo?symbol=' + encodeURIComponent(p.key) + '&range=1y');
     const j = r.ok ? await r.json() : null;
     if (!j || j.ok !== true || String(j.currency || '').toUpperCase() !== p.ccy) return null;   // otra moneda: no se adivina
-    (Array.isArray(j.points) ? j.points : []).forEach(x => { if (x && Number.isFinite(x.close) && x.close > 0) map[_aurixReconDay(x.time)] = x.close; });
+    // Barras diarias de Yahoo: bolsa a las 14:30 UTC del mismo día; divisas a las 23:00 UTC del día ANTERIOR.
+    (Array.isArray(j.points) ? j.points : []).forEach(x => { if (x && Number.isFinite(x.close) && x.close > 0) map[_aurixReconDay(x.time + 3 * 3600e3)] = x.close; });
   }
   return Object.keys(map).length ? map : null;
 }
@@ -45861,6 +45866,12 @@ function _aurixReconJoinIndex(joinTs, pts) {
   if (!Number.isFinite(joinTs) || !Array.isArray(pts)) return -1;
   for (let i = 0; i < pts.length; i++) { const tt = Number(pts[i] && (pts[i].time != null ? pts[i].time : pts[i].ts)); if (tt >= joinTs) return i; }
   return -1;
+}
+const _aurixReconTipJoin = { desktop: null, mobile: null };
+function _aurixReconTipLabel(surface, ts) {
+  const j = _aurixReconTipJoin[surface];
+  if (Number.isFinite(j) && Number(ts) < j) { try { return (typeof _aurixChartStateI18n === 'function') ? _aurixChartStateI18n('chartTipRecon', 'Valor reconstruido') : 'Valor reconstruido'; } catch (_) { return 'Valor reconstruido'; } }
+  return t('chartTipValue');
 }
 function _aurixReconLabel() { try { return (typeof _aurixChartStateI18n === 'function') ? _aurixChartStateI18n('chartReconLabel', 'Reconstruido con tus fechas de compra') : 'Reconstruido con tus fechas de compra'; } catch (_) { return 'Reconstruido con tus fechas de compra'; } }
 function _aurixReconJoinHtml(joinTs, pts, px, W) {
@@ -45880,10 +45891,15 @@ function _aurixReconJoinSvg(joinTs, pts, px) {
   } catch (_) { return ''; }
 }
 // Lo que pinta el gráfico: puntos reconstruidos para ESTE rango (o nada). Lanza la carga una vez.
-function _aurixReconForRange(range, realPoints) {
+function _aurixReconForRange(range, realPoints, emg) {
   try {
     const r = String(range || '').toLowerCase();
     if (r === '24h' || !Array.isArray(realPoints) || realPoints.length < 2) return null;
+    // Sólo sobre el frame FRESCO y completo: nunca sobre un LKG restaurado ni con fuentes pendientes
+    // (activos a medio hidratar), y nunca si las capas de presentación recortaron el inicio real.
+    if (!emg || emg._aurixLkgRestored) return null;
+    try { if (typeof _aurixChartPublicationSourcesPending === 'function' && _aurixChartPublicationSourcesPending().pending) return null; } catch (_) { return null; }
+    if (!Number.isFinite(emg.firstTs) || realPoints[0].ts > emg.firstTs) return null;
     const first = realPoints[0], now = Date.now(), span = _AURIX_EMG_RANGE_MS[r];
     if (Number.isFinite(span) && first.ts <= now - span + 864e5) return null;          // la historia real ya cubre el rango
     const elig = _aurixReconEligibility(first.ts);
@@ -45900,7 +45916,11 @@ function _aurixReconForRange(range, realPoints) {
           const s = _aurixReconBuildSeries(elig, closes, eurusd, first.ts, first.value);
           if (_aurixReconCache.key !== key) return;
           _aurixReconCache = { key, state: s.ok ? 'ready' : 'off', series: s.ok ? s.points : null, reason: s.reason };
-          if (s.ok) { try { _aurixLastVisualSig.desktop = null; _aurixLastVisualSig.mobile = null; } catch (_) {} try { updateChart(); } catch (_) {} }
+          if (s.ok) {
+            try { _aurixLastVisualSig.desktop = null; _aurixLastVisualSig.mobile = null; } catch (_) {}
+            try { updateChart(); } catch (_) {}
+            try { if (typeof scheduleAurixMobileLite === 'function') scheduleAurixMobileLite(typeof activeRange !== 'undefined' ? activeRange : r); } catch (_) {}
+          }
         } catch (_) { if (_aurixReconCache.key === key) _aurixReconCache = { key, state: 'off', series: null, reason: 'fetch_failed' }; }
       })();
       return null;
@@ -55713,7 +55733,7 @@ function _wscAttachTooltip(plot, model) {
     const timeStr = showTime ? `<span class="wsc-tip-time">${dt.toLocaleTimeString(((typeof lang !== 'undefined' && lang === 'en') ? 'en-US' : 'es-ES'), { hour: '2-digit', minute: '2-digit' })}</span>` : '';
     tip.innerHTML =
       `<span class="wsc-tip-date">${dateStr}</span>${timeStr}` +
-      `<span class="wsc-tip-lbl">${t('chartTipValue')}</span>` +
+      `<span class="wsc-tip-lbl">${(typeof _aurixReconTipLabel === 'function') ? _aurixReconTipLabel('desktop', tts) : t('chartTipValue')}</span>` +
       `<span class="wsc-tip-v">${formatBase(val)}</span>`;
     // RC4-A — premium placement (shared helper): centered above the marker so it NEVER covers
     // the active point; flips below only if there's no room above; always inside the card.
@@ -55766,7 +55786,7 @@ function _wscAttachTooltipInstitutional(plot, model) {
     const timeStr = showTime ? `<span class="wsc-tip-time">${dt.toLocaleTimeString(((typeof lang !== 'undefined' && lang === 'en') ? 'en-US' : 'es-ES'), { hour: '2-digit', minute: '2-digit' })}</span>` : '';
     tip.innerHTML =
       `<span class="wsc-tip-date">${dateStr}</span>${timeStr}` +
-      `<span class="wsc-tip-lbl">${t('chartTipValue')}</span>` +
+      `<span class="wsc-tip-lbl">${(typeof _aurixReconTipLabel === 'function') ? _aurixReconTipLabel('desktop', res.pointTs) : t('chartTipValue')}</span>` +
       `<span class="wsc-tip-v">${formatBase(res.pointValue)}</span>`;
     const tw = tip.offsetWidth || 120, th = tip.offsetHeight || 64;
     const pl = _aurixPlaceTooltip(px, py, tw, th, r.width, r.height, _AURIX_TOOLTIP_MARGIN_DESKTOP, false);
@@ -57020,8 +57040,9 @@ function _wscPaintEmergency(changeEl, hostEl, opts) {
   try { if (typeof _aurixSetChartSkin === 'function') _aurixSetChartSkin(surface, 'ready'); } catch (_) {}
   // v901 · historia reconstruida (sólo dibujo): se antepone a la serie REAL ya publicada (LKG y % intactos).
   let _reconJoinTs = null;
-  try { const _rcn = (typeof _aurixReconForRange === 'function') ? _aurixReconForRange(emg.range, emg.points) : null;
+  try { const _rcn = (typeof _aurixReconForRange === 'function') ? _aurixReconForRange(emg.range, emg.points, emg) : null;
     if (_rcn) { _reconJoinTs = emg.points[0].ts; emg = Object.assign({}, emg, { points: _rcn.concat(emg.points) }); } } catch (_) { _reconJoinTs = null; }
+  try { _aurixReconTipJoin[surface] = _reconJoinTs; } catch (_) {}
   const tone = (_frcTone != null) ? _frcTone : emg.color;   // SPEC.19: contract colour when ON, else emg.color (up|down|flat)
   const W = _WSC_VIEW_W, H = _WSC_VIEW_H;
   // PREMIUM RENDERER — draw the validated points through the ORIGINAL institutional geometry
@@ -57670,8 +57691,9 @@ function renderAurixMobileLiteChart(range, token) {
         // positions and animations are unchanged; the curve/area/end simply map into the slightly narrower box.
         const _mbox = { left: 14, right: 900, top: 24, bottom: 236 };
         let _reconJoinTsM = null;   // v901 · historia reconstruida (sólo dibujo), igual que en escritorio
-        try { const _rcnM = (typeof _aurixReconForRange === 'function') ? _aurixReconForRange(r, emg.points) : null;
+        try { const _rcnM = (typeof _aurixReconForRange === 'function') ? _aurixReconForRange(r, emg.points, emg) : null;
           if (_rcnM) { _reconJoinTsM = emg.points[0].ts; emg = Object.assign({}, emg, { points: _rcnM.concat(emg.points) }); } } catch (_) { _reconJoinTsM = null; }
+        try { _aurixReconTipJoin.mobile = _reconJoinTsM; } catch (_) {}
         const _rc = renderValidatedPortfolioChartWithInstitutionalRenderer(emg.points, { range: r, vw: VBW, vh: VBH, box: _mbox });
         const built = _rc.ok
           ? { linePath: _rc.linePath, areaPath: _rc.areaPath, pixels: _rc.visiblePixels, points: _rc.visiblePoints }
@@ -57962,7 +57984,8 @@ function _aurixMobInspectorUpdate(clientX) {
       if (_aurixMobChartMeta && (_aurixMobChartMeta.range === '24h' || _aurixMobChartMeta.range === '7d')) timeStr = '<span class="mob-tip-time">' + dt.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' }) + '</span>';
     } catch (_) {}
     const valStr = (typeof formatBase === 'function') ? formatBase(p.v) : String(Math.round(p.v));
-    n.tip.innerHTML = '<span class="mob-tip-v">' + valStr + '</span><span class="mob-tip-date">' + dateStr + '</span>' + timeStr;
+    const _reconTag = (typeof _aurixReconTipJoin !== 'undefined' && typeof _aurixReconTipLabel === 'function' && Number.isFinite(_aurixReconTipJoin.mobile) && Number(p.t) < _aurixReconTipJoin.mobile) ? '<span class="mob-tip-recon">' + _aurixReconTipLabel('mobile', p.t) + '</span>' : '';
+    n.tip.innerHTML = '<span class="mob-tip-v">' + valStr + '</span><span class="mob-tip-date">' + dateStr + '</span>' + timeStr + _reconTag;
     // RC4-A — premium placement: centered above the point (off the finger), flips below only
     // if needed; never covers the active point; clamped inside. Configurable margin.
     const tw = n.tip.offsetWidth || 116, th = n.tip.offsetHeight || 54;

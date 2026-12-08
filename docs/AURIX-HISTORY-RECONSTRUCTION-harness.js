@@ -5,6 +5,7 @@ const fs = require('fs'), vm = require('vm'), path = require('path');
 const app = fs.readFileSync(path.join(__dirname, '..', 'app.js'), 'utf8');
 function braceSlice(s, i) { let d = 0, k = s.indexOf('{', i); for (; k < s.length; k++) { const c = s[k]; if (c === '{') d++; else if (c === '}') { d--; if (!d) return s.slice(i, k + 1); } } return null; }
 function fnSrc(n) { const i = app.search(new RegExp('\\nfunction ' + n + '\\(')); if (i < 0) throw new Error(n); return braceSlice(app, i + 1) + '\n'; }
+function afnSrc(n) { const i = app.search(new RegExp('\\nasync function ' + n + '\\(')); if (i < 0) throw new Error(n); return braceSlice(app, i + 1) + '\n'; }
 let pass = 0, fail = 0;
 const ok = (n, c, x) => { if (c) { pass++; console.log('  ✓ ' + n); } else { fail++; console.log('  ✗ ' + n + (x !== undefined ? '  →  ' + JSON.stringify(x) : '')); } };
 console.log('AURIX-HISTORY-RECONSTRUCTION — v901\n');
@@ -43,12 +44,20 @@ ok('o fin de semana (2 días sin cierre): se usa el último cierre', ctx._aurixR
 ok('p sin tipo EUR/USD del día: no se dibuja (nunca el ancla fija)', ctx._aurixReconBuildSeries(el, { b: mk(40000), e: mk(2000) }, null, firstReal, 19200).reason === 'price_gap');
 // Superficie
 const desk = fnSrc('_wscPaintEmergency'), mob = fnSrc('renderAurixMobileLiteChart');
-ok('q escritorio: se antepone DESPUÉS de publicar el frame y guardar el LKG', desk.indexOf('_aurixReconForRange(emg.range, emg.points)') > desk.indexOf('_aurixChartLkgSave') && desk.indexOf('_aurixReconForRange') > desk.indexOf('_aurixEmergencyPaintBadgeNode(changeEl, emg, surface)'));
-ok('r móvil: igual, tras el LKG', mob.indexOf('_aurixReconForRange(r, emg.points)') > mob.indexOf('_aurixChartLkgSave'));
+ok('q escritorio: se antepone DESPUÉS de publicar el frame y guardar el LKG', desk.indexOf('_aurixReconForRange(emg.range, emg.points, emg)') > desk.indexOf('_aurixChartLkgSave') && desk.indexOf('_aurixReconForRange') > desk.indexOf('_aurixEmergencyPaintBadgeNode(changeEl, emg, surface)'));
+ok('r móvil: igual, tras el LKG', mob.indexOf('_aurixReconForRange(r, emg.points, emg)') > mob.indexOf('_aurixChartLkgSave'));
 ok('s no se toca el objeto publicado (copia nueva)', /emg = Object\.assign\(\{\}, emg, \{ points: _rcn\.concat\(emg\.points\) \}\)/.test(desk) && /emg = Object\.assign\(\{\}, emg, \{ points: _rcnM\.concat\(emg\.points\) \}\)/.test(mob));
 const fr = fnSrc('_aurixReconForRange');
 ok('t 24H nunca se reconstruye y un rango ya cubierto por datos reales tampoco', /r === '24h'/.test(fr) && /first\.ts <= now - span \+ 864e5/.test(fr));
 ok('u la unión se marca: «Reconstruido con tus fechas de compra»', /chartReconLabel: 'Reconstruido con tus fechas de compra'/.test(app) && /chartReconLabel: 'Rebuilt from your purchase dates'/.test(app) && /wsc-recon-join/.test(fnSrc('_aurixReconJoinHtml')));
 ok('v nada reconstruido llega a Inteligencia ni al almacén de fotos', !/_aurixReconCache|_aurixReconForRange/.test(fnSrc('_aurixInvestablePerformance') + fnSrc('save')));
+// Revisión financiera (2ª pasada)
+ok('w una posición CERRADA con su venta sin fecha bloquea (no se borra su pasado)', E([btc, Object.assign({}, eth, { qty: 0, lifecycleStatus: 'closed', transactions: eth.transactions.concat([{ type: 'sell', qty: 2, ts: firstReal + 5 }]) })]).reason === 'undated_transaction');
+ok('x liquidez a 0 pero con movimientos: bloquea', E([btc, { id: 'c', type: 'cash', qty: 0, transactions: [{ type: 'buy', qty: 100, ts: 1 }] }]).reason === 'cash_undated');
+ok('y por defecto se miran TODAS las posiciones (no sólo las activas)', /typeof assets !== 'undefined' && Array\.isArray\(assets\)\) \? assets/.test(fnSrc('_aurixReconEligibility')));
+ok('z nunca sobre un LKG, con fuentes pendientes o con el inicio real recortado', /emg\._aurixLkgRestored\) return null/.test(fr) && /_aurixChartPublicationSourcesPending\(\)\.pending\) return null/.test(fr) && /realPoints\[0\]\.ts > emg\.firstTs\) return null/.test(fr));
+ok('aa el tooltip y el inspector móvil dicen «Valor reconstruido» antes de la unión', /chartTipRecon: 'Valor reconstruido'/.test(app) && /_aurixReconTipLabel\('desktop', tts\)/.test(app) && /_aurixReconTipLabel\('desktop', res\.pointTs\)/.test(app) && /mob-tip-recon/.test(app));
+ok('bb al llegar la reconstrucción se repinta también el móvil', /scheduleAurixMobileLite\(typeof activeRange/.test(fr));
+ok('cc día de cada cierre: CoinGecko 00:00 UTC = día anterior; Yahoo con +3 h (divisas a las 23:00 UTC)', /_aurixReconDay\(x\[0\] - 1\)/.test(afnSrc('_aurixReconFetchCloses')) && /_aurixReconDay\(x\.time \+ 3 \* 3600e3\)/.test(afnSrc('_aurixReconFetchCloses')));
 console.log('\n' + (fail ? 'FAIL' : 'PASS') + ' — ' + pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);

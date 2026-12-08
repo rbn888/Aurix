@@ -34222,3 +34222,4 @@ dl.mkt-prv-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax
 /* v901 · unión entre la historia reconstruida y tus datos reales */
 .wsc-recon-join { position: absolute; top: 14%; bottom: 14%; width: 0; border-left: 1px dashed rgba(159,176,199,0.45); pointer-events: none; }
 .wsc-recon-label { position: absolute; top: 9%; margin-right: 8px; font-size: 11.5px; font-weight: 500; letter-spacing: .01em; color: rgba(205,218,240,0.72); white-space: nowrap; pointer-events: none; }
+.mob-tip-recon { display: block; margin-top: 2px; font-size: 11px; color: rgba(205,218,240,0.7); }
