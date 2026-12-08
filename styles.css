@@ -34213,3 +34213,8 @@ html.aurix-is-premium .aurix-intv21 > .intcc-hero, html.aurix-is-premium .aurix-
 }
 @keyframes wscUpdatingDot { 0%, 100% { opacity: .35; } 50% { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .wsc-updating-label i { animation: none; opacity: .8; } }
+
+/* v899 · fecha de compra (opcional) bajo el precio de compra */
+.pp-date-label { display: block; margin-top: 14px; }
+.pp-date-input { color-scheme: dark; min-height: 44px; font-variant-numeric: tabular-nums; }
+.pp-date-input[aria-invalid="true"] { border-color: rgba(240,137,127,0.6); }

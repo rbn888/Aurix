@@ -5557,7 +5557,9 @@ const T = {
     manualPriceLabel: 'Precio por unidad',
     manualPriceOptional: ' (opcional)',
     // PURCHASE-PRICE-V1 — optional real purchase price (market/DB assets)
-    addMoreSummary:      'Precio de compra y custodio (opcional)',
+    addMoreSummary:      'Precio, fecha de compra y custodio (opcional)',
+    purchaseDateLabel:   'Fecha de compra',
+    purchaseDateHint:    'Si la dejas vacía, cuenta como hoy.',
     purchasePriceLabel: 'Precio de compra',
     purchasePriceOptional: ' (opcional)',
     purchasePriceHint: 'Precio medio pagado por unidad.',
@@ -9480,7 +9482,9 @@ const T = {
     manualPriceLabel: 'Price per unit',
     manualPriceOptional: ' (optional)',
     // PURCHASE-PRICE-V1 — optional real purchase price (market/DB assets)
-    addMoreSummary:      'Purchase price and custodian (optional)',
+    addMoreSummary:      'Purchase price, date and custodian (optional)',
+    purchaseDateLabel:   'Purchase date',
+    purchaseDateHint:    'Leave it empty and it counts as today.',
     purchasePriceLabel: 'Purchase price',
     purchasePriceOptional: ' (optional)',
     purchasePriceHint: 'Average price paid per unit.',
@@ -64969,7 +64973,7 @@ function getAllTransactions() {
 
 function renderTxRow(tx) {
   const total     = tx.qty * tx.price;
-  const date      = new Date(tx.ts).toLocaleDateString(lang === 'es' ? 'es-ES' : 'en-GB');
+  const date      = new Date(_aurixTxShownTs(tx)).toLocaleDateString(lang === 'es' ? 'es-ES' : 'en-GB');
   const typeLabel = tx.type === 'buy' ? t('txBadgeBuy') : t('txBadgeSell');
   return `
     <div class="tx-row">
@@ -82918,6 +82922,7 @@ async function selectAsset(entry) {
   // (no parallel conversion), and the unit is labelled explicitly. Real-estate/manual/
   // cash paths never reach this reveal.
   { const _ppg = document.getElementById('purchasePriceGroup'); if (_ppg) _ppg.style.display = ''; _aurixAddMoreSummary(true);
+    const _ppd = document.getElementById('assetPurchaseDate'); if (_ppd) { _ppd.value = ''; _ppd.removeAttribute('aria-invalid'); try { _ppd.max = _aurixRecYmd(new Date()); } catch (_) {} }
     const _ppu = document.getElementById('purchasePriceUnit'); if (_ppu) _ppu.textContent = ' (' + getCurrencySymbol(baseCurrency) + ')' + ((entry.ticker === 'XAU') ? t('purchasePricePerOz') : ''); }   // v890 · P0-3: la moneda en la que se escribe, siempre visible
   // GOLD-UX-2: per-asset CTA copy. Non-gold assets keep the canonical
   // "Añadir a cartera" / "Add to portfolio"; gold enters disabled
@@ -83630,6 +83635,35 @@ if (typeof window !== 'undefined' && !window.__AURIX_VVH_LISTENER__) {
 
 // v887 · el desplegable de opcionales del alta dice lo que contiene: con precio de compra («Precio de compra y
 // custodio») o sólo el custodio (oro, inmueble, manual). `reset` lo cierra para un alta nueva.
+// v899 · FECHA DE COMPRA (fase 3a, revisión financiera previa: COMPUTABLE CON CONDICIONES). Se guarda
+// SÓLO como `tx.execDate` ('AAAA-MM-DD', local, nunca futura). `tx.ts` sigue siendo el instante en que se
+// registra: de él dependen la neutralización de 24H, los flujos de capital, el replay de coste medio y las
+// fotos del gráfico. Ninguna cifra cambia; la fecha se muestra en las transacciones.
+function _aurixValidExecDate(v) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(v || ''));
+  if (!m) return null;
+  const y = +m[1], mo = +m[2], d = +m[3], dt = new Date(y, mo - 1, d);
+  if (dt.getFullYear() !== y || dt.getMonth() !== mo - 1 || dt.getDate() !== d || y < 1970) return null;
+  const today = (typeof _aurixRecYmd === 'function') ? _aurixRecYmd(new Date()) : null;
+  if (today && String(v) > today) return null;
+  return String(v);
+}
+// Devuelve { ok, date }: vacío ⇒ ok sin fecha; inválida o futura ⇒ no ok (se marca el campo).
+function _aurixReadExecDate() {
+  const el = (typeof document !== 'undefined') ? document.getElementById('assetPurchaseDate') : null;
+  const raw = el ? String(el.value || '').trim() : '';
+  if (!raw) return { ok: true, date: null };
+  const v = _aurixValidExecDate(raw);
+  if (!v) { try { el.setAttribute('aria-invalid', 'true'); el.focus(); } catch (_) {} return { ok: false, date: null }; }
+  try { el.removeAttribute('aria-invalid'); } catch (_) {}
+  return { ok: true, date: v };
+}
+// Fecha que se ENSEÑA de una transacción: la de compra declarada (a mediodía local) o la del registro.
+function _aurixTxShownTs(tx) {
+  const v = tx && _aurixValidExecDate(tx.execDate);
+  if (v) { const p = v.split('-'); return new Date(+p[0], +p[1] - 1, +p[2], 12).getTime(); }
+  return tx ? tx.ts : NaN;
+}
 function _aurixAddMoreSummary(withPrice, reset) {
   try {
     const d = document.getElementById('addMoreDetails'); if (!d) return;
@@ -84578,6 +84612,9 @@ assetForm.addEventListener('submit', e => {
     : qty * _effectivePrice;
 
   let normalFlashId = existing?.id;
+  const _exec = _aurixReadExecDate();
+  if (!_exec.ok) return;   // fecha inválida o futura: se marca el campo y no se guarda nada
+  const _execX = _exec.date ? { execDate: _exec.date } : {};
   const _buyTs = Date.now();
   if (existing) {
     // AURIX-CLOSED-POSITIONS-1: re-buying a closed position reactivates the
@@ -84588,7 +84625,7 @@ assetForm.addEventListener('submit', e => {
     existing.qty    = +(existing.qty + qty).toFixed(8);
     existing.price  = pendingPrice;
     if (!existing.transactions) existing.transactions = [];
-    existing.transactions.push({ type: 'buy', qty, price: _effectivePrice, ts: _buyTs, pv: _AURIX_TX_PRICE_CONTRACT, pvPrice: _effectivePrice, mkt: pendingPrice });
+    existing.transactions.push(Object.assign({ type: 'buy', qty, price: _effectivePrice, ts: _buyTs, pv: _AURIX_TX_PRICE_CONTRACT, pvPrice: _effectivePrice, mkt: pendingPrice }, _execX));
     if (_newLoc) existing.location = _newLoc;   // WL.2: conserve unless user set one
     _ledgerTrade(existing, 'buy', qty, _effectivePrice, _buyTs);
   } else {
@@ -84646,7 +84683,7 @@ assetForm.addEventListener('submit', e => {
         resaleMargin:      pendingResaleMargin,
         resaleFactor:      +(Math.max(0, Math.min(1, 1 - pendingResaleMargin / 100))).toFixed(4),
       } : {}),
-      transactions:  [{ type: 'buy', qty, price: _effectivePrice, ts: _buyTs, pv: _AURIX_TX_PRICE_CONTRACT, pvPrice: _effectivePrice, mkt: pendingPrice }],
+      transactions:  [Object.assign({ type: 'buy', qty, price: _effectivePrice, ts: _buyTs, pv: _AURIX_TX_PRICE_CONTRACT, pvPrice: _effectivePrice, mkt: pendingPrice }, _execX)],
     });
     _ledgerTrade(assets.find(a => a.id === normalFlashId), 'buy', qty, _effectivePrice, _buyTs);
   }
@@ -85828,7 +85865,7 @@ function openAssetDetailModal(assetId) {
       txList.innerHTML = `<div class="ad-tx-empty">${t('noTransactions')}</div>`;
     } else {
       txList.innerHTML = txs.map((tx, i) => {
-        const date  = new Date(tx.ts).toLocaleDateString('es-ES', { day: '2-digit', month: '2-digit', year: '2-digit' });
+        const date  = new Date(_aurixTxShownTs(tx)).toLocaleDateString(lang === 'en' ? 'en-GB' : 'es-ES', { day: '2-digit', month: '2-digit', year: '2-digit' });
         const label = tx.type === 'buy' ? t('txTypeBuy') : t('txTypeSell');
         const cls   = tx.type === 'buy' ? 'tx-buy' : 'tx-sell';
         return `<div class="ad-tx-row">
@@ -86008,7 +86045,7 @@ function _mngRenderTx() {
   const _txTy = String(a.type || '').toLowerCase();
   const _txEditable = _txTy !== 'cash' && _txTy !== 'real_estate' && !isClosedAsset(a);
   el.innerHTML = txs.slice().reverse().map(tx => {
-    let date = ''; try { date = new Date(tx.ts).toLocaleDateString(lang === 'en' ? 'en-GB' : 'es-ES', { day: '2-digit', month: 'short', year: 'numeric' }); } catch (_) {}
+    let date = ''; try { date = new Date(_aurixTxShownTs(tx)).toLocaleDateString(lang === 'en' ? 'en-GB' : 'es-ES', { day: '2-digit', month: 'short', year: 'numeric' }); } catch (_) {}
     const isBuy  = tx.type === 'buy';
     const label  = isBuy ? t('txTypeBuy') : t('txTypeSell');
     // v885 · el importe con la fórmula única (el oro ya no sale ~31× inflado) y, en el oro, la
