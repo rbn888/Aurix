@@ -64885,9 +64885,56 @@ function _aurixPanelRet24() {
       const simple = (p.endValue / p.startValue - 1) * 100;
       if (Math.abs(simple - p.returnPct) < 0.005) money = p.endValue - p.startValue;
     }
+    try { _aurixD24Observe(p, now); } catch (_) {}
     return { pct: p.returnPct, money, endAt: p.endAt };
   } catch (_) { return null; }
 }
+// v906 · MEDICIÓN DEL 24H — el repaso del 08-12 vio +0,76 % → +6,99 % → +1,85 % en recargas de la misma
+// cartera, y sin evidencia no se toca el motor (lección del P0 v708). Esto SÓLO OBSERVA: no cambia
+// ninguna cifra ni ninguna publicación.
+//   · En el DISPOSITIVO (clave por usuario, 40 entradas): cada vez que la cifra publicada CAMBIA, su
+//     ventana (inicio/fin), cuántos registros la forman, sus flujos y si es otra carga de la página.
+//   · Al SERVIDOR (`funnel_events`, sólo pasos de texto, nunca una cifra): cuando entre dos cifras
+//     publicadas con menos de una hora hay ≥ 1 punto, la CAUSA probable — una vez al día por causa.
+//     `d24_jump_<flows|series|anchor|compute|end>` y `_reload` si el salto cruzó una recarga.
+// Leer lo local: `aurixD24Trace()` en la consola.
+const _AURIX_D24_KEY = 'aurix_d24_trace_v1';
+const _AURIX_D24_LOAD = Math.random().toString(36).slice(2, 8);   // identifica ESTA carga de la página
+let _aurixD24RemoteOff = false;
+function _aurixD24Key() { return (typeof _aurixActiveUserId !== 'undefined' && _aurixActiveUserId) ? _AURIX_D24_KEY + '_' + _aurixActiveUserId : null; }
+function _aurixD24Read(K) { try { const a = JSON.parse(localStorage.getItem(K) || 'null'); return (a && Array.isArray(a.e)) ? a : { e: [], sent: {} }; } catch (_) { return { e: [], sent: {} }; } }
+// Causa del salto entre dos publicaciones, de la más a la menos estructural.
+function _aurixD24Cause(a, b) {
+  if (a.f !== b.f) return 'flows';                                                   // entró/salió un flujo de la ventana
+  if (Math.abs(a.n - b.n) > Math.max(2, 0.3 * Math.max(a.n, b.n))) return 'series';  // la historia llegó distinta (caché vs servidor)
+  if (Math.abs(a.s - b.s) > 30 * 60e3) return 'anchor';                              // cambió el punto de partida
+  if (a.s === b.s && a.e === b.e) return 'compute';                                  // mismos datos, otra cifra
+  return 'end';                                                                       // dato nuevo al final (precio)
+}
+function _aurixD24Observe(p, now) {
+  const K = _aurixD24Key(); if (!K || !p) return;
+  const cur = { t: now, l: _AURIX_D24_LOAD, pct: Math.round(p.returnPct * 100) / 100,
+    s: Number(p.startAt) || 0, e: Number(p.endAt) || 0, n: Number(p.observations) || 0,
+    f: (p.flowCount || 0) + (p.externalFlowCount || 0) + (p.tradeFlowCount || 0) + (p.unmatchedFlows || 0) };
+  const st = _aurixD24Read(K), last = st.e[st.e.length - 1];
+  if (last && last.pct === cur.pct && last.s === cur.s && last.e === cur.e && last.n === cur.n && last.f === cur.f) return;
+  st.e.push(cur); st.e = st.e.slice(-40);
+  if (last && now - last.t < 3600e3 && Math.abs(cur.pct - last.pct) >= 1) {
+    const step = 'd24_jump_' + _aurixD24Cause(last, cur) + (last.l !== cur.l ? '_reload' : '');
+    const day = new Date(now).toISOString().slice(0, 10);
+    if (st.sent[step] !== day) { st.sent[step] = day; _aurixD24Remote(step); }
+  }
+  try { localStorage.setItem(K, JSON.stringify(st)); } catch (_) {}
+}
+function _aurixD24Remote(step) {
+  if (_aurixD24RemoteOff || !/^d24_jump_[a-z]+(_reload)?$/.test(step)) return;
+  try {
+    if (typeof supabaseClient === 'undefined' || !supabaseClient || typeof currentUser === 'undefined' || !currentUser || !currentUser.id) return;
+    supabaseClient.from('funnel_events').insert({ step: step.slice(0, 40) })
+      .then(r => { if (r && r.error) _aurixD24RemoteOff = true; }, () => { _aurixD24RemoteOff = true; });
+  } catch (_) { _aurixD24RemoteOff = true; }
+}
+try { if (typeof window !== 'undefined') window.aurixD24Trace = function () { const K = _aurixD24Key(); return K ? _aurixD24Read(K) : null; }; } catch (_) {}
 // HH:MM local del último registro (es-ES / en-US). Vacío si no es una fecha válida.
 function _aurixRet24HM(ts) {
   try {
