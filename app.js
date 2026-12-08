@@ -5479,6 +5479,8 @@ const T = {
     // Modal: Add position
     modalAddPosTitle: 'Aumentar posición',
     addQtyLabel:      u => u ? `Cantidad a añadir (${u})` : 'Cantidad a añadir',
+    addQtyLabelBase:  'Cantidad a añadir',
+    txOpValue:        'Valor de la operación',
     addQtyLabelCash:  'Importe a añadir',
     newTotalQty:      'Nueva cantidad total',
     newTotalValue:    'Nuevo valor total',
@@ -9414,6 +9416,8 @@ const T = {
     // Modal: Add position
     modalAddPosTitle: 'Increase position',
     addQtyLabel:      u => u ? `Quantity to add (${u})` : 'Quantity to add',
+    addQtyLabelBase:  'Quantity to add',
+    txOpValue:        'Transaction value',
     addQtyLabelCash:  'Amount to add',
     newTotalQty:      'New total quantity',
     newTotalValue:    'New total value',
