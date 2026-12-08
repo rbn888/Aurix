@@ -5173,7 +5173,9 @@ const T = {
     chartDataSince: d => `Datos desde el ${d}`,
     chartValueChange: 'Variación del valor',
     chartRangeReturn: 'Rentabilidad',
-    catVsCost: 'desde tu compra',   // v889 · «vs coste» sonaba técnico; dice lo mismo: frente a lo que pagaste
+    catVsCost: 'desde tu compra',
+    catPartialOf: (a, b) => `${a} de ${b}`,
+    catPartialTip: (a, b) => `Calculado con ${a} de tus ${b} posiciones: a las demás les falta el precio de compra o el precio actual.`,   // v889 · «vs coste» sonaba técnico; dice lo mismo: frente a lo que pagaste
     chartValueSinceNote: d => `Variación del valor desde el ${d}, primera fecha con valoración comparable. La curva conserva toda tu historia.`,
     dshRet24: (p) => `Rentabilidad 24 h: ${p}`,
     dshRet24Money: (p, m) => `Rentabilidad 24 h: ${p} · ${m}`,
@@ -9131,6 +9133,8 @@ const T = {
     chartValueChange: 'Value change',
     chartRangeReturn: 'Return',
     catVsCost: 'since purchase',
+    catPartialOf: (a, b) => `${a} of ${b}`,
+    catPartialTip: (a, b) => `Calculated with ${a} of your ${b} positions: the others are missing a purchase price or a current price.`,
     chartValueSinceNote: d => `Value change since ${d}, the first date with a comparable valuation. The chart keeps your full history.`,
     dshRet24: (p) => `24 h return: ${p}`,
     dshRet24Money: (p, m) => `24 h return: ${p} · ${m}`,
@@ -64396,7 +64400,18 @@ function _aurixCatReturnDisplay(type) {
   const sign = pct >= 0 ? '+' : '−';
   // v876 · P2-06 — mismo convenio que el Panel: espacio fino antes de «%» en español.
   const pc = (typeof lang !== 'undefined' && lang === 'en') ? '%' : '\u202f%';
-  return { text: sign + ((typeof _aurixPctDigits === 'function') ? _aurixPctDigits(Math.abs(pct), 2) : (Math.abs(pct)).toFixed(2)) + pc, tone: tone };
+  // v902 · un % calculado sólo con PARTE de las posiciones (las demás sin precio de compra o sin precio)
+  // se dice: «desde tu compra · 2 de 3». Antes se publicaba como si fuera de toda la categoría.
+  const partial = (agg.state === 'partial') ? { ready: agg.readyPositionCount, total: agg.positionCount } : null;
+  return { text: sign + ((typeof _aurixPctDigits === 'function') ? _aurixPctDigits(Math.abs(pct), 2) : (Math.abs(pct)).toFixed(2)) + pc, tone: tone, partial };
+}
+// Rótulo bajo el % de la tarjeta: «desde tu compra» y, si es parcial, sobre cuántas posiciones.
+function _aurixCatVsCostHtml(rt) {
+  const base = t('catVsCost');
+  if (!rt || !rt.partial) return `<span class="cat-card-return-lab">${base}</span>`;
+  const tip = (typeof t('catPartialTip') === 'function') ? t('catPartialTip')(rt.partial.ready, rt.partial.total) : '';
+  const cnt = (typeof t('catPartialOf') === 'function') ? t('catPartialOf')(rt.partial.ready, rt.partial.total) : (rt.partial.ready + '/' + rt.partial.total);
+  return `<span class="cat-card-return-lab is-partial" title="${escHtml(tip)}">${base} · ${escHtml(cnt)}</span>`;
 }
 // ════════════════════════════════════════════════════════════════════════════
 // §7 · LAS CATEGORÍAS VACÍAS NO OCUPAN SITIO
@@ -64549,7 +64564,7 @@ function updateCategoryCards() {
       const rtEl = card.querySelector('.cat-card-return');
       // v875 — el refresco silencioso conserva el rótulo «vs coste» (AUDITORÍA v872 · 2.2): escribir sólo
       // el texto lo borraba en cuanto llegaban precios nuevos.
-      const _vsCost = `<span class="cat-card-return-lab">${t('catVsCost')}</span>`;
+      const _vsCost = _aurixCatVsCostHtml(rt);
       if (rtEl) { if (rt) { rtEl.className = 'cat-card-return ' + rt.tone; rtEl.innerHTML = escHtml(rt.text) + _vsCost; rtEl.style.display = ''; } else { rtEl.textContent = ''; rtEl.style.display = 'none'; } }
       const rtmEl = card.querySelector('.cat-card-return-m');
       if (rtmEl) { if (rt) { rtmEl.className = 'cat-card-return-m ' + rt.tone; rtmEl.innerHTML = escHtml(rt.text) + _vsCost; rtmEl.style.display = ''; } else { rtmEl.textContent = ''; rtmEl.style.display = 'none'; } }
@@ -64617,7 +64632,7 @@ function updateCategoryCards() {
     const catReturn = isEmpty ? null : _aurixCatReturnDisplay(type);
     // AUDITORÍA v872 · 2.2 — este % es ganancia frente al COSTE de compra, no la variación de 24 h:
     // sin decirlo, Cripto en verde junto a un Bitcoin que baja hoy parecía un error. Se rotula.
-    const _vsCost = `<span class="cat-card-return-lab">${t('catVsCost')}</span>`;
+    const _vsCost = _aurixCatVsCostHtml(catReturn);
     const catReturnHtml = catReturn
       ? `<span class="cat-card-return ${catReturn.tone}" aria-hidden="true">${catReturn.text}${_vsCost}</span>`
       : '';
