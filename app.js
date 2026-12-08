@@ -63553,6 +63553,7 @@ async function _refreshPricesImpl() {
 // ── Animated count-up for total value ─────────────────────
 let _countUpRaf      = null;
 let _countUpCurrent  = null;   // last value we displayed (in base currency)
+const _AURIX_HERO_SEEN_KEY = 'aurix_hero_seen';   // v904 · sólo un «ya se vio» de pestaña, nunca una cifra
 
 // ── Animated count-up for the detail view hero value ──────
 let _heroRaf         = null;
@@ -63571,11 +63572,15 @@ function _aurixFitHeroValue(probe) {
   try {
     const el = totalValueEl; if (!el) return;
     el.style.fontSize = '';
-    const avail = el.clientWidth; if (!(avail > 0)) return;
     const shown = el.textContent;
+    // v904 · el ancho disponible se mide CON el texto de la sonda puesto: en escritorio la columna se
+    // ajusta a su contenido, y medida con «$0,00» la cifra final parecía no caber, se pintaba a 40 px
+    // durante el count-up y saltaba a 48 px al terminar, empujando 9 px la Salud y las tarjetas.
     if (probe && probe.length > shown.length) el.textContent = probe;
+    const avail = el.clientWidth;
     const need = el.scrollWidth;
     el.textContent = shown;
+    if (!(avail > 0)) return;
     if (need <= avail) return;
     const cur = parseFloat(getComputedStyle(el).fontSize) || 32;
     el.style.fontSize = Math.max(20, Math.floor(cur * (avail / need) * 0.97)) + 'px';
@@ -63589,6 +63594,17 @@ function countUpTotalValue(targetBase) {
   // First load: count up from 0 (gives the "live numbers waking up" feel)
   if (_countUpCurrent === null) {
     _countUpCurrent = 0;
+    // v904 · SÓLO la primera vez en esta pestaña. Al recargar, la cifra ya la habías visto: contar otra
+    // vez desde 0 se leía como un salto del patrimonio. Aparece con un fundido corto, sin mover dígitos.
+    let _seenHero = false;
+    try { _seenHero = sessionStorage.getItem(_AURIX_HERO_SEEN_KEY) === '1'; sessionStorage.setItem(_AURIX_HERO_SEEN_KEY, '1'); } catch (_) {}
+    if (_seenHero && !reducedMotion) {
+      _countUpCurrent = targetBase;
+      totalValueEl.textContent = formatBase(targetBase);
+      _applyValueSizeClass();
+      totalValueEl.classList.remove('value-fade-in'); void totalValueEl.offsetWidth; totalValueEl.classList.add('value-fade-in');
+      return;
+    }
     if (reducedMotion) {
       _countUpCurrent = targetBase;
       totalValueEl.textContent = formatBase(targetBase);
@@ -96799,6 +96815,7 @@ function _aurixSignalBindResize() {
   });
 }
 
+let _aurixSignalWaitArmed = false;
 function renderAurixSignal() {
   const sec = document.getElementById('aurixSignal');
   if (!sec) return;
@@ -96851,7 +96868,22 @@ function renderAurixSignal() {
 
   const msgEl = document.getElementById('aurixSignalMsg');
   const ctaEl = document.getElementById('aurixSignalCtaLabel');
-  if (msgEl) { msgEl.textContent = state; msgEl.title = state; }
+  // v904 · la MISMA espera que la Salud de Inteligencia (v876): antes del primer refresco de precios el
+  // estado se calcula con la caché y al llegar los precios podía cambiar de palabra. Mientras tanto, la
+  // cápsula ya ocupa su sitio (nada se mueve al llegar) con una línea de carga y sin estado provisional.
+  const _sigWait = (typeof _intccHealthPending === 'function') && _intccHealthPending();
+  sec.classList.toggle('is-wait', !!_sigWait);
+  if (_sigWait) {
+    sec.setAttribute('aria-busy', 'true');
+    if (msgEl) { msgEl.textContent = '\u00a0'; msgEl.removeAttribute('title'); }
+    if (!_aurixSignalWaitArmed) {
+      _aurixSignalWaitArmed = true;
+      setTimeout(() => { try { renderAurixSignal(); } catch (_) {} }, _INTCC_HEALTH_WAIT_MS + 100);
+    }
+  } else {
+    sec.removeAttribute('aria-busy');
+    if (msgEl) { msgEl.textContent = state; msgEl.title = state; }
+  }
   if (ctaEl) ctaEl.textContent = t('signalHealthCta') || 'Ver análisis';
 
   sec.removeAttribute('data-kind');
