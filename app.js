@@ -661,7 +661,7 @@ try { if (typeof window !== 'undefined') _aurixInstallDiagnosticsShare(window); 
 // APPJS_V y que el `app.js?v=` que index solicita. Si se queda atrás, `executedVersion`
 // nunca iguala a `expected`, la coherencia es imposible y el aviso "nueva versión
 // disponible" se queda fijo para siempre por muchas recargas que haga el usuario.
-try { if (typeof window !== 'undefined') window.__AURIX_APPJS_VERSION__ = '857'; } catch (_) {}
+try { if (typeof window !== 'undefined') window.__AURIX_APPJS_VERSION__ = '858'; } catch (_) {}
 
 // ── OWNER ÚNICO DEL AVISO "NUEVA VERSIÓN DISPONIBLE" ────────────────────────────
 // Esta app NO tiene Service Worker: todas las referencias a `navigator.serviceWorker` sólo
@@ -7775,13 +7775,13 @@ const T = {
     wsre_tl_date:       'Fecha',
     wsre_tl_empty:      'Sin eventos todavía',
     wsre_empty:         'Añade tu primer inmueble y verás aquí su rentabilidad.',
-    wsre_link_title:    'En tu Panel',
-    wsre_link_sub:      'Inmuebles de tu Panel que aún no están aquí. Al conectarlos, el valor y el alquiler son los mismos en los dos sitios.',
+    wsre_link_title:    'Por conectar con tu Panel',
+    wsre_link_sub:      'Al conectarlos, el valor y el alquiler son los mismos aquí y en tu Panel.',
     wsre_link_new:      'Añadir como nuevo',
     wsre_link_same:     'Es «{n}»',
     wsre_link_how:      'Cómo conectarlo',
     wsre_link_btn:      'Conectar',
-    wsre_link_ccy:      'En otra moneda: cambia la moneda del documento para conectarlo.',
+    wsre_link_ccy:      'Otra moneda: no se puede conectar a este documento',
     wsre_link_done:     'Conectado con tu Panel',
     wsre_in_panel:      'En tu Panel',
     wsre_to_panel:      'Añadir al Panel',
@@ -11295,13 +11295,13 @@ const T = {
     wsre_tl_date:       'Date',
     wsre_tl_empty:      'No events yet',
     wsre_empty:         'Add your first property to see its return here.',
-    wsre_link_title:    'In your Dashboard',
-    wsre_link_sub:      'Properties in your Dashboard that are not here yet. Once connected, value and rent are the same in both places.',
+    wsre_link_title:    'To connect with your Dashboard',
+    wsre_link_sub:      'Once connected, value and rent are the same here and in your Dashboard.',
     wsre_link_new:      'Add as new',
     wsre_link_same:     'It is “{n}”',
     wsre_link_how:      'How to connect it',
     wsre_link_btn:      'Connect',
-    wsre_link_ccy:      'In another currency: change the document currency to connect it.',
+    wsre_link_ccy:      'Other currency: cannot be connected to this document',
     wsre_link_done:     'Connected to your Dashboard',
     wsre_in_panel:      'In your Dashboard',
     wsre_to_panel:      'Add to Dashboard',
@@ -33316,7 +33316,8 @@ function _wsRePanelStripHtml() {
     const same = _wsReAssetCcy(a) === c;
     const opts = [`<option value="">${esc(t('wsre_link_new'))}</option>`]
       .concat(free.map(p => `<option value="${esc(p.id)}">${esc(t('wsre_link_same').replace('{n}', p.name || ''))}</option>`)).join('');
-    return `<li class="wsre-link-row" data-wsre-link-row="${esc(String(a.id))}">
+    return `<li class="wsre-link-row${same ? '' : ' is-blocked'}" data-wsre-link-row="${esc(String(a.id))}">
+        <span class="wsre-link-glyph" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 11l8-6 8 6v8a1 1 0 0 1-1 1h-4v-5h-6v5H5a1 1 0 0 1-1-1z"/></svg></span>
         <span class="wsre-link-id"><b>${esc(a.name || '')}</b><i>${esc(_wsMoneyIn(_wsReAssetValue(a), _wsReAssetCcy(a)))}</i></span>
         ${same
           ? `<span class="wsre-link-acts">${free.length ? `<select class="ws4-num wsjrn-select" data-wsre-link-to aria-label="${esc(t('wsre_link_how'))}">${opts}</select>` : ''}<button type="button" class="wsh-cta is-primary" data-wsre-act="link" data-wsre-id="${esc(String(a.id))}">${esc(t('wsre_link_btn'))}</button></span>`
@@ -33324,7 +33325,7 @@ function _wsRePanelStripHtml() {
       </li>`;
   }).join('');
   return `<section class="wsh-card wsre-link-card">
-      <header class="wsh-head"><h3 class="wsh-title">${esc(t('wsre_link_title'))}</h3></header>
+      <header class="wsh-head"><h3 class="wsh-title">${esc(t('wsre_link_title'))}</h3><span class="wsre-link-count">${pending.length}</span></header>
       <p class="wsre-link-sub">${esc(t('wsre_link_sub'))}</p>
       <ul class="wsre-link-list">${rows}</ul>
     </section>`;
@@ -33498,7 +33499,7 @@ function _wsRePropCard(p) {
       ${_wsReCoverHtml(p)}
       <div class="wsre-card-body">
         <div class="wsre-card-top">
-          <div class="wsre-card-id"><p class="wsre-card-name">${esc(p.name)}</p><span class="wsre-card-city">${esc(p.city || '')}${p.city ? ' · ' : ''}${esc(t('wsre_t_' + p.ptype))}</span></div>
+          <div class="wsre-card-id"><p class="wsre-card-name">${esc(p.name)}</p><span class="wsre-card-city">${esc(p.city || '\u00a0')}</span></div>
           <span class="wsre-type-chip">${esc(t('wsre_t_' + p.ptype))}</span>
         </div>
         <div class="wsre-card-rows">
@@ -33507,11 +33508,13 @@ function _wsRePropCard(p) {
           <span class="wsre-prow"><i>${esc(t('wsre_kpi_yield'))}</i><b>${esc(_wsJrnPct(p.netYield))}</b></span>
           <span class="wsre-prow"><i>${esc(t('wsre_kpi_mortgage'))}</i><b>${esc(_wsMoney(p.mortgage))}</b></span>
         </div>
-        ${_wsReCardLinkHtml(p)}
+        <div class="wsre-card-foot">
+        ${_wsReCardLinkHtml(p) || '<span class="wsre-card-status is-none"></span>'}
         <div class="wsre-card-acts">
           <button type="button" class="wsre-mini" data-wsre-act="edit" data-wsre-id="${esc(p.id)}" title="${esc(t('wsjrn_edit'))}" aria-label="${esc(t('wsjrn_edit'))}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L18 10l-4-4L4 16z"/><path d="M14 6l4 4"/></svg></button>
           <button type="button" class="wsre-mini" data-wsre-act="dup" data-wsre-id="${esc(p.id)}" title="${esc(t('wsg_act_dup'))}" aria-label="${esc(t('wsg_act_dup'))}"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h8"/></svg></button>
           <button type="button" class="wsre-mini is-danger" data-wsre-act="del" data-wsre-id="${esc(p.id)}" title="${esc(t('wsg_act_del'))}" aria-label="${esc(t('wsg_act_del'))}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M10 7V5h4v2M8 7l1 12h6l1-12"/></svg></button>
+        </div>
         </div>
       </div>
     </div>`;
@@ -33519,12 +33522,12 @@ function _wsRePropCard(p) {
 function _wsReCardLinkHtml(p) {
   const esc = _intccEsc;
   const src = _wsReProps().find(x => x && x.id === p.id) || p;
-  if (_wsReLinked(src)) return `<span class="wsre-linked-chip">${esc(t('wsre_in_panel'))}</span>`;
+  if (_wsReLinked(src)) return `<span class="wsre-card-status is-linked"><i aria-hidden="true"></i>${esc(t('wsre_in_panel'))}</span>`;
   const c = _wsDocCcy();
   // Con inmuebles del Panel sin conectar en esta moneda, lo primero es CONECTAR:
   // ofrecer también «Añadir» invita a duplicar el mismo piso.
   if (Number(src.value) > 0 && c && _WSRE_PANEL_CCY.indexOf(c) >= 0 && !_wsRePanelUnlinked().some(a => _wsReAssetCcy(a) === c))
-    return `<button type="button" class="wsre-topanel" data-wsre-act="panel" data-wsre-id="${esc(p.id)}">${esc(t('wsre_to_panel'))}</button>`;
+    return `<button type="button" class="wsre-topanel" data-wsre-act="panel" data-wsre-id="${esc(p.id)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>${esc(t('wsre_to_panel'))}</button>`;
   return '';
 }
 function _wsReFormHtml() {
