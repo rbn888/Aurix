@@ -6076,7 +6076,7 @@ const T = {
     intv19_h_tag_div:      'Diversificación limitada',
     intv19_h_tag_improve:  'Reparto mejorable',
     intv19_h_tag_balanced: 'Reparto equilibrado',
-    intv18_health_cause: (name, pct) => `Hoy la limita ${name}, que pesa el ${pct} de tu patrimonio.`,
+    intv18_health_cause: (name, pct) => `Hoy la limita ${name}, que pesa el ${pct} de tu cartera financiera.`,
     intv18_health_cause_declared: (name, pct) => `Lo estrecha ${name}, con el ${pct}, y nos indicaste que esa concentración es una decisión tuya.`,
     // `intv7_axis_unavailable` QUEDA RETIRADA de la superficie por el §6: el radar
     // ya no puede rotular un eje «sin datos» porque un eje sin datos no se dibuja.
@@ -9915,7 +9915,7 @@ const T = {
     intv19_h_tag_div:      'Limited diversification',
     intv19_h_tag_improve:  'Split could improve',
     intv19_h_tag_balanced: 'Balanced split',
-    intv18_health_cause: (name, pct) => `Today it is held back by ${name}, at ${pct} of your wealth.`,
+    intv18_health_cause: (name, pct) => `Today it is held back by ${name}, at ${pct} of your financial portfolio.`,
     intv18_health_cause_declared: (name, pct) => `It is narrowed by ${name}, at ${pct}, and you told us that concentration is your own decision.`,
     intv7_axis_unavailable: 'no data',
     intv7_axis_span_days: (n) => `${n}d measured`,
