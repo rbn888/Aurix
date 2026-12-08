@@ -661,7 +661,7 @@ try { if (typeof window !== 'undefined') _aurixInstallDiagnosticsShare(window); 
 // APPJS_V y que el `app.js?v=` que index solicita. Si se queda atrás, `executedVersion`
 // nunca iguala a `expected`, la coherencia es imposible y el aviso "nueva versión
 // disponible" se queda fijo para siempre por muchas recargas que haga el usuario.
-try { if (typeof window !== 'undefined') window.__AURIX_APPJS_VERSION__ = '858'; } catch (_) {}
+try { if (typeof window !== 'undefined') window.__AURIX_APPJS_VERSION__ = '859'; } catch (_) {}
 
 // ── OWNER ÚNICO DEL AVISO "NUEVA VERSIÓN DISPONIBLE" ────────────────────────────
 // Esta app NO tiene Service Worker: todas las referencias a `navigator.serviceWorker` sólo
@@ -5096,6 +5096,7 @@ const T = {
     chartCalculating:    'Calculando…',
     chartCalculatingAria:'Calculando rendimiento',
     chartPartialHistory: 'Recopilando datos',   // v884 · antes «Historial parcial» (sonaba a fallo)
+    chartUpdating: 'Actualizando tu evolución',
     chartAvailableHistory:'Rentabilidad no calculable',   // v843 — antes «Historial disponible» (no explicaba la limitación)
     chartInsufficientHistory: 'Historial insuficiente',
     chartReturnUnavailable:   'Rentabilidad no calculable',   // v843 — mismo significado ⇒ mismo texto
@@ -9046,6 +9047,7 @@ const T = {
     chartCalculating:    'Calculating…',
     chartCalculatingAria:'Calculating performance',
     chartPartialHistory: 'Gathering data',      // v884 · was «Partial history»
+    chartUpdating: 'Updating your evolution',
     chartAvailableHistory:'Return not calculable',
     chartInsufficientHistory: 'Insufficient history',
     chartReturnUnavailable:   'Return not calculable',
@@ -45710,6 +45712,21 @@ function _aurixDashboardFirstRenderPending() {
 // Si la espera se alarga, una nota discreta aparece SOLO por CSS (sin timer ni estado): la retención se
 // libera sola cuando las fuentes asientan (ver `_aurixChartPublicationSourcesPending`).
 const _AURIX_CHART_HOLD_SVG = '<svg class="chart-loading-skin__line" viewBox="0 0 100 40" preserveAspectRatio="none"><path class="chart-loading-skin__area" d="M0,24 L100,24 L100,40 L0,40 Z"/><path class="chart-loading-skin__stroke" d="M0,24 L100,24"/></svg>';
+// v899 · NUNCA UNA DIAGONAL. Con muy pocos puntos (una cuenta nueva, o justo tras una venta o una
+// aportación grande) la curva era UNA RECTA entre dos fotos: 45,7K → 13,5K cruzando el gráfico entero.
+// Es cierto, pero no es un gráfico: se lee como un fallo. Por debajo de este mínimo NO se dibuja la
+// línea; se muestra el mismo esqueleto premium con «Actualizando tu evolución», y la curva real lo
+// sustituye en cuanto llegan los puntos (las fotos del servidor son cada 15 min). Sólo presentación:
+// el motor, la serie, el % y el LKG no cambian.
+const _AURIX_CHART_MIN_DRAW_POINTS = 6;
+function _aurixChartTooThin(pts) { return !(Array.isArray(pts) && pts.length >= _AURIX_CHART_MIN_DRAW_POINTS); }
+function _aurixChartRenderUpdating(hostEl) {
+  if (!hostEl) return;
+  try { if (hostEl.querySelector('.chart-loading-skin.wsc-hold.wsc-updating')) return; } catch (_) {}
+  let label = 'Actualizando tu evolución';
+  try { if (typeof _aurixChartStateI18n === 'function') label = _aurixChartStateI18n('chartUpdating', label); } catch (_) {}
+  try { hostEl.innerHTML = '<div class="chart-loading-skin wsc-hold wsc-updating" aria-live="polite">' + _AURIX_CHART_HOLD_SVG + '<div class="wsc-updating-label"><i aria-hidden="true"></i>' + label + '</div></div>'; } catch (_) {}
+}
 function _aurixChartHoldSkeleton(hostEl) {
   if (!hostEl) return;
   try { if (hostEl.querySelector('.chart-loading-skin.wsc-hold')) return; } catch (_) {}
@@ -45844,7 +45861,7 @@ try { if (typeof window !== 'undefined') window._aurixResolveReturnPresentation 
 // coincidencia exacta, escribe el de este. Cualquier otro contenido se queda
 // como está. No lee series, no recalcula y no decide estados.
 const _AURIX_CHART_STATE_KEYS = Object.freeze([
-  'chartPartialHistory', 'chartAvailableHistory', 'chartInsufficientHistory',
+  'chartPartialHistory', 'chartAvailableHistory', 'chartInsufficientHistory', 'chartUpdating',
   'chartReturnUnavailable', 'chartCalculating', 'chartReturnPreparing',
 ]);
 function _aurixRelabelChartStateTexts(root) {
@@ -56736,6 +56753,12 @@ function _wscPaintEmergency(changeEl, hostEl, opts) {
       return true;
     }
     emg.points = _frc.renderPoints;   // painter draws EXCLUSIVELY the contract's final series (SPEC.19 rule)
+    if (_aurixChartTooThin(_frc.renderPoints)) {   // v899 · nunca una diagonal de dos puntos
+      _aurixLastVisualSig[surface] = null;
+      try { if (typeof _aurixSetChartSkin === 'function') _aurixSetChartSkin(surface, 'loading'); } catch (_) {}
+      _aurixChartRenderUpdating(hostEl);
+      return true;
+    }
     _frcTone = _frc.colorClass;
     // BLOCK-B — this frame passed the final publication contract, so it becomes both "what is on
     // screen now" (read by the badge instead of recomputing) and this range's durable LKG. Saved
@@ -57379,6 +57402,12 @@ function renderAurixMobileLiteChart(range, token) {
           // condition, same existing 'pending' skeleton, same one-shot reveal on the definitive line.
           // SPEC P0-FIRST-DEFINITIVE-PAINT — the v646 hold that used to live here is now the SINGLE
           // publication gate above, which also covers the five other 'pending' fallback sites.
+          if (_aurixChartTooThin(_frcM.renderPoints)) {   // v899 · paridad: nunca una diagonal de dos puntos
+            _aurixLastVisualSig.mobile = null;
+            st.rendered = false; st.placeholderReason = 'thin_series';
+            _aurixChartRenderUpdating(_aurixMobileLiteHost());
+            return;
+          }
           emg.points = _frcM.renderPoints; _frcToneM = _frcM.colorClass;
           _aurixMarkChartPublished(emg);   // BLOCK-B — same publication registry + LKG as desktop
           if (_frcM.badgeEligible) { try { _aurixChartLkgSave(emg, _frcM.renderPoints, r, _frcM.colorClass); } catch (_) {} }
