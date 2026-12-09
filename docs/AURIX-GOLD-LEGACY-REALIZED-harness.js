@@ -1,6 +1,6 @@
 'use strict';
 // ═════════════════════════════════════════════════════════════════
-// AURIX-GOLD-LEGACY-REALIZED-harness — v905 · realizado del oro vendido antes de v886
+// AURIX-GOLD-LEGACY-REALIZED-harness — v905/v908 · realizado del oro vendido antes de v886
 // ═════════════════════════════════════════════════════════════════
 // Hasta v886 la venta de oro acumulaba (precio por onza − coste medio) × gramos: el importe vendido
 // salía como si cada gramo valiera una onza. Lo ya acumulado se publica AL LEER con la repetición canónica del coste
@@ -66,6 +66,22 @@ console.log('\n2 — escenarios de la revisión financiera:');
 
 { const g = G([{ type: 'buy', qty: 10, price: 3000, ts: BEFORE - 1 }, { type: 'sell', qty: 5, price: 0, ts: BEFORE }], 0);
   ok('venta guardada sin precio: NO se publica (nunca una pérdida inventada)', Number.isNaN(R(g))); }
+
+console.log('\n2b — v908 · lo que no tiene precio de compra se valora al del momento en que entró:');
+{ // Venta antigua SIN fecha y compra fechada: por fecha la venta iba delante y quedaba «sin cubrir».
+  const g = G([{ type: 'buy', qty: 10, price: 3000, ts: BEFORE - 864e5 }, { type: 'sell', qty: 4, price: 3300 }], 999);
+  ok('venta sin fecha tras compra fechada: se publica en el orden en que se registraron', near(R(g), 4 * 300 / OZ), String(R(g))); }
+{ // Lo vendido supera lo comprado: el exceso entró sin su compra → al precio del día del alta.
+  const g = G([{ type: 'buy', qty: 5, price: 3000, ts: BEFORE - 864e5 }, { type: 'sell', qty: 10, price: 3300, ts: BEFORE }], 0, { spotPriceAtAdd: 3100 });
+  const real = (5 * 3300 - 5 * 3000) / OZ + (5 * 3300 - 5 * 3100) / OZ;
+  ok('venta sin compra que la cubra: el exceso se abre a spotPriceAtAdd', near(R(g), real), R(g) + ' vs ' + real); }
+{ const g = G([{ type: 'sell', qty: 10, price: 3000, ts: BEFORE }], 5000, { spotPriceAtAdd: 2800 });
+  ok('sólo venta, con precio del alta: (3000 − 2800) × 10 g', near(R(g), 10 * 200 / OZ), String(R(g))); }
+{ const g = G([{ type: 'buy', qty: 10, price: 3000, ts: BEFORE - 1 }, { type: 'sell', qty: 5, price: 0, ts: BEFORE }], 0, { spotPriceAtAdd: 2800 });
+  ok('venta guardada a 0 sigue sin publicarse (su precio de ese día no se conoce)', Number.isNaN(R(g))); }
+{ const src = app.slice(app.indexOf("// v908 · una venta se registra SIEMPRE al precio actual."), app.indexOf("asset.transactions.push({", app.indexOf("// v908 · una venta se registra SIEMPRE al precio actual.")));
+  ok('vender sin precio actual ya no graba una venta a 0: espera al precio', /if \(asset\.type !== 'cash' && !\(Number\.isFinite\(currentPrice\) && currentPrice > 0\)\) \{\s*reduceError\.textContent = t\('sellNeedsPrice'\);\s*return;/.test(src));
+  ok('mensaje en ES y EN', (app.match(/\n\s+sellNeedsPrice:\s/g) || []).length === 2); }
 
 console.log('\n3 — lo que NO cambia:');
 { const btc = { ticker: 'BTC', assetCurrency: 'USD', realizedPnL: 500, transactions: [{ type: 'buy', qty: 1, price: 100, ts: 1 }, { type: 'sell', qty: 1, price: 600, ts: BEFORE }] };

@@ -3884,8 +3884,14 @@ function _mergeRemoteState(remoteRow) {
       // (and deletion stickiness) takes over once both sides are stamped.
       const union = Array.from(new Set([].concat(localList, remoteList)));
       try { watchlistStore._hydrate(union); } catch (_) {}
-      const stamp = Math.max(Date.now(), remoteTs + 1);
-      try { localStorage.setItem(WATCHLIST_TS_KEY, String(stamp)); } catch (_) {}
+      // v908 · sólo se sella si la remota se VIO (fila leída o cuenta sin fila). Con la carga fallida la
+      // unión es sólo la local; sellarla «ahora» la hacía ganar por LWW a la lista real de los otros
+      // dispositivos en cuanto la carga se recuperaba, y el siguiente flush la borraba (revisión v908).
+      const _seen = (typeof _aurixRemoteLoadOutcome !== 'undefined') && (_aurixRemoteLoadOutcome === 'ok-row' || _aurixRemoteLoadOutcome === 'no-row');
+      if (_seen) {
+        const stamp = Math.max(Date.now(), remoteTs + 1);
+        try { localStorage.setItem(WATCHLIST_TS_KEY, String(stamp)); } catch (_) {}
+      }
     }
 
     // ── Critical preferences (language + base currency), last-write-wins.
@@ -5478,6 +5484,7 @@ const T = {
     confirmReduce:    'Confirmar reducción',
     maxLabel:         (q, u) => u ? `Máximo: ${q} ${u}` : `Máximo: ${q}`,
     cantExceed:       m => `No puedes restar más de ${m}.`,
+    sellNeedsPrice:   'Todavía no hay precio actual de este activo. La venta se registra siempre al precio actual.',
     unidades:         'unidades',
     // Modal: Add position
     modalAddPosTitle: 'Aumentar posición',
@@ -9419,6 +9426,7 @@ const T = {
     confirmReduce:    'Confirm reduction',
     maxLabel:         (q, u) => u ? `Max: ${q} ${u}` : `Max: ${q}`,
     cantExceed:       m => `Cannot subtract more than ${m}.`,
+    sellNeedsPrice:   'There is no current price for this asset yet. A sale is always recorded at the current price.',
     unidades:         'units',
     // Modal: Add position
     modalAddPosTitle: 'Increase position',
@@ -16913,8 +16921,25 @@ function _aurixRealizedPnL(asset) {
     // Una venta guardada sin precio (activo sin cotizar al vender) no tiene importe conocido: el replay
     // la contaría como pérdida de todo su coste. Mismo criterio que `_aurixEditTxPrice`: no se publica.
     if (asset.transactions.some(tx => tx && tx.type === 'sell' && !(Number(tx.price) > 0))) return NaN;
-    const r = _aurixAvgCostReplay(asset, asset.transactions);
-    return (r && r.clean && Number.isFinite(r.realized)) ? r.realized : NaN;
+    // v908 · el orden y la compra que falta, con la regla de siempre: lo que no tiene precio de compra se
+    // valora al del MOMENTO en que entró. (1) Orden real (fecha). (2) Orden en que se registraron: una venta
+    // antigua sin fecha se ordenaba delante de compras fechadas y quedaba «sin cubrir». (3) Si lo vendido
+    // supera lo comprado, el exceso entró en Aurix sin su compra: se abre al precio del día del alta
+    // (`spotPriceAtAdd`, la cotización que usó el propio alta). Se publica el primer intento EXACTO.
+    const txs = asset.transactions;
+    const byEntry = list => list.map((tx, i) => tx ? Object.assign({}, tx, { ts: i + 1 }) : tx);
+    const qtyOf = type => txs.reduce((acc, tx) => acc + (tx && tx.type === type ? (Number(tx.qty) || 0) : 0), 0);
+    const gap = qtyOf('sell') - qtyOf('buy'), openPx = Number(asset.spotPriceAtAdd);
+    const attempts = [txs, byEntry(txs)];
+    if (gap > 1e-9 && openPx > 0) {
+      const opening = { type: 'buy', qty: gap, price: openPx, ts: 0 };
+      attempts.push([Object.assign({}, opening, { ts: -1 })].concat(txs), [opening].concat(byEntry(txs)));
+    }
+    for (const list of attempts) {
+      const r = _aurixAvgCostReplay(asset, list);
+      if (r && r.clean && Number.isFinite(r.realized)) return r.realized;
+    }
+    return NaN;
   }
   const v = Number(asset && asset.realizedPnL);
   return Number.isFinite(v) ? v : 0;
@@ -85168,6 +85193,12 @@ reduceForm.addEventListener('submit', e => {
   const realized       = (Number.isFinite(currentPrice) && currentPrice > 0)
     ? _aurixTxNativeAmount(asset, { qty: amount, price: currentPrice }) - avgCostPerUnit * amount
     : 0;
+  // v908 · una venta se registra SIEMPRE al precio actual. Sin cotización todavía (recién abierta la app),
+  // guardarla a 0 dejaba una operación sin importe que ningún cálculo puede reconstruir: se espera al precio.
+  if (asset.type !== 'cash' && !(Number.isFinite(currentPrice) && currentPrice > 0)) {
+    reduceError.textContent = t('sellNeedsPrice');
+    return;
+  }
   if (!Array.isArray(asset.transactions)) asset.transactions = [];
   const _sellTs    = Date.now();
   const _sellPrice = Number.isFinite(currentPrice) ? currentPrice : 0;
@@ -90207,7 +90238,12 @@ const watchlistStore = (() => {
   // PWA storage containers (and so deletions stick). _hydrate (remote adoption
   // / migration) does NOT stamp — its caller owns the timestamp.
   function _touch() {
-    try { localStorage.setItem(WATCHLIST_TS_KEY, String(Date.now())); } catch (_) {}
+    // v908 · un dispositivo SIN sello que aún no ha visto la lista remota (carga fallida o en vuelo) no se
+    // sella: si no, esta edición ganaría por LWW a la lista real de los otros dispositivos. Queda sin sellar
+    // y la próxima carga buena la UNE con la remota (rama «local sin sellar» de _mergeRemoteState).
+    let _unseen = false;
+    try { _unseen = !_aurixWatchlistTs() && !(_aurixRemoteLoadOutcome === 'ok-row' || _aurixRemoteLoadOutcome === 'no-row'); } catch (_) {}
+    if (!_unseen) { try { localStorage.setItem(WATCHLIST_TS_KEY, String(Date.now())); } catch (_) {} }
     // WATCHLIST-SYNC-1: prompt cross-device propagation (bypasses the 60s
     // throttle, debounced). scheduleStateFlush stays as the catch-all.
     try { if (typeof scheduleWatchlistFlush === 'function') scheduleWatchlistFlush(); } catch (_) {}
