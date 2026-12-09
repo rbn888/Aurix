@@ -34277,3 +34277,6 @@ body.aurix-skeleton #totalValue.skeleton::after { display: none; }   /* una sola
 @media (min-width: 769px) {
   .categories-grid .cat-card .cat-card-value { font-size: 28px; letter-spacing: -0.025em; margin-top: 4px; }
 }
+.range-btn.is-unavailable { opacity: .38; cursor: default; }   /* v913 · H3 — no añade historia */
+.range-btn.is-unavailable:hover { background: none; }
+.wsc-dates-cta { margin-left: 8px; background: none; border: 0; padding: 0; font: inherit; font-size: 12px; font-weight: 650; color: var(--accent, #6ea0ff); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; pointer-events: auto; }   /* v913 · H3 */

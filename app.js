@@ -5177,6 +5177,9 @@ const T = {
     chartReturnSince: d => `desde ${d}`,
     chartRet24Label: 'Rentabilidad 24 h',
     chartDataSince: d => `Datos desde el ${d}`,
+    rangeNoMoreHistory: 'Disponible cuando haya más historia',
+    chartAddDatesCta: 'Añade tus fechas de compra',
+    chartAddDatesToast: 'Toca ✎ en cada compra y añade su fecha: Aurix reconstruye tu historia real.',
     chartValueChange: 'Variación del valor',
     chartRangeReturn: 'Rentabilidad',
     catVsCost: 'desde tu compra',
@@ -5492,6 +5495,8 @@ const T = {
     addQtyLabel:      u => u ? `Cantidad a añadir (${u})` : 'Cantidad a añadir',
     addQtyLabelBase:  'Cantidad a añadir',
     txOpValue:        'Valor de la operación',
+    txExecDateLabel:  'Fecha de la operación',
+    txExecDateHint:   'Se muestra en tus operaciones y permite reconstruir tu historia. No cambia tus cifras.',
     adTxCcyNote:      c => `Precios en ${c}, la moneda en que cotiza el activo.`,
     addQtyLabelCash:  'Importe a añadir',
     newTotalQty:      'Nueva cantidad total',
@@ -9146,6 +9151,9 @@ const T = {
     chartReturnSince: d => `since ${d}`,
     chartRet24Label: '24 h return',
     chartDataSince: d => `Data since ${d}`,
+    rangeNoMoreHistory: 'Available once there is more history',
+    chartAddDatesCta: 'Add your purchase dates',
+    chartAddDatesToast: 'Tap ✎ on each purchase and add its date: Aurix rebuilds your real history.',
     chartValueChange: 'Value change',
     chartRangeReturn: 'Return',
     catVsCost: 'since purchase',
@@ -9442,6 +9450,8 @@ const T = {
     addQtyLabel:      u => u ? `Quantity to add (${u})` : 'Quantity to add',
     addQtyLabelBase:  'Quantity to add',
     txOpValue:        'Transaction value',
+    txExecDateLabel:  'Transaction date',
+    txExecDateHint:   'Shown in your transactions and lets Aurix rebuild your history. It does not change your figures.',
     adTxCcyNote:      c => `Prices in ${c}, the currency the asset trades in.`,
     addQtyLabelCash:  'Amount to add',
     newTotalQty:      'New total quantity',
@@ -46322,12 +46332,37 @@ function _aurixHistoryPresentationBadge(emg, surface) {
     if (_n && Number.isFinite(emg.firstTs)) {
       const loc = (typeof lang !== 'undefined' && lang === 'en') ? 'en-GB' : 'es-ES';
       const d = new Date(emg.firstTs).toLocaleDateString(loc, { day: '2-digit', month: '2-digit' });
-      return { html: '<span class="wsc-metric-val">' + t('chartDataSince')(d) + '</span>', className: 'chart-change flat', pres: pres };
+      // v913 · H3 — si alguna compra no tiene fecha, la historia anterior no se puede reconstruir (v901): se
+      // dice, con un enlace que abre la posición más grande sin fecha para añadirla.
+      const _undated = _aurixUndatedLargestAsset();
+      const _cta = _undated ? ' <button type="button" class="wsc-dates-cta" data-aurix-dates-cta="' + escHtml(_undated.id) + '">' + escHtml(t('chartAddDatesCta')) + '</button>' : '';
+      return { html: '<span class="wsc-metric-val">' + t('chartDataSince')(d) + '</span>' + _cta, className: 'chart-change flat', pres: pres };
     }
   } catch (_) {}
   return { html: '<span class="wsc-metric-val">' + _aurixReturnPresentationText(pres) + '</span>',
            className: 'chart-change flat', pres: pres };
 }
+// v913 · H3 — la posición abierta más grande con alguna COMPRA sin fecha (la que más historia desbloquea).
+function _aurixUndatedLargestAsset() {
+  try {
+    const list = (typeof activeAssets === 'function' ? activeAssets() : []).filter(a => a && a.type !== 'cash' && a.type !== 'real_estate'
+      && (a.transactions || []).some(tx => tx && tx.type === 'buy' && !_aurixValidExecDate(tx.execDate)));
+    if (!list.length) return null;
+    return list.sort((x, y) => (Number(assetValueUSD(y)) || 0) - (Number(assetValueUSD(x)) || 0))[0];
+  } catch (_) { return null; }
+}
+try {
+  if (typeof document !== 'undefined') document.addEventListener('click', e => {
+    const b = e.target && e.target.closest ? e.target.closest('[data-aurix-dates-cta]') : null;
+    if (!b) return;
+    e.preventDefault(); e.stopPropagation();
+    const id = b.getAttribute('data-aurix-dates-cta');
+    if (typeof openAssetDetailModal === 'function' && assets.some(a => a.id === id)) {
+      openAssetDetailModal(id);
+      try { _aurixShowToast(t('chartAddDatesToast'), { duration: 4200 }); } catch (_) {}
+    }
+  }, true);
+} catch (_) {}
 // Días de historia real que dibuja la línea, sólo cuando el rango pide MÁS de los que hay. 24H nunca.
 function _aurixRangeHistoryDays(emg) {
   try {
@@ -57744,6 +57779,7 @@ function _aurixMobileLiteFallback(reason, err, opts) {
 // macrotask via scheduleAurixMobileLite, never inline on boot/hydration.
 function renderAurixMobileLiteChart(range, token) {
   const st = _aurixMobileChartState;
+  try { _aurixSyncRangeAvailability(); } catch (_) {}   // v913 · H3 (paridad móvil)
   try {
     if (typeof token === 'number' && token !== _aurixMobileLiteToken) return;   // superseded
     if (typeof window === 'undefined' || !window.AURIX_MOBILE_SAFE) return;      // phones only
@@ -62655,7 +62691,39 @@ function _setChartNoData(el, state) {
   el.style.display = '';
 }
 
+// v913 · H3 — RANGOS QUE NO AÑADEN HISTORIA. Con 3 días de fotos, 30D y 1A dibujaban exactamente lo mismo
+// que 7D (la curva disponible con «Datos desde el dd/mm»): parecía repetido. Un rango se atenúa si la
+// historia real (más la reconstruida con tus fechas de compra, v901) no llega a la ventana del rango ANTERIOR,
+// porque entonces no enseña nada que ese no enseñe. TOTAL nunca se atenúa (es «todo lo que hay») y el rango
+// activo tampoco (no se le quita al usuario lo que está mirando). Sólo presentación: el motor no cambia.
+const _AURIX_RANGE_PREV_MS = Object.freeze({ '7d': 864e5, '30d': 7 * 864e5, '1y': 30 * 864e5 });
+function _aurixRangeEarliestTs() {
+  let first = Infinity;
+  try { (Array.isArray(categoryHistory) ? categoryHistory : []).forEach(p => { if (p && Number.isFinite(p.ts) && Number(p.total) > 0 && p.ts < first) first = p.ts; }); } catch (_) {}
+  try { if (_aurixReconCache && _aurixReconCache.state === 'ready' && Array.isArray(_aurixReconCache.series) && _aurixReconCache.series.length && Number.isFinite(_aurixReconCache.series[0].ts)) first = Math.min(first, _aurixReconCache.series[0].ts); } catch (_) {}
+  return Number.isFinite(first) ? first : null;
+}
+function _aurixRangeUnavailable(range, now) {
+  const prev = _AURIX_RANGE_PREV_MS[range];
+  if (!prev) return false;
+  const first = _aurixRangeEarliestTs();
+  if (first == null) return false;   // sin historia: lo cubre el esqueleto de los primeros minutos
+  return ((Number.isFinite(now) ? now : Date.now()) - first) <= prev;
+}
+function _aurixSyncRangeAvailability() {
+  try {
+    const now = Date.now();
+    document.querySelectorAll('.range-btn[data-range]').forEach(b => {
+      const r = b.dataset.range;
+      const off = r !== activeRange && _aurixRangeUnavailable(r, now);
+      b.classList.toggle('is-unavailable', off);
+      if (off) { b.setAttribute('aria-disabled', 'true'); b.title = t('rangeNoMoreHistory'); }
+      else if (b.getAttribute('aria-disabled') === 'true') { b.removeAttribute('aria-disabled'); b.removeAttribute('title'); }
+    });
+  } catch (_) {}
+}
 function updateChart(animate = false) {
+  _aurixSyncRangeAvailability();   // v913 · H3
   if (typeof window !== 'undefined' && window.AURIX_MOBILE_SAFE) return;   // P0 mobile-safe
   if (!portfolioChart) return;
   // AURIX-CHART-VISIBLE-ENGINE-CLOSEOUT — auto-diagnostic (debug only). Scheduled on
@@ -62955,6 +63023,7 @@ function onPortfolioChange(animate = false, opts = {}) {
 
 document.querySelectorAll('.range-btn').forEach(btn => {
   btn.addEventListener('click', () => {
+    if (btn.classList.contains('is-unavailable')) return;   // v913 · H3 — no añade historia
     document.querySelectorAll('.range-btn').forEach(b => b.classList.remove('active'));
     btn.classList.add('active');
     activeRange = btn.dataset.range;
@@ -86133,11 +86202,12 @@ function validateTransaction(asset, tx) {
 }
 
 // ── Transaction system ─────────────────────────────────────
-function addTransaction(assetId, type, qty, price) {
+function addTransaction(assetId, type, qty, price, execDate) {
   const asset = assets.find(a => a.id === assetId);
   if (!asset) return;
   if (!asset.transactions) asset.transactions = [];
   const tx = { type, qty, price, ts: Date.now(), assetName: asset.name, pv: _AURIX_TX_PRICE_CONTRACT, pvPrice: price };
+  if (execDate) tx.execDate = execDate;   // v913 · sólo se muestra (ver _aurixValidExecDate)
   asset.transactions.push(tx);
   if (type === 'buy') recordBuy(tx);
   save();
@@ -86154,6 +86224,7 @@ const txTypeHidden = document.getElementById('txTypeHidden');
 
 function openTxModal(assetId) {
   _txAssetId = assetId;
+  { const d = document.getElementById('txExecDate'); if (d) { d.value = ''; d.removeAttribute('aria-invalid'); try { d.max = _aurixRecYmd(new Date()); } catch (_) {} } }   // v913
   txForm.reset();
   txTypeHidden.value = 'buy';
   document.querySelectorAll('#txTypeToggle [data-txtype]')
@@ -86249,18 +86320,30 @@ txForm.addEventListener('submit', e => {
   if (!asset) return;
   if (asset.type !== 'cash' && asset.type !== 'real_estate' && !_aurixNumAmbiguityGate(txQtyInput)) return;
   if (!validateTransaction(asset, { type: txTypeHidden.value, qty, price })) return;
+  // v913 · fecha de la operación (opcional). Vacía = sin fecha; inválida o futura = se marca y no se guarda.
+  const _txDateEl = document.getElementById('txExecDate');
+  const _txDateRaw = _txDateEl ? String(_txDateEl.value || '').trim() : '';
+  const _txDate = _txDateRaw ? _aurixValidExecDate(_txDateRaw) : null;
+  if (_txDateRaw && !_txDate) { try { _txDateEl.setAttribute('aria-invalid', 'true'); _txDateEl.focus(); } catch (_) {} return; }
+  try { if (_txDateEl) _txDateEl.removeAttribute('aria-invalid'); } catch (_) {}
 
   if (_editingTxIndex !== null) {
     if (asset.transactions && asset.transactions[_editingTxIndex]) {
-      const originalTs = asset.transactions[_editingTxIndex].ts;
-      asset.transactions[_editingTxIndex] = {
+      // v913 · EDITAR NO BORRA LO QUE NO SE EDITA. Antes la operación se REESCRIBÍA con sólo tipo, cantidad,
+      // precio y ts: se perdían la fecha de compra (`execDate`), el vínculo con la aportación periódica
+      // (`rec`, así esa fecha se volvía a proponer), el flujo del ledger (`flowId`), `mkt`, `opening`… Ahora
+      // se conserva todo y sólo cambian los campos del formulario.
+      const orig = asset.transactions[_editingTxIndex];
+      const edited = Object.assign({}, orig, {
         type:  txTypeHidden.value,
         qty,
         price,
-        ts:    originalTs,
+        ts:    orig.ts,
         pv: _AURIX_TX_PRICE_CONTRACT,   // reescrita con el contrato nuevo: el precio que se ve es el que se guarda
         pvPrice: price,
-      };
+      });
+      if (_txDate) edited.execDate = _txDate; else delete edited.execDate;
+      asset.transactions[_editingTxIndex] = edited;
       syncCostBasisFromTransactions(asset);
       save();
       render();
@@ -86271,7 +86354,7 @@ txForm.addEventListener('submit', e => {
     }
   } else {
     const addedAssetId = _txAssetId;
-    addTransaction(_txAssetId, txTypeHidden.value, qty, price);
+    addTransaction(_txAssetId, txTypeHidden.value, qty, price, _txDate);
     render();
     onPortfolioChange(true);
     closeTxModal();
@@ -86421,6 +86504,7 @@ document.getElementById('adTxList').addEventListener('click', e => {
     txTypeHidden.value = tx.type;
     document.querySelectorAll('#txTypeToggle [data-txtype]')
       .forEach(b => b.classList.toggle('active', b.dataset.txtype === tx.type));
+    { const d = document.getElementById('txExecDate'); if (d) d.value = _aurixValidExecDate(tx.execDate) || ''; }   // v913
     return;
   }
 

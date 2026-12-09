@@ -1698,6 +1698,12 @@
           <label for="txPrice" data-i18n="txPriceLabel">Precio por unidad</label>
           <input type="text" inputmode="decimal" id="txPrice" placeholder="0,00" data-i18n-ph="numPh2" autocomplete="off">
         </div>
+        <!-- v913 · fecha de la operación (opcional): se muestra y permite reconstruir la historia (v901); no cambia ninguna cifra. -->
+        <div class="form-group">
+          <label for="txExecDate"><span data-i18n="txExecDateLabel">Fecha de la operación</span><span class="label-optional" data-i18n="purchasePriceOptional"> (opcional)</span></label>
+          <input type="date" id="txExecDate" class="pp-date-input" autocomplete="off">
+          <span class="input-hint" data-i18n="txExecDateHint">Se muestra en tus operaciones y permite reconstruir tu historia. No cambia tus cifras.</span>
+        </div>
         <!-- P0 §25 — LO QUE CUESTA O LO QUE SE COBRA, en vivo. Aquí sólo había unidades y
              precio por unidad: el usuario tenía que multiplicar de cabeza para saber cuánto
              dinero movía una compra o una venta. -->
