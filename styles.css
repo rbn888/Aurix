@@ -34532,3 +34532,30 @@ body.aurix-skeleton #totalValue.skeleton::after { display: none; }   /* una sola
 /* v916 · M11 — la fecha escrita en el idioma de la app bajo cada campo de fecha nativo. */
 .aurix-date-echo { display: block; margin-top: 4px; font-size: 12px; color: rgba(200,214,240,0.66); font-variant-numeric: tabular-nums; min-height: 0; }
 .aurix-date-echo:empty { display: none; }
+/* v916 · M15 — el aviso de salir con BOTONES, no con tarjetas vacías: etiqueta centrada, 46 px, y el orden de
+   la decisión (Guardar · Salir sin guardar · Cancelar). En escritorio, los tres en una fila. */
+.ws-modal.is-compact .ws-modal-choices { display: flex; flex-direction: column; gap: 8px; }
+.ws-modal.is-compact .ws-modal-choice { min-height: 46px; padding: 0 16px; display: flex; align-items: center; justify-content: center; text-align: center; border-radius: 999px; }
+.ws-modal.is-compact .ws-modal-choice-t { font-size: 14px; font-weight: 650; }
+.ws-modal.is-compact .ws-modal-choice.is-danger { color: rgba(240,160,160,0.98); border-color: rgba(224,90,90,0.40); background-color: rgba(224,90,90,0.08); }
+.ws-modal.is-compact .ws-modal-actions { margin-top: 8px; }
+.ws-modal.is-compact .ws-modal-actions .ws-modal-btn { width: 100%; min-height: 46px; border-radius: 999px; }
+@media (min-width: 640px) {
+  .ws-modal.is-compact { display: grid; grid-template-columns: 1fr auto; column-gap: 8px; }
+  .ws-modal.is-compact .ws-modal-title, .ws-modal.is-compact .ws-modal-text { grid-column: 1 / -1; }
+  .ws-modal.is-compact .ws-modal-choices { flex-direction: row-reverse; justify-content: flex-start; }
+  .ws-modal.is-compact .ws-modal-actions { margin-top: 0; }
+  .ws-modal.is-compact .ws-modal-actions .ws-modal-btn { width: auto; padding: 0 18px; }
+}
+.ws-modal.is-compact .ws-modal-choice,
+.ws-modal.is-compact .ws-modal-btn {
+  background-image: linear-gradient(180deg, rgba(255,255,255,0.12) 0%, rgba(255,255,255,0.03) 48%, rgba(0,0,0,0.10) 100%);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.17), inset 0 -1px 0 rgba(0,0,0,0.36), 0 1px 2px rgba(0,0,0,0.42);
+}
+@media (min-width: 640px) {
+  .ws-modal.is-compact .ws-modal-actions { grid-column: 1; grid-row: 3; justify-self: end; align-self: center; }
+  .ws-modal.is-compact .ws-modal-choices { grid-column: 2; grid-row: 3; }
+}
+.ws-modal.is-compact { width: min(540px, calc(100vw - 32px)); max-width: none; }
+.ws-modal.is-compact .ws-modal-choice, .ws-modal.is-compact .ws-modal-btn { white-space: nowrap; }
+.ws-modal.is-compact .ws-modal-choice.is-primary { color: #fff; background-color: rgba(74,130,240,0.34); border-color: rgba(120,165,255,0.60); }

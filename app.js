@@ -24440,16 +24440,19 @@ function _wsWorkWire() {
 // El retorno, en UN sitio: lo usan «Volver» de la barra y el atrás del navegador.
 // SALIR CON CAMBIOS SIN GUARDAR: Guardar / Salir sin guardar / Cancelar. Sólo con cambios reales
 // (`_wsToolDirty`) y en una cuenta que puede guardar; sin cambios, se sale sin preguntar.
+// v916 · M15 — Y SÓLO SOBRE UN DOCUMENTO YA GUARDADO. Un cálculo nuevo es de usar y tirar: preguntar en cada
+// uno era ruido (el informe lo vio «en cada cálculo desechable»). Si el usuario quiere conservarlo, tiene
+// «Guardar» a la vista; lo que se protege es el trabajo que ya decidió guardar.
 function _wsNavBackGuarded(fromPop) {
   let dirty = false;
-  try { dirty = _wshView === 'tool' && _wsToolDirty === true && _wsCanPersist(); } catch (_) { dirty = false; }
-  // v876 · P1-03 — LA MISMA REGLA EN ESCENARIOS: editado y guardable ⇒ se pregunta al salir.
+  try { dirty = _wshView === 'tool' && _wsToolDirty === true && !!_wsToolEditId && _wsCanPersist(); } catch (_) { dirty = false; }
+  // v876 · P1-03 — LA MISMA REGLA EN ESCENARIOS: editado y guardable ⇒ se pregunta al salir (v916: si ya estaba guardado).
   let scen = false;
-  try { scen = !dirty && _wshView === 'scenario' && _wsbDirty === true && _wsbTouched === true && _wsCanPersist() && !!(_wsbTwoWay() || {}).ok; } catch (_) { scen = false; }
+  try { scen = !dirty && _wshView === 'scenario' && !!_wsbEditId && _wsbDirty === true && _wsbTouched === true && _wsCanPersist() && !!(_wsbTwoWay() || {}).ok; } catch (_) { scen = false; }
   if (scen) {
     const restoreS = () => { if (fromPop) { try { history.pushState(Object.assign({}, history.state || {}, { aurixWork: 1 }), ''); _wsWorkHist = true; } catch (_) {} } };
     _wsChoiceModal({
-      title: t('wsexit_title'), text: t('wsexit_text'),
+      title: t('wsexit_title'), text: t('wsexit_text'), compact: true,
       options: [
         { label: t('wsexit_save'), primary: true, run: () => { restoreS(); _wsbSaveInstance(); } },
         { label: t('wsexit_discard'), danger: true, run: () => { _wsbTouched = false; _wsNavBack(); } },
@@ -24461,7 +24464,7 @@ function _wsNavBackGuarded(fromPop) {
   if (!dirty) { _wsNavBack(); return; }
   const restore = () => { if (fromPop) { try { history.pushState(Object.assign({}, history.state || {}, { aurixWork: 1 }), ''); _wsWorkHist = true; } catch (_) {} } };
   _wsChoiceModal({
-    title: t('wsexit_title'), text: t('wsexit_text'),
+    title: t('wsexit_title'), text: t('wsexit_text'), compact: true,
     options: [
       { label: t('wsexit_save'), primary: true, run: () => {
         if (_wsToolEditId) { _wsToolCommit(null, false); if (!_wsToolDirty) { _wsNavBack(); return; } restore(); }
@@ -25277,7 +25280,7 @@ function _wsChoiceModal(o) {
   ov.id = 'wsConfirmModal'; ov.className = 'ws-modal-overlay';
   const opts = (o.options || []).filter(Boolean);
   ov.innerHTML = `
-    <div class="ws-modal is-choice" role="dialog" aria-modal="true" aria-labelledby="wsModalTitle">
+    <div class="ws-modal is-choice${o.compact ? ' is-compact' : ''}" role="dialog" aria-modal="true" aria-labelledby="wsModalTitle">
       <h3 class="ws-modal-title" id="wsModalTitle">${esc(o.title)}</h3>
       ${o.text ? `<p class="ws-modal-text">${esc(o.text)}</p>` : ''}
       <div class="ws-modal-choices">
