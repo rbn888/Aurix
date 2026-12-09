@@ -34564,3 +34564,13 @@ body.aurix-skeleton #totalValue.skeleton::after { display: none; }   /* una sola
    (el de «elegido») y parecían seleccionadas; pasan a un filo neutro. El diálogo recibe el foco sin aro. */
 #settingsOverlay .settings-section { border-color: rgba(255,255,255,0.08) !important; }
 #settingsOverlay .modal--settings:focus { outline: none; }
+/* v917 · L4 — la hoja de aportación no cambia de alto al validar: el aviso vive en la fila de «Guardar», a su
+   izquierda (hasta dos líneas caben en el alto del botón), en vez de abrir una fila nueva encima. */
+.rec-actions { align-items: center; min-height: 50px; }
+.rec-actions > .rec-err { flex: 1 1 auto; min-width: 0; margin: 0; line-height: 1.35; font-size: 12px; text-align: left; }
+.rec-actions > .rec-err:empty { display: block; visibility: hidden; }
+/* v917 · L4 — Comprar / Vender sin hueco bajo «Confirmar»: el cuerpo de las hojas móviles reserva 96 px abajo, pero
+   estas dos ya terminan por ENCIMA de la barra inferior, así que el hueco era aire. */
+@media (max-width: 768px) {
+  #addOverlay .modal-body, #reduceOverlay .modal-body { padding-bottom: calc(20px + env(safe-area-inset-bottom, 0px)); }
+}

@@ -98022,7 +98022,19 @@ function _aurixRecSyncManageBtn(a, ov) {
   if (sum) sum.textContent = (a && a.recurring) ? _aurixRecSummary(a) : '';
 }
 // ── Hoja reutilizable (mismo acabado que «Gestionar») ──
+// v917 · L3 — Esc cierra las hojas de aportación periódica, como ya hacían Comprar, Vender y Gestionar.
+let _aurixRecEscWired = false;
 function _aurixRecSheet(id, html) {
+  if (!_aurixRecEscWired) {
+    _aurixRecEscWired = true;
+    document.addEventListener('keydown', e => {
+      if (e.key !== 'Escape') return;
+      const open = [...document.querySelectorAll('.rec-overlay.open')];
+      if (!open.length) return;
+      e.stopPropagation();
+      _aurixRecClose(open[open.length - 1].id);
+    });
+  }
   let ov = document.getElementById(id);
   if (!ov) {
     ov = document.createElement('div');
@@ -98062,8 +98074,8 @@ function aurixRecOpenEditor(assetId) {
         <select class="rec-in" name="weekday">${wdOpts}</select></label>
       <label class="rec-f"><span>${escHtml(t('rec_start'))}</span>
         <input class="rec-in" name="start" type="date" value="${escHtml(r ? r.start : _aurixRecYmd(new Date()))}"></label>
-      <p class="rec-err" role="alert"></p>
       <div class="rec-actions">
+        <p class="rec-err" role="alert"></p>
         ${r ? `<button type="button" class="rec-btn rec-btn--ghost" data-rec-remove>${escHtml(t('rec_remove'))}</button>` : ''}
         <button type="submit" class="rec-btn rec-btn--primary">${escHtml(t('rec_save'))}</button>
       </div>
