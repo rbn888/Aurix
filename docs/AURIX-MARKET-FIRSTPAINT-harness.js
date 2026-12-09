@@ -152,8 +152,9 @@ if (!missing.length) {
   // el parcheo in-place lo vea como "sin diferencia" y no toque el DOM.
   ok('3B.3 mismo símbolo ⇒ misma forma exacta en renders sucesivos',
      S._mktSparkPreviewSvg('SOL') === S._mktSparkPreviewSvg('SOL'));
-  ok('3B.4 símbolos distintos ⇒ formas distintas (no es una plantilla plana)',
-     S._mktSparkPreviewSvg('SOL') !== S._mktSparkPreviewSvg('ADA'));
+  // v910 · M3 — RE-DECIDIDO: «formas distintas por símbolo» hacía que el relleno se leyera como mercado.
+  ok('3B.4 el provisional es PLANO para todos los símbolos (no dibuja ninguna forma de mercado)',
+     S._mktSparkPreviewSvg('SOL') === S._mktSparkPreviewSvg('ADA') && /points="0,16 100,16"/.test(S._mktSparkPreviewSvg('SOL')));
   // Este assert mira CÓDIGO, no prosa: el comentario de la función cita literalmente el
   // `Math.random()` retirado para explicar por qué el provisional es determinista.
   const stripComments = s => String(s || '').replace(/\/\*[\s\S]*?\*\//g, '')
@@ -175,8 +176,10 @@ if (!missing.length) {
     return Math.max.apply(null, ys) - Math.min.apply(null, ys);
   };
   const amps = ['SOL', 'ADA', 'USDC', 'AAVE', 'BTC', 'XRP', 'USDT', 'BNB'].map(s => ampOf(S._mktSparkPreviewSvg(s)));
-  ok('3B.6b toda forma llena la caja (>=60% del alto): ninguna se lee como celda vacía',
-     Math.min.apply(null, amps) >= 32 * 0.6, 'min=' + Math.min.apply(null, amps).toFixed(1) + '/32');
+  // v910 · M3 — RE-DECIDIDO: amplitud 0 (no sugiere dirección); se distingue de una celda vacía por el trazo
+  // discontinuo visible, no por una forma inventada que ocupe la caja.
+  ok('3B.6b sin amplitud (no sube ni baja) y con trazo discontinuo visible (no es una celda vacía)',
+     Math.max.apply(null, amps) === 0 && /stroke-dasharray="3 4"/.test(S._mktSparkPreviewSvg('SOL')), 'max=' + Math.max.apply(null, amps));
   ok('3B.7 es una línea, no un gráfico con relleno ni área',
      !/<path/.test(up) && !/gradient/i.test(up) && (up.match(/<polyline/g) || []).length === 1);
   // SIN REFLOW: el provisional y el gráfico real ocupan la MISMA celda; el provisional se

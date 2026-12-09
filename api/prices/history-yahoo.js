@@ -174,12 +174,21 @@ function _normalizeYahooChart(symbol, range, interval, raw) {
     });
   }
 
+  // v910 · M3 — CIERRE ANTERIOR (dato real de Yahoo, `chartPreviousClose`) sólo en la ventana de un día y
+  // fuera de cripto (que cotiza sin cierre). La serie intradía empieza en la APERTURA; la variación del día se
+  // mide contra el CIERRE de ayer: con un hueco entre ambos, línea y % decían cosas distintas (TSLA abrió por
+  // debajo y subió: línea +3 %, día −0,9 %). Con este punto el cliente empieza la línea donde empieza el %.
+  const _pc = Number(meta.chartPreviousClose);
+  const previousClose = (range === '1d' && String(meta.instrumentType || '').toUpperCase() !== 'CRYPTOCURRENCY'
+    && Number.isFinite(_pc) && _pc > 0) ? _pc * _scale : null;
+
   return {
     ok:          true,
     symbol:      symbol.toUpperCase(),
     source:      'yahoo',
     currency:    currency,
     granularity: interval,
+    previousClose,
     points,
   };
 }

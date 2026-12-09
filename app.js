@@ -69672,37 +69672,16 @@ const CRYPTO_FALLBACK = [
 // hueco. El único dibujo con valor informativo sigue siendo el histórico real
 // (_mktHistoryFetchVisible → _mktHistoryApplyToRow), que lo reemplaza en cuanto llega.
 function _mktSparkPreviewSvg(sym) {
-  // PRNG sembrado con el símbolo (FNV-1a → xorshift32). La estabilidad es un requisito, no un
-  // detalle: con `Math.random()` cada render redibujaría otra forma y el "provisional" se vería
-  // temblar, que es justo la aparición progresiva que este bloque elimina.
-  const s = String(sym || 'aurix');
-  let h = 2166136261;
-  for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
-  let seed = (h >>> 0) || 1;
-  const rnd = () => {
-    seed ^= seed << 13; seed >>>= 0;
-    seed ^= seed >>> 17;
-    seed ^= seed << 5;  seed >>>= 0;
-    return (seed % 1000) / 1000;
-  };
-  const N = 24;
-  const raw = [];
-  let y = 0.5;
-  for (let i = 0; i < N; i++) { y += (rnd() - 0.5) * 0.2; raw.push(y); }
-  // NORMALIZACIÓN AL ALTO DE LA CAJA. Sin esto el paseo se queda cerca del centro y la línea
-  // ocupa 6-9 px de los 28 de la celda: medido en producción, se lee como celda VACÍA, que es
-  // exactamente el hueco que este bloque elimina. Reescalando min..max a la banda 14–86 % del
-  // viewBox, toda forma tiene amplitud visible sea cual sea la semilla.
-  const lo = Math.min.apply(null, raw), hi = Math.max.apply(null, raw);
-  const span = hi - lo;
-  const pts = raw.map((v, i) => {
-    const n = span > 1e-6 ? (v - lo) / span : 0.5;      // degenerado (plano) → centrado
-    return `${(i * (100 / (N - 1))).toFixed(2)},${((0.86 - n * 0.72) * 32).toFixed(2)}`;
-  });
+  // v910 · M3 — UNA LÍNEA PLANA Y DISCONTINUA a media altura. La versión anterior dibujaba un paseo con
+  // forma propia por símbolo, escalado a toda la caja: aunque fuera gris, se LEÍA como mercado (el
+  // especialista vio «MSFT +3,99 % con la línea hacia abajo» cuando la serie real de MSFT subía) y se
+  // quedaba para siempre en las filas sin histórico. Plana no codifica dirección; discontinua no se
+  // confunde con una celda vacía ni con un gráfico real. Igual para todos los símbolos (determinista).
+  void sym;
   return '<svg class="mkt-spark-preview" viewBox="0 0 100 32" preserveAspectRatio="none"'
-       + ' aria-hidden="true" focusable="false"><polyline points="' + pts.join(' ')
-       + '" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round"'
-       + ' stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>';
+       + ' aria-hidden="true" focusable="false"><polyline points="0,16 100,16"'
+       + ' fill="none" stroke="currentColor" stroke-width="1.25" stroke-dasharray="3 4" stroke-linecap="round"'
+       + ' vector-effect="non-scaling-stroke"/></svg>';
 }
 
 function normalizeMarketData(raw, type, symbol) {
