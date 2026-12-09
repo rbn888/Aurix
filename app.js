@@ -93938,7 +93938,9 @@ function openSettingsPanel(section) {
   ov.classList.add('open');
   document.body.classList.add('modal-open');
   // Foco al cierre de la tarjeta: es el control siempre accesible del modal.
-  try { const c = document.getElementById('settingsClose'); if (c) setTimeout(() => c.focus(), 0); } catch (_) {}
+  // v917 · L1 — el foco inicial va al DIÁLOGO (tabindex -1, sin aro), no a la «✕»: el aro sobre la «✕» al abrir
+  // era un segundo resaltado junto a la opción activa. El teclado sigue entrando desde el diálogo.
+  try { const d = document.querySelector('#settingsOverlay .modal--settings'); if (d) { if (!d.hasAttribute('tabindex')) d.setAttribute('tabindex', '-1'); setTimeout(() => d.focus({ preventScroll: true }), 0); } } catch (_) {}
 }
 function closeSettingsPanel() {
   const ov = document.getElementById('settingsOverlay');

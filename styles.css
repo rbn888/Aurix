@@ -34560,3 +34560,7 @@ body.aurix-skeleton #totalValue.skeleton::after { display: none; }   /* una sola
 .plan-compare-list li { position: relative; padding-left: 16px; font-size: 13px; line-height: 1.4; color: rgba(225,232,248,0.9); }
 .plan-compare-list li::before { content: ''; position: absolute; left: 2px; top: .55em; width: 6px; height: 6px; border-radius: 50%; background: rgba(140,170,230,0.6); }
 .plan-compare-col.is-premium li::before { background: rgba(244,196,90,0.85); }
+/* v917 · L1 — en Ajustes sólo se resalta la opción ACTIVA. Las tarjetas de cada sección llevaban un borde azul
+   (el de «elegido») y parecían seleccionadas; pasan a un filo neutro. El diálogo recibe el foco sin aro. */
+#settingsOverlay .settings-section { border-color: rgba(255,255,255,0.08) !important; }
+#settingsOverlay .modal--settings:focus { outline: none; }

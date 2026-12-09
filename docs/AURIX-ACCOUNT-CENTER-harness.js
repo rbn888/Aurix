@@ -134,8 +134,10 @@ ok('7.1 en móvil también se muestra SÓLO la sección activa (antes se apilaba
    /@media \(max-width: 768px\)[\s\S]{0,2400}\.settings-section\.is-active\{ display:flex; \}/.test(cssCode));
 ok('7.2 el rail sigue oculto en móvil (la navegación es el menú)',
    /@media \(max-width: 768px\)[\s\S]{0,200}\.settings-nav\{ display:none; \}/.test(cssCode));
-ok('7.3 el foco entra al cierre de la tarjeta al abrir',
-   /getElementById\('settingsClose'\); if \(c\) setTimeout\(\(\) => c\.focus\(\), 0\)/.test(app));
+// v917 · L1 — RE-DECIDIDO: el foco entra al DIÁLOGO (tabindex -1, sin aro), no a la «✕»; el aro sobre la «✕»
+// era un segundo resaltado junto a la opción activa (informe 09-12). El invariante —el foco entra en la tarjeta— se mantiene.
+ok('7.3 el foco entra en la tarjeta al abrir (el propio diálogo)',
+   /querySelector\('#settingsOverlay \.modal--settings'\); if \(d\) \{ if \(!d\.hasAttribute\('tabindex'\)\) d\.setAttribute\('tabindex', '-1'\); setTimeout\(\(\) => d\.focus\(\{ preventScroll: true \}\), 0\);/.test(app));
 ok('7.4 el foco vuelve al botón de menú al cerrar',
    /getElementById\('menuToggle'\); if \(t\) t\.focus\(\{ preventScroll: true \}\)/.test(app));
 ok('7.5 el bloqueo de scroll del body se libera al cerrar (sin scroll atascado)',
