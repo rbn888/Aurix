@@ -34226,14 +34226,14 @@ dl.mkt-prv-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax
 
 /* v904 · recarga sin saltos: el patrimonio aparece con un fundido corto (sin contar desde 0) y la
    cápsula de Salud guarda su sitio con una línea de carga hasta que llegan los precios. */
-.summary-total.value-fade-in { animation: fade-in 280ms var(--ease-out) both; }
+.summary-total.value-fade-in, .detail-hero-value.value-fade-in { animation: fade-in 280ms var(--ease-out) both; }
 .aurix-signal.is-wait .aurix-signal-msg {
   display: inline-block; width: 150px; max-width: 100%; color: transparent;
   border-radius: 999px; background: rgba(255,255,255,0.08);
   animation: intccSkelPulse 1.4s ease-in-out infinite;
 }
 @media (prefers-reduced-motion: reduce) {
-  .summary-total.value-fade-in, .aurix-signal.is-wait .aurix-signal-msg { animation: none; }
+  .summary-total.value-fade-in, .detail-hero-value.value-fade-in, .aurix-signal.is-wait .aurix-signal-msg { animation: none; }
 }
 
 /* v910 · H4 — mientras la cartera de la cuenta no ha cargado (body.aurix-skeleton), nada afirma un estado:

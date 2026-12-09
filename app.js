@@ -63745,7 +63745,7 @@ function countUpTotalValue(targetBase) {
 }
 
 // Animates the detail-hero value element.
-// - First entry into a category  → count up from 0 (900ms)
+// - First entry into a category  → the card's value at once, short fade (v910 · H5)
 // - Subsequent price tick        → smooth interpolation (450ms) + color flash
 // Cancelled and reset whenever the user leaves the category view.
 function _animateHeroValue(el, target) {
@@ -63759,6 +63759,15 @@ function _animateHeroValue(el, target) {
     return;
   }
 
+  // v910 · H5 — al ENTRAR en la categoría la cifra es la de la tarjeta que se acaba de pulsar, sin contar desde
+  // 0 (Cripto «7.568,45 → 9.882,10», Inmuebles «0,87 → 1,00»: un patrimonio falso en cada fotograma). Fundido
+  // corto; la interpolación de abajo queda SÓLO para un cambio real de precio con la vista ya abierta.
+  if (isFirstEntry) {
+    _heroValueShown = target;
+    el.textContent = formatBase(target);
+    if (!reducedMotion) { el.classList.remove('value-fade-in'); void el.offsetWidth; el.classList.add('value-fade-in'); }
+    return;
+  }
   const start = isFirstEntry ? 0 : (_heroValueShown || 0);
   const dur   = isFirstEntry
     ? (reducedMotion ? 0 : 900)
@@ -65199,13 +65208,13 @@ function renderDetailHero(type, typeAssets) {
   heroEl.querySelector('.detail-hero-dot').style.background = m.color;
   heroEl.querySelector('.detail-hero-type').textContent     = m.label.toUpperCase();
 
-  // On category switch: reset hero animation so it counts up from 0 for new category
+  // On category switch: reset hero animation so the new category paints its own value fresh
   if (_detailChartType !== type) {
     if (_heroRaf) { cancelAnimationFrame(_heroRaf); _heroRaf = null; }
     _heroValueShown = null;
   }
 
-  // Animated value: count-up from 0 on first entry, smooth interpolation on update
+  // Value: exact on entry, smooth interpolation only on a real update
   _animateHeroValue(heroEl.querySelector('.detail-hero-value'), totalValue);
 
   // CATEGORY-HERO-PREMIUM-FINAL — populate the metadata rail. Captions
