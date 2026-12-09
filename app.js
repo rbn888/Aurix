@@ -59611,7 +59611,7 @@ async function _aurixPceComputeRow(args) {
     const list = (typeof investableAssets === 'function') ? investableAssets() : [];
     for (const a of list) {
       const tp = String((a && a.type) || '').toLowerCase();
-      const sym = (a && a.priceSource !== 'manual' && (a.marketSymbol || a.ticker)) || '';
+      const sym = (a && (a.marketSymbol || a.ticker)) || '';
       const feed = (tp === 'crypto' && a.coinId)
         || ((tp === 'stock' || tp === 'etf' || tp === 'fund' || tp === 'index') && sym)
         || (tp === 'metal' && (sym || a.ticker === 'XAU' || a.ticker === 'XAG'))
@@ -60348,7 +60348,6 @@ function _aurixAssetPickAdapter(asset) {
   const a = asset || {};
   const tp = String(a.type || '').toLowerCase();
   if (tp === 'cash' || tp === 'real_estate') return null;
-  if (a.priceSource === 'manual') return null;   // v916 · activo propio: no hay serie de mercado que pedir
   if (tp === 'crypto' && a.coinId) {
     // `pairSymbol` sólo lo usa el adaptador para la ventana larga de ALL.
     return { kind: 'crypto', args: { coinId: String(a.coinId), pairSymbol: _aurixCryptoPairSymbol(a) } };
@@ -63698,9 +63697,7 @@ async function _refreshPricesImpl() {
   // ── Legacy migration (one-time data fix) ──────────────────────────────
   let migrated = false;
   assets.forEach(a => {
-    // v916 · un ACTIVO PROPIO (alta sin cotización) vale el precio del usuario: su «ticker» son letras de su
-    // nombre y convertirlo en símbolo de mercado le pondría la cotización de otro valor (GOLD, CASA…).
-    if ((a.type === 'stock' || a.type === 'etf') && !a.marketSymbol && a.ticker && a.priceSource !== 'manual') {
+    if ((a.type === 'stock' || a.type === 'etf') && !a.marketSymbol && a.ticker) {
       a.marketSymbol = a.ticker.toUpperCase(); migrated = true;
     }
     if (a.type === 'metal' && !a.marketSymbol && a.ticker) {
@@ -63775,7 +63772,7 @@ async function _refreshPricesImpl() {
         a.price = d.usd;
       }
       a.change24h = d.usd_24h_change ?? a.change24h;
-    } else if (a.marketSymbol && marketPrices[a.marketSymbol] && a.priceSource !== 'manual') {
+    } else if (a.marketSymbol && marketPrices[a.marketSymbol]) {
       const m = marketPrices[a.marketSymbol];
       // PRICES-PRESERVE-1: same guard for stocks/ETFs/metals/funds.
       // collectMarketPriceData already drops null prices upstream, but
@@ -64148,7 +64145,6 @@ const _AURIX_NON_US_SUFFIX = Object.freeze(['L','AS','DE','PA','MI','MC','SW','T
 function _aurixAssetMarketKind(asset) {
   if (!asset) return null;
   const type = String(asset.type || '');
-  if (asset.priceSource === 'manual') return null;   // v916 · activo propio: no cotiza en ningún mercado
   if (type === 'crypto') return 'crypto';
   if (type !== 'stock' && type !== 'etf') return null;
   const sym = String(asset.marketSymbol || asset.ticker || '').trim().toUpperCase();
@@ -83569,10 +83565,8 @@ function renderSuggestions(results, query, loading = false) {
         setTimeout(() => { try { document.getElementById('isinInput')?.focus(); } catch (_) {} }, 30);
       } else {
         const f = (document.getElementById('modalOverlay')?.querySelector('.modal')?.dataset.searchFilter) || '';
-        // La clase la pone la categoría elegida; si no hay una clara (metales, «todos»), «otros»: nunca se
-        // inventa que es una acción. La moneda por defecto, la del usuario.
-        const type = ({ stocks: 'stock', stock: 'stock', crypto: 'crypto', etf: 'etf', fund: 'etf', funds: 'etf' })[String(f).toLowerCase()] || 'other';
-        enterManualMode('', { name: _q.slice(0, 60), type, custom: true, currency: (typeof baseCurrency !== 'undefined' && baseCurrency) || 'USD' });
+        const type = ({ stocks: 'stock', stock: 'stock', crypto: 'crypto', etf: 'etf', fund: 'etf', funds: 'etf' })[String(f).toLowerCase()] || 'stock';
+        enterManualMode('', { name: _q.slice(0, 60), type, custom: true });
       }
     }));
     return;
@@ -84227,7 +84221,7 @@ let _aurixManualCustom = false;
 try { document.getElementById('manualPrice')?.addEventListener('input', e => e.target.removeAttribute('aria-invalid')); } catch (_) {}   // v916 · alta de un activo propio desde «Sin resultados»: precio obligatorio
 function _aurixManualPriceLabel(required) {
   const el = document.querySelector('label[for="manualPrice"] .label-optional');
-  if (el) { el.setAttribute('data-i18n', required ? 'manualPriceRequired' : 'manualPriceOptional'); el.textContent = required ? t('manualPriceRequired') : t('manualPriceOptional'); }
+  if (el) el.textContent = required ? t('manualPriceRequired') : t('manualPriceOptional');
 }
 function enterManualMode(isin, prefill = {}) {
   isManualMode         = true;
@@ -85278,7 +85272,6 @@ assetForm.addEventListener('submit', e => {
         costBasis:     qty * (price > 0 ? price : 1),
         location:      _newLoc,            // WL.2: optional Wealth Location metadata
         transactions:  [{ type: 'buy', qty, price: price > 0 ? price : 1, ts: _mBuyTs, pv: _AURIX_TX_PRICE_CONTRACT, pvPrice: price > 0 ? price : 1 }],
-        ...(_aurixManualCustom ? { priceSource: 'manual' } : {}),   // v916 · su valor es SIEMPRE el precio del usuario
       });
       _ledgerTrade(assets.find(a => a.id === manualFlashId), 'buy', qty, _mBuyPx, _mBuyTs);
     }
