@@ -34235,3 +34235,10 @@ dl.mkt-prv-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax
 @media (prefers-reduced-motion: reduce) {
   .summary-total.value-fade-in, .aurix-signal.is-wait .aurix-signal-msg { animation: none; }
 }
+
+/* v910 · H4 — mientras la cartera de la cuenta no ha cargado (body.aurix-skeleton), nada afirma un estado:
+   ni «precios no cargados» ni una cápsula de Salud vacía. */
+body.aurix-skeleton .update-indicator,
+body.aurix-skeleton #aurixSignal { visibility: hidden; }
+body.aurix-skeleton #totalValue.skeleton::after { display: none; }   /* una sola barra de carga, no dos */
+.menu-identity-badge[data-tier="pending"], .settings-tier-chip[data-tier="pending"] { visibility: hidden; }   /* v910 · H4 — plan aún sin contestar */

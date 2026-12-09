@@ -7184,6 +7184,7 @@ const T = {
     wsfc_cta:          'Descubrir Espacio completo',
     // La espera mientras el servidor resuelve el plan. No afirma NADA del plan.
     wsfc_pending:      'Preparando tu espacio de trabajo…',
+    intel_pending:     'Preparando tu análisis…',
     // ── §B · «TUS PLANES» EN EL DASHBOARD ────────────────────────────────────
     // Ninguna etiqueta nombra un PERIODO: «este mes» exigiría un selector que el
     // Presupuesto todavía no tiene, y nombrarlo sería inventarlo.
@@ -10759,6 +10760,7 @@ const T = {
     wsfc_eg:           'For example: work out a mortgage payment, prepare this month’s budget or see how far you are from a goal.',
     wsfc_cta:          'Explore the full Workspace',
     wsfc_pending:      'Preparing your workspace…',
+    intel_pending:     'Preparing your analysis…',
     wspl_title:           'Your plans',
     wspl_continue:        'Continue',
     wspl_menu:            'More options',
@@ -13086,6 +13088,7 @@ async function _aurixResyncFromRemote(reason) {
     if (decision.apply === 'remote' && isValidPortfolioData(remote)) {
       const flat = convertFromNewToFlat(remote.assets, remote.holdings, _aurixLegacyFallbackById());
       assets = flat;
+      try { _aurixPrevAssetCount = Array.isArray(assets) ? assets.length : 0; } catch (_) {}   // v910 · tampoco al sincronizar
       // A remote-originated RESET is a legitimate reduction → use the destructive 'remote-reset'
       // context so the integrity lock permits clearing local; otherwise a non-reducing 'remote-sync'.
       const _ctx = (decision.reason === 'remote-reset') ? 'remote-reset' : 'remote-sync';
@@ -63643,7 +63646,6 @@ async function _refreshPricesImpl() {
 // ── Animated count-up for total value ─────────────────────
 let _countUpRaf      = null;
 let _countUpCurrent  = null;   // last value we displayed (in base currency)
-const _AURIX_HERO_SEEN_KEY = 'aurix_hero_seen';   // v904 · sólo un «ya se vio» de pestaña, nunca una cifra
 
 // ── Animated count-up for the detail view hero value ──────
 let _heroRaf         = null;
@@ -63681,40 +63683,14 @@ try { if (typeof window !== 'undefined') { let _fitRaf = 0; window.addEventListe
 function countUpTotalValue(targetBase) {
   totalValueEl.classList.remove('skeleton'); totalValueEl.removeAttribute('aria-hidden');
 
-  // First load: count up from 0 (gives the "live numbers waking up" feel)
+  // Primera pintura: la cifra REAL con un fundido corto. v910 · H4 — antes contaba desde 0 durante 1,2 s
+  // la primera vez en cada pestaña: «0,00 €» y una docena de patrimonios falsos por el camino. Ningún
+  // fotograma enseña una cifra que no sea la tuya (v904 ya lo hacía así al recargar).
   if (_countUpCurrent === null) {
-    _countUpCurrent = 0;
-    // v904 · SÓLO la primera vez en esta pestaña. Al recargar, la cifra ya la habías visto: contar otra
-    // vez desde 0 se leía como un salto del patrimonio. Aparece con un fundido corto, sin mover dígitos.
-    let _seenHero = false;
-    try { _seenHero = sessionStorage.getItem(_AURIX_HERO_SEEN_KEY) === '1'; sessionStorage.setItem(_AURIX_HERO_SEEN_KEY, '1'); } catch (_) {}
-    if (_seenHero && !reducedMotion) {
-      _countUpCurrent = targetBase;
-      totalValueEl.textContent = formatBase(targetBase);
-      _applyValueSizeClass();
-      totalValueEl.classList.remove('value-fade-in'); void totalValueEl.offsetWidth; totalValueEl.classList.add('value-fade-in');
-      return;
-    }
-    if (reducedMotion) {
-      _countUpCurrent = targetBase;
-      totalValueEl.textContent = formatBase(targetBase);
-      _applyValueSizeClass();
-      return;
-    }
-    const end      = targetBase;
-    _aurixFitHeroValue(formatBase(end));   // tamaño del texto FINAL desde el primer frame
-    const dur      = 1200;
-    const t0       = performance.now();
-    function easeOutFirst(t) { return 1 - Math.pow(1 - t, 2.5); }
-    _countUpCurrent = end;
-    (function step(now) {
-      // El timestamp de rAF es el INICIO del frame y puede ser anterior a t0: sin el suelo, el easing
-      // extrapola por debajo de 0 y el patrimonio aparecía un instante en negativo.
-      const p = Math.max(0, Math.min((now - t0) / dur, 1));
-      totalValueEl.textContent = formatBase(end * easeOutFirst(p));
-      if (p < 1) { _countUpRaf = requestAnimationFrame(step); }
-      else        { _countUpRaf = null; totalValueEl.textContent = formatBase(end); _applyValueSizeClass(); }
-    })(t0);
+    _countUpCurrent = targetBase;
+    totalValueEl.textContent = formatBase(targetBase);
+    _applyValueSizeClass();
+    if (!reducedMotion) { totalValueEl.classList.remove('value-fade-in'); void totalValueEl.offsetWidth; totalValueEl.classList.add('value-fade-in'); }
     return;
   }
 
@@ -70994,6 +70970,16 @@ function _aurixIntelScheduleRefresh() {
   }, 600);
 }
 
+// v910 · H4 — TRES respuestas, como Workspace (`_wsPremiumShell`): mientras el plan no ha contestado NO se
+// afirma que el usuario es Free. Al recargar estando en Intelligence, un cliente Premium veía la portada con
+// «Análisis bloqueado» hasta que el servidor confirmaba su plan. `_aurixEntApplyToUi` repinta la pestaña en
+// cuanto contesta (también si contesta Free o si falla: entonces sí, la portada, fail-closed).
+function _aurixIntelligencePendingHTML() {
+  const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  return '<section class="aurix-intelligence-screen wsfc-pending" data-intel-view="pending" aria-busy="true">'
+    + '<div class="wsfc-pending-stage"><span class="wsfc-pending-spinner" aria-hidden="true"></span>'
+    + '<p class="wsfc-pending-text">' + esc(t('intel_pending')) + '</p></div></section>';
+}
 function renderIntelligenceTab() {
   // La firma material con la que se pinta: el refresco compara contra ÉSTA.
   try { _intelRefreshSig = _aurixIntelMaterialSig(); } catch (_) {}
@@ -71006,6 +70992,7 @@ function renderIntelligenceTab() {
   // sin lectura válida todavía) ve el preview real de INT.PREVIEW.V1; con
   // intelligence.full=true se ve la superficie completa. El preview es el fallback
   // fail-closed, no una pantalla de bloqueo.
+  if (!hasFeature('intelligence.full') && _aurixPlanPending())   // v910 · H4 — ver _aurixIntelligencePendingHTML return _aurixIntelligencePendingHTML();
   if (!hasFeature('intelligence.full')) return _aurixIntelligencePreviewHTML();
   // INT.1 — premium deterministic portfolio intelligence layer. Reads only
   // existing data (snapshot + distributions); no new APIs, no AI, no external
@@ -81350,6 +81337,9 @@ function render(animate = false) {
   });
 
   if (activeAssets().length === 0) {
+    // v910 · H4 — con sesión y la cartera aún sin cargar, «Empieza creando tu cartera» es FALSO para quien
+    // tiene activos (se veía si el servidor tardaba más que el splash). Esqueleto hasta saberlo.
+    if (_aurixPortfolioUnresolved()) { _aurixPaintCardSkeleton(); return; }
     _applyEmptyStateForCategory(null);
     assetsListEl.appendChild(emptyStateEl);
     return;
@@ -87366,6 +87356,12 @@ document.getElementById('appRoot').style.opacity = '0';
 // dashboard's first paint to data readiness — the regression that caused this
 // incident is now structurally impossible on mobile.
 let _aurixRenderContractApplied = false;
+// v910 · H4 — ¿hay sesión pero la cartera de la cuenta todavía no se ha cargado en este arranque? Mientras
+// sea así, nada puede afirmar «0 activos» ni «cartera vacía». Sin sesión (o ya cargada) ⇒ false.
+function _aurixPortfolioUnresolved() {
+  try { if (window.__aurixBootReady && window.__aurixBootReady.portfolio) return false; } catch (_) { return false; }
+  return _aurixHasCachedSession();
+}
 function _aurixHasCachedSession() {
   // Synchronous best-effort: a Supabase auth token in localStorage means the user is
   // (very likely) signed in, so revealing the shell first won't flash before a login
@@ -87416,6 +87412,11 @@ if (typeof window !== 'undefined') { window._aurixApplyRenderContract = _aurixAp
 // Apply NOW — app.js loads at the end of <body> so the shell DOM is parsed and the
 // nav listeners are already bound; the shell is interactive the instant it appears.
 _aurixApplyRenderContract();
+// v910 · H4 — ESCRITORIO. El HTML trae la tarjeta «Empieza creando tu cartera» dentro de la lista y en
+// escritorio nadie la sustituía hasta el primer render con datos: si el servidor tardaba más que el splash
+// (tope de 4,5 s), un cliente con activos veía la invitación a crear su cartera. Con sesión, la lista nace
+// como esqueleto (el mismo del móvil) y el primer render real lo retira (`_aurixClearCardSkeleton`).
+try { if (!_aurixRenderContractApplied && _aurixHasCachedSession() && location.pathname.indexOf('login') < 0) _aurixPaintCardSkeleton(); } catch (_) {}
 
 // ── AURIX-READY-FIRST-1 (SPEC 3.2) ──────────────────────────────────────────
 // READY GATE: the premium splash (#bootLoader) must clear ONLY when the first
@@ -87616,6 +87617,9 @@ function _aurixPreloadBootIcons() {
     try { if (window.__AURIX_BOOT) window.__AURIX_BOOT.mark('portfolio_fx_done'); } catch (_) {}
     // CRITICAL-FIX: salvage orphaned holdings (never drop) + recover metadata from legacy mirror.
     assets = convertFromNewToFlat(portfolioData.assets, portfolioData.holdings, _aurixLegacyFallbackById());
+    // v910 · H4 — lo que trae la cuenta NO es un «primer activo»: sin esto, en un navegador limpio el primer
+    // save() veía 0 → N y celebraba «Perfecto — tu portfolio ha empezado.» a quien ya tenía cartera.
+    try { _aurixPrevAssetCount = Array.isArray(assets) ? assets.length : 0; } catch (_) {}
     if (portfolioData.assets.length > 0) {
       // P0-DATA-INTEGRITY-LOCK — 'boot-load' is a non-destructive context: the guard blocks this
       // reconciliation write if it would REDUCE the last-good local set (e.g. a BTC-less remote
@@ -89901,6 +89905,13 @@ function _aurixRenderMenuIdentity() {
   if (nameEl) nameEl.textContent = _aurixMenuDisplayName();
   if (badgeEl) {
     const granted = _aurixAccessGranted();
+    // v910 · H4 — plan sin contestar todavía: el distintivo NO dice «FREE» a un cliente de pago (se veía en
+    // la carga en frío). Queda vacío y sin acción hasta que el servidor contesta (`_aurixEntApplyToUi`).
+    if (!granted && _aurixPlanPending()) {
+      badgeEl.setAttribute('data-tier', 'pending'); badgeEl.removeAttribute('data-access');
+      badgeEl.textContent = ''; badgeEl.removeAttribute('data-premium-cta'); badgeEl.removeAttribute('data-premium-source');
+      return;
+    }
     // Con acceso concedido el badge dice el acceso que se USA (Premium) y no vende lo
     // que ya se tiene; el plan contratado sigue en Ajustes.
     const tier = granted ? 'premium' : _aurixMenuTier();
@@ -92512,6 +92523,12 @@ function hasFeature(featureKey) {
   return _aurixEnt.features[featureKey] === true;       // booleano estricto
 }
 function _aurixEntLoaded() { return _aurixEnt.loaded === true; }
+// v910 · H4 — «el servidor todavía no ha dicho qué plan tiene esta sesión». Con sesión, sin respuesta y sin
+// error. Mientras sea así ninguna superficie puede afirmar Free (ni Premium): espera neutra.
+function _aurixPlanPending() {
+  try { if (_aurixEnt.loaded === true || _aurixEnt.error) return false; } catch (_) { return false; }
+  try { return typeof _aurixHasCachedSession === 'function' && _aurixHasCachedSession(); } catch (_) { return false; }
+}
 // REVALIDACIÓN. B2 declara que un deny global ('*', allowed=false) es ABSOLUTO, y en
 // el cliente no lo era: la carga ocurría UNA vez por carga de página, así que un PWA
 // abierto desde ayer conservaba el acceso indefinidamente después de que soporte
@@ -93200,6 +93217,7 @@ function _settingsPopulate() {
   // Membership tier chips (plan card + the new Cuenta "Membresía" row).
   ['settingsTierChip', 'settingsAccountTier'].forEach(id => {
     const chip = document.getElementById(id);
+    if (chip && !_aurixAccessGranted() && _aurixPlanPending()) { chip.setAttribute('data-tier', 'pending'); chip.textContent = ''; chip.removeAttribute('data-access'); return; }   // v910 · H4
     if (chip) {
       const tk = plan.tier;
       chip.setAttribute('data-tier', tk);

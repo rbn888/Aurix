@@ -41,35 +41,26 @@ console.log('R1 — tamaño de la cifra estable durante el count-up:');
     ok('sin sonda, la cifra final mide igual que durante la animación (sin salto al terminar)', el.style.fontSize === ''); }
 }
 
-console.log('\nR2 — al recargar no se vuelve a contar desde 0:');
+console.log('\nR2 — el total nunca cuenta desde 0 (v910 · H4: tampoco la primera vez):');
 {
-  const mk = (seen, reduced) => {
-    const store = Object.create(null); if (seen) store.aurix_hero_seen = '1';
+  const mk = (reduced) => {
     const cls = new Set();
     const el = { textContent: '$0.00', classList: { remove: (...a) => a.forEach(x => cls.delete(x)), add: (...a) => a.forEach(x => cls.add(x)), toggle() {} }, removeAttribute() {}, offsetWidth: 0 };
     let raf = 0;
     const ctx = { Math, performance: { now: () => 0 }, reducedMotion: !!reduced, totalValueEl: el,
                   _countUpCurrent: null, _countUpRaf: null, requestAnimationFrame: () => { raf++; return 1; }, cancelAnimationFrame: () => {},
-                  formatBase: v => '$' + v.toFixed(2), _applyValueSizeClass: () => {}, _aurixFitHeroValue: () => {},
-                  _AURIX_HERO_SEEN_KEY: 'aurix_hero_seen',
-                  sessionStorage: { getItem: k => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); } } };
+                  formatBase: v => '$' + v.toFixed(2), _applyValueSizeClass: () => {}, _aurixFitHeroValue: () => {} };
     vm.createContext(ctx);
     vm.runInContext(fnSrc('countUpTotalValue') + '; this.countUpTotalValue = countUpTotalValue;', ctx);
-    return { ctx, el, cls, store, raf: () => raf };
+    return { ctx, el, cls, raf: () => raf };
   };
   { const m = mk(false); m.ctx.countUpTotalValue(34001.09);
-    ok('primera vez en la pestaña: se conserva el count-up', m.raf() > 0);
-    ok('…y queda anotado que ya se vio (sólo un «1», nunca la cifra)', m.store.aurix_hero_seen === '1'); }
+    ok('primera pintura: la cifra final al momento', m.el.textContent === '$34001.09', m.el.textContent);
+    ok('primera pintura: sin animación de dígitos (ningún «0,00»)', m.raf() === 0);
+    ok('primera pintura: con fundido corto', m.cls.has('value-fade-in')); }
   { const m = mk(true); m.ctx.countUpTotalValue(34001.09);
-    ok('recarga: la cifra final aparece al momento', m.el.textContent === '$34001.09', m.el.textContent);
-    ok('recarga: sin animación de dígitos', m.raf() === 0);
-    ok('recarga: con fundido corto', m.cls.has('value-fade-in')); }
-  { const m = mk(true, true); m.ctx.countUpTotalValue(34001.09);
     ok('movimiento reducido: cifra final sin fundido', m.el.textContent === '$34001.09' && !m.cls.has('value-fade-in')); }
-  { const m = mk(false); m.ctx.sessionStorage = { getItem() { throw new Error('blocked'); }, setItem() { throw new Error('blocked'); } };
-    let threw = false; try { m.ctx.countUpTotalValue(10); } catch (_) { threw = true; }
-    ok('almacenamiento bloqueado: no rompe el Panel', !threw); }
-  ok('la clave es de pestaña (sessionStorage), no persistente', /const _AURIX_HERO_SEEN_KEY = 'aurix_hero_seen';/.test(app) && !/localStorage\.setItem\(_AURIX_HERO_SEEN_KEY/.test(app));
+  ok('sin rastro del contador desde 0', !/_countUpCurrent = 0;/.test(fnSrc('countUpTotalValue')));
 }
 
 console.log('\nR3 — Salud del Panel sin estado provisional:');

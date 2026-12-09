@@ -73,8 +73,13 @@ function runContract(opts) {
   ck('3. _aurixClearCardSkeleton drops skeleton on data hydrate (no shell rebuild)', !r.body.classList.contains('aurix-skeleton') && r.assetsList.getAttribute('data-aurix-skel') === null); }
 
 { const r = runContract({ mobileSafe: false, session: true });
-  ck('12. desktop (mobile-safe off) → contract no-op (no reveal/splash/skeleton)',
-     r.appRoot.style.opacity === '' && r.env.splashHidden === false && !r.body.classList.contains('aurix-skeleton')); }
+  // v910 · H4 — re-decide la 12: «sin esqueleto en escritorio» dejaba visible la tarjeta «Empieza creando tu
+  // cartera» del HTML si el servidor tardaba más que el splash. El escritorio sigue SIN adelantar la pantalla
+  // ni quitar el splash; lo único nuevo es que la lista nace como esqueleto (detrás del splash).
+  ck('12. desktop (mobile-safe off) → no reveal ni splash; la lista nace como esqueleto, nunca «cartera vacía»',
+     r.appRoot.style.opacity === '' && r.env.splashHidden === false && r.body.classList.contains('aurix-skeleton') && /aurix-skel-row/.test(r.assetsList.innerHTML)); }
+{ const r = runContract({ mobileSafe: false, session: false });
+  ck('12b. desktop sin sesión → ni esqueleto (el usuario va al acceso)', !r.body.classList.contains('aurix-skeleton')); }
 
 { const r = runContract({ mobileSafe: true, session: false });
   ck('1b. logged-out → shell-first does NOT fire (no dashboard flash before login)',
