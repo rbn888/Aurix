@@ -60213,11 +60213,24 @@ function _aurixAssetTeardown() {
 // Es la MISMA regla que ya usaba el enlace cripto → histórico de Yahoo en Market
 // (HOTFIX MARKET-CRYPTO-HISTORY); aquí vive una sola vez para que las dos fichas
 // entreguen al adaptador la misma identidad. No decide proveedor: sólo traduce.
+// v910 · M2 — Yahoo NO usa `TICKER-USD` para todas las cripto: cuando el ticker colisiona añade un número
+// (UNI → UNI7083-USD) y alguna se renombró (RNDR → RENDER-USD). Con el ticker desnudo daba 502
+// «yahoo_http_404» en 13 filas de Market y un error de consola por fila. Cada alias está COMPROBADO el 09-12
+// contra el endpoint real Y contra el precio que la app ya muestra (CoinGecko): mismo activo, mismo precio.
+const _AURIX_YAHOO_CRYPTO_ALIAS = Object.freeze({
+  UNI: 'UNI7083-USD', APT: 'APT21794-USD', GRT: 'GRT6719-USD', IMX: 'IMX10603-USD', COMP: 'COMP5692-USD',
+  MIOTA: 'IOTA-USD', RNDR: 'RENDER-USD', SUI: 'SUI20947-USD', PEPE: 'PEPE24478-USD', GMX: 'GMX11857-USD',
+});
+// Sin equivalente fiable en Yahoo: su par devuelve OTRO activo (MATIC → POL tras la migración, FTM → Sonic,
+// FXS → FRAX, una estable). No se pide: una fila sin mini gráfico es honesta; la curva de otra moneda, no.
+const _AURIX_YAHOO_CRYPTO_NONE = Object.freeze(['MATIC', 'FTM', 'FXS']);
 function _aurixCryptoPairSymbol(item) {
   const it  = item || {};
   const raw = String(it.marketSymbol || it.symbol || it.ticker || '').trim().toUpperCase();
   if (!raw) return '';
   if (/-USD$/.test(raw)) return raw;                              // ya viene como par
+  if (_AURIX_YAHOO_CRYPTO_ALIAS[raw]) return _AURIX_YAHOO_CRYPTO_ALIAS[raw];
+  if (_AURIX_YAHOO_CRYPTO_NONE.indexOf(raw) >= 0) return '';
   return /^[A-Z0-9]{2,10}$/.test(raw) ? raw + '-USD' : '';
 }
 function _aurixAssetPickAdapter(asset) {
@@ -61512,7 +61525,8 @@ function _aurixMktPickAdapter(item) {
   // separador se deja intacto.
   if (tp === 'crypto') {
     const bare = String(sym).toUpperCase();
-    if (/^[A-Z0-9]{2,10}$/.test(bare)) sym = bare + '-USD';
+    if (/^[A-Z0-9]{2,10}$/.test(bare)) sym = _aurixCryptoPairSymbol({ symbol: bare });   // v910 · M2 — alias comprobados
+    if (!sym) return null;                                                                 // sin equivalente fiable: sin petición
   }
   // Ronda 7 · R7-01 — una fila de lista con el símbolo normalizado pide la cotización con bolsa de la que
   // salió su precio (Yahoo da 404 con IWDA, y con EQQQ devuelve OTRO producto). Ver _aurixMktListedSymbol.
