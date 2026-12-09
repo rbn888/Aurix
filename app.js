@@ -60229,8 +60229,10 @@ function _aurixCryptoPairSymbol(item) {
   const raw = String(it.marketSymbol || it.symbol || it.ticker || '').trim().toUpperCase();
   if (!raw) return '';
   if (/-USD$/.test(raw)) return raw;                              // ya viene como par
-  if (_AURIX_YAHOO_CRYPTO_ALIAS[raw]) return _AURIX_YAHOO_CRYPTO_ALIAS[raw];
-  if (_AURIX_YAHOO_CRYPTO_NONE.indexOf(raw) >= 0) return '';
+  const _al = (typeof _AURIX_YAHOO_CRYPTO_ALIAS !== 'undefined') ? _AURIX_YAHOO_CRYPTO_ALIAS : null;
+  const _no = (typeof _AURIX_YAHOO_CRYPTO_NONE !== 'undefined') ? _AURIX_YAHOO_CRYPTO_NONE : null;
+  if (_al && _al[raw]) return _al[raw];
+  if (_no && _no.indexOf(raw) >= 0) return '';
   return /^[A-Z0-9]{2,10}$/.test(raw) ? raw + '-USD' : '';
 }
 function _aurixAssetPickAdapter(asset) {

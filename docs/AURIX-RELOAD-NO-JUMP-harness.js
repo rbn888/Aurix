@@ -73,8 +73,8 @@ console.log('\nR3 — Salud del Panel sin estado provisional:');
   ok('cartera vacía y vista de categoría siguen ocultando la cápsula antes de esperar',
      src.indexOf("'hidden:empty'") < src.indexOf('_sigWait') && src.indexOf("'hidden:drilldown'") < src.indexOf('_sigWait'));
   ok('CSS: línea de carga y fundido, sin animación con movimiento reducido',
-     /\.aurix-signal\.is-wait \.aurix-signal-msg \{/.test(css) && /\.summary-total\.value-fade-in \{ animation: fade-in/.test(css)
-     && /prefers-reduced-motion: reduce\) \{\s*\.summary-total\.value-fade-in, \.aurix-signal\.is-wait \.aurix-signal-msg \{ animation: none; \}/.test(css));
+     /\.aurix-signal\.is-wait \.aurix-signal-msg \{/.test(css) && /\.summary-total\.value-fade-in(, \.detail-hero-value\.value-fade-in)? \{ animation: fade-in/.test(css)
+     && /prefers-reduced-motion: reduce\) \{\s*\.summary-total\.value-fade-in, (\.detail-hero-value\.value-fade-in, )?\.aurix-signal\.is-wait \.aurix-signal-msg \{ animation: none; \}/.test(css));
 }
 
 console.log(`\n${fail ? '✗ FAIL' : '✓ PASS'}  ${pass} passed, ${fail} failed`);
