@@ -17,6 +17,6 @@ if (m) {
   ok('un −0,001 % redondeado a 0 no lleva signo menos', fmt(-0.001, true) === '+0,00 %');
 }
 ok('ningún toFixed(2)}% crudo en el tooltip', !/_ttPctEl\.textContent = `\$\{sign\}\$\{pct\.toFixed\(2\)\}%`/.test(core));
-ok('cache-bust del núcleo de gráficos subido', /services\/aurix-chart-core\.js\?v=25/.test(html));
+ok('cache-bust del núcleo de gráficos subido', /services\/aurix-chart-core\.js\?v=(25|26)/.test(html));
 console.log(`\n${fail ? '✗ FAIL' : '✓ PASS'}  ${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

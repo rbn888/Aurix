@@ -34578,3 +34578,40 @@ body.aurix-skeleton #totalValue.skeleton::after { display: none; }   /* una sola
    con esa preferencia) la barra aparecía en una pestaña larga y desaparecía en una corta: cabecera y cuadrícula
    se movían ~15 px. Se reserva su hueco siempre. Sólo escritorio (en móvil las barras son superpuestas y no ocupan). */
 @media (min-width: 769px) { html { scrollbar-gutter: stable; } }
+/* v917 · FICHA DE MERCADO EN MÓVIL — una sola columna. La rejilla móvil coloca el bloque de precio en la fila 1
+   por su clase `.mkt-prv-stats`, y las cifras del periodo (`dl#mktPrvStats`, que comparte esa clase) caían
+   TAMBIÉN en la fila 1: la rejilla abría una segunda columna y lo apretaba todo (cifras montadas, rangos
+   cortados, «Tu posición» recortada, el gráfico a media anchura). Ahora cada bloque va en su fila, en el orden
+   del documento: precio · rangos · gráfico a todo el ancho · cifras · tu posición. */
+@media (max-width: 520px) {
+  #marketPreviewOverlay .modal--mkt-preview .modal-body { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; grid-auto-rows: auto; }
+  #marketPreviewOverlay .modal--mkt-preview .modal-body > * { grid-column: 1; grid-row: auto; min-width: 0; }
+  #marketPreviewOverlay .modal--mkt-preview .mkt-prv-mount { height: 220px; min-height: 220px; }
+  /* Los rangos medían 4 px de alto (la fila interna quedaba a 0 y el desplazamiento horizontal la recortaba). */
+  #marketPreviewOverlay .modal--mkt-preview .mkt-prv-ranges { min-height: 40px; align-items: center; }
+  #marketPreviewOverlay .modal--mkt-preview .mkt-prv-ranges .aurix-chart-ranges { flex: 1 0 auto; min-height: 36px; align-items: center; }
+  /* «Desde tu compra» (importe + %) es la cifra más larga de «Tu posición»: ocupa la fila entera para no salirse. */
+  #marketPreviewOverlay .mkt-prv-pos dl.mkt-prv-stats > .mkt-prv-stat:nth-child(n+3) { grid-column: 1 / -1; }
+  #marketPreviewOverlay .mkt-prv-stat dd { overflow-wrap: anywhere; }
+}
+/* v917 · RECUADRO DEL GRÁFICO, PREMIUM (founder: «más visibilidad, más contraste, más alto nivel»). Sólo piel: el
+   motor sigue colocándolo y rellenándolo igual. Cristal azul marino con filo de luz arriba, borde azul tenue y un
+   halo corto; la fecha legible (antes al 55 %) y la cifra protagonista. */
+.aurix-chart-host .aurix-chart-tooltip {
+  min-width: 118px;
+  padding: 10px 13px 9px;
+  border-radius: 12px;
+  background: linear-gradient(180deg, rgba(36,52,90,0.97) 0%, rgba(17,24,42,0.97) 100%);
+  border: 1px solid rgba(120,165,255,0.34);
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,0.16),
+    0 16px 34px -14px rgba(0,0,0,0.8),
+    0 0 26px -10px rgba(74,130,240,0.55);
+  -webkit-backdrop-filter: blur(10px) saturate(140%);
+  backdrop-filter: blur(10px) saturate(140%);
+}
+.aurix-chart-host .aurix-chart-tooltip-time { font-size: 10.5px; font-weight: 650; color: rgba(205,220,250,0.88); letter-spacing: 0.06em; margin-bottom: 3px; }
+.aurix-chart-host .aurix-chart-tooltip-value { font-size: 16px; font-weight: 750; }
+.aurix-chart-host .aurix-chart-tooltip-pct { font-size: 11.5px; margin-top: 3px; }
+.aurix-chart-host .aurix-chart-tooltip-value.is-up, .aurix-chart-host .aurix-chart-tooltip-pct.is-up { color: #52dc98; }
+.aurix-chart-host .aurix-chart-tooltip-value.is-down, .aurix-chart-host .aurix-chart-tooltip-pct.is-down { color: #ff7a6e; }

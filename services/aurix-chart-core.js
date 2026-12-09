@@ -1384,9 +1384,11 @@
       const localX = (typeof xClient === 'number') ? (xClient - hostRect.left) : (hostRect.width / 2);
       // y: prefer the supplied yClient (desktop hover provides it);
       // mobile inspection passes only x → pin tooltip near the top.
+      // v917 · el estilo sube el recuadro su alto + 8 px (translateY(-100%) translateY(-8px)): la guarda
+      // superior debe contar esos 8 px, o la fecha quedaba cortada por arriba al pasar por un máximo.
       const localY = (typeof yClient === 'number')
-        ? Math.max(ttH + 6, yClient - hostRect.top)
-        : (ttH + 16);
+        ? Math.max(ttH + 14, yClient - hostRect.top)
+        : (ttH + 18);
       const left = Math.max(ttW / 2 + 6, Math.min(hostRect.width - ttW / 2 - 6, localX));
       tooltip.style.left = left + 'px';
       tooltip.style.top  = localY + 'px';
@@ -1443,7 +1445,7 @@
         // Snap x/y to the actual pointer for premium desktop hover.
         const hostRect = host.getBoundingClientRect();
         tooltip.style.left = Math.max(60, Math.min(hostRect.width - 60, param.point.x)) + 'px';
-        tooltip.style.top  = Math.max(60, param.point.y) + 'px';
+        tooltip.style.top  = Math.max((tooltip.offsetHeight || 56) + 14, param.point.y) + 'px';   // v917 · su alto real + los 8 px del estilo
       });
     }
 
