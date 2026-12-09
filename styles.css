@@ -34252,3 +34252,4 @@ body.aurix-skeleton #totalValue.skeleton::after { display: none; }   /* una sola
 .aurix-intcc .intv22-scen .intv5-sim-total { font-size: 13px; }
 .intv5-sim-total strong { color: var(--text-primary, #eef2fa); font-weight: 700; white-space: nowrap; }
 @media (max-width: 767px) { .aurix-intcc .intv22-scen .intv22-scn-shock.is-empty { display: none; } }   /* v911 · una columna: sin hueco reservado */
+.wsb-bar-v { fill: var(--text-primary, #eef2fa); font-size: 10.5px; font-weight: 700; font-variant-numeric: tabular-nums; }   /* v912 · M9 — cifra de cada barra */

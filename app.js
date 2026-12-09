@@ -6938,12 +6938,12 @@ const T = {
     wsb_metric_liquidity: 'Liquidez',
     wsb_metric_topexp: 'Mayor exposición',
     wsb_scenarios_title: 'Escenarios',
-    wsb_a_name: 'Más constancia',
+    wsb_a_name: 'Aportación baja',
     wsb_a_desc: '+200 €/mes',
-    wsb_b_name: 'Crecimiento acelerado',
+    wsb_b_name: 'Aportación media',
     wsb_b_desc: '+500 €/mes',
-    wsb_c_name: 'Crecimiento equilibrado',
-    wsb_c_desc: '+500 €/mes · mayor estabilidad',
+    wsb_c_name: 'Aportación alta',
+    wsb_c_desc: '+800 €/mes',
     // §C — las etiquetas de «estabilidad» se RETIRAN: afirmaban una propiedad de
     // riesgo que ningún cálculo respalda. Se conservan las claves porque un
     // escenario GUARDADO de antes puede referenciarlas, pero ya no se pintan.
@@ -10550,12 +10550,12 @@ const T = {
     wsb_metric_liquidity: 'Liquidity',
     wsb_metric_topexp: 'Top exposure',
     wsb_scenarios_title: 'Scenarios',
-    wsb_a_name: 'More consistency',
+    wsb_a_name: 'Low contribution',
     wsb_a_desc: '+€200/mo',
-    wsb_b_name: 'Accelerated growth',
+    wsb_b_name: 'Medium contribution',
     wsb_b_desc: '+€500/mo',
-    wsb_c_name: 'Balanced growth',
-    wsb_c_desc: '+€500/mo · higher stability',
+    wsb_c_name: 'High contribution',
+    wsb_c_desc: '+€800/mo',
     wsb_stab_steady:   'Steady',
     wsb_stab_dynamic:  'Dynamic',
     wsb_stab_balanced: 'Balanced',
@@ -28334,7 +28334,11 @@ function _wsbSeedBaseFromPortfolio() {
   try {
     if (_wsbEditId) return;
     const p = _wsbParams();
-    if (p.baseMode === 'imported' || _wsNumOrNull(p.baseManual) != null) return;
+    // v912 · M9 — una base TOMADA del Panel en una comparación sin guardar se pone al día con el total de
+    // HOY (antes se quedaba con «Total del Panel · 8 dic, 10:40» indefinidamente). Una base que escribió el
+    // usuario (`baseFrom` se borra al teclear) o un documento guardado no se tocan nunca.
+    if (p.baseMode === 'imported') return;
+    if (_wsNumOrNull(p.baseManual) != null && p.baseFrom !== 'portfolio') return;
     const ccy = _wsCcyCode(p.currency);
     if (!ccy || typeof baseCurrency === 'undefined' || ccy !== String(baseCurrency).toUpperCase()) return;
     const val = (typeof _aurixAssessValuationCompleteness === 'function') ? _aurixAssessValuationCompleteness() : null;
@@ -28544,13 +28548,21 @@ function _wsbYl(y) {
 function _wsbInheritText(p) {
   return `${_intccEsc(t('wsb_p_ret'))}: ${_intccEsc(_wsFormatInputNumber(p.ret))}% · ${_intccEsc(t('wsb2_common'))}`;
 }
+function _wsbShortMoney(v) {
+  const n = Number(v);
+  if (!Number.isFinite(n)) return '—';
+  try {
+    const c = _wsCcyCode(_wsbDocCcy()) || 'EUR';
+    return new Intl.NumberFormat((typeof lang !== 'undefined' && lang === 'en') ? 'en-US' : 'es-ES', { style: 'currency', currency: c, notation: 'compact', maximumFractionDigits: 1 }).format(n);
+  } catch (_) { return _wsMoney(n); }
+}
 // Simple pure-SVG comparative bar chart (baseline + 3 scenarios). No libraries.
 function _wsbChartHtml(baselineProj, results, years) {
   const esc = _intccEsc;
   const bars = [{ label: t('wsb_axis_now'), v: baselineProj, base: true }]
     .concat(results.map(s => ({ label: s.id, v: s.projected, base: false })));
   const max = Math.max.apply(null, bars.map(b => b.v).concat([1]));
-  const W = 320, H = 150, pad = 22, gap = 18;
+  const W = 320, H = 160, pad = 24, gap = 18;
   const bw = (W - pad * 2 - gap * (bars.length - 1)) / bars.length;
   let rects = '';
   bars.forEach((b, i) => {
@@ -28559,6 +28571,8 @@ function _wsbChartHtml(baselineProj, results, years) {
     const y = H - pad - h;
     rects += `<rect class="wsb-bar${b.base ? ' is-base' : ''}" x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${bw.toFixed(1)}" height="${h.toFixed(1)}" rx="5"/>`;
     rects += `<text class="wsb-bar-x" x="${(x + bw / 2).toFixed(1)}" y="${(H - 6).toFixed(1)}" text-anchor="middle">${esc(b.label)}</text>`;
+    // v912 · M9 — cada barra dice su cifra (antes eran alturas sin valor).
+    rects += `<text class="wsb-bar-v" x="${(x + bw / 2).toFixed(1)}" y="${Math.max(10, y - 4).toFixed(1)}" text-anchor="middle">${esc(_wsbShortMoney(b.v))}</text>`;
   });
   return `
     <svg class="wsb-chart-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(String(t('wsb_chart_title') || '').replace('{yl}', _wsbYl(years)))}">
