@@ -34574,3 +34574,7 @@ body.aurix-skeleton #totalValue.skeleton::after { display: none; }   /* una sola
 @media (max-width: 768px) {
   #addOverlay .modal-body, #reduceOverlay .modal-body { padding-bottom: calc(20px + env(safe-area-inset-bottom, 0px)); }
 }
+/* v917 · L6 — anchos estables al cambiar de pestaña. Con barras de desplazamiento siempre visibles (Windows, o macOS
+   con esa preferencia) la barra aparecía en una pestaña larga y desaparecía en una corta: cabecera y cuadrícula
+   se movían ~15 px. Se reserva su hueco siempre. Sólo escritorio (en móvil las barras son superpuestas y no ocupan). */
+@media (min-width: 769px) { html { scrollbar-gutter: stable; } }
