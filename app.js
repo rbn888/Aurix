@@ -7888,6 +7888,7 @@ const T = {
     monthlyIncome:     'Ingresos mensuales',
     totalMonthlyIncome:'Ingresos mensuales totales',
     noIncome:          'Sin ingresos',
+    reWhyExcluded:     'Tus inmuebles se muestran aparte y no suman a tu patrimonio invertible: su valor lo estimas tú, no cotiza y no se vende en un clic. Así el total refleja lo que puedes mover hoy.',
     // Insights misc strings
     defaultPortfolio:  'la cartera',
     oneAsset:          'un activo',
@@ -11430,6 +11431,7 @@ const T = {
     monthlyIncome:     'Monthly income',
     totalMonthlyIncome:'Total monthly income',
     noIncome:          'No income',
+    reWhyExcluded:     'Your properties are shown apart and do not count towards your investable wealth: you estimate their value, they are not quoted and cannot be sold in a click. That way the total reflects what you can move today.',
     // Insights misc strings
     defaultPortfolio:  'portfolio',
     oneAsset:          'one asset',
@@ -81672,12 +81674,15 @@ function render(animate = false) {
     const rentLabel = t('rentSuffix');
     const bannerEl = document.createElement('div');
     bannerEl.className = 'rent-banner' + (totalRentBase > 0 ? '' : ' rent-banner--zero');
+    // v914 · M7 — el porqué de que no sumen, en una línea; y la renta sólo cuando la hay (antes un
+    // rótulo «INGRESOS MENSUALES» encima de «Sin ingresos» parecía el encabezado de una tabla).
+    const reWhy = `<p class="re-why">${t('reWhyExcluded')}</p>`;
     bannerEl.innerHTML = totalRentBase > 0
       ? `<span class="rent-banner-label">${t('monthlyIncome')}</span>
          <span class="rent-banner-value">+${formatBase(totalRentBase)}${rentLabel}</span>`
-      : `<span class="rent-banner-label">${t('monthlyIncome')}</span>
-         <span class="rent-banner-zero">${t('noIncome')}</span>`;
-    assetsListEl.appendChild(bannerEl);
+      : '';
+    if (totalRentBase > 0) assetsListEl.appendChild(bannerEl);
+    assetsListEl.insertAdjacentHTML('beforeend', reWhy);
   }
 
   const categoryValue = activeCategory
@@ -81713,8 +81718,11 @@ function render(animate = false) {
       ? valueBase * (asset.prevPrice / asset.price)
       : null;
 
+    // v914 · M7 — un inmueble no tiene ticker: el suyo sale del nombre («Prueba» → «PRUE») y parecía un
+    // símbolo de bolsa. Lleva el icono de casa.
     const badgeText = isGold
       ? `${asset.karat}K`
+      : asset.type === 'real_estate' ? '⌂'
       : escHtml(asset.ticker.toUpperCase().slice(0, 4));
 
     // Type label (translated)

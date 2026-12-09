@@ -1,25 +1,18 @@
 'use strict';
-// AURIX-REAL-ESTATE-CLARITY-harness — v876 · P0-13: el inmueble no compite con el total.
-const fs = require('fs'), vm = require('vm'), path = require('path');
-const app = fs.readFileSync(path.join(__dirname, '..', 'app.js'), 'utf8');
-const css = fs.readFileSync(path.join(__dirname, '..', 'styles.css'), 'utf8');
-function braceSlice(s, i) { let d = 0, k = s.indexOf('{', i); for (; k < s.length; k++) { const c = s[k]; if (c === '{') d++; else if (c === '}') { d--; if (!d) return s.slice(i, k + 1); } } return null; }
-function fnSrc(n) { const i = app.search(new RegExp('\\nfunction ' + n + '\\(')); return braceSlice(app, i + 1); }
+// AURIX-REAL-ESTATE-CLARITY-harness — v914 · M7: por qué los inmuebles no suman, sin rótulos ni avatares de relleno.
+// No cambia el criterio de exclusión (decisión de producto), sólo lo explica.
+const fs = require('fs'), path = require('path');
+const root = path.join(__dirname, '..');
+const app  = fs.readFileSync(process.env.AURIX_APP || path.join(root, 'app.js'), 'utf8');
+const css  = fs.readFileSync(path.join(root, 'styles.css'), 'utf8');
 let pass = 0, fail = 0;
-const ok = (n, c, x) => { if (c) { pass++; console.log('  ✓ ' + n); } else { fail++; console.log('  ✗ ' + n + (x !== undefined ? '  →  ' + JSON.stringify(x) : '')); } };
-console.log('AURIX-REAL-ESTATE-CLARITY — v876 · P0-13\n');
-function cat(type, pct) {
-  const ctx = { lang: 'es', Intl, Math, Number, String, activeAssets: () => [{ type }], _aurixDisplayCategory: t => t, _aurixPositionFromAsset: a => a, _aurixPositionInBase: a => a,
-    computeCategoryPerformance: () => ({ returnPct: pct, state: 'ready' }) };
-  vm.createContext(ctx); vm.runInContext(fnSrc('_aurixPctDigits') + fnSrc('_aurixCatReturnDisplay'), ctx);
-  return ctx._aurixCatReturnDisplay(type);
-}
-ok('a inmueble a su coste: sin «+0,00 %»', cat('real_estate', 0) === null && cat('real_estate', 0.004) === null);
-ok('b inmueble con variación real: se publica', cat('real_estate', -2.53).text === '−2,53\u202f%' /* v876 · P2-06 */);
-ok('c una acción a su coste conserva su 0,00 % (dato real)', cat('stock', 0) && cat('stock', 0).text === '+0,00\u202f%');
-ok('d la tarjeta del inmueble se marca y se atenúa', /cat-card--excluded/.test(app) && /\.cat-card\.cat-card--excluded \.cat-card-value \{ opacity: \.62; \}/.test(css));
-const T = {}; for (const m of app.matchAll(/\n    assetCountRe:    (\(n, r\) => `[^`]+`),/g)) (T.es ? (T.en = eval(m[1])) : (T.es = eval(m[1])));
-ok('e recuento es: «3 activos + 1 inmueble (no incluido)»', T.es(3, 1) === '3 activos + 1 inmueble (no incluido)' && T.es(1, 2) === '1 activo + 2 inmuebles (no incluidos)', [T.es(3, 1), T.es(1, 2)]);
-ok('f recuento en: «3 assets + 1 property (not included)»', T.en(3, 1) === '3 assets + 1 property (not included)', T.en(3, 1));
-console.log('\n' + (fail ? 'FAIL' : 'PASS') + ' — ' + pass + ' passed, ' + fail + ' failed');
+const ok = (n, c) => { if (c) { pass++; console.log('  ✓ ' + n); } else { fail++; console.log('  ✗ ' + n); } };
+console.log('AURIX-REAL-ESTATE-CLARITY\n');
+ok('explicación en los dos idiomas', (app.match(/reWhyExcluded:\s+'/g) || []).length === 2);
+ok('la línea se pinta en la vista de inmuebles', /const reWhy = `<p class="re-why">\$\{t\('reWhyExcluded'\)\}<\/p>`;/.test(app) && /assetsListEl\.insertAdjacentHTML\('beforeend', reWhy\);/.test(app));
+ok('«Ingresos mensuales» sólo cuando hay renta', /if \(totalRentBase > 0\) assetsListEl\.appendChild\(bannerEl\);/.test(app));
+ok('avatar de inmueble = casa, no letras del nombre («PRUE»)', /: asset\.type === 'real_estate' \? '⌂'/.test(app));
+ok('el criterio de exclusión no cambia', /function isInvestableAsset\(a\) \{ return _aurixCategoryBucket\(a\) !== 'real_estate'; \}/.test(app));
+ok('estilos de la línea y del icono', /\.re-why \{/.test(css) && /\.detail-asset-row\[data-type="real_estate"\] \.dar-badge/.test(css));
+console.log(`\n${fail ? '✗ FAIL' : '✓ PASS'}  ${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

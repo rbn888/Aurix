@@ -34398,3 +34398,8 @@ body.aurix-skeleton #totalValue.skeleton::after { display: none; }   /* una sola
 .detail-asset-row.is-openable:focus-visible { outline: 2px solid rgba(79,142,247,.55); outline-offset: -2px; }
 .manage-actions .manage-act--danger { margin-top: 8px; position: relative; }
 .manage-actions .manage-act--danger::before { content: ''; position: absolute; left: 12px; right: 12px; top: -6px; height: 1px; background: rgba(255,255,255,.08); pointer-events: none; }
+
+/* v914 · M7 — el porqué de que los inmuebles no sumen al total, en una línea discreta sobre la lista. */
+.re-why { margin: 0 0 10px; padding: 10px 14px; font-size: 13px; line-height: 1.45; color: var(--text-2, rgba(200,214,240,.72)); background: rgba(255,255,255,.025); border: 1px solid rgba(255,255,255,.06); border-radius: 12px; }
+.detail-asset-row[data-type="real_estate"] .dar-badge,
+.asset-card[data-type="real_estate"] .asset-badge { font-size: 20px; line-height: 1; }
