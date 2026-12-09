@@ -5178,8 +5178,6 @@ const T = {
     chartRet24Label: 'Rentabilidad 24 h',
     chartDataSince: d => `Datos desde el ${d}`,
     rangeNoMoreHistory: 'Disponible cuando haya más historia',
-    chartAddDatesCta: 'Añade tus fechas de compra',
-    chartAddDatesToast: 'Toca ✎ en cada compra y añade su fecha: Aurix reconstruye tu historia real.',
     chartValueChange: 'Variación del valor',
     chartRangeReturn: 'Rentabilidad',
     catVsCost: 'desde tu compra',
@@ -6380,7 +6378,8 @@ const T = {
     intv8_dep_kind: 'Dependencia', intv8_dep_note: 'Escenario uniforme sobre los pesos actuales; no es una previsión.',
     intv8_dep_choose: 'Elegir dependencia',
     intv5_sim_total: 'Tu patrimonio invertible pasaría a', intv5_sim_total_now: 'Tu patrimonio invertible hoy:',
-    intv9_whatif_title: '¿Y si…?', intv9_today: 'Hoy', intv9_scenario: 'Escenario', intv9_presets: 'Movimientos rápidos', intv9_hero_now: 'Tu patrimonio invertible hoy', intv9_hero_w: w => `${w} de tu patrimonio invertible`,
+    intv9_lead: 'Mueve la barra: simula que una parte de tu cartera sube o baja y mira cuánto valdría todo.', intv9_cmp_title: 'Compara tus tres dependencias', intv9_row_w: w => `Pesa el ${w}`, intv9_col_w: 'Peso', intv9_col_total: 'Mueve tu total', intv9_col_money: 'En dinero',
+    intv9_whatif_title: '¿Y si…?', intv9_today: 'Hoy', intv9_scenario: 'Escenario', intv9_presets: 'Movimientos rápidos', intv9_hero_now: 'Tu patrimonio invertible hoy', intv9_hero_from: v => `Tu patrimonio invertible pasaría de ${v} a`, intv9_hero_why_asset: (n, w, m, i, up) => `${n} pesa el ${w} de tu patrimonio invertible: por eso ${up ? 'una subida' : 'una caída'} del ${m} en ${n} mueve tu total un ${i}.`, intv9_hero_why_group: (n, w, m, i, up) => `Tus tres mayores inversiones pesan el ${w} de tu patrimonio invertible: por eso ${up ? 'una subida' : 'una caída'} del ${m} en ellas mueve tu total un ${i}.`, intv9_hero_why_class: (n, w, m, i, up) => `${n} pesa el ${w} de tu patrimonio invertible: por eso ${up ? 'una subida' : 'una caída'} del ${m} en todo ${n} mueve tu total un ${i}.`,
     intv5_sim_aria: 'Movimiento simulado', intv5_sim_less: 'Bajar 5 puntos', intv5_sim_more: 'Subir 5 puntos',
     intv5_if_top1_down: (n, p) => `Si ${n} bajara un ${p}`, intv5_if_top1_up: (n, p) => `Si ${n} subiera un ${p}`, intv5_if_top1_flat: n => `Si ${n} no cambiara`,
     intv5_if_top3_down: (n, p) => `Si tus tres mayores inversiones bajaran un ${p}`, intv5_if_top3_up: (n, p) => `Si tus tres mayores inversiones subieran un ${p}`, intv5_if_top3_flat: () => 'Si tus tres mayores inversiones no cambiaran',
@@ -9153,8 +9152,6 @@ const T = {
     chartRet24Label: '24 h return',
     chartDataSince: d => `Data since ${d}`,
     rangeNoMoreHistory: 'Available once there is more history',
-    chartAddDatesCta: 'Add your purchase dates',
-    chartAddDatesToast: 'Tap ✎ on each purchase and add its date: Aurix rebuilds your real history.',
     chartValueChange: 'Value change',
     chartRangeReturn: 'Return',
     catVsCost: 'since purchase',
@@ -10208,7 +10205,8 @@ const T = {
     intv8_dep_kind: 'Dependency', intv8_dep_note: 'Uniform scenario on current weights; not a forecast.',
     intv8_dep_choose: 'Choose dependency',
     intv5_sim_total: 'Your investable wealth would be', intv5_sim_total_now: 'Your investable wealth today:',
-    intv9_whatif_title: 'What if…?', intv9_today: 'Today', intv9_scenario: 'Scenario', intv9_presets: 'Quick moves', intv9_hero_now: 'Your investable wealth today', intv9_hero_w: w => `${w} of your investable wealth`,
+    intv9_lead: 'Move the bar: simulate part of your portfolio rising or falling and see what everything would be worth.', intv9_cmp_title: 'Compare your three dependencies', intv9_row_w: w => `Weighs ${w}`, intv9_col_w: 'Weight', intv9_col_total: 'Moves your total', intv9_col_money: 'In money',
+    intv9_whatif_title: 'What if…?', intv9_today: 'Today', intv9_scenario: 'Scenario', intv9_presets: 'Quick moves', intv9_hero_now: 'Your investable wealth today', intv9_hero_from: v => `Your investable wealth would go from ${v} to`, intv9_hero_why_asset: (n, w, m, i, up) => `${n} is ${w} of your investable wealth: so a ${m} ${up ? 'rise' : 'fall'} in ${n} moves your total ${i}.`, intv9_hero_why_group: (n, w, m, i, up) => `Your three largest investments are ${w} of your investable wealth: so a ${m} ${up ? 'rise' : 'fall'} in them moves your total ${i}.`, intv9_hero_why_class: (n, w, m, i, up) => `${n} is ${w} of your investable wealth: so a ${m} ${up ? 'rise' : 'fall'} across ${n} moves your total ${i}.`,
     intv5_sim_aria: 'Simulated move', intv5_sim_less: 'Down 5 points', intv5_sim_more: 'Up 5 points',
     intv5_if_top1_down: (n, p) => `If ${n} fell ${p}`, intv5_if_top1_up: (n, p) => `If ${n} rose ${p}`, intv5_if_top1_flat: n => `If ${n} did not change`,
     intv5_if_top3_down: (n, p) => `If your three largest investments fell ${p}`, intv5_if_top3_up: (n, p) => `If your three largest investments rose ${p}`, intv5_if_top3_flat: () => 'If your three largest investments did not change',
@@ -46334,37 +46332,12 @@ function _aurixHistoryPresentationBadge(emg, surface) {
     if (_n && Number.isFinite(emg.firstTs)) {
       const loc = (typeof lang !== 'undefined' && lang === 'en') ? 'en-GB' : 'es-ES';
       const d = new Date(emg.firstTs).toLocaleDateString(loc, { day: '2-digit', month: '2-digit' });
-      // v913 · H3 — si alguna compra no tiene fecha, la historia anterior no se puede reconstruir (v901): se
-      // dice, con un enlace que abre la posición más grande sin fecha para añadirla.
-      const _undated = _aurixUndatedLargestAsset();
-      const _cta = _undated ? ' <button type="button" class="wsc-dates-cta" data-aurix-dates-cta="' + escHtml(_undated.id) + '">' + escHtml(t('chartAddDatesCta')) + '</button>' : '';
-      return { html: '<span class="wsc-metric-val">' + t('chartDataSince')(d) + '</span>' + _cta, className: 'chart-change flat', pres: pres };
+      return { html: '<span class="wsc-metric-val">' + t('chartDataSince')(d) + '</span>', className: 'chart-change flat', pres: pres };
     }
   } catch (_) {}
   return { html: '<span class="wsc-metric-val">' + _aurixReturnPresentationText(pres) + '</span>',
            className: 'chart-change flat', pres: pres };
 }
-// v913 · H3 — la posición abierta más grande con alguna COMPRA sin fecha (la que más historia desbloquea).
-function _aurixUndatedLargestAsset() {
-  try {
-    const list = (typeof activeAssets === 'function' ? activeAssets() : []).filter(a => a && a.type !== 'cash' && a.type !== 'real_estate'
-      && (a.transactions || []).some(tx => tx && tx.type === 'buy' && !_aurixValidExecDate(tx.execDate)));
-    if (!list.length) return null;
-    return list.sort((x, y) => (Number(assetValueUSD(y)) || 0) - (Number(assetValueUSD(x)) || 0))[0];
-  } catch (_) { return null; }
-}
-try {
-  if (typeof document !== 'undefined') document.addEventListener('click', e => {
-    const b = e.target && e.target.closest ? e.target.closest('[data-aurix-dates-cta]') : null;
-    if (!b) return;
-    e.preventDefault(); e.stopPropagation();
-    const id = b.getAttribute('data-aurix-dates-cta');
-    if (typeof openAssetDetailModal === 'function' && assets.some(a => a.id === id)) {
-      openAssetDetailModal(id);
-      try { _aurixShowToast(t('chartAddDatesToast'), { duration: 4200 }); } catch (_) {}
-    }
-  }, true);
-} catch (_) {}
 // Días de historia real que dibuja la línea, sólo cuando el rango pide MÁS de los que hay. 24H nunca.
 function _aurixRangeHistoryDays(emg) {
   try {
@@ -62701,7 +62674,11 @@ function _setChartNoData(el, state) {
 const _AURIX_RANGE_PREV_MS = Object.freeze({ '7d': 864e5, '30d': 7 * 864e5, '1y': 30 * 864e5 });
 function _aurixRangeEarliestTs() {
   let first = Infinity;
-  try { (Array.isArray(categoryHistory) ? categoryHistory : []).forEach(p => { if (p && Number.isFinite(p.ts) && Number(p.total) > 0 && p.ts < first) first = p.ts; }); } catch (_) {}
+  // Revisión v913 — la MISMA fuente que dibuja el gráfico (canónico remoto + fotos del servidor), no sólo la
+  // caché local: con meses de fotos en el servidor y pocas en este dispositivo se atenuaban rangos con historia.
+  let src = [];
+  try { src = (typeof _aurixHistorySourceForDisplay === 'function') ? (_aurixHistorySourceForDisplay() || []) : (Array.isArray(categoryHistory) ? categoryHistory : []); } catch (_) { src = Array.isArray(categoryHistory) ? categoryHistory : []; }
+  try { src.forEach(p => { if (p && Number.isFinite(p.ts) && Number(p.total) > 0 && p.ts < first) first = p.ts; }); } catch (_) {}
   try { if (_aurixReconCache && _aurixReconCache.state === 'ready' && Array.isArray(_aurixReconCache.series) && _aurixReconCache.series.length && Number.isFinite(_aurixReconCache.series[0].ts)) first = Math.min(first, _aurixReconCache.series[0].ts); } catch (_) {}
   return Number.isFinite(first) ? first : null;
 }
@@ -79532,6 +79509,7 @@ function _intv8DepBlockHtml(d, slot, esc) {
             </button>
             <ul class="intv8-dep-list" id="intv8-dep-l${slot}" role="listbox" aria-labelledby="intv8-dep-k${slot}" hidden></ul>
           </div>
+          <p class="intv9-row-w" data-row-w></p>
           <p class="intv22-scn-subject" data-sim-subject></p>
           ${/* La línea de nombres existe SIEMPRE (vacía si no es un grupo): cambiar de
                 dependencia no cambia la altura de la card. */''}<p class="intv22-scn-shock${d.kind === 'group' ? '' : ' is-empty'}"${d.kind === 'group' ? ` title="${esc(d.names.join(' · '))}"` : ' aria-hidden="true"'}>${d.kind === 'group' ? esc(d.names.join(' · ')) : '&nbsp;'}</p>
@@ -79563,19 +79541,8 @@ function _intv22ScenarioHtml(W, esc) {
   return `
     <section class="intcc-card intv21-scen intv22-scen intv5-sim intv9-whatif" aria-describedby="intv8-dep-note" data-hero-slot="0" data-n-deps="${deps.sel.length}" data-dep-cat="${esc(JSON.stringify(deps.cat))}" data-scen="${esc(cur.id)}" data-shock="${v0}" data-base="${esc(String(base))}" data-wmax="${esc(String(wMax))}" data-n="${sc.length}">
       <h3 class="intcc-card-title" tabindex="-1">${esc(_intv4T('intv9_whatif_title'))}</h3>
-      ${/* v913 · EL PROTAGONISTA: lo que valdría TU cartera (founder 09-12: «es tu cartera, fíjate lo que
-            valdría»). Debajo, la diferencia en una cápsula y dos barras Hoy / Escenario que se mueven. */''}
-      <div class="intv9-hero" data-sim-hero aria-live="polite">
-        <p class="intv9-hero-k" data-hero-k></p>
-        <p class="intv9-hero-v"><span data-hero-total></span></p>
-        <p class="intv9-hero-d"><span class="intv9-chip" data-hero-delta></span><span class="intv9-hero-w" data-hero-w></span></p>
-        <div class="intv9-bars" aria-hidden="true">
-          <div class="intv9-bar-row"><span class="intv9-bar-l">${esc(_intv4T('intv9_today'))}</span><span class="intv9-bar"><i data-hero-now-bar></i></span><b data-hero-now></b></div>
-          <div class="intv9-bar-row is-sim"><span class="intv9-bar-l">${esc(_intv4T('intv9_scenario'))}</span><span class="intv9-bar"><i data-hero-sim-bar></i></span><b data-hero-sim></b></div>
-        </div>
-      </div>
       <div class="intv5-sim-ctrl">
-        <p class="intv5-sim-lead" id="intv5-sim-lead">${esc(_intv4T('intv5_sim_lead'))}</p>
+        <p class="intv5-sim-lead" id="intv5-sim-lead">${esc(_intv4T('intv9_lead'))}</p>
         <div class="intv5-sim-row">
           <button type="button" class="intv5-sim-step" data-sim-step="-1" aria-label="${esc(_intv4T('intv5_sim_less'))}">−</button>
           <div class="intv5-sim-range">
@@ -79588,8 +79555,21 @@ function _intv22ScenarioHtml(W, esc) {
           <button type="button" class="intv5-sim-step" data-sim-step="1" aria-label="${esc(_intv4T('intv5_sim_more'))}">+</button>
           <output class="intv5-sim-value" data-sim-value aria-live="polite">${esc(_intv5SimPct(v0))}</output>
         </div>
-        <div class="intv9-presets" role="group" aria-label="${esc(_intv4T('intv9_presets'))}">${[-50, -25, -10, 10, 25, 50, 100].map(x => `<button type="button" class="intv9-preset${x < 0 ? ' is-down' : ' is-up'}" data-sim-set="${x}">${esc(_intv5SimPct(x))}</button>`).join('')}</div>
+        <div class="intv9-presets" role="group" aria-label="${esc(_intv4T('intv9_presets'))}">${[-50, -25, -10, 10, 25, 50, 100].map(x => `<button type="button" class="intv9-preset${x < 0 ? ' is-down' : ' is-up'}" data-sim-set="${x}" aria-label="${esc(_intv5SimPct(x))}">${x > 0 ? '+' : '−'}${Math.abs(x)}</button>`).join('')}</div>
       </div>
+      ${/* v913 · EL PROTAGONISTA: lo que valdría TU cartera (founder 09-12: «es tu cartera, fíjate lo que
+            valdría»). Debajo, la diferencia en una cápsula y dos barras Hoy / Escenario que se mueven. */''}
+      <div class="intv9-hero" data-sim-hero aria-live="polite">
+        <p class="intv9-hero-k" data-hero-k></p>
+        <p class="intv9-hero-l" data-hero-l></p>
+        <p class="intv9-hero-v"><span data-hero-total></span><span class="intv9-chip" data-hero-delta></span></p>
+        <p class="intv9-hero-why" data-hero-w></p>
+        <div class="intv9-bars" aria-hidden="true">
+          <div class="intv9-bar-row"><span class="intv9-bar-l">${esc(_intv4T('intv9_today'))}</span><span class="intv9-bar"><i data-hero-now-bar></i></span><b data-hero-now></b></div>
+          <div class="intv9-bar-row is-sim"><span class="intv9-bar-l">${esc(_intv4T('intv9_scenario'))}</span><span class="intv9-bar"><i data-hero-sim-bar></i></span><b data-hero-sim></b></div>
+        </div>
+      </div>
+      <div class="intv9-cmp-head"><span class="intv9-cmp-title">${esc(_intv4T('intv9_cmp_title'))}</span><span>${esc(_intv4T('intv9_col_w'))}</span><span>${esc(_intv4T('intv9_col_total'))}</span><span>${esc(_intv4T('intv9_col_money'))}</span></div>
       <div class="intv22-scn-grid">${deps.sel.map((d, i) => _intv8DepBlockHtml(d, i, esc)).join('')}
       </div>
       <span class="intcc-sr-only" id="intv8-dep-note">${esc(_intv4T('intv8_dep_note'))}</span>
@@ -79628,6 +79608,8 @@ function _intv5SimApply(card, shock, animate) {
     // Sin tipo de cambio no se publica importe (nunca un cero inventado junto a un % ≠ 0).
     const money = v === 0 ? 0 : (Number.isFinite(base) && base > 0 ? impact / 100 * base : NaN);
     b.setAttribute('data-impact', String(impact)); b.setAttribute('data-money', String(money)); b.setAttribute('data-dir', dir);
+    const rw = b.querySelector('[data-row-w]');
+    if (rw) rw.textContent = _intv4T('intv9_row_w', _intv21Pct(w * 100, 1));   // v913 · cuánto pesa (data-w es fracción)
     const subj = b.querySelector('[data-sim-subject]');
     if (subj) subj.textContent = _intv4T('intv5_if_' + (b.getAttribute('data-copy') || id) + '_' + dir, b.getAttribute('data-label'), _intv21Pct(Math.abs(v), 0));
     const pct = b.querySelector('[data-sim-pct]'), mon = b.querySelector('[data-sim-money]');
@@ -79668,11 +79650,17 @@ function _intv9HeroPaint(card, v, base, animate) {
   hero.setAttribute('data-dir', dir);
   const q = s => hero.querySelector(s);
   const subj = b.querySelector('[data-sim-subject]');
-  q('[data-hero-k]').textContent = v === 0 ? _intv4T('intv9_hero_now') : (subj ? subj.textContent : '');
+  // v913 · QUE SE ENTIENDA A LA PRIMERA (founder: «39.000 $, ¿el qué?»): la pregunta, qué es la cifra
+  // («tu cartera pasaría de X a»), la cifra, la diferencia, y POR QUÉ en una frase (peso × movimiento).
+  q('[data-hero-k]').textContent = v === 0 ? '' : (subj ? subj.textContent : '');
+  q('[data-hero-l]').textContent = (v === 0 || !ok) ? _intv4T('intv9_hero_now') : _intv4T('intv9_hero_from', _intv4Money(base));
   const chip = q('[data-hero-delta]');
-  chip.textContent = (ok && v !== 0) ? ((money > 0 ? '+' : '−') + _intv4Money(Math.abs(money)) + ' · ' + (impact > 0 ? '+' : '−') + _intv21Pct(Math.abs(impact), 1)) : '';
+  chip.textContent = (ok && v !== 0) ? ((money > 0 ? '+' : '−') + _intv4Money(Math.abs(money)) + ' (' + (impact > 0 ? '+' : '−') + _intv21Pct(Math.abs(impact), 1) + ')') : '';
   chip.hidden = !chip.textContent;
-  q('[data-hero-w]').textContent = _intv4T('intv9_hero_w', _intv21Pct(w * 100, 1));   // data-w es fracción (0–1)
+  const depName = ((b.querySelector('.intv8-dep-name') || {}).textContent || b.getAttribute('data-label') || '').trim();
+  const kind = b.getAttribute('data-copy') || 'top1';
+  q('[data-hero-w]').textContent = v === 0 ? '' : _intv4T('intv9_hero_why_' + (kind === 'top3' ? 'group' : (kind === 'class' ? 'class' : 'asset')),
+    depName, _intv21Pct(w * 100, 1), _intv21Pct(Math.abs(v), 0), _intv21Pct(Math.abs(impact), 1), v > 0);   // data-w es fracción (0–1)
   const totEl = q('[data-hero-total]');
   const fmt = x => _intv4Money(x);
   const from = Number(totEl.getAttribute('data-v'));

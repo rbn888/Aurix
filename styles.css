@@ -34279,7 +34279,6 @@ body.aurix-skeleton #totalValue.skeleton::after { display: none; }   /* una sola
 }
 .range-btn.is-unavailable { opacity: .38; cursor: default; }   /* v913 · H3 — no añade historia */
 .range-btn.is-unavailable:hover { background: none; }
-.wsc-dates-cta { margin-left: 8px; background: none; border: 0; padding: 0; font: inherit; font-size: 12px; font-weight: 650; color: var(--accent, #6ea0ff); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; pointer-events: auto; }   /* v913 · H3 */
 
 /* ══ v913 · «¿Y si…?» — EL ESCENARIO CON PROTAGONISTA ═════════════════════════════════════════════════
    Founder (09-12): «simplona, todo en rojo, frase larga; es tu cartera, fíjate lo que valdría». Arriba la
@@ -34334,3 +34333,45 @@ body.aurix-skeleton #totalValue.skeleton::after { display: none; }   /* una sola
 .aurix-intcc .intv9-whatif .intv22-scn-block .intv21-scn-val { font-size: 22px; }
 .aurix-intcc .intv9-whatif .intv22-scn-block .intv5-sim-money { margin: 0; min-height: 0; font-size: 15px; }
 .aurix-intcc .intv9-whatif .intv5-sim-lead { margin-bottom: 6px; }
+
+/* v913 · «¿Y si…?» — revisión del founder: atajos en UNA línea (siete iguales, ancho completo) y lectura en
+   orden pregunta → qué es → cifra (con la diferencia al lado) → por qué. */
+.intv9-presets { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; flex-wrap: nowrap; }
+.intv9-preset { padding: 6px 0; text-align: center; min-width: 0; font-size: 12px; }
+.intv9-hero-l { margin: 2px 0 0; font-size: 12.5px; color: rgba(200,212,236,0.7); }
+.intv9-hero-v { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 12px; margin: 2px 0 8px; }
+.intv9-hero-v .intv9-chip { font-size: 13px; letter-spacing: 0; }
+.intv9-hero-why { margin: 0 0 12px; font-size: 12.5px; line-height: 1.45; color: rgba(214,226,250,0.8); }
+.intv9-hero-why:empty, .intv9-hero-k:empty { display: none; }
+/* v913 · «¿Y si…?» — orden de lectura: qué hace → control → resultado → comparación. La comparación es una
+   TABLA: una fila por dependencia, columnas «cuánto pesa · cuánto mueve tu total · en dinero». Sin el rótulo
+   «DEPENDENCIA» repetido; la fila elegida es la del resultado de arriba. */
+.intv9-whatif .intv9-hero { margin: 12px 0 14px; }
+.intv9-cmp-title { margin: 4px 0 8px; font-size: 11.5px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: rgba(170,190,230,0.75); }
+.aurix-intcc .intv9-whatif .intv22-scn-block .intv22-scn-kind { display: none; }
+.aurix-intcc .intv9-whatif .intv22-scn-block .intv22-scn-shock { display: none; }
+.aurix-intcc .intv9-whatif .intv22-scn-block .intv21-scn-unit { display: none; }
+.intv9-row-w { margin: 0; font-size: 12.5px; color: rgba(200,212,236,0.72); font-variant-numeric: tabular-nums; }
+.aurix-intcc .intv9-whatif .intv22-scn-grid { display: grid; grid-template-columns: 1fr; gap: 6px; }
+.aurix-intcc .intv9-whatif .intv22-scn-block {
+  display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, .9fr) minmax(0, .8fr) minmax(0, 1fr);
+  align-items: center; column-gap: 16px; row-gap: 2px; padding: 10px 16px; border-radius: 12px;
+}
+.aurix-intcc .intv9-whatif .intv22-scn-block .intv8-dep-head { grid-column: 1; }
+.aurix-intcc .intv9-whatif .intv22-scn-block .intv9-row-w { grid-column: 2; }
+.aurix-intcc .intv9-whatif .intv22-scn-block .intv22-scn-impact { grid-column: 3; margin: 0; }
+.aurix-intcc .intv9-whatif .intv22-scn-block .intv21-scn-val { font-size: 18px; }
+.aurix-intcc .intv9-whatif .intv22-scn-block .intv5-sim-money { grid-column: 4; text-align: right; font-size: 15px; font-weight: 700; }
+@media (max-width: 767px) {
+  .aurix-intcc .intv9-whatif .intv22-scn-block { grid-template-columns: minmax(0, 1fr) auto; padding: 10px 12px; }
+  .aurix-intcc .intv9-whatif .intv22-scn-block .intv8-dep-head { grid-column: 1; grid-row: 1; }
+  .aurix-intcc .intv9-whatif .intv22-scn-block .intv5-sim-money { grid-column: 2; grid-row: 1; }
+  .aurix-intcc .intv9-whatif .intv22-scn-block .intv9-row-w { grid-column: 1; grid-row: 2; }
+  .aurix-intcc .intv9-whatif .intv22-scn-block .intv22-scn-impact { grid-column: 2; grid-row: 2; justify-self: end; }
+  .aurix-intcc .intv9-whatif .intv22-scn-block .intv21-scn-val { font-size: 14px; }
+}
+
+.intv9-cmp-head { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, .9fr) minmax(0, .8fr) minmax(0, 1fr); column-gap: 16px; padding: 0 16px; margin: 4px 0 6px; font-size: 11px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: rgba(170,190,230,0.62); }
+.intv9-cmp-head .intv9-cmp-title { margin: 0; font-size: 11.5px; color: rgba(170,190,230,0.8); }
+.intv9-cmp-head span:last-child { text-align: right; }
+@media (max-width: 767px) { .intv9-cmp-head { display: block; padding: 0; } .intv9-cmp-head span:not(.intv9-cmp-title) { display: none; } }

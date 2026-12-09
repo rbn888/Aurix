@@ -20,6 +20,7 @@ ok('12 días: sólo 1A', run(12) === '7d✓ 30d✓ 1y✗ all✓', run(12));
 ok('medio día: 7D tampoco', run(0.5) === '7d✗ 30d✗ 1y✗ all✓');
 ok('45 días: todos', run(45) === '7d✓ 30d✓ 1y✓ all✓');
 ok('la historia reconstruida (v901) cuenta: 3 días reales + 200 reconstruidos ⇒ todos', run(3, { state: 'ready', series: [{ ts: NOW - 200 * 864e5 }] }) === '7d✓ 30d✓ 1y✓ all✓');
+ok('la fuente es la MISMA que dibuja el gráfico (fotos del servidor incluidas)', (() => { const c = { Number, Date, Math, Array, categoryHistory: [{ ts: NOW - 864e5, total: 1 }], _aurixReconCache: null, _aurixHistorySourceForDisplay: () => [{ ts: NOW - 90 * 864e5, total: 1 }, { ts: NOW, total: 1 }] }; vm.createContext(c); vm.runInContext((app.match(/const _AURIX_RANGE_PREV_MS = [^;]+;/) || [''])[0] + '\n' + fnSrc('_aurixRangeEarliestTs') + '\n' + fnSrc('_aurixRangeUnavailable') + '; this.U = _aurixRangeUnavailable;', c); return !c.U('30d', NOW) && !c.U('1y', NOW); })());
 ok('sin historia: nada se atenúa (lo cubre el esqueleto)', (() => { const c = { Number, Date, Math, Array, categoryHistory: [], _aurixReconCache: null }; vm.createContext(c); vm.runInContext((app.match(/const _AURIX_RANGE_PREV_MS = [^;]+;/) || [''])[0] + '\n' + fnSrc('_aurixRangeEarliestTs') + '\n' + fnSrc('_aurixRangeUnavailable') + '; this.U = _aurixRangeUnavailable;', c); return !c.U('30d', NOW); })());
 ok('el rango activo nunca se atenúa y un atenuado no responde al clic', /const off = r !== activeRange && _aurixRangeUnavailable\(r, now\);/.test(fnSrc('_aurixSyncRangeAvailability')) && /if \(btn\.classList\.contains\('is-unavailable'\)\) return;/.test(app));
 ok('escritorio y móvil sincronizan', /function updateChart\(animate = false\) \{\n  _aurixSyncRangeAvailability\(\);/.test(app) && /try \{ _aurixSyncRangeAvailability\(\); \} catch \(_\) \{\}   \/\/ v913 · H3 \(paridad móvil\)/.test(app));
@@ -29,6 +30,6 @@ ok('el formulario de operación tiene fecha opcional', /id="txExecDate"/.test(ht
 ok('editar con ✎ CONSERVA los campos que no se editan (execDate, rec, flowId, mkt…)', /const orig = asset\.transactions\[_editingTxIndex\];\s*const edited = Object\.assign\(\{\}, orig, \{/.test(app));
 ok('…y la fecha se valida (nunca futura) antes de guardar', /const _txDate = _txDateRaw \? _aurixValidExecDate\(_txDateRaw\) : null;\s*if \(_txDateRaw && !_txDate\)/.test(app));
 ok('una operación nueva guarda su fecha', /addTransaction\(_txAssetId, txTypeHidden\.value, qty, price, _txDate\);/.test(app) && /if \(execDate\) tx\.execDate = execDate;/.test(fnSrc('addTransaction')));
-ok('el gráfico invita a poner fechas sólo si alguna COMPRA no la tiene', /tx\.type === 'buy' && !_aurixValidExecDate\(tx\.execDate\)/.test(fnSrc('_aurixUndatedLargestAsset')));
+ok('sin invitación en el gráfico (el founder: no es su sitio; y la revisión: prometía de más)', !/chartAddDatesCta|data-aurix-dates-cta/.test(app));
 console.log(`\n${fail ? '✗ FAIL' : '✓ PASS'}  ${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
