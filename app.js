@@ -6379,6 +6379,7 @@ const T = {
     intv8_dep_choose: 'Elegir dependencia',
     intv5_sim_total: 'Tu patrimonio invertible pasaría a', intv5_sim_total_now: 'Tu patrimonio invertible hoy:',
     intv9_lead: 'Mueve la barra: simula que una parte de tu cartera sube o baja y mira cuánto valdría todo.', intv9_cmp_title: 'Compara tus tres dependencias', intv9_row_w: w => `Pesa el ${w}`, intv9_col_w: 'Peso', intv9_col_total: 'Mueve tu total', intv9_col_money: 'En dinero',
+    intv10_title: 'Tu patrimonio, en otras medidas', intv10_lead: v => `Lo que vale hoy tu patrimonio invertible (${v}), contado de otra forma:`, intv10_gold_u: 'onzas de oro', intv10_gold_s: g => `unos ${g} gramos`, intv10_btc_u: 'bitcoin', intv10_btc_s: v => `1 bitcoin = ${v}`, intv10_spy_u: 'participaciones del S&P 500 (SPY)', intv10_px: v => `a ${v} cada una`, intv10_foot: 'Con precios de mercado de hoy: cambia cada día.',
     intv9_whatif_title: '¿Y si…?', intv9_today: 'Hoy', intv9_scenario: 'Escenario', intv9_presets: 'Movimientos rápidos', intv9_hero_now: 'Tu patrimonio invertible hoy', intv9_hero_from: v => `Tu patrimonio invertible pasaría de ${v} a`, intv9_hero_why_asset: (n, w, m, i, up) => `${n} pesa el ${w} de tu patrimonio invertible: por eso ${up ? 'una subida' : 'una caída'} del ${m} en ${n} mueve tu total un ${i}.`, intv9_hero_why_group: (n, w, m, i, up) => `Tus tres mayores inversiones pesan el ${w} de tu patrimonio invertible: por eso ${up ? 'una subida' : 'una caída'} del ${m} en ellas mueve tu total un ${i}.`, intv9_hero_why_class: (n, w, m, i, up) => `${n} pesa el ${w} de tu patrimonio invertible: por eso ${up ? 'una subida' : 'una caída'} del ${m} en todo ${n} mueve tu total un ${i}.`,
     intv5_sim_aria: 'Movimiento simulado', intv5_sim_less: 'Bajar 5 puntos', intv5_sim_more: 'Subir 5 puntos',
     intv5_if_top1_down: (n, p) => `Si ${n} bajara un ${p}`, intv5_if_top1_up: (n, p) => `Si ${n} subiera un ${p}`, intv5_if_top1_flat: n => `Si ${n} no cambiara`,
@@ -10206,6 +10207,7 @@ const T = {
     intv8_dep_choose: 'Choose dependency',
     intv5_sim_total: 'Your investable wealth would be', intv5_sim_total_now: 'Your investable wealth today:',
     intv9_lead: 'Move the bar: simulate part of your portfolio rising or falling and see what everything would be worth.', intv9_cmp_title: 'Compare your three dependencies', intv9_row_w: w => `Weighs ${w}`, intv9_col_w: 'Weight', intv9_col_total: 'Moves your total', intv9_col_money: 'In money',
+    intv10_title: 'Your wealth, in other measures', intv10_lead: v => `What your investable wealth (${v}) is worth today, counted another way:`, intv10_gold_u: 'ounces of gold', intv10_gold_s: g => `about ${g} grams`, intv10_btc_u: 'bitcoin', intv10_btc_s: v => `1 bitcoin = ${v}`, intv10_spy_u: 'S&P 500 shares (SPY)', intv10_px: v => `at ${v} each`, intv10_foot: 'At today’s market prices: it changes every day.',
     intv9_whatif_title: 'What if…?', intv9_today: 'Today', intv9_scenario: 'Scenario', intv9_presets: 'Quick moves', intv9_hero_now: 'Your investable wealth today', intv9_hero_from: v => `Your investable wealth would go from ${v} to`, intv9_hero_why_asset: (n, w, m, i, up) => `${n} is ${w} of your investable wealth: so a ${m} ${up ? 'rise' : 'fall'} in ${n} moves your total ${i}.`, intv9_hero_why_group: (n, w, m, i, up) => `Your three largest investments are ${w} of your investable wealth: so a ${m} ${up ? 'rise' : 'fall'} in them moves your total ${i}.`, intv9_hero_why_class: (n, w, m, i, up) => `${n} is ${w} of your investable wealth: so a ${m} ${up ? 'rise' : 'fall'} across ${n} moves your total ${i}.`,
     intv5_sim_aria: 'Simulated move', intv5_sim_less: 'Down 5 points', intv5_sim_more: 'Up 5 points',
     intv5_if_top1_down: (n, p) => `If ${n} fell ${p}`, intv5_if_top1_up: (n, p) => `If ${n} rose ${p}`, intv5_if_top1_flat: n => `If ${n} did not change`,
@@ -79690,6 +79692,60 @@ function _intv5SimInit(root) {
   (root || document).querySelectorAll('.intv5-sim').forEach(card => _intv5SimApply(card, Number(card.getAttribute('data-shock')) || _INTV5_SIM.start, false));
 }
 
+// ── v914 · TU PATRIMONIO, EN OTRAS MEDIDAS ───────────────────────────────────
+// Una lectura nueva cada día y que se entiende sin explicación: lo que vale HOY tu patrimonio invertible
+// expresado en onzas de oro, bitcoin y participaciones del S&P 500 (SPY). Precios REALES del mismo endpoint
+// que usa la app (`/prices/snapshot`), en USD, con caché de 5 min; una medida sin precio fiable no se pinta
+// y sin ninguna, la card no existe. Divide el MISMO total que el hero (investableValueUSD) entre el precio.
+let _intv10Px = { at: 0, loading: false, failed: false, px: null };
+const _INTV10_SYMBOLS = Object.freeze([
+  { id: 'gold', sym: 'GC=F' }, { id: 'btc', sym: 'BTC' }, { id: 'spy', sym: 'SPY' },
+]);
+function _intv10Ensure() {
+  if (_intv10Px.loading || (Date.now() - _intv10Px.at) < 5 * 60e3) return;
+  _intv10Px.loading = true;
+  fetch(`${PRICES_PROXY}/snapshot?symbols=${encodeURIComponent(_INTV10_SYMBOLS.map(x => x.sym).join(','))}`, { signal: AbortSignal.timeout(8000) })
+    .then(r => r.ok ? r.json() : null)
+    .then(j => {
+      const px = {};
+      (j && Array.isArray(j.snapshot) ? j.snapshot : []).forEach(row => {
+        const def = _INTV10_SYMBOLS.find(x => x.sym === String(row.requested || row.symbol || '').toUpperCase());
+        const v = Number(row.price);
+        if (def && Number.isFinite(v) && v > 0 && String(row.currency || 'USD').toUpperCase() === 'USD' && !row.stale) px[def.id] = v;
+      });
+      _intv10Px = { at: Date.now(), loading: false, failed: !Object.keys(px).length, px };
+      try { const el = document.querySelector('.intv10-units'); if (el) el.outerHTML = _intv10UnitsHtml(_intccEsc) || ''; } catch (_) {}
+    })
+    .catch(() => { _intv10Px = { at: Date.now(), loading: false, failed: true, px: null }; try { const el = document.querySelector('.intv10-units'); if (el) el.remove(); } catch (_) {} });
+}
+function _intv10Num(v, dec) {
+  try { return new Intl.NumberFormat((typeof lang !== 'undefined' && lang === 'en') ? 'en-US' : 'es-ES', { minimumFractionDigits: dec, maximumFractionDigits: dec }).format(v); } catch (_) { return String(v); }
+}
+function _intv10UnitsHtml(esc) {
+  const tot = (typeof investableValueUSD === 'function') ? Number(investableValueUSD()) : NaN;
+  if (!(Number.isFinite(tot) && tot > 0)) return '';
+  _intv10Ensure();
+  if (_intv10Px.failed) return '';
+  const px = _intv10Px.px;
+  const tiles = [];
+  if (px) {
+    if (px.gold) { const oz = tot / px.gold; tiles.push({ id: 'gold', ico: '◆', big: _intv10Num(oz, oz < 10 ? 2 : 1), unit: _intv4T('intv10_gold_u'), sub: _intv4T('intv10_gold_s', _intv10Num(oz * 31.1035, 0)) }); }
+    if (px.btc)  { const b = tot / px.btc;  tiles.push({ id: 'btc', ico: '₿', big: _intv10Num(b, b < 1 ? 3 : 2), unit: _intv4T('intv10_btc_u'), sub: _intv4T('intv10_btc_s', formatBase(toBase(px.btc, 'USD'))) }); }
+    if (px.spy)  { const n = tot / px.spy;  tiles.push({ id: 'spy', ico: '▲', big: _intv10Num(n, n < 10 ? 1 : 0), unit: _intv4T('intv10_spy_u'), sub: _intv4T('intv10_px', formatBase(toBase(px.spy, 'USD'))) }); }
+    if (!tiles.length) return '';
+  }
+  const body = px
+    ? tiles.map(x => `<div class="intv10-tile is-${x.id}"><span class="intv10-ico" aria-hidden="true">${x.ico}</span><p class="intv10-big">${esc(x.big)}</p><p class="intv10-unit">${esc(x.unit)}</p><p class="intv10-sub">${esc(x.sub)}</p></div>`).join('')
+    : '<div class="intv10-tile is-skel"></div><div class="intv10-tile is-skel"></div><div class="intv10-tile is-skel"></div>';
+  return `
+    <section class="intcc-card intv10-units"${px ? '' : ' aria-busy="true"'}>
+      <h3 class="intcc-card-title" tabindex="-1">${esc(_intv4T('intv10_title'))}</h3>
+      <p class="intv10-lead">${esc(_intv4T('intv10_lead', formatBase(toBase(tot, 'USD'))))}</p>
+      <div class="intv10-grid">${body}</div>
+      <p class="intv21-foot">${esc(_intv4T('intv10_foot'))}</p>
+    </section>`;
+}
+
 function _renderIntelligenceCommandCenter() {
   const snap = (typeof _aurixHealthSnapshot === 'function') ? _aurixHealthSnapshot() : null;
   const esc  = _intccEsc;
@@ -80279,6 +80335,7 @@ function _renderIntelligenceCommandCenter() {
             Hoy forman la fila de lectura (⅔ | ⅓); Dependencias, a ancho completo. */''}
       ${memoryHtml}
       ${mattersHtml}
+      ${(typeof _intv10UnitsHtml === 'function') ? _intv10UnitsHtml(esc) : ''}
       ${scenHtml}
       ${moversHtml}
       ${structureHtml}
