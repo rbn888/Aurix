@@ -37153,6 +37153,9 @@ function _aurixChartLkgRestore(range) {
 function _wscRenderInsufficient(hostEl, q, opts) {
   if (!hostEl) return;
   opts = opts || {};
+  // v909 · todo estado «en construcción» de escritorio pasa por aquí: en los primeros minutos de una cuenta
+  // se pinta el mismo esqueleto que 24H/7D («Actualizando tu evolución»), nunca el bloque. Ver la función.
+  if (opts.mode === 'building' && typeof _aurixChartFirstMomentsPaint === 'function' && _aurixChartFirstMomentsPaint(hostEl, 'desktop')) return;
   const W = _WSC_VIEW_W, H = _WSC_VIEW_H;
   const lowDensity = opts.mode === 'lowdensity';
   const eligible = Array.isArray(opts.eligible) ? opts.eligible : [];
@@ -45808,6 +45811,34 @@ function _aurixChartRenderUpdating(hostEl) {
   try { if (typeof _aurixChartStateI18n === 'function') label = _aurixChartStateI18n('chartUpdating', label); } catch (_) {}
   try { hostEl.innerHTML = '<div class="chart-loading-skin wsc-hold wsc-updating" aria-live="polite">' + _AURIX_CHART_HOLD_SVG + '<div class="wsc-updating-label"><i aria-hidden="true"></i>' + label + '</div></div>'; } catch (_) {}
 }
+// v909 · LOS PRIMEROS MINUTOS DE UNA CUENTA. Con 0–5 fotos en TODA la historia, 24H y 7D ya mostraban
+// «Actualizando tu evolución» (v899) pero 30D, 1A y TOTAL caían al bloque «Histórico en construcción»
+// (contrato final: `empty` con 0 puntos, `bootstrap_suppression` con 2): la misma cuenta en el mismo minuto
+// decía dos cosas, y el bloque se lee como que Aurix va lento. En esa fase TODAS las pestañas muestran el
+// mismo esqueleto. Acotado para no tapar un fallo real: hace falta tener activos, menos de 6 fotos en total
+// y que el primer activo se diera de alta hace menos de 6 h (la foto del servidor es cada 15 min). Fuera de
+// eso, el estado honesto de siempre. Sólo presentación: el motor, la serie, el % y el LKG no cambian.
+const _AURIX_CHART_FIRST_MOMENTS_MS = 6 * 3600e3;
+function _aurixChartFirstMoments(now) {
+  try {
+    const hist = (typeof categoryHistory !== 'undefined' && Array.isArray(categoryHistory)) ? categoryHistory : [];
+    if (hist.filter(p => p && Number.isFinite(p.ts)).length >= _AURIX_CHART_MIN_DRAW_POINTS) return false;
+    const act = (typeof activeAssets === 'function') ? activeAssets() : [];
+    if (!act.length) return false;
+    let first = Infinity;
+    for (const a of act) for (const tx of (Array.isArray(a && a.transactions) ? a.transactions : [])) { const ts = Number(tx && tx.ts); if (ts > 0 && ts < first) first = ts; }
+    if (!Number.isFinite(first)) return false;
+    return ((Number.isFinite(now) ? now : Date.now()) - first) < _AURIX_CHART_FIRST_MOMENTS_MS;
+  } catch (_) { return false; }
+}
+// Pinta el esqueleto si toca (escritorio y móvil, mismo estado). Devuelve true si lo pintó.
+function _aurixChartFirstMomentsPaint(hostEl, surface) {
+  if (!_aurixChartFirstMoments()) return false;
+  try { _aurixLastVisualSig[surface] = null; } catch (_) {}
+  try { if (surface === 'mobile') { _aurixMobileChartState.rendered = false; _aurixMobileChartState.placeholderReason = 'first_moments'; } else if (typeof _aurixSetChartSkin === 'function') _aurixSetChartSkin(surface, 'loading'); } catch (_) {}
+  _aurixChartRenderUpdating(hostEl);
+  return true;
+}
 // ── v901 · HISTORIA RECONSTRUIDA CON TUS FECHAS DE COMPRA (fase 3b) ──────────────────────────────
 // Revisión financiera previa (08-12): COMPUTABLE SÓLO CON CONDICIONES ESTRICTAS, todas aquí:
 //  1. Sólo antes del primer punto REAL de la serie, y sólo si TODAS las operaciones con fecha se
@@ -46183,6 +46214,10 @@ function _aurixHistoryPresentationBadge(emg, surface) {
     try { _pend = (typeof _aurixChartPublicationSourcesPending === 'function') && _aurixChartPublicationSourcesPending().pending; } catch (_) {}
     if (!_pend) pres = 'INSUFFICIENT_HISTORY';
   }
+  // v909 · en los primeros minutos de una cuenta (ver `_aurixChartFirstMoments`) esto SÍ se resuelve solo:
+  // la próxima foto llega en ≤ 15 min. «Historial insuficiente» junto al esqueleto se leía como que Aurix
+  // va lento; se queda en el estado transitorio de siempre. Sólo el texto: ni %, ni color, ni curva.
+  if (pres !== 'CALCULATING' && pres !== 'TRUSTED_RETURN' && typeof _aurixChartFirstMoments === 'function' && _aurixChartFirstMoments()) pres = 'CALCULATING';
   if (pres === 'CALCULATING') {
     return { html: (typeof _aurixReturnPendingHTML === 'function') ? _aurixReturnPendingHTML() : '<span class="wsc-metric-calc">Calculando…</span>', className: 'chart-change calculating', pres: 'CALCULATING' };
   }
@@ -57676,7 +57711,7 @@ function renderAurixMobileLiteChart(range, token) {
         } else if (_frcOnM && emg.state === 'ready') {
           const _frcM = _aurixResolveFinalRenderSeriesContract(emg, r, 'mobile');
           if ((_frcM.mode !== 'full' && _frcM.mode !== 'partial_clean') || !(Array.isArray(_frcM.renderPoints) && _frcM.renderPoints.length >= 2)) {
-            _aurixLastVisualSig.mobile = null; _aurixMobileLiteFallback('pending');
+            if (!(_frcM.mode !== 'error' && _aurixChartFirstMomentsPaint(_aurixMobileLiteHost(), 'mobile'))) { _aurixLastVisualSig.mobile = null; _aurixMobileLiteFallback('pending'); }   // v909
             if (_aurixMobileLiteEmptyRetries < 6) { _aurixMobileLiteEmptyRetries++; try { setTimeout(function () { scheduleAurixMobileLite(r); }, 1300); } catch (_) {} }
             return;
           }
@@ -57729,7 +57764,7 @@ function renderAurixMobileLiteChart(range, token) {
         }
         if (emg.state !== 'ready') {
           _aurixLastVisualSig.mobile = null;   // FIX 1 — pending forces a fresh draw on the next ready
-          _aurixMobileLiteFallback('pending');
+          if (!_aurixChartFirstMomentsPaint(_aurixMobileLiteHost(), 'mobile')) _aurixMobileLiteFallback('pending');   // v909
           if (_aurixMobileLiteEmptyRetries < 6) { _aurixMobileLiteEmptyRetries++; try { setTimeout(function () { scheduleAurixMobileLite(r); }, 1300); } catch (_) {} }
           return;
         }
