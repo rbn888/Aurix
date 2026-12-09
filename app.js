@@ -32207,7 +32207,7 @@ function _wsBudgetPeriodHtml(inp) {
     + '<select class="wsbud-perchip-sel" data-wsbud-period aria-label="' + esc(t('wsbud_period')) + '">'
     +   '<option value=""' + (cur ? '' : ' selected') + '>' + esc(t('wsbud_period_none')) + '</option>'
     +   opts.map(k => '<option value="' + esc(k) + '"' + (k === cur ? ' selected' : '') + '>'
-          + esc(k === cur ? _wsPeriodLabelShort(k) : _wsPeriodLabel(k)) + '</option>').join('')
+          + esc(_wsPeriodLabelShort(k)) + '</option>').join('')   // v916 · M11 — un solo formato en toda la lista
     + '</select></label>';
 }
 // Moneda del presupuesto en la cabecera compacta: selector si el documento es nuevo y sin
@@ -83627,7 +83627,7 @@ async function selectAsset(entry) {
   // cash paths never reach this reveal.
   { const _ppg = document.getElementById('purchasePriceGroup'); if (_ppg) _ppg.style.display = ''; _aurixAddMoreSummary(true);
     const _ppu = document.getElementById('purchasePriceUnit'); if (_ppu) _ppu.textContent = ' (' + getCurrencySymbol(baseCurrency) + ')' + ((entry.ticker === 'XAU') ? t('purchasePricePerOz') : ''); }   // v890 · P0-3: la moneda en la que se escribe, siempre visible
-  { const _ppd = document.getElementById('assetPurchaseDate'); if (_ppd) { _ppd.value = ''; _ppd.removeAttribute('aria-invalid'); try { _ppd.max = _aurixRecYmd(new Date()); } catch (_) {} } }   // v899
+  { const _ppd = document.getElementById('assetPurchaseDate'); if (_ppd) { _ppd.value = ''; _ppd.removeAttribute('aria-invalid'); try { _ppd.max = _aurixRecYmd(new Date()); } catch (_) {} try { _aurixDateEcho(_ppd); } catch (_) {} } }   // v899
   // GOLD-UX-2: per-asset CTA copy. Non-gold assets keep the canonical
   // "Añadir a cartera" / "Add to portfolio"; gold enters disabled
   // with "Completa los datos" until the user finishes the flow.
@@ -84176,6 +84176,35 @@ function detectTypeFromISIN(isin) {
   return 'other';
 }
 
+// v916 · M11 — UNA FECHA, UN FORMATO. El campo nativo de fecha se pinta en el formato del NAVEGADOR (un
+// Chrome en inglés muestra mm/dd/aaaa en una app en español) y eso no se puede cambiar desde la página. Debajo
+// se escribe la fecha en el idioma de la app («5 dic 2026»), el mismo formato que el resto de Aurix.
+function _aurixDateEchoText(v) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(v || ''));
+  if (!m) return '';
+  try {
+    return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])).toLocaleDateString(
+      (typeof lang !== 'undefined' && lang === 'en') ? 'en-GB' : 'es-ES', { day: 'numeric', month: 'short', year: 'numeric' }).replace(/\./g, '');
+  } catch (_) { return ''; }
+}
+function _aurixDateEcho(inp) {
+  if (!inp || inp.type !== 'date') return;
+  let echo = inp.nextElementSibling;
+  if (!echo || !echo.classList || !echo.classList.contains('aurix-date-echo')) {
+    echo = document.createElement('span'); echo.className = 'aurix-date-echo'; echo.setAttribute('aria-hidden', 'true');
+    inp.insertAdjacentElement('afterend', echo);
+  }
+  echo.textContent = _aurixDateEchoText(inp.value);
+}
+try {
+  ['input', 'change'].forEach(ev => document.addEventListener(ev, e => { const el = e.target; if (el && el.tagName === 'INPUT' && el.type === 'date') _aurixDateEcho(el); }, true));
+  new MutationObserver(muts => { for (const m of muts) for (const n of m.addedNodes) {
+    if (n.nodeType !== 1) continue;
+    if (n.tagName === 'INPUT' && n.type === 'date') _aurixDateEcho(n);
+    else if (n.querySelectorAll) n.querySelectorAll('input[type="date"]').forEach(_aurixDateEcho);
+  } }).observe(document.body, { childList: true, subtree: true });
+  document.querySelectorAll('input[type="date"]').forEach(_aurixDateEcho);
+} catch (_) {}
 let _aurixManualCustom = false;
 try { document.getElementById('manualPrice')?.addEventListener('input', e => e.target.removeAttribute('aria-invalid')); } catch (_) {}   // v916 · alta de un activo propio desde «Sin resultados»: precio obligatorio
 function _aurixManualPriceLabel(required) {
@@ -86414,7 +86443,7 @@ const txTypeHidden = document.getElementById('txTypeHidden');
 
 function openTxModal(assetId) {
   _txAssetId = assetId;
-  { const d = document.getElementById('txExecDate'); if (d) { d.value = ''; d.removeAttribute('aria-invalid'); try { d.max = _aurixRecYmd(new Date()); } catch (_) {} } }   // v913
+  { const d = document.getElementById('txExecDate'); if (d) { d.value = ''; d.removeAttribute('aria-invalid'); try { d.max = _aurixRecYmd(new Date()); } catch (_) {} try { _aurixDateEcho(d); } catch (_) {} } }   // v913
   txForm.reset();
   txTypeHidden.value = 'buy';
   document.querySelectorAll('#txTypeToggle [data-txtype]')
@@ -86694,7 +86723,7 @@ document.getElementById('adTxList').addEventListener('click', e => {
     txTypeHidden.value = tx.type;
     document.querySelectorAll('#txTypeToggle [data-txtype]')
       .forEach(b => b.classList.toggle('active', b.dataset.txtype === tx.type));
-    { const d = document.getElementById('txExecDate'); if (d) d.value = _aurixValidExecDate(tx.execDate) || ''; }   // v913
+    { const d = document.getElementById('txExecDate'); if (d) { d.value = _aurixValidExecDate(tx.execDate) || ''; try { _aurixDateEcho(d); } catch (_) {} } }   // v913
     return;
   }
 

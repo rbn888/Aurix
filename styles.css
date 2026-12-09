@@ -34529,3 +34529,6 @@ body.aurix-skeleton #totalValue.skeleton::after { display: none; }   /* una sola
    tapaba «Buscar por ISIN». La lista con resultados sigue flotando como antes (sin saltos de layout). */
 .asset-suggestions.open.is-empty { position: static; margin-top: 8px; max-height: none; box-shadow: none; }
 .asset-suggestions.open.is-empty::after { display: none; }
+/* v916 · M11 — la fecha escrita en el idioma de la app bajo cada campo de fecha nativo. */
+.aurix-date-echo { display: block; margin-top: 4px; font-size: 12px; color: rgba(200,214,240,0.66); font-variant-numeric: tabular-nums; min-height: 0; }
+.aurix-date-echo:empty { display: none; }
