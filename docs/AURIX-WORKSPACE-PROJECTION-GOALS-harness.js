@@ -38,7 +38,7 @@ const near = (a,b,tol) => Number.isFinite(a) && Math.abs(a-b) <= (tol==null?0.01
 const KONSTS = ['_WS_PROJ_CONV','_WS_PROJ_CONV_DEFAULT','_WS_PROJ_TIMING','_WS_PROJ_TIMING_DEFAULT','_WSG_ZERO_RETURN_TYPES','_WSG_SOLVER_MAX_MONTHS','_WSG_TYPES',
                 '_WSB_HORIZON','_WSB_RETURN','_WSB_MAX_SCENARIOS','_WSB_PARAMS_KEY','_WSH_SCENARIOS_KEY'];
 const FNS = ['_wsNum','_wsNumOrNull','_wsProjMonthlyRate','_wsProject','calculateCompoundGrowth',
-             'projectScenario','_wsgThisYear','_wsgAssumedRatePct','_wsgTargetAmount','calculateGoalProgress',
+             'projectScenario','_wsgThisYear','_wsgThisMonth0','_wsgAssumedRatePct','_wsgTargetAmount','calculateGoalProgress',
              '_wshReadStore','_wsbParams','_wsbParamsSet','_wsbBase','_wsbScenarios','_wsbCompare',
              '_wsCanonicalNumStr',
              // Los parámetros de la comparación llevan su moneda (base visible al nacer).
@@ -423,6 +423,21 @@ console.log('\n8 · Escenarios · lo que el usuario elige y lo que Aurix no inve
   const occ = k => (app.match(new RegExp('\\n    ' + k + ':', 'g')) || []).length;
   ok('8.20 las quince claves nuevas existen en ES y EN',
     CK.every(k => occ(k) === 2), JSON.stringify(CK.filter(k => occ(k) !== 2)));
+}
+
+// v912 (revisión) — el año estimado cuenta desde el mes en curso.
+{
+  const sb = ctx('es');
+  sb._wsgThisYear = () => 2027; sb._wsgThisMonth0 = () => 0;   // enero de 2027
+  const g = { type: 'wealth', target: '1100', current: '1000', monthly: '100', ret: '' };
+  const pr = sb.calculateGoalProgress(g, 0);
+  ok('enero: 1 mes por delante ⇒ «~ 2027», no 2028', pr.months === 1 && pr.etaYear === 2027, JSON.stringify([pr.months, pr.etaYear]));
+  sb._wsgThisMonth0 = () => 5;   // junio
+  const pr2 = sb.calculateGoalProgress({ type: 'wealth', target: '1600', current: '1000', monthly: '100', ret: '' }, 0);
+  ok('junio: 6 meses ⇒ diciembre del mismo año', pr2.months === 6 && pr2.etaYear === 2027, JSON.stringify([pr2.months, pr2.etaYear]));
+  sb._wsgThisMonth0 = () => 11;  // diciembre
+  const pr3 = sb.calculateGoalProgress({ type: 'wealth', target: '1100', current: '1000', monthly: '100', ret: '' }, 0);
+  ok('diciembre: 1 mes ⇒ enero del año siguiente', pr3.etaYear === 2028, String(pr3.etaYear));
 }
 
 console.log('\n' + (fail === 0 ? 'PASS' : 'FAIL') + ' — ' + pass + ' passed, ' + fail + ' failed');

@@ -29645,6 +29645,7 @@ function _wsgCcy(g) { return _wsCcyCode(g && g.currency); }
 function _wsgMoney(g, v, signed) { return _wsMoneyIn(v, _wsgCcy(g), signed); }
 function _wsgGlyph(g) { const c = _wsgCcy(g); return c ? _aurixCurrencyGlyph(c) : ''; }
 function _wsgThisYear() { try { return new Date().getFullYear(); } catch (_) { return 2026; } }
+function _wsgThisMonth0() { try { return new Date().getMonth(); } catch (_) { return 0; } }
 function _wsgGoalsRaw() { return _wshReadStore(_WSH_GOALS_KEY); }
 function _wsgGoals() { return _wsgGoalsRaw().filter(g => g && !g.deletedAt); }
 function _wsgSaveAll(list) { return _wshWriteStore(_WSH_GOALS_KEY, list); }
@@ -29840,7 +29841,9 @@ function calculateGoalProgress(goal, currentWealth) {
     // saber que existe: aportando algo, cualquier meta finita se alcanza.
     if (months == null && monthly > 0) beyondHorizon = true;
   }
-  const etaYear = months != null ? thisYear + Math.ceil(months / 12) : null;
+  // v912 (revisión) — el año de llegada cuenta desde el MES en curso: en enero, 1 mes es este año, no el
+  // siguiente. Antes `thisYear + ceil(months/12)` sólo acertaba en diciembre y contradecía al plazo en meses.
+  const etaYear = months != null ? thisYear + Math.floor(((_wsgThisMonth0()) + Math.max(0, Math.ceil(months))) / 12) : null;
   let requiredMonthly = null, projectedAtDate = null, gapAtDate = null, state;
   if (years != null) {
     const N = monthsToDate != null ? monthsToDate : years * 12;
