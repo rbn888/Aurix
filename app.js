@@ -7633,7 +7633,7 @@ const T = {
     wsloan_capital:     'Capital',
     wsloan_donut_aria:  'Capital vs intereses',
     wsloan_insights_title: 'Lectura rápida Aurix',
-    wsloan_ins_interest: pct => `Más del ${pct}% del coste total serán intereses.`,
+    wsloan_ins_interest: pct => `El ${pct} del coste total serán intereses.`,
     wsnum_malformed:   'Número no válido. Usa una sola coma para los decimales.',
     wsnum_negative:    'No puede ser negativo.',
     wsnum_over100:     'Debe estar entre 0 y 100 %.',
@@ -7675,6 +7675,7 @@ const T = {
     wsloan_cmp_dyears:  'Diferencia plazo',
     wsloan_cmp_insight: (int, cuota) => `Ahorras ${int} en intereses a cambio de pagar ${cuota} más al mes.`,
     wsloan_cmp_insight_save: int => `Ahorras ${int} en intereses.`,
+    wsloan_cmp_insight_prin: (dp, less, di, lessInt) => `Comparas importes distintos: B pide ${dp} ${less ? 'menos' : 'más'}, por eso paga ${di} ${lessInt ? 'menos' : 'más'} de intereses. Para comparar condiciones, usa el mismo importe.`,
     // WS.15 — Asset Price Tracker (Precios de activos)
     wsap_sub:        'Registra precios de compra y venta y entiende tu resultado.',
     wsap_save:       'Guardar seguimiento',
@@ -11181,7 +11182,7 @@ const T = {
     wsloan_capital:     'Principal',
     wsloan_donut_aria:  'Principal vs interest',
     wsloan_insights_title: 'Aurix quick read',
-    wsloan_ins_interest: pct => `More than ${pct}% of the total cost will be interest.`,
+    wsloan_ins_interest: pct => `${pct} of the total cost will be interest.`,
     wsnum_malformed:   'Not a valid number. Use a single dot for decimals.',
     wsnum_negative:    'Cannot be negative.',
     wsnum_over100:     'Must be between 0 and 100%.',
@@ -11218,6 +11219,7 @@ const T = {
     wsloan_cmp_dyears:  'Term difference',
     wsloan_cmp_insight: (int, cuota) => `You save ${int} in interest in exchange for paying ${cuota} more per month.`,
     wsloan_cmp_insight_save: int => `You save ${int} in interest.`,
+    wsloan_cmp_insight_prin: (dp, less, di, lessInt) => `You are comparing different amounts: B borrows ${dp} ${less ? 'less' : 'more'}, so it pays ${di} ${lessInt ? 'less' : 'more'} in interest. To compare terms, use the same amount.`,
     // WS.15 — Asset Price Tracker
     wsap_sub:        'Track buy and sell prices and understand your result.',
     wsap_save:       'Save tracker',
@@ -34229,6 +34231,12 @@ function calculateLoan(o) {
 function _wsLoanDefaults() { return { principal: 180000, rate: 3.25, years: 30, fees: 0, insurance: 0, cmpOpen: false, bPrincipal: 180000, bRate: 3.25, bYears: 20 }; }
 function _wsLoanPct(v) { const s = (Math.round(v * 100) / 100).toString(); return s.replace('.', (typeof lang !== 'undefined' && lang === 'en') ? '.' : ','); }
 
+// v911 · M8 — UNA cifra para el reparto de intereses, con un decimal, en el anillo y en la frase (antes el
+// anillo redondeaba 39,6 % a «40 %» y la frase decía «más del 40 %», que era falso).
+function _wsLoanSharePct(v) {
+  try { return new Intl.NumberFormat((typeof lang !== 'undefined' && lang === 'en') ? 'en-GB' : 'es-ES', { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(v) + ((typeof lang !== 'undefined' && lang === 'en') ? '%' : '\u202f%'); }
+  catch (_) { return (Math.round(v * 10) / 10) + '%'; }
+}
 function _wsLoanDonutHtml(res) {
   const esc = _intccEsc;
   const C = 2 * Math.PI * 52;
@@ -34237,14 +34245,14 @@ function _wsLoanDonutHtml(res) {
     <circle class="wsloan-donut-track" cx="70" cy="70" r="52"></circle>
     <circle class="wsloan-donut-int" cx="70" cy="70" r="52" transform="rotate(-90 70 70)"></circle>
     <circle class="wsloan-donut-cap" cx="70" cy="70" r="52" transform="rotate(-90 70 70)" stroke-dasharray="${capLen.toFixed(1)} ${(C - capLen).toFixed(1)}"></circle>
-    <text class="wsloan-donut-c" x="70" y="66" text-anchor="middle">${Math.round(res.interestShare)}%</text>
+    <text class="wsloan-donut-c" x="70" y="66" text-anchor="middle">${esc(_wsLoanSharePct(res.interestShare))}</text>
     <text class="wsloan-donut-l" x="70" y="84" text-anchor="middle">${esc(t('wsloan_dn_lbl'))}</text>
   </svg>`;
 }
 function _wsLoanInsights(res) {
   const out = [];
-  const costInterestPct = res.totalPaid > 0 ? Math.round(res.totalInterest / (res.principal + res.totalInterest) * 100) : 0;
-  if (costInterestPct >= 30) out.push(t('wsloan_ins_interest')(costInterestPct));
+  const costInterestPct = res.totalPaid > 0 ? res.interestShare : 0;   // v911 · M8 — la misma cifra que el anillo
+  if (costInterestPct >= 30) out.push(t('wsloan_ins_interest')(_wsLoanSharePct(costInterestPct)));
   if (res.years > 5) { const less = calculateLoan({ principal: res.principal, rate: res.annual, years: res.years - 5 }); const saved = res.totalInterest - less.totalInterest; if (saved > 0) out.push(t('wsloan_ins_term')(5, _wsMoney(saved))); }
   const up = calculateLoan({ principal: res.principal, rate: res.annual + 1, years: res.years }); const diff = up.base - res.base; if (diff > 0) {
     const pct = v => { try { return new Intl.NumberFormat((typeof lang !== 'undefined' && lang === 'en') ? 'en-GB' : 'es-ES', { maximumFractionDigits: 2 }).format(v) + '%'; } catch (_) { return String(v) + '%'; } };
@@ -34383,7 +34391,12 @@ function _wsLoanCmpOutHtml(inp) {
   const dInt = B.totalInterest - A.totalInterest;
   const dYears = A.years - B.years;
   const intSaved = -dInt;
-  const insight = (intSaved > 0 && dCuota > 0)
+  // v911 · M8 — con IMPORTES distintos la diferencia de intereses viene sobre todo de pedir menos dinero: no es
+  // un «ahorro». Se dice lo que es («B pide 70.000 € menos: por eso paga 101.845 € menos de intereses»).
+  const dPrin = (Number(A.principal) || 0) - bPrincipal;
+  const insight = Math.abs(dPrin) >= 0.5
+    ? (dInt !== 0 ? t('wsloan_cmp_insight_prin')(_wsMoney(Math.abs(dPrin)), dPrin > 0, _wsMoney(Math.abs(dInt)), dInt < 0) : '')
+    : (intSaved > 0 && dCuota > 0)
     ? t('wsloan_cmp_insight')(_wsMoney(intSaved), _wsMoney(dCuota))
     : (intSaved > 0 ? t('wsloan_cmp_insight_save')(_wsMoney(intSaved)) : '');
   const row = (label, val, cls) => `<div class="wsloan-cmp-row"><span>${esc(label)}</span><b class="${cls || ''}">${esc(val)}</b></div>`;

@@ -66,7 +66,7 @@ function ctx() {
   // de lectura entran al sandbox (no cambian ninguna aritmética).
   ['_WSBUD_INCOME', '_WSBUD_EXPENSES', '_WSBUD_DONUT_R', '_WSBUD_PALETTE', '_WSBUD_LEGACY_KEYS'].forEach(n => vm.runInContext(constSrc(n), sb));
   vm.runInContext('var _wsBudSel = null;', sb);
-  ['_wsBudgetColorFor', '_wsBudgetLegacyRows', '_wsBudgetRows', '_wsBudgetRowName', 'calculateMonthlyBudget', '_wsBudgetDonutHtml', '_wsBudgetBreakHtml', 'calculateLoan', '_wsLoanDonutHtml'].forEach(n => vm.runInContext(fnSrc(n), sb));
+  ['_wsBudgetColorFor', '_wsBudgetLegacyRows', '_wsBudgetRows', '_wsBudgetRowName', 'calculateMonthlyBudget', '_wsBudgetDonutHtml', '_wsBudgetBreakHtml', 'calculateLoan', '_wsLoanSharePct', '_wsLoanDonutHtml'].forEach(n => vm.runInContext(fnSrc(n), sb));
   return sb;
 }
 const C = ctx();
@@ -288,8 +288,9 @@ section('7 · §26 · Préstamos sobre el armazón compartido (tercer consumidor
     !!da && Math.abs((parseFloat(da[1]) + parseFloat(da[2])) - C0) < 0.2, da && da[0]);
   ok('7.7 …y el arco es PROPORCIONAL al reparto que publica el motor',
     !!da && Math.abs(parseFloat(da[1]) - (r.principalShare / 100) * C0) < 0.2);
+  // v911 · M8 — con UN decimal (antes redondeaba 39,6 % a «40 %» junto a una frase que decía «más del 40 %»).
   ok('7.8 el centro publica el reparto DEL MOTOR, no una segunda derivación',
-    /Math\.round\(res\.interestShare\)/.test(dn) && new RegExp('>' + Math.round(r.interestShare) + '%<').test(svg));
+    /_wsLoanSharePct\(res\.interestShare\)/.test(dn) && svg.indexOf('>' + R('_wsLoanSharePct(' + r.interestShare + ')') + '<') >= 0);
 
   // ── LO QUE COSTÓ CAZAR, FIJADO ───────────────────────────────────────────
   // `formatBase()` une importe y moneda con un espacio de NO ruptura: no hay punto de corte
