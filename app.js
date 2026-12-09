@@ -79722,6 +79722,10 @@ function _intv10Num(v, dec) {
   try { return new Intl.NumberFormat((typeof lang !== 'undefined' && lang === 'en') ? 'en-US' : 'es-ES', { minimumFractionDigits: dec, maximumFractionDigits: dec }).format(v); } catch (_) { return String(v); }
 }
 function _intv10UnitsHtml(esc) {
+  // Sólo sobre una valoración COMPLETA: con un activo sin precio, `investableValueUSD` lo salta en silencio
+  // y la card dividiría un total parcial como si fuera el patrimonio entero.
+  const _val = (typeof _aurixAssessValuationCompleteness === 'function') ? _aurixAssessValuationCompleteness() : null;
+  if (!_val || !_val.totalActive || !_val.complete) return '';
   const tot = (typeof investableValueUSD === 'function') ? Number(investableValueUSD()) : NaN;
   if (!(Number.isFinite(tot) && tot > 0)) return '';
   _intv10Ensure();
@@ -90956,9 +90960,32 @@ function _aurixWlOwnedKey(a) {
   if (!a) return '';
   return normalizeSymbol(a.ticker || a.marketSymbol || a.sym || a.name || '');
 }
+// La posición que corresponde a una clave de la lista. Primero por ticker; si no, por NOMBRE: las listas
+// antiguas se guardaron con `sym || name` y, como los activos no tienen `sym`, con el nombre («Bitcoin»).
+// Sin este segundo paso tu propia posición pasaría a «Sugerencia» y el panel te la ofrecería duplicada.
+function _aurixWlFindOwned(key) {
+  const list = Array.isArray(assets) ? assets : [];
+  if (!key) return null;
+  const k = normalizeSymbol(key);
+  return list.find(x => x && _aurixWlOwnedKey(x) === k)
+      || list.find(x => x && x.name && (x.name === key || normalizeSymbol(x.name) === k))
+      || null;
+}
+function _aurixWlIsFollowed(a) {
+  if (!a) return false;
+  const ok = _aurixWlOwnedKey(a);
+  return (ok && watchlistStore.includes(ok)) || (!!a.name && (watchlistStore.includes(a.name) || watchlistStore.includes(normalizeSymbol(a.name))));
+}
 // La cotización que Seguimiento ya resolvió para un activo que NO tienes; si no hay, se pide (la misma ruta
 // que Mercado) y el Panel se repinta cuando llega. Nunca un precio inventado: 0 = «cargando».
-let _aurixWlPanelRetry = 0;
+function _aurixWlExtraCcy(k) {
+  const x = (typeof _aurixWlExtra !== 'undefined') ? _aurixWlExtra.get(normalizeSymbol(k)) : null;
+  if (!x) return null;
+  const raw = (x.currency == null || x.currency === '') ? 'USD' : String(x.currency);
+  return /^[A-Z]{3}$/.test(raw) ? raw : null;   // «GBp» (peniques) no es una divisa: nunca se trata como GBP
+}
+// Reintentos POR CLAVE (un contador global se agotaba en la sesión y la fila se quedaba en «—»).
+const _aurixWlPanelRetry = new Map();
 function _aurixWlKnownPrice(key, onName) {
   try {
     const k = normalizeSymbol(key);
@@ -90966,12 +90993,16 @@ function _aurixWlKnownPrice(key, onName) {
     if (x) {
       if (onName && x.name) onName(x.name);
       const v = Number(x.price != null ? x.price : x.current_price);
-      if (Number.isFinite(v) && v > 0) return v;
+      // La cotización viene en la divisa de SU bolsa (IWDA.AS en EUR, peniques en Londres): sólo se usa si
+      // esa divisa es ISO y convertible; si no, «—». `_aurixWlFmt` la formatea en esa misma divisa.
+      const ccy = _aurixWlExtraCcy(k);
+      if (Number.isFinite(v) && v > 0 && ccy && Number.isFinite(toBase(v, ccy))) return v;
       if (typeof _aurixWlRefresh === 'function' && Date.now() - (x._wlTs || 0) > 60e3) _aurixWlRefresh(k, x);
     } else if (typeof _aurixWlResolve === 'function') {
       _aurixWlResolve(k);
     }
-    if (_aurixWlPanelRetry < 3) { _aurixWlPanelRetry++; setTimeout(() => { try { if (typeof window !== 'undefined' && typeof window.renderWatchlist === 'function') window.renderWatchlist(); } catch (_) {} }, 4000); }
+    const _n = _aurixWlPanelRetry.get(k) || 0;
+    if (_n < 3) { _aurixWlPanelRetry.set(k, _n + 1); setTimeout(() => { try { if (typeof window !== 'undefined' && typeof window.renderWatchlist === 'function') window.renderWatchlist(); } catch (_) {} }, 4000); }
   } catch (_) {}
   return 0;
 }
@@ -90988,7 +91019,7 @@ function _aurixWatchlistRows() {
   }
   const out = [];
   for (const key of wl) {
-    const owned = ownedByKey.get(key);
+    const owned = ownedByKey.get(key) || _aurixWlFindOwned(key);
     if (owned) {
       out.push({
         key,
@@ -91032,8 +91063,11 @@ function _aurixWatchlistRows() {
 function _aurixWlFmt(key, value) {
   let ccy = 'USD';
   try {
-    const a = (Array.isArray(assets) ? assets : []).find(x => x && String(x.ticker || '').toUpperCase() === String(key || '').toUpperCase());
-    if (a && a.type !== 'crypto' && a.assetCurrency) ccy = String(a.assetCurrency).toUpperCase();
+    // v914 · M4 — la posición por la MISMA búsqueda que la fila (SAN.MC guardada como «SAN»); si no la
+    // tienes, la divisa de la cotización resuelta (antes se suponía USD y un precio en EUR se convertía).
+    const a = _aurixWlFindOwned(key);
+    if (a) { if (a.type !== 'crypto' && a.assetCurrency) ccy = String(a.assetCurrency).toUpperCase(); }
+    else { const c = _aurixWlExtraCcy(key); if (c) ccy = c; }
   } catch (_) {}
   return formatDisplay(value, ccy);
 }
@@ -91061,7 +91095,7 @@ const marketStore = (() => {
   // Best seed for a key — uses assets[] if available
   function _seedFor(key) {
     if (Array.isArray(assets)) {
-      const a = assets.find(x => _aurixWlOwnedKey(x) === key);
+      const a = _aurixWlFindOwned(key);
       if (a?.price > 0) return a.price;
     }
     return _prices[key]?.display ?? _prices[key]?.price ?? 100;
@@ -91255,7 +91289,7 @@ const marketStore = (() => {
   function syncFromRefresh() {
     if (!Array.isArray(assets)) return;
     watchlistStore.getWatchlist().forEach(key => {
-      const a = assets.find(x => _aurixWlOwnedKey(x) === key);
+      const a = _aurixWlFindOwned(key);
       if (a?.price > 0) _set(key, a.price);
     });
   }
@@ -91264,18 +91298,18 @@ const marketStore = (() => {
   async function _pollCrypto() {
     if (!Array.isArray(assets)) return;
     const cryptos = watchlistStore.getWatchlist()
-      .map(key => assets.find(a => _aurixWlOwnedKey(a) === key && a.type === 'crypto' && a.coinId))
+      .map(key => { const a = _aurixWlFindOwned(key); return (a && a.type === 'crypto' && a.coinId) ? { a, key } : null; })
       .filter(Boolean);
     if (!cryptos.length) return;
     try {
-      const coinIds = [...new Set(cryptos.map(a => a.coinId))];
+      const coinIds = [...new Set(cryptos.map(c => c.a.coinId))];
       const data    = await fetchLivePrices(coinIds);
       // Stagger per-asset to feel like real market data arriving
-      cryptos.forEach(a => {
+      cryptos.forEach(({ a, key }) => {
         const usd = data[a.coinId]?.usd;
         if (usd > 0) {
           const delay = Math.round(Math.random() * Math.random() * 120);
-          setTimeout(() => _set(_aurixWlOwnedKey(a), usd), delay);
+          setTimeout(() => _set(key, usd), delay);
         }
       });
     } catch {}
@@ -91371,7 +91405,7 @@ const marketStore = (() => {
     }
     const rows = [];
     for (const key of keys) {
-      const owned = ownedByKey.get(key);
+      const owned = ownedByKey.get(key) || _aurixWlFindOwned(key);
       if (owned && owned.price > 0) {
         rows.push({ key, name: owned.name || key, price: owned.price, source: 'owned' });
         continue;
@@ -91474,8 +91508,8 @@ function _wlRenderBody() {
   const owned    = all.filter(r => r.source === 'owned');
   const virtuals = all.filter(r => r.source !== 'owned');
   owned.sort((a, b) => {
-    const av = a.price * (assets?.find(x => _aurixWlOwnedKey(x) === a.key)?.qty || 0);
-    const bv = b.price * (assets?.find(x => _aurixWlOwnedKey(x) === b.key)?.qty || 0);
+    const av = a.price * (_aurixWlFindOwned(a.key)?.qty || 0);
+    const bv = b.price * (_aurixWlFindOwned(b.key)?.qty || 0);
     return bv - av;
   });
   const tracked = [...owned, ...virtuals];
@@ -91555,7 +91589,7 @@ function _wlRenderPanel() {
 
   const query  = (document.getElementById('addAssetInput')?.value || '').toLowerCase();
   const hidden = Array.isArray(assets)
-    ? assets.filter(a => a.qty > 0 && !watchlistStore.includes_aurixWlOwnedKey(a))
+    ? assets.filter(a => a.qty > 0 && !_aurixWlIsFollowed(a))
     : [];
   const filtered = hidden.filter(a =>
     !query ||

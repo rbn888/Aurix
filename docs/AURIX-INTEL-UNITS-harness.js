@@ -14,8 +14,8 @@ function fnSrc(n) { const i = app.indexOf('function ' + n + '('); if (i < 0) thr
 let pass = 0, fail = 0;
 const ok = (n, c, extra) => { if (c) { pass++; console.log('  ✓ ' + n); } else { fail++; console.log('  ✗ ' + n + (extra ? '  →  ' + extra : '')); } };
 console.log('AURIX-INTEL-UNITS — en otras medidas\n');
-function mk(tot, px, failed) {
-  const c = { Number, Intl, String, Object, lang: 'es', investableValueUSD: () => tot, formatBase: v => v.toFixed(2) + ' $', toBase: v => v, _intv4T: (k, ...a) => k + (a.length ? '(' + a.join('|') + ')' : ''),
+function mk(tot, px, failed, incomplete) {
+  const c = { Number, Intl, String, Object, lang: 'es', _aurixAssessValuationCompleteness: () => ({ totalActive: 2, complete: !incomplete }), investableValueUSD: () => tot, formatBase: v => v.toFixed(2) + ' $', toBase: v => v, _intv4T: (k, ...a) => k + (a.length ? '(' + a.join('|') + ')' : ''),
     _intv10Px: { at: Date.now(), loading: false, failed: !!failed, px } };
   vm.createContext(c); vm.runInContext(fnSrc('_intv10Num') + '\nfunction _intv10Ensure() {}\n' + fnSrc('_intv10UnitsHtml') + '; this.H = _intv10UnitsHtml;', c);
   return c.H(s => String(s));
@@ -26,6 +26,7 @@ function mk(tot, px, failed) {
   ok('SPY: 64 participaciones', /intv10-big">64</.test(h)); }
 ok('sin precio de una medida, esa medida no sale', !/is-btc/.test(mk(46500, { gold: 3800.7, spy: 725.31 })));
 ok('sin ningún precio fiable (o fallo): no hay card', mk(46500, null, true) === '' && mk(46500, {}) === '');
+ok('valoración parcial (un activo sin precio): no hay card', mk(46500, { gold: 3800.7 }, false, true) === '');
 ok('sin patrimonio: no hay card', mk(0, { gold: 1 }) === '');
 ok('mientras llegan los precios: esqueleto, sin cifras', /aria-busy="true"/.test(mk(46500, null)) && !/intv10-big/.test(mk(46500, null)));
 ok('sólo precios en USD, no caducados', /String\(row\.currency \|\| 'USD'\)\.toUpperCase\(\) === 'USD' && !row\.stale/.test(fnSrc('_intv10Ensure')));
