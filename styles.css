@@ -34280,3 +34280,57 @@ body.aurix-skeleton #totalValue.skeleton::after { display: none; }   /* una sola
 .range-btn.is-unavailable { opacity: .38; cursor: default; }   /* v913 · H3 — no añade historia */
 .range-btn.is-unavailable:hover { background: none; }
 .wsc-dates-cta { margin-left: 8px; background: none; border: 0; padding: 0; font: inherit; font-size: 12px; font-weight: 650; color: var(--accent, #6ea0ff); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; pointer-events: auto; }   /* v913 · H3 */
+
+/* ══ v913 · «¿Y si…?» — EL ESCENARIO CON PROTAGONISTA ═════════════════════════════════════════════════
+   Founder (09-12): «simplona, todo en rojo, frase larga; es tu cartera, fíjate lo que valdría». Arriba la
+   cifra que importa (lo que valdría tu cartera) en grande y animada; debajo la diferencia en cápsula y dos
+   barras Hoy/Escenario en la misma escala. Atajos de movimiento. Las dependencias pasan a filas compactas
+   elegibles: el número protagonista es el de la fila elegida. Sólo el signo colorea; la cifra de la cartera
+   va en blanco (es tu dinero, no una alarma). */
+.intv9-whatif .intv9-hero {
+  position: relative; margin: 6px 0 14px; padding: 16px 18px 14px; border-radius: 16px; overflow: hidden;
+  background: radial-gradient(120% 140% at 0% 0%, rgba(90,140,255,0.16), transparent 60%), linear-gradient(165deg, rgba(28,40,70,0.55), rgba(12,18,34,0.6));
+  border: 1px solid rgba(120,160,255,0.18);
+}
+.intv9-whatif .intv9-hero[data-dir="up"]   { background: radial-gradient(120% 140% at 0% 0%, rgba(52,199,123,0.16), transparent 60%), linear-gradient(165deg, rgba(28,40,70,0.55), rgba(12,18,34,0.6)); border-color: rgba(52,199,123,0.24); }
+.intv9-whatif .intv9-hero[data-dir="down"] { background: radial-gradient(120% 140% at 0% 0%, rgba(240,96,96,0.14), transparent 60%), linear-gradient(165deg, rgba(28,40,70,0.55), rgba(12,18,34,0.6)); border-color: rgba(240,96,96,0.22); }
+.intv9-hero-k { margin: 0; font-size: 13px; font-weight: 600; color: rgba(214,226,250,0.78); }
+.intv9-hero-v { margin: 4px 0 6px; font-size: 34px; font-weight: 750; letter-spacing: -0.025em; line-height: 1.05; color: #fff; font-variant-numeric: tabular-nums; }
+.intv9-hero-d { margin: 0 0 12px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.intv9-chip { display: inline-flex; align-items: center; padding: 4px 10px; border-radius: 999px; font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; background: rgba(160,175,205,0.14); color: #dfe6f4; }
+.intv9-hero[data-dir="up"] .intv9-chip   { background: rgba(52,199,123,0.16); color: #4ade80; }
+.intv9-hero[data-dir="down"] .intv9-chip { background: rgba(240,96,96,0.16); color: #ff8a8a; }
+.intv9-hero-w { font-size: 12px; color: rgba(200,212,236,0.62); }
+.intv9-bars { display: grid; gap: 6px; }
+.intv9-bar-row { display: grid; grid-template-columns: 70px 1fr auto; align-items: center; gap: 10px; font-size: 12px; color: rgba(200,212,236,0.7); }
+.intv9-bar-row b { color: #eef2fa; font-weight: 650; font-variant-numeric: tabular-nums; min-width: 64px; text-align: right; }
+.intv9-bar { height: 8px; border-radius: 999px; background: rgba(255,255,255,0.06); overflow: hidden; }
+.intv9-bar i { display: block; height: 100%; border-radius: 999px; background: rgba(150,175,225,0.55); transition: width 380ms cubic-bezier(.2,.8,.2,1); }
+.intv9-hero[data-dir="up"] .intv9-bar-row.is-sim i   { background: linear-gradient(90deg, rgba(52,199,123,0.55), #34c77b); }
+.intv9-hero[data-dir="down"] .intv9-bar-row.is-sim i { background: linear-gradient(90deg, rgba(240,96,96,0.5), #f06060); }
+.intv9-presets { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.intv9-preset { border: 1px solid rgba(120,160,255,0.2); background: rgba(255,255,255,0.03); color: rgba(220,230,250,0.85); border-radius: 999px; padding: 5px 11px; font-size: 12.5px; font-weight: 650; font-variant-numeric: tabular-nums; cursor: pointer; }
+.intv9-preset.is-up:hover, .intv9-preset.is-up.is-on { border-color: rgba(52,199,123,0.55); color: #4ade80; background: rgba(52,199,123,0.10); }
+.intv9-preset.is-down:hover, .intv9-preset.is-down.is-on { border-color: rgba(240,96,96,0.5); color: #ff8a8a; background: rgba(240,96,96,0.10); }
+/* Dependencias: filas compactas elegibles; la protagonista se marca. */
+.intv9-whatif .intv22-scn-block { cursor: pointer; transition: border-color .18s, background .18s; }
+.intv9-whatif .intv22-scn-block.is-hero { border-color: rgba(120,160,255,0.45); background: rgba(90,140,255,0.08); }
+.intv9-whatif .intv22-scn-block .intv5-sim-bar { display: none; }
+@media (max-width: 767px) {
+  .intv9-hero-v { font-size: 30px; }
+  .intv9-whatif .intv22-scn-grid { gap: 8px; }
+  .intv9-whatif .intv22-scn-block { padding: 10px 12px; }
+  .intv9-whatif .intv22-scn-block .intv22-scn-subject { display: none; }
+  .intv9-whatif .intv22-scn-block .intv22-scn-impact { margin: 2px 0 0; }
+  .aurix-intcc .intv9-whatif .intv22-scen .intv5-sim-money, .aurix-intcc .intv9-whatif .intv5-sim-money { font-size: 14px; }
+}
+@media (prefers-reduced-motion: reduce) { .intv9-bar i { transition: none; } }
+/* v913 · «¿Y si…?» — fichas compactas en todas las medidas: la frase ya la dice el protagonista y la línea de
+   nombres sólo aparece si existe (grupo). Sin alturas reservadas: sin aire entre las piezas. */
+.aurix-intcc .intv9-whatif .intv22-scn-block .intv22-scn-subject { display: none; }
+.aurix-intcc .intv9-whatif .intv22-scn-block .intv22-scn-shock.is-empty { display: none; }
+.aurix-intcc .intv9-whatif .intv22-scn-block { min-height: 0; padding: 12px 14px; gap: 4px; }
+.aurix-intcc .intv9-whatif .intv22-scn-block .intv22-scn-impact { margin: 4px 0 0; min-height: 0; }
+.aurix-intcc .intv9-whatif .intv22-scn-block .intv21-scn-val { font-size: 22px; }
+.aurix-intcc .intv9-whatif .intv22-scn-block .intv5-sim-money { margin: 0; min-height: 0; font-size: 15px; }
+.aurix-intcc .intv9-whatif .intv5-sim-lead { margin-bottom: 6px; }
