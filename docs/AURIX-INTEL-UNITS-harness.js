@@ -21,7 +21,7 @@ function mk(tot, px, failed) {
   return c.H(s => String(s));
 }
 { const h = mk(46500, { gold: 3800.7, btc: 50551, spy: 725.31 });
-  ok('oro: 46.500 / 3.800,70 = 12,2 onzas (≈ 380 g)', /intv10-big">12,2<\/p>[\s\S]*intv10_gold_s\(380\)/.test(h), h.slice(0, 300));
+  ok('oro: 46.500 / 3.800,70 = 12,2 onzas (≈ 381 g)', /intv10-big">12,2<\/p>[\s\S]*intv10_gold_s\(381\)/.test(h), h.slice(0, 300));
   ok('bitcoin: 0,920', /intv10-big">0,920</.test(h));
   ok('SPY: 64 participaciones', /intv10-big">64</.test(h)); }
 ok('sin precio de una medida, esa medida no sale', !/is-btc/.test(mk(46500, { gold: 3800.7, spy: 725.31 })));
