@@ -71022,7 +71022,7 @@ function renderIntelligenceTab() {
   // sin lectura válida todavía) ve el preview real de INT.PREVIEW.V1; con
   // intelligence.full=true se ve la superficie completa. El preview es el fallback
   // fail-closed, no una pantalla de bloqueo.
-  if (!hasFeature('intelligence.full') && _aurixPlanPending())   // v910 · H4 — ver _aurixIntelligencePendingHTML return _aurixIntelligencePendingHTML();
+  if (!hasFeature('intelligence.full') && _aurixPlanPending()) return _aurixIntelligencePendingHTML();   // v910 · H4 — ver _aurixIntelligencePendingHTML
   if (!hasFeature('intelligence.full')) return _aurixIntelligencePreviewHTML();
   // INT.1 — premium deterministic portfolio intelligence layer. Reads only
   // existing data (snapshot + distributions); no new APIs, no AI, no external
@@ -87825,6 +87825,10 @@ function _aurixPreloadBootIcons() {
   } catch (e) {
     console.error('[BOOT ERROR]', e);
     _aurixMaybeFinishBoot(true);
+    // v910 · H4 (revisión) — un arranque roto no puede dejar el esqueleto para siempre si HAY cartera local:
+    // se pinta lo que se tiene. Sin activos locales se queda el esqueleto (no se sabe si la cuenta está vacía,
+    // así que no se afirma «Empieza creando tu cartera»).
+    try { if (typeof activeAssets === 'function' && activeAssets().length > 0) { window.__aurixBootReady.portfolio = true; _aurixClearCardSkeleton(); render(true); } } catch (_) {}
     if (!window.location.pathname.includes('login.html')) {
       // SPEC POST-LOGIN-BOUNCE.03 — a boot EXCEPTION is NOT proof of a lost session. Route through the
       // guarded owner: if getSession still has the session (the common case right after login), the

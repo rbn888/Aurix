@@ -40,7 +40,19 @@ console.log('\n2 — lo que se pinta mientras no se sabe:');
 ok('lista: «cartera vacía» sólo con la cartera resuelta; si no, esqueleto', /if \(activeAssets\(\)\.length === 0\) \{[\s\S]{0,400}if \(_aurixPortfolioUnresolved\(\)\) \{ _aurixPaintCardSkeleton\(\); return; \}\s*_applyEmptyStateForCategory\(null\);/.test(fnSrc('render')));
 ok('escritorio: con sesión la lista nace como esqueleto (no la tarjeta del HTML)', /try \{ if \(!_aurixRenderContractApplied && _aurixHasCachedSession\(\) && location\.pathname\.indexOf\('login'\) < 0\) _aurixPaintCardSkeleton\(\); \} catch \(_\) \{\}/.test(app));
 ok('el total no cuenta desde 0: cifra real con fundido', !/_countUpCurrent = 0;/.test(fnSrc('countUpTotalValue')) && /_countUpCurrent = targetBase;\s*totalValueEl\.textContent = formatBase\(targetBase\);/.test(fnSrc('countUpTotalValue')));
-ok('Intelligence: plan pendiente → espera neutra; la puerta Free intacta debajo', /if \(!hasFeature\('intelligence\.full'\) && _aurixPlanPending\(\)\)[^\n]*return _aurixIntelligencePendingHTML\(\);\s*if \(!hasFeature\('intelligence\.full'\)\) return _aurixIntelligencePreviewHTML\(\);/.test(fnSrc('renderIntelligenceTab')));
+// Revisión v910 (FAIL): la versión anterior de esta aserción era una regex que daba por buena la línea con el
+// `return` DENTRO de un comentario — Free veía el interior. Ahora se EJECUTA la puerta real.
+{
+  const run = (feat, pending) => { const ctx = { hasFeature: () => feat, _aurixPlanPending: () => pending,
+      _aurixIntelligencePendingHTML: () => 'PENDING', _aurixIntelligencePreviewHTML: () => 'PREVIEW',
+      _renderIntelligenceCommandCenter: () => 'FULL', _renderPremiumIntelligence: () => 'FULL', _aurixIntelMaterialSig: () => '', _intelRefreshSig: null, IS_DEV: false };
+    vm.createContext(ctx); vm.runInContext(fnSrc('renderIntelligenceTab') + '; this.R = renderIntelligenceTab;', ctx); return ctx.R(); };
+  ok('Intelligence · Free (plan contestado) → portada, NUNCA el interior', run(false, false) === 'PREVIEW', run(false, false));
+  ok('Intelligence · plan aún sin contestar → espera neutra', run(false, true) === 'PENDING', run(false, true));
+  ok('Intelligence · Premium → interior completo', /FULL/.test(run(true, false)));
+  ok('Intelligence · Premium aunque quede «pendiente» residual → interior (manda el derecho)', /FULL/.test(run(true, true)));
+}
+ok('ninguna puerta de plan queda escrita dentro de un comentario', !/\/\/[^\n]*return _aurixIntelligence(Pending|Preview)HTML/.test(app));
 ok('la espera de Intelligence no dice nada del plan', /intel_pending/.test(fnSrc('_aurixIntelligencePendingHTML')) && !/premium|free/i.test(fnSrc('_aurixIntelligencePendingHTML').replace(/\/\/[^\n]*/g, '')));
 ok('menú: con el plan pendiente el distintivo queda vacío y sin acción', /if \(!granted && _aurixPlanPending\(\)\) \{[\s\S]{0,260}badgeEl\.textContent = '';[\s\S]{0,120}removeAttribute\('data-premium-cta'\)/.test(fnSrc('_aurixRenderMenuIdentity')));
 ok('Ajustes: igual', /if \(chip && !_aurixAccessGranted\(\) && _aurixPlanPending\(\)\) \{ chip\.setAttribute\('data-tier', 'pending'\); chip\.textContent = '';/.test(app));
