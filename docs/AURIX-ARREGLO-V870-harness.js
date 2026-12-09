@@ -23,7 +23,7 @@ console.log('A1 — el histórico se pide con la notación de Yahoo del activo d
 {
   const ctx = { normalizeSymbol: s => String(s || '').toUpperCase().replace(/\.[A-Z]{1,3}$/, '').replace(/\//g, '').replace(/-/g, '').replace(/^\^/, ''), _aurixCryptoPairSymbol: () => 'X' };
   vm.createContext(ctx);
-  vm.runInContext(registrySrc() + arr('MARKET_ETFS') + arr('MARKET_INDICES') + arr('STOCKS_UNIVERSE') + fnSrc('_aurixMktListedSymbol') + fnSrc('_aurixMktYahooSymbol') + fnSrc('_aurixMktPickAdapter') + fnSrc('_aurixMktQuoteKey') + '; this.pick = _aurixMktPickAdapter; this.qkey = _aurixMktQuoteKey;', ctx);
+  vm.runInContext(registrySrc() + arr('MARKET_ETFS') + arr('MARKET_INDICES') + arr('STOCKS_UNIVERSE')  + (function(){ const m1 = app.indexOf('const _AURIX_YAHOO_CRYPTO_ALIAS'); const m2 = app.indexOf('const _AURIX_YAHOO_CRYPTO_NONE'); return app.slice(m1, app.indexOf(');', m1) + 2) + app.slice(m2, app.indexOf(');', m2) + 2); })() + fnSrc('_aurixCryptoPairSymbol') + fnSrc('_aurixMktListedSymbol') + fnSrc('_aurixMktYahooSymbol') + fnSrc('_aurixMktPickAdapter') + fnSrc('_aurixMktQuoteKey') + '; this.pick = _aurixMktPickAdapter; this.qkey = _aurixMktQuoteKey;', ctx);
   const sym = it => (ctx.pick(it) || { args: {} }).args.symbol;
   ok('Oro de Materias (XAUUSD) → GC=F', sym({ symbol: 'XAUUSD', type: 'commodity' }) === 'GC=F', sym({ symbol: 'XAUUSD', type: 'commodity' }));
   ok('Plata de Materias (XAGUSD) → SI=F', sym({ symbol: 'XAGUSD', type: 'commodity' }) === 'SI=F', sym({ symbol: 'XAGUSD', type: 'commodity' }));

@@ -31,7 +31,7 @@ console.log('\nR7-01b — el histórico de la fila sale de la MISMA cotización 
 {
   const ctx = { normalizeSymbol: s => String(s || '').toUpperCase().replace(/\.[A-Z]{1,3}$/, '').replace(/\//g, '').replace(/-/g, '').replace(/^\^/, ''), _aurixCryptoPairSymbol: () => 'X' };
   vm.createContext(ctx);
-  vm.runInContext(arr('MARKET_ETFS') + arr('MARKET_INDICES') + arr('STOCKS_UNIVERSE') + fnSrc('_aurixMktListedSymbol') + fnSrc('_aurixMktPickAdapter') + fnSrc('_aurixMktQuoteKey') + '; this.pick = _aurixMktPickAdapter; this.qkey = _aurixMktQuoteKey;', ctx);
+  vm.runInContext(arr('MARKET_ETFS') + arr('MARKET_INDICES') + arr('STOCKS_UNIVERSE')  + (function(){ const m1 = app.indexOf('const _AURIX_YAHOO_CRYPTO_ALIAS'); const m2 = app.indexOf('const _AURIX_YAHOO_CRYPTO_NONE'); return app.slice(m1, app.indexOf(');', m1) + 2) + app.slice(m2, app.indexOf(');', m2) + 2); })() + fnSrc('_aurixCryptoPairSymbol') + fnSrc('_aurixMktListedSymbol') + fnSrc('_aurixMktPickAdapter') + fnSrc('_aurixMktQuoteKey') + '; this.pick = _aurixMktPickAdapter; this.qkey = _aurixMktQuoteKey;', ctx);
   const sym = it => (ctx.pick(it) || { args: {} }).args.symbol;
   ok('IWDA de la lista → IWDA.AS', sym({ symbol: 'IWDA', type: 'etfs' }) === 'IWDA.AS', sym({ symbol: 'IWDA', type: 'etfs' }));
   ok('CNDX → CNDX.L · VWCE → VWCE.DE · 4GLD → 4GLD.DE', sym({ symbol: 'CNDX', type: 'etfs' }) === 'CNDX.L' && sym({ symbol: 'VWCE', type: 'etfs' }) === 'VWCE.DE' && sym({ symbol: '4GLD', type: 'etfs' }) === '4GLD.DE');
