@@ -91052,7 +91052,7 @@ function _aurixWatchlistRows() {
     if (owned) {
       out.push({
         key,
-        sym:    owned.sym || key,
+        sym:    owned.ticker || owned.sym || key,   // v916 · lista antigua por nombre: se rotula con TU ticker
         name:   owned.name || key,
         type:   owned.type || 'asset',
         price:  Number(owned.price) || 0,
@@ -91436,7 +91436,7 @@ const marketStore = (() => {
     for (const key of keys) {
       const owned = ownedByKey.get(key) || _aurixWlFindOwned(key);
       if (owned && owned.price > 0) {
-        rows.push({ key, name: owned.name || key, price: owned.price, source: 'owned' });
+        rows.push({ key, label: String(owned.ticker || key).toUpperCase(), name: owned.name || key, price: owned.price, source: 'owned' });
         continue;
       }
       let priced = 0, name = key;
@@ -91493,8 +91493,8 @@ const marketStore = (() => {
       // spark / price) is unchanged. Presentation only.
       const seeded  = (r.source && r.source !== 'owned');
       const symCell = seeded
-        ? '<span class="watchlist-sym">' + r.key + '<span class="watchlist-seed-tag">' + t('watchlistSuggestions') + '</span></span>'
-        : '<span class="watchlist-sym">' + r.key + '</span>';
+        ? '<span class="watchlist-sym">' + escHtml(r.label || r.key) + '<span class="watchlist-seed-tag">' + t('watchlistSuggestions') + '</span></span>'
+        : '<span class="watchlist-sym">' + escHtml(r.label || r.key) + '</span>';   // v916 · el ticker de tu posición
       return '<div class="watchlist-row' + (seeded ? ' seeded' : '') + '" data-key="' + r.key + '">' +
         symCell +
         '<canvas class="watchlist-spark placeholder" data-key="' + r.key + '"></canvas>' +
