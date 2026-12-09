@@ -21569,7 +21569,7 @@ body.gs-open { overflow: hidden; }
   .intv5-structure { order: 11; }
   .intv4-changed   { order: 13; }
   .intv4-discovery { order: 14; }
-  .intcc-disclaimer { order: 16; }
+  .intcc-disclaimer { order: 17; }
 }
 @media (max-width: 640px) {
   /* Bloque 12 — clear the bottom nav (safe area) so last cards aren't hidden */
@@ -34377,7 +34377,7 @@ body.aurix-skeleton #totalValue.skeleton::after { display: none; }   /* una sola
 @media (max-width: 767px) { .intv9-cmp-head { display: block; padding: 0; } .intv9-cmp-head span:not(.intv9-cmp-title) { display: none; } }
 /* ══ v914 · TU PATRIMONIO, EN OTRAS MEDIDAS ═══════════════════════════════════════════════════════════ */
 @media (min-width: 1024px) { .aurix-intcc.aurix-intv21.aurix-intv21 > .intv10-units { grid-column: 1 / 13; } }
-@media (max-width: 1023px) { .intv10-units { order: 8; } }
+@media (max-width: 1023px) { .intv10-units { order: 16; } }
 .intv10-lead { margin: 2px 0 12px; font-size: 13px; color: rgba(214,226,250,0.78); }
 .intv10-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
 .intv10-tile { position: relative; padding: 14px 16px; border-radius: 14px; border: 1px solid rgba(120,160,255,0.16); background: linear-gradient(165deg, rgba(28,40,70,0.5), rgba(12,18,34,0.55)); overflow: hidden; min-height: 96px; }
@@ -34403,3 +34403,63 @@ body.aurix-skeleton #totalValue.skeleton::after { display: none; }   /* una sola
 .re-why { margin: 0 0 10px; padding: 10px 14px; font-size: 13px; line-height: 1.45; color: var(--text-2, rgba(200,214,240,.72)); background: rgba(255,255,255,.025); border: 1px solid rgba(255,255,255,.06); border-radius: 12px; }
 .detail-asset-row[data-type="real_estate"] .dar-badge,
 .asset-card[data-type="real_estate"] .asset-badge { font-size: 20px; line-height: 1; }
+
+/* v915 · BOTONES DE CRISTAL CON RELIEVE (petición del founder: «más botones glass con relieve, sensación premium»).
+   Una sola receta para los botones de las herramientas de Espacio. Sólo añade una capa: un brillo arriba
+   (background-image, así el color de cada estado —bloqueado, guardado, primario— se conserva), un filo de luz
+   interior, una sombra interior abajo y una sombra exterior corta. Al pasar, sube 1 px; al pulsar, se hunde. */
+.aurix-wsh .wsh-cta,
+.aurix-wsh .wsh-bar-back,
+.aurix-wsh .wsh-bar-actions > button,
+.aurix-wsh .wssi-menu,
+.aurix-wsh .wsbud-add,
+.aurix-wsh .wsbud-empty-cta,
+.aurix-wsh .wsh-tool-go {
+  --glass-hi: rgba(255,255,255,0.13);
+  background-image: linear-gradient(180deg, var(--glass-hi) 0%, rgba(255,255,255,0.03) 48%, rgba(0,0,0,0.10) 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,0.18),
+    inset 0 -1px 0 rgba(0,0,0,0.38),
+    0 1px 2px rgba(0,0,0,0.45),
+    0 6px 16px -8px rgba(40,90,200,0.55);
+  -webkit-backdrop-filter: blur(10px) saturate(140%);
+  backdrop-filter: blur(10px) saturate(140%);
+  transition: background-color 160ms ease, color 160ms ease, border-color 160ms ease, box-shadow 180ms ease, transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.aurix-wsh .wsbud-add { border-style: solid; border-color: rgba(92,150,255,0.32); background-color: rgba(74,130,240,0.08); }
+.aurix-wsh .wsh-tool-go { display: inline-flex; align-items: center; min-height: 30px; padding: 0 12px; border-radius: 999px; border: 1px solid rgba(74,130,240,0.30); background-color: rgba(74,130,240,0.10); }
+@media (hover: hover) {
+  .aurix-wsh .wsh-cta:not([disabled]):hover,
+  .aurix-wsh .wsh-bar-back:hover,
+  .aurix-wsh .wsh-bar-actions > button:not([disabled]):hover,
+  .aurix-wsh .wssi-menu:hover,
+  .aurix-wsh .wsbud-add:not([disabled]):hover,
+  .aurix-wsh .wsbud-empty-cta:hover,
+  .aurix-wsh .wsh-toolcard:hover .wsh-tool-go {
+    --glass-hi: rgba(255,255,255,0.20);
+    transform: translateY(-1px);
+    box-shadow:
+      inset 0 1px 0 rgba(255,255,255,0.26),
+      inset 0 -1px 0 rgba(0,0,0,0.38),
+      0 2px 4px rgba(0,0,0,0.45),
+      0 10px 22px -8px rgba(60,120,240,0.65);
+  }
+}
+.aurix-wsh .wsh-cta:not([disabled]):active,
+.aurix-wsh .wsh-bar-back:active,
+.aurix-wsh .wsh-bar-actions > button:not([disabled]):active,
+.aurix-wsh .wssi-menu:active,
+.aurix-wsh .wsbud-add:not([disabled]):active,
+.aurix-wsh .wsbud-empty-cta:active {
+  transform: translateY(0);
+  box-shadow: inset 0 2px 6px rgba(0,0,0,0.45), inset 0 -1px 0 rgba(255,255,255,0.06), 0 1px 1px rgba(0,0,0,0.3);
+}
+@media (prefers-reduced-motion: reduce) {
+  .aurix-wsh .wsh-cta, .aurix-wsh .wsh-bar-back, .aurix-wsh .wsh-bar-actions > button, .aurix-wsh .wssi-menu,
+  .aurix-wsh .wsbud-add, .aurix-wsh .wsbud-empty-cta, .aurix-wsh .wsh-tool-go { transition: none; transform: none !important; }
+}
+/* v915 · presupuesto vacío en móvil: la frase y «Editar gastos» se pisaban (el anillo es más pequeño y la
+   frase ocupa tres líneas). Ahora la frase se centra un poco por ENCIMA del centro y el botón por DEBAJO,
+   con márgenes fijos: no se tocan con dos o tres líneas, a cualquier ancho. */
+.wsbud-empty-t { align-self: center; margin: 0 20% 58px; }
+.wsbud-empty-cta { align-self: center; margin: 54px 0 0; }

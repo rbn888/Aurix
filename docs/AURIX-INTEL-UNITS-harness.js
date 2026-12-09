@@ -30,6 +30,6 @@ ok('valoración parcial (un activo sin precio): no hay card', mk(46500, { gold: 
 ok('sin patrimonio: no hay card', mk(0, { gold: 1 }) === '');
 ok('mientras llegan los precios: esqueleto, sin cifras', /aria-busy="true"/.test(mk(46500, null)) && !/intv10-big/.test(mk(46500, null)));
 ok('sólo precios en USD, no caducados', /String\(row\.currency \|\| 'USD'\)\.toUpperCase\(\) === 'USD' && !row\.stale/.test(fnSrc('_intv10Ensure')));
-ok('posición declarada en móvil (si no, se pintaría antes del hero)', /@media \(max-width: 1023px\) \{ \.intv10-units \{ order: 8; \} \}/.test(css));
+ok('posición declarada en móvil (si no, se pintaría antes del hero)', /@media \(max-width: 1023px\) \{ \.intv10-units \{ order: 16; \} \}/.test(css));
 console.log(`\n${fail ? '✗ FAIL' : '✓ PASS'}  ${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
