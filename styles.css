@@ -34550,3 +34550,13 @@ body.aurix-skeleton #totalValue.skeleton::after { display: none; }   /* una sola
 .ws-modal.is-compact { width: min(540px, calc(100vw - 32px)); max-width: none; }
 .ws-modal.is-compact .ws-modal-choice, .ws-modal.is-compact .ws-modal-btn { white-space: nowrap; }
 .ws-modal.is-compact .ws-modal-choice.is-primary { color: #fff; background-color: rgba(74,130,240,0.34); border-color: rgba(120,165,255,0.60); }
+/* v917 · M16 — Membresía: qué incluye Free y qué añade Premium, en dos columnas cortas (una en móvil). */
+.plan-compare { margin: 12px 0 14px; }
+.plan-compare-col { padding: 10px 12px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.07); background: rgba(255,255,255,0.025); }
+.plan-compare-col.is-premium { border-color: rgba(244,196,90,0.28); background: rgba(244,196,90,0.05); }
+.plan-compare-h { margin: 0 0 6px; font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: rgba(200,214,240,0.7); }
+.plan-compare-col.is-premium .plan-compare-h { color: rgba(244,206,120,0.95); }
+.plan-compare-list { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; }
+.plan-compare-list li { position: relative; padding-left: 16px; font-size: 13px; line-height: 1.4; color: rgba(225,232,248,0.9); }
+.plan-compare-list li::before { content: ''; position: absolute; left: 2px; top: .55em; width: 6px; height: 6px; border-radius: 50%; background: rgba(140,170,230,0.6); }
+.plan-compare-col.is-premium li::before { background: rgba(244,196,90,0.85); }

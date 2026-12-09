@@ -8576,6 +8576,7 @@ const T = {
     ap_trust_2:        'Tus activos, tus datos y tu acceso seguirán siendo siempre tuyos.',
     ap_close:          'Cerrar',
     settingsFounderDesc:      'El análisis completo de Inteligencia y las herramientas avanzadas del Espacio.',
+    planCmpPremH: 'Premium añade', planCmpPrem1: 'Inteligencia completa: qué mueve tu patrimonio y «¿Y si…?»', planCmpPrem2: 'Herramientas de Espacio con tus planes guardados', planCmpPrem3: 'Tus planes, a la vista en el Panel', planCmpPrem4: 'Informe semanal y mensual de tu patrimonio',
     settingsFounderCta:       'Conocer Aurix Premium',
     settingsFounderSoon:      'Próximamente',
     // AURIX-MONETIZATION-1 — Founder page
@@ -12069,6 +12070,7 @@ const T = {
     ap_trust_2:        'Your assets, your data and your access remain always yours.',
     ap_close:          'Close',
     settingsFounderDesc:      'The full Intelligence analysis and the advanced Workspace tools.',
+    planCmpPremH: 'Premium adds', planCmpPrem1: 'Full Intelligence: what moves your wealth and “What if…?”', planCmpPrem2: 'Workspace tools with your saved plans', planCmpPrem3: 'Your plans, right on the Dashboard', planCmpPrem4: 'Weekly and monthly report on your wealth',
     settingsFounderCta:       'Discover Aurix Premium',
     settingsFounderSoon:      'Coming soon',
     // AURIX-MONETIZATION-1 — Founder page
