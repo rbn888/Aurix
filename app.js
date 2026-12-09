@@ -5533,7 +5533,7 @@ const T = {
     darWeightShort: 'Peso',
     darChangeLabel: '24 h',
     // AURIX-ASSET-DETAIL-1
-    'ad.back': 'Volver', 'ad.manage': 'Gestionar', 'ad.buy': 'Comprar', 'ad.sell': 'Vender',
+    'ad.back': 'Volver', 'ad.openDetail': n => 'Ver ' + n, 'ad.manage': 'Gestionar', 'ad.buy': 'Comprar', 'ad.sell': 'Vender',
     'ad.viewTx': 'Ver transacciones', 'ad.delete': 'Eliminar activo',
     'ad.qty': 'Cantidad', 'ad.avgBuy': 'Precio medio de compra', 'ad.gainLoss': 'Ganancia / Pérdida', 'ad.weightCat': 'Peso en categoría',
     'ad.evolution': 'Evolución', 'ad.history': 'Historial', 'ad.insights': 'Insights', 'ad.insufficient': 'Histórico insuficiente',
@@ -9483,7 +9483,7 @@ const T = {
     darWeightShort: 'Weight',
     darChangeLabel: '24h',
     // AURIX-ASSET-DETAIL-1
-    'ad.back': 'Back', 'ad.manage': 'Manage', 'ad.buy': 'Buy', 'ad.sell': 'Sell',
+    'ad.back': 'Back', 'ad.openDetail': n => 'Open ' + n, 'ad.manage': 'Manage', 'ad.buy': 'Buy', 'ad.sell': 'Sell',
     'ad.viewTx': 'View transactions', 'ad.delete': 'Delete asset',
     'ad.qty': 'Quantity', 'ad.avgBuy': 'Average buy price', 'ad.gainLoss': 'Gain / Loss', 'ad.weightCat': 'Weight in category',
     'ad.evolution': 'Evolution', 'ad.history': 'History', 'ad.insights': 'Insights', 'ad.insufficient': 'Insufficient history',
@@ -81849,9 +81849,10 @@ function render(animate = false) {
       const darSubHtml = `<span class="dar-qty">${escHtml(subParts.join(' · '))}</span>${darRentHtml}`;
 
       const row = document.createElement('div');
-      row.className    = 'detail-asset-row';
+      row.className    = 'detail-asset-row' + (isRE ? '' : ' is-openable');
       row.dataset.type    = asset.type;
       row.dataset.assetId = asset.id;
+      if (!isRE) { row.tabIndex = 0; row.setAttribute('role', 'link'); row.setAttribute('aria-label', t('ad.openDetail')(getDisplayName(asset))); }
       row.innerHTML = `
         ${buildBadgeHtml(asset, badgeText, 'dar-badge')}
         <div class="dar-info">
@@ -85838,7 +85839,22 @@ assetsListEl.addEventListener('click', e => {
         commit();
       }
     });
+    return;
   }
+
+  // v914 · M5 — pulsar una fila de la categoría ABRE EL DETALLE del activo (su gráfico e historia);
+  // «Gestionar» queda como acción aparte. Abrir el detalle no cambia nada, por eso ya no hace falta
+  // blindar la fila contra toques accidentales (AURIX-HOLDINGS-PREMIUM-UI-1). Inmuebles, no: su ficha es
+  // la de edición.
+  const darRow = e.target.closest('.detail-asset-row.is-openable');
+  if (darRow && !e.target.closest('button, a, input, select, textarea')) openAssetDetail(darRow.dataset.assetId);
+});
+assetsListEl.addEventListener('keydown', e => {
+  if (e.key !== 'Enter' && e.key !== ' ') return;
+  const darRow = e.target && e.target.classList && e.target.classList.contains('is-openable') ? e.target : null;
+  if (!darRow) return;
+  e.preventDefault();
+  openAssetDetail(darRow.dataset.assetId);
 });
 
 // ── Base currency toggle (menu) ─────────────────────────────
