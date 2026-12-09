@@ -7888,7 +7888,6 @@ const T = {
     monthlyIncome:     'Ingresos mensuales',
     totalMonthlyIncome:'Ingresos mensuales totales',
     noIncome:          'Sin ingresos',
-    reYieldLabel:      'Rentab. alquiler', reYieldSuffix: ' bruta/año',
     reWhyExcluded:     'Tus inmuebles se muestran aparte y no suman a tu patrimonio invertible: su valor lo estimas tú, no cotiza y no se vende en un clic. Así el total refleja lo que puedes mover hoy.',
     // Insights misc strings
     defaultPortfolio:  'la cartera',
@@ -11432,7 +11431,6 @@ const T = {
     monthlyIncome:     'Monthly income',
     totalMonthlyIncome:'Total monthly income',
     noIncome:          'No income',
-    reYieldLabel:      'Rental yield', reYieldSuffix: ' gross/yr',
     reWhyExcluded:     'Your properties are shown apart and do not count towards your investable wealth: you estimate their value, they are not quoted and cannot be sold in a click. That way the total reflects what you can move today.',
     // Insights misc strings
     defaultPortfolio:  'portfolio',
@@ -33649,7 +33647,9 @@ function _wsReMoreHtml(r) {
             <span class="wsre-layer"><i>${esc(t('wsre_l_noi'))}</i><b>${esc((r.noiMonthlyTotal >= 0 ? '+' : '') + _wsMoney(r.noiMonthlyTotal))}</b></span>
             <span class="wsre-layer"><i>${esc(t('wsre_l_debt'))}</i><b>${esc('−' + _wsMoney(Math.abs(r.debtServiceMonthlyTotal)))}</b></span>
             <span class="wsre-layer is-total"><i>${esc(t('wsre_l_cf'))}</i><b class="${cfCls}">${esc((r.cashflowMonthly >= 0 ? '+' : '') + _wsMoney(r.cashflowMonthly))}</b></span>
-            ${r.valuesDeclared > 0 ? `<span class="wsre-layer is-latent"><i>${esc(t('wsre_l_appr'))}</i><b>${esc((r.appreciationTotal >= 0 ? '+' : '') + _wsMoney(r.appreciationTotal))}</b></span>` : ''}
+            ${''/* v915 · decisión del founder: la revalorización de un inmueble no se puede medir (el valor lo estima
+                  el usuario), así que la «apreciación latente» ya no se publica. Se sigue calculando y guardando
+                  en el documento (cero borrado de datos); sólo deja de pintarse. */}
           </div>
         </div>
       </div>
@@ -33658,7 +33658,6 @@ function _wsReMoreHtml(r) {
         <ul class="wstool-asm-list">
           <li>${esc(t('wsre_basis_yield'))}</li>
           <li>${esc(t('wsre_basis_debt'))}</li>
-          <li>${esc(t('wsre_basis_appr'))}</li>
           <li>${esc(r.valuesDeclared === r.count ? t('wsre_basis_declared_all') : String(t('wsre_basis_declared_some') || '').replace('{n}', String(r.valuesDeclared)).replace('{t}', String(r.count)))}</li>
           ${r.yieldCoversAll ? '' : `<li>${esc(String(t('wsre_basis_yield_partial') || '').replace('{n}', String(r.yieldCoverage)).replace('{t}', String(r.count)))}</li>`}
         </ul>
@@ -81795,12 +81794,6 @@ function render(animate = false) {
     // v915 · un inmueble no publica ganancia/pérdida: no sabemos cuánto se ha revalorizado (su valor lo
     // estima el usuario) y un «+0,00 %» o un +40 % inventado parecerían medidos. Su rendimiento es la renta.
     const pnlData = (asset.type === 'real_estate') ? null : assetPnLBase(asset);
-    // Su rendimiento medible: la renta. Bruta (sin gastos) y sobre el valor que estima el usuario, mismas divisas.
-    const _reYield = (() => {
-      if (asset.type !== 'real_estate' || !(Number(asset.rent) > 0)) return null;
-      const v = Number(assetNativeValue(asset));
-      return (Number.isFinite(v) && v > 0) ? (Number(asset.rent) * 12 / v) * 100 : null;
-    })();
     let pnlHtml = '';
     if (pnlData) {
       const pSign = pnlData.abs >= 0 ? '+' : '−';
@@ -81883,7 +81876,7 @@ function render(animate = false) {
         <div class="dar-right">
           <div class="dar-value ${isCash ? '' : flashClass}" data-lab="${escHtml(t('darValueLabel'))}"${(!isCash && prevValueBase != null) ? ` data-from="${prevValueBase.toFixed(6)}" data-to="${valueBase.toFixed(6)}"` : ''}>${primaryValueText}</div>
           ${cashIsCrossCurrency ? `<span class="dar-fx">≈ ${formatBase(valueBase)}</span>` : ''}
-          ${pnlData ? `<span class="dar-pnl ${pnlData.abs >= 0 ? 'up' : 'down'}" data-lab="${escHtml(t('darPnlLabel'))}"><span class="dar-metric-label">${t('darPnlLabel')}: </span>${pnlData.abs >= 0 ? '+' : '−'}${formatBase(Math.abs(pnlData.abs))} (${pnlData.abs >= 0 ? '+' : '−'}${((typeof _aurixPctDigits === 'function') ? _aurixPctDigits(Math.abs(pnlData.pct), 1) : (Math.abs(pnlData.pct)).toFixed(1))}%)</span>` : (isRE && _reYield != null) ? `<span class="dar-pnl up dar-re-yield" data-lab="${escHtml(t('reYieldLabel'))}"><span class="dar-metric-label">${t('reYieldLabel')}: </span>${(typeof _aurixPctDigits === 'function') ? _aurixPctDigits(_reYield, 1) : _reYield.toFixed(1)}%${t('reYieldSuffix')}</span>` : ''}
+          ${pnlData ? `<span class="dar-pnl ${pnlData.abs >= 0 ? 'up' : 'down'}" data-lab="${escHtml(t('darPnlLabel'))}"><span class="dar-metric-label">${t('darPnlLabel')}: </span>${pnlData.abs >= 0 ? '+' : '−'}${formatBase(Math.abs(pnlData.abs))} (${pnlData.abs >= 0 ? '+' : '−'}${((typeof _aurixPctDigits === 'function') ? _aurixPctDigits(Math.abs(pnlData.pct), 1) : (Math.abs(pnlData.pct)).toFixed(1))}%)</span>` : ''}
           ${categoryValue > 0 ? `<span class="dar-cat-pct" data-lab="${escHtml(t('darWeightShort'))}"><span class="dar-metric-label">${t('darWeightLabel')}: </span>${((typeof _aurixPctDigits === 'function') ? _aurixPctDigits((valueBase / categoryValue) * 100, 1) : ((valueBase / categoryValue) * 100).toFixed(1))}%</span>` : ''}
           ${darChangeHtml}
           <div class="dar-actions">${darActionsHtml}</div>

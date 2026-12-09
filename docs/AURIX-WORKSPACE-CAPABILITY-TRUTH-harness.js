@@ -270,10 +270,13 @@ console.log('\n7 · Inmobiliario · el usuario ve la separación:');
   const src = fnSrc('_wsReMoreHtml');
   ok('7.1 la vista publica operativo, deuda y flujo como tres filas',
     /wsre_l_noi/.test(src) && /wsre_l_debt/.test(src) && /wsre_l_cf/.test(src));
-  ok('7.2 la apreciación se publica aparte y sólo si hay valor declarado',
-    /r\.valuesDeclared > 0 \?/.test(src) && /wsre_l_appr/.test(src));
-  ok('7.3 y los denominadores se explican en la propia superficie',
-    /wsre_basis_yield/.test(src) && /wsre_basis_debt/.test(src) && /wsre_basis_appr/.test(src));
+  // v915 · RE-DECIDIDO por el founder: la revalorización de un inmueble NO se puede medir (el valor lo
+  // estima el usuario), así que la apreciación latente y su explicación dejan de publicarse. Se sigue
+  // calculando y guardando (7.x de cálculo intacto; cero borrado de datos).
+  ok('7.2 la apreciación latente NO se publica (decisión del founder, v915)',
+    !/wsre_l_appr/.test(src) && !/wsre_basis_appr/.test(src));
+  ok('7.3 y los denominadores que SÍ se publican se explican en la propia superficie',
+    /wsre_basis_yield/.test(src) && /wsre_basis_debt/.test(src));
   ok('7.4 la explicación dice que el agregado NO es la media de rentabilidades',
     /wsre_basis_yield:[^\n]*no la media de las rentabilidades/.test(app));
   ok('7.5 …y que el valor actual es DECLARADO, no una valoración certificada',
