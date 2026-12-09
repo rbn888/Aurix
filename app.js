@@ -91437,7 +91437,9 @@ const marketStore = (() => {
           }
         }
         // v914 · M4 — sin Mercado abierto, la cotización que ya resolvió Seguimiento (o se pide una vez).
-        if (!(priced > 0)) priced = _aurixWlKnownPrice(key, n => { name = n || name; });
+        // Una posición TUYA que aún no tiene precio espera al suyo («—»): resolverla por clave podría traer
+        // otro instrumento con ese texto (una lista antigua guardó «Bitcoin», no «BTC»).
+        if (!(priced > 0) && !_aurixWlFindOwned(key)) priced = _aurixWlKnownPrice(key, n => { name = n || name; });
       } catch (_) {}
       rows.push({ key, name, price: priced, source: priced > 0 ? 'market' : 'placeholder' });
     }

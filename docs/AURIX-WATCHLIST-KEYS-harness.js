@@ -42,6 +42,7 @@ ok('peniques («GBp»): no es una divisa → «—», nunca como libras', c.P('V
 { const t0 = c.timers; for (let i = 0; i < 5; i++) c.P('ZZZ'); c.P('YYY'); ok('reintentos por clave: 3 por fila, otra fila conserva los suyos', c.timers - t0 === 4); }
 ok('el panel de añadir usa la búsqueda buena (antes un TypeError)', !/includes_aurixWlOwnedKey/.test(app) && /!_aurixWlIsFollowed\(a\)/.test(app));
 ok('Panel: una fila con «—» y precio conocido se repinta', /!\(r\.price > 0\) \|\| \(rows\[i\]\?\.querySelector\('\.watchlist-price'\)/.test(fnSrc('renderWatchlist')));
+ok('una posición tuya sin precio espera al suyo (no se resuelve por el texto de la clave)', /if \(!\(priced > 0\) && !_aurixWlFindOwned\(key\)\) priced = _aurixWlKnownPrice/.test(app));
 ok('el reintento tiene a quién llamar (window.renderWatchlist)', /window\.renderWatchlist = renderWatchlist;/.test(app));
 console.log(`\n${fail ? '✗ FAIL' : '✓ PASS'}  ${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

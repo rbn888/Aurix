@@ -11,7 +11,8 @@ function ok(n, c, x) { if (c) { pass++; console.log('  ✓ ' + n); } else { fail
 console.log('AURIX-WATCHLIST-BASE-CCY — v895\n');
 const cx = { String, Array, assets: [{ ticker: 'SAN', type: 'stock', assetCurrency: 'EUR' }, { ticker: 'BTC', type: 'crypto', assetCurrency: 'EUR' }],
   formatDisplay: (v, c) => c + ':' + v };
-vm.createContext(cx); vm.runInContext(fnSrc('_aurixWlFmt'), cx);
+// v914 · la divisa sale de la posición por la MISMA búsqueda que la fila (`_aurixWlFindOwned`), o de la cotización resuelta.
+vm.createContext(cx); vm.runInContext(['normalizeSymbol', '_aurixWlOwnedKey', '_aurixWlFindOwned', '_aurixWlExtraCcy', '_aurixWlFmt'].map(fnSrc).join('\n') + '\nvar _aurixWlExtra = new Map();', cx);
 ok('1 · cripto se convierte desde USD', cx._aurixWlFmt('BTC', 50000) === 'USD:50000');
 ok('2 · un activo en EUR se toma en EUR', cx._aurixWlFmt('san', 5) === 'EUR:5');
 ok('3 · sin activo, cotización USD por defecto', cx._aurixWlFmt('AAPL', 200) === 'USD:200');
