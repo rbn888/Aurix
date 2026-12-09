@@ -5420,7 +5420,8 @@ const T = {
     mkt_owned_suggest:      'De tu patrimonio',
     mkt_owned_suggest_lead: 'Aún no sigues ningún activo. Estos ya los tienes: toca la estrella para seguirlos.',
     mkt_quote_na:    'Cotización no disponible',
-    mkt_quoted_in:   c => `Cotiza en ${c}`,
+    mkt_quoted_in:   c => `Convertido de ${c}`,
+    mkt_native_price: v => `= ${v} en origen`,
     mkt_unit_oz:     'por onza troy',
     mkt_unit_bbl:    'por barril',
     mkt_unit_mmbtu:  'por MMBtu',
@@ -5491,6 +5492,7 @@ const T = {
     addQtyLabel:      u => u ? `Cantidad a añadir (${u})` : 'Cantidad a añadir',
     addQtyLabelBase:  'Cantidad a añadir',
     txOpValue:        'Valor de la operación',
+    adTxCcyNote:      c => `Precios en ${c}, la moneda en que cotiza el activo.`,
     addQtyLabelCash:  'Importe a añadir',
     newTotalQty:      'Nueva cantidad total',
     newTotalValue:    'Nuevo valor total',
@@ -9367,7 +9369,8 @@ const T = {
     mkt_owned_suggest:      'From your wealth',
     mkt_owned_suggest_lead: 'You are not following any asset yet. You already own these: tap the star to follow them.',
     mkt_quote_na:    'Quote not available',
-    mkt_quoted_in:   c => `Quoted in ${c}`,
+    mkt_quoted_in:   c => `Converted from ${c}`,
+    mkt_native_price: v => `= ${v} at source`,
     mkt_unit_oz:     'per troy ounce',
     mkt_unit_bbl:    'per barrel',
     mkt_unit_mmbtu:  'per MMBtu',
@@ -9434,6 +9437,7 @@ const T = {
     addQtyLabel:      u => u ? `Quantity to add (${u})` : 'Quantity to add',
     addQtyLabelBase:  'Quantity to add',
     txOpValue:        'Transaction value',
+    adTxCcyNote:      c => `Prices in ${c}, the currency the asset trades in.`,
     addQtyLabelCash:  'Amount to add',
     newTotalQty:      'New total quantity',
     newTotalValue:    'New total value',
@@ -61351,6 +61355,23 @@ function _aurixMktRenderHead(vm, opts) {
       } catch (_) {}
     }
     else priceEl.innerHTML = '—<span class="intcc-sr-only">' + _intccEsc(t('mkt_quote_na')) + '</span>';
+    // v910 · H6/M10 — el precio está en TU moneda; si el instrumento cotiza en otra, se enseña también el
+    // original para que la conversión se pueda comprobar (oro 3.501 € = 3.800,70 US$). Sólo presentación.
+    const natEl = document.getElementById('mktPrvNative');
+    if (natEl) {
+      const _it = _aurixMktItem || {}, _ccy = String(_it.currency || '').toUpperCase(), _v = Number(pr.current.value);
+      const _show = _pxOk && _ccy && /^[A-Z]{3}$/.test(_ccy) && _ccy !== String(baseCurrency).toUpperCase()
+        && !(typeof _aurixMktIsIndex === 'function' && _aurixMktIsIndex(_it.type)) && Number.isFinite(_v) && _v > 0;
+      let _txt = '';
+      if (_show) {
+        try {
+          const _loc = (typeof lang !== 'undefined' && lang === 'en') ? 'en-US' : 'es-ES';
+          const _dec = _v < 1 ? 4 : 2;
+          _txt = t('mkt_native_price')(new Intl.NumberFormat(_loc, { style: 'currency', currency: _ccy, useGrouping: 'always', minimumFractionDigits: _dec, maximumFractionDigits: _dec }).format(_v));
+        } catch (_) { _txt = ''; }
+      }
+      natEl.textContent = _txt; natEl.hidden = !_txt;
+    }
   }
 
   // ── VARIACIÓN (nivel 2) ────────────────────────────────────────────────────
@@ -86232,6 +86253,16 @@ function openAssetDetailModal(assetId) {
     txSection.style.display = '';
     const txs = asset.transactions || [];
     txList.dataset.assetId = assetId;
+    // v910 · M10 — los precios de las operaciones están en la moneda del ACTIVO (lo que se pagó por unidad).
+    // Si no es la tuya se dice UNA vez, en vez de mezclar US$ y € sin explicarlo; no se convierten al cambio
+    // de hoy porque eso no es lo que costaron.
+    const _ccyNote = document.getElementById('adTxCcyNote');
+    if (_ccyNote) {
+      const _ac = String(assetCurr || 'USD').toUpperCase();
+      const _show = txs.length > 0 && _ac !== String(baseCurrency || '').toUpperCase();
+      _ccyNote.textContent = _show ? t('adTxCcyNote')(_ac) : '';
+      _ccyNote.hidden = !_show;
+    }
     if (!txs.length) {
       txList.innerHTML = `<div class="ad-tx-empty">${t('noTransactions')}</div>`;
     } else {
@@ -97441,7 +97472,17 @@ function _aurixRecEstimate(a, r, date) {
   if (date && date !== _aurixRecYmd(new Date())) return { price: null, qty: null };
   const px = Number(a && a.price);
   if (!(Number.isFinite(px) && px > 0)) return { price: null, qty: null };
-  return { price: px, qty: Number(r.amount) / px };
+  // v910 · M10 — importe en tu moneda → moneda del activo, con el MISMO tipo que valora la cartera y sólo si
+  // es real y actual (como el precio de compra, v890). Sin tipo real no se propone cantidad: se pide.
+  const ac = String(a.assetCurrency || 'USD').toUpperCase(), rc = _aurixRecCcy(a, r);
+  let amt = Number(r.amount);
+  if (rc !== ac) {
+    if (!(typeof _aurixFxLiveBetween === 'function' && _aurixFxLiveBetween(rc, ac))) return { price: px, qty: null };
+    const kA = toBase(1, ac), kR = toBase(1, rc);
+    if (!(Number.isFinite(kA) && kA > 0 && Number.isFinite(kR) && kR > 0)) return { price: px, qty: null };
+    amt = amt * kR / kA;
+  }
+  return { price: px, qty: amt / px };
 }
 // CONFIRMAR — misma ruta que una compra sobre una posición existente (app.js · «existing» del alta).
 function aurixRecConfirm(assetId, date, qty, price) {
@@ -97495,9 +97536,11 @@ function aurixRecSave(assetId, cfg) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(start) || isNaN(new Date(start + 'T00:00:00').getTime())) return false;
   const prev = a.recurring;
   const today = _aurixRecYmd(new Date());
+  // v910 · M10 — la moneda en la que el usuario ESCRIBIÓ el importe (la que vio en la etiqueta).
+  const ccy = /^[A-Z]{3}$/.test(String(cfg && cfg.ccy || '')) ? String(cfg.ccy) : _aurixRecCcy(a, prev);
   a.recurring = {
     id: (prev && prev.id) || ('r' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6)),
-    amount, freq, day,
+    amount, ccy, freq, day,
     start: prev ? (start > today ? start : today) : start,
     paused: false,
     dismissed: (prev && prev.dismissed) || {},
@@ -97514,8 +97557,14 @@ function aurixRecRemove(assetId) {
   delete a.recurring;
   return true;
 }
-function _aurixRecMoney(a, n) {
-  try { return formatCurrency(n, String(a.assetCurrency || 'USD').toUpperCase()); } catch (_) { return String(n); }
+// v910 · M10 — el importe de la aportación es TU dinero: se escribe y se enseña en tu moneda base (`r.ccy`).
+// Los calendarios de antes no llevan `ccy` y siguen en la moneda del activo, tal como se guardaron.
+function _aurixRecCcy(a, r) {
+  const c = String((r && r.ccy) || (a && a.assetCurrency) || 'USD').toUpperCase();
+  return /^[A-Z]{3}$/.test(c) ? c : 'USD';
+}
+function _aurixRecMoney(a, n, r) {
+  try { return formatCurrency(n, _aurixRecCcy(a, r !== undefined ? r : (a && a.recurring))); } catch (_) { return String(n); }
 }
 function _aurixRecSummary(a) {
   const r = a && a.recurring; if (!r) return '';
@@ -97565,14 +97614,14 @@ function _aurixRecClose(id) {
 function aurixRecOpenEditor(assetId) {
   const a = (Array.isArray(assets) ? assets : []).find(x => x && x.id === assetId);
   if (!a || !_aurixRecSupported(a)) return;
-  const r = a.recurring || null, ccy = String(a.assetCurrency || 'USD').toUpperCase();
+  const r = a.recurring || null, ccy = r ? _aurixRecCcy(a, r) : String(baseCurrency || 'EUR').toUpperCase();   // v910 · M10
   const freq = r ? r.freq : 'monthly';
   const wdOpts = t('rec_wd').map((n, i) => `<option value="${i}"${r && r.freq === 'weekly' && Number(r.day) === i ? ' selected' : ''}>${escHtml(n)}</option>`).join('');
   const html = `
     <div class="manage-head"><div class="manage-id"><span class="manage-name">${escHtml(t('rec_title'))}</span><span class="manage-ticker">${escHtml(getDisplayName(a))}</span></div>
       <button class="manage-x" type="button" data-rec-close aria-label="${escHtml(t('rec_cancel'))}">&times;</button></div>
     <p class="rec-intro">${escHtml(t('rec_intro'))}</p>
-    <form class="rec-form" novalidate>
+    <form class="rec-form" novalidate data-ccy="${escHtml(ccy)}">
       <label class="rec-f"><span>${escHtml(t('rec_amount')(ccy))}</span>
         <input class="rec-in" name="amount" type="text" inputmode="decimal" autocomplete="off" value="${escHtml(r ? _aurixRecNumStr(Number(r.amount), 2) : '')}"></label>
       <label class="rec-f"><span>${escHtml(t('rec_freq'))}</span>
@@ -97606,7 +97655,7 @@ function aurixRecOpenEditor(assetId) {
   form.addEventListener('submit', e => {
     e.preventDefault();
     const w = form.freq.value === 'weekly';
-    const ok = aurixRecSave(assetId, { amount: _aurixRecReadNum(form.amount), freq: form.freq.value,
+    const ok = aurixRecSave(assetId, { amount: _aurixRecReadNum(form.amount), ccy: form.dataset.ccy, freq: form.freq.value,
       day: w ? Number(form.weekday.value) : Number(form.day.value), start: form.start.value });
     if (ok !== true) { ov.querySelector('.rec-err').textContent = errOf(ok); return; }
     _aurixRecClose('recEditorOverlay');
@@ -97625,7 +97674,7 @@ async function aurixRecOpenPending(skipSync) {
   const rows = list.map((o, i) => {
     const a = o.asset, ccy = String(a.assetCurrency || 'USD').toUpperCase(), est = _aurixRecEstimate(a, o.r, o.date);
     return `<li class="rec-row" data-rec-i="${i}">
-      <div class="rec-row-h"><b>${escHtml(getDisplayName(a))}</b><span>${escHtml(_aurixRecDateLabel(o.date))} · ${escHtml(_aurixRecMoney(a, Number(o.r.amount)))}</span></div>
+      <div class="rec-row-h"><b>${escHtml(getDisplayName(a))}</b><span>${escHtml(_aurixRecDateLabel(o.date))} · ${escHtml(_aurixRecMoney(a, Number(o.r.amount), o.r))}</span></div>
       <div class="rec-row-f">
         <label class="rec-f"><span>${escHtml(t('rec_qty'))}${est.qty ? ` <i>${escHtml(t('rec_est'))}</i>` : ''}</span>
           <input class="rec-in" data-rec-qty type="text" inputmode="decimal" autocomplete="off" placeholder="${est.qty ? '' : escHtml(t('rec_fill'))}" value="${escHtml(_aurixRecNumStr(est.qty, 6))}"></label>

@@ -34242,3 +34242,8 @@ body.aurix-skeleton .update-indicator,
 body.aurix-skeleton #aurixSignal { visibility: hidden; }
 body.aurix-skeleton #totalValue.skeleton::after { display: none; }   /* una sola barra de carga, no dos */
 .menu-identity-badge[data-tier="pending"], .settings-tier-chip[data-tier="pending"] { visibility: hidden; }   /* v910 · H4 — plan aún sin contestar */
+/* v910 · H6/M10 — precio original bajo el precio en tu moneda (ficha de Mercado) */
+.mkt-prv-native { font-size: 12.5px; color: var(--text-dim, #8a96aa); font-variant-numeric: tabular-nums; margin-top: 2px; }
+.mkt-prv-native[hidden] { display: none; }
+.ad-tx-ccy-note { margin: 2px 0 8px; font-size: 12px; color: var(--text-dim, #8a96aa); }
+.ad-tx-ccy-note[hidden] { display: none; }

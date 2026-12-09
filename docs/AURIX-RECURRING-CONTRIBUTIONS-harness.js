@@ -12,7 +12,7 @@ let pass = 0, fail = 0;
 function ok(n, c, x) { if (c) { pass++; console.log('  ✓ ' + n); } else { fail++; console.log('  ✗ ' + n + (x ? '  →  ' + x : '')); } }
 const near = (a, b) => Math.abs(a - b) < 1e-9;
 
-const cx = { Date, Math, Number, String, Array, Object, Set, JSON, flows: [], ready: true };
+const cx = { Date, Math, Number, String, Array, Object, Set, JSON, flows: [], ready: true, fxLive: true, EURUSD: 1.0873 };
 vm.createContext(cx);
 vm.runInContext(`
   const _AURIX_TX_PRICE_CONTRACT = 2; let assets = [];
@@ -20,13 +20,37 @@ vm.runInContext(`
   function _ledgerTrade(a, type, qty, price, ts) { flows.push({ id: a.id, type, qty, price, ts }); }
   function _aurixPersistenceReady() { return ready; }
   const _REC_TYPES = new Set(['stock', 'etf', 'fund', 'crypto', 'other']); const _REC_MAX_PENDING = 24;
-` + ['_aurixRecSupported', '_aurixRecYmd', '_aurixRecDueDates', '_aurixRecOccId', '_aurixRecHandled', 'aurixRecPending',
+  let baseCurrency = 'EUR';
+  function toBase(v, c) { c = String(c).toUpperCase(); if (c === 'EUR') return v; if (c === 'USD') return v / EURUSD; return NaN; }
+  function _aurixFxLiveBetween() { return fxLive; }
+` + ['_aurixRecCcy', '_aurixRecSupported', '_aurixRecYmd', '_aurixRecDueDates', '_aurixRecOccId', '_aurixRecHandled', 'aurixRecPending',
      '_aurixRecEstimate', 'aurixRecConfirm', 'aurixRecDismiss', '_aurixRecHasPending', 'aurixRecSave', 'aurixRecRemove', '_aurixRecClosedUntil'].map(fnSrc).join('\n')
   + '; this.setAssets = v => { assets = v; };', cx);
 const G = n => vm.runInContext(n, cx);
 const D = s => new Date(s + 'T23:59:59');
 
 console.log('AURIX-RECURRING-CONTRIBUTIONS\n');
+// v910 · M10 — el importe es TU dinero (moneda base); el de antes sigue en la moneda del activo.
+{
+  const T = G('_aurixRecYmd')(new Date());
+  const usdEtf = r => ({ id: 'u1', type: 'etf', assetCurrency: 'USD', qty: 1, price: 600, recurring: r });
+  const a = usdEtf({ id: 'r9', amount: 100, ccy: 'EUR', freq: 'monthly', day: 1, start: '2026-01-01' });
+  const e = G('_aurixRecEstimate')(a, a.recurring, T);
+  ok('M10.1 · 100 € a un ETF en US$: 100 × 1,0873 / 600 participaciones', near(e.qty, 100 * 1.0873 / 600) && e.price === 600, String(e.qty));
+  const legacy = usdEtf({ id: 'r8', amount: 100, freq: 'monthly', day: 1, start: '2026-01-01' });
+  ok('M10.2 · calendario antiguo (sin moneda) sigue en la del activo: 100 US$ / 600', near(G('_aurixRecEstimate')(legacy, legacy.recurring, T).qty, 100 / 600));
+  cx.fxLive = false;
+  const e2 = G('_aurixRecEstimate')(a, a.recurring, T);
+  ok('M10.3 · sin tipo de cambio real no se propone cantidad (se pide), el precio sí', e2.qty === null && e2.price === 600);
+  cx.fxLive = true;
+  ok('M10.4 · la moneda del calendario: la guardada; si no hay, la del activo', G('_aurixRecCcy')(a, a.recurring) === 'EUR' && G('_aurixRecCcy')(legacy, legacy.recurring) === 'USD');
+  const b = { id: 'u2', type: 'etf', assetCurrency: 'USD', qty: 1, price: 600, transactions: [] }; cx.setAssets([b]);
+  ok('M10.5 · guardar uno nuevo con la moneda que vio el usuario', G('aurixRecSave')('u2', { amount: 50, ccy: 'EUR', freq: 'monthly', day: 3, start: '2026-12-01' }) === true && b.recurring.ccy === 'EUR');
+  const c = usdEtf({ id: 'r7', amount: 80, freq: 'monthly', day: 1, start: '2099-01-01' }); c.id = 'u3'; c.transactions = []; cx.setAssets([c]);
+  ok('M10.6 · editar uno antiguo sin moneda en el formulario conserva la suya (USD)', G('aurixRecSave')('u3', { amount: 90, freq: 'monthly', day: 2, start: '2027-01-01' }) === true && c.recurring.ccy === 'USD');
+  cx.setAssets([]);
+}
+
 // fechas
 {
   const due = G('_aurixRecDueDates')({ amount: 200, freq: 'monthly', day: 31, start: '2026-01-15' }, D('2026-04-30'));
