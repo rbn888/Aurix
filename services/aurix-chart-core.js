@@ -1366,8 +1366,12 @@
       if (_ttPctEl) {
         if (first != null && first > 0) {
           const pct = ((value - first) / first) * 100;
-          const sign = pct >= 0 ? '+' : '';
-          _ttPctEl.textContent = `${sign}${pct.toFixed(2)}%`;
+          // v911 · M12 — con el convenio del idioma: «+0,59 %» / «−1,20 %» en español (coma, menos tipográfico
+          // y espacio fino ante %, como el resto de la app); «+0.59%» en inglés.
+          const _abs = Math.abs(pct).toFixed(2), _neg = pct < 0 && Number(_abs) > 0;
+          _ttPctEl.textContent = _isLangEs()
+            ? `${_neg ? '−' : '+'}${_abs.replace('.', ',')}\u202f%`
+            : `${_neg ? '−' : '+'}${_abs}%`;
           _ttPctEl.classList.toggle('is-up',   pct > 0.005);
           _ttPctEl.classList.toggle('is-down', pct < -0.005);
         } else {
