@@ -84991,6 +84991,7 @@ assetForm.addEventListener('submit', e => {
     });
     { const _na = assets.find(a => a.id === normalFlashId); if (_exec.date && _na && Array.isArray(_na.transactions) && _na.transactions[0]) _na.transactions[0].execDate = _exec.date; }   // v899 · sólo se muestra
     _ledgerTrade(assets.find(a => a.id === normalFlashId), 'buy', qty, _effectivePrice, _buyTs);
+    _aurixWlAutoFollow(assets.find(a => a.id === normalFlashId));
   }
 
   _persistDebug('[persist-add-asset]', {
@@ -90269,6 +90270,24 @@ function toggleWatchlist(symbol) {
   }
   watchlistStore.add(norm);
   return true;
+}
+
+// v908 · LO QUE COMPRAS, LO SIGUES (decisión del founder 09-12). Al dar de ALTA una posición nueva desde el
+// buscador, su clave entra en la lista de seguimiento — la misma clave que pone la estrella de Mercado
+// (`normalizeSymbol` del ticker; el oro es XAU). Sólo en el alta: añadir a una posición que ya existe (abierta o
+// cerrada) no la vuelve a seguir, así que si el usuario la quitó, no reaparece. Liquidez, inmuebles, fondos por
+// ISIN y altas manuales sin cotización quedan fuera: no tienen fila de mercado que seguir.
+function _aurixWlAutoFollow(asset) {
+  try {
+    if (!asset) return false;
+    const type = String(asset.type || '').toLowerCase(), tk = String(asset.ticker || '').toUpperCase().trim();
+    let key = '';
+    if (type === 'metal') key = (tk === 'XAU' || tk === 'XAG') ? tk : '';
+    else if (type === 'crypto' || type === 'stock' || type === 'etf') key = normalizeSymbol(tk);
+    if (!key || /^[A-Z]{2}[A-Z0-9]{9}[0-9]$/.test(key) || watchlistStore.includes(key)) return false;
+    watchlistStore.add(key);
+    return true;
+  } catch (_) { return false; }
 }
 
 // ── ONBOARDING-WATCHLIST-2: starter watchlist seeder ───────
