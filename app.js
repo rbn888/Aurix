@@ -64888,7 +64888,7 @@ function updateCategoryCards() {
 
     // Zona de agarre: decorativa para el lector de pantalla (un control dentro de un <button>
     // no es válido); el teclado reordena con Alt+flechas sobre la propia tarjeta.
-    return `<button class="cat-card${isEmpty ? ' cat-card--empty' : ''}${(!isEmpty && dist.nonInvestable) ? ' cat-card--excluded' : ''}" data-type="${type}"${isEmpty ? ' aria-disabled="true"' : ''} aria-keyshortcuts="Alt+ArrowLeft Alt+ArrowRight" aria-describedby="dashReorderHint">
+    return `<button class="cat-card${isEmpty ? ' cat-card--empty' : ''}${(!isEmpty && dist.nonInvestable) ? ' cat-card--excluded' : ''}" data-type="${type}" style="--cat:${m.color}"${isEmpty ? ' aria-disabled="true"' : ''} aria-keyshortcuts="Alt+ArrowLeft Alt+ArrowRight" aria-describedby="dashReorderHint">
       <span class="dash-grip" aria-hidden="true" title="${t('dash_grip')}"><svg viewBox="0 0 10 16" aria-hidden="true"><circle cx="2.5" cy="3" r="1.3"/><circle cx="7.5" cy="3" r="1.3"/><circle cx="2.5" cy="8" r="1.3"/><circle cx="7.5" cy="8" r="1.3"/><circle cx="2.5" cy="13" r="1.3"/><circle cx="7.5" cy="13" r="1.3"/></svg></span>
       ${catStatusHtml}
       <div class="cat-card-content">

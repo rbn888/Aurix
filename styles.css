@@ -34257,3 +34257,23 @@ body.aurix-skeleton #totalValue.skeleton::after { display: none; }   /* una sola
 .wsg-usereal:hover { border-color: rgba(var(--aurix-blue-rgb), .7); }
 .wsg-card-edit { align-items: start; }   /* v912 · M14 — el botón «Usar mi patrimonio» no desplaza la celda vecina */
 .wsg-card-edit .ws4-field { align-self: start; }
+
+/* ══ v912 · DISEÑO · TARJETAS DE CATEGORÍA CON IDENTIDAD ═══════════════════════════════════════════════
+   Founder (09-12): «muchas veces parece un poco básico». El color de la categoría sólo vivía en un punto de
+   7 px. Ahora tiñe la tarjeta con mesura (halo en la esquina, borde y aura del punto) y la cifra principal
+   gana tamaño en escritorio. Sin datos nuevos: mismo contenido, más jerarquía. La rentabilidad (v889) no se
+   toca. Sin `color-mix` (navegadores antiguos) la tarjeta queda exactamente como antes. */
+.categories-grid .cat-card {
+  background:
+    radial-gradient(115% 105% at 0% 0%, color-mix(in srgb, var(--cat, #4a82f0) 12%, transparent), transparent 62%),
+    radial-gradient(130% 130% at 12% 0%, rgba(74,130,240,0.06), transparent 58%),
+    linear-gradient(165deg, rgba(30,44,74,0.46), rgba(15,21,37,0.54));
+  border-color: color-mix(in srgb, var(--cat, #4a82f0) 18%, rgba(74,130,240,0.14));
+}
+.categories-grid .cat-card:hover { border-color: color-mix(in srgb, var(--cat, #4a82f0) 38%, rgba(74,130,240,0.16)); }
+.categories-grid .cat-card .cat-card-dot { box-shadow: 0 0 0 3px color-mix(in srgb, var(--cat, #4a82f0) 20%, transparent), 0 0 10px color-mix(in srgb, var(--cat, #4a82f0) 45%, transparent); }
+.categories-grid .cat-card .cat-card-name { color: rgba(228,236,252,0.88); letter-spacing: .08em; }
+.categories-grid .cat-card.cat-card--empty { background: linear-gradient(165deg, rgba(30,44,74,0.30), rgba(15,21,37,0.40)); border-color: rgba(74,130,240,0.10); }
+@media (min-width: 769px) {
+  .categories-grid .cat-card .cat-card-value { font-size: 28px; letter-spacing: -0.025em; margin-top: 4px; }
+}
