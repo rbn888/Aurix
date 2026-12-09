@@ -90603,7 +90603,7 @@ const watchlistStore = (() => {
   function _defaultList() {
     return (Array.isArray(assets) ? assets : [])
       .filter(a => a.qty > 0)
-      .map(a => a.sym || a.name);
+      .map(a => _aurixWlOwnedKey(a));
   }
 
   function _persist() { localStorage.setItem(KEY, JSON.stringify(_list)); }
@@ -90949,6 +90949,32 @@ if (typeof window !== 'undefined' && _aurixIsDebugHost()) {
 // (curated catalog) → placeholder (ticker only, "—" price). The
 // editor row is fully removable in every case so users can always
 // take control of seeded items.
+// v914 · M4 — LA CLAVE CON LA QUE UNA POSICIÓN ESTÁ EN SEGUIMIENTO es la de la estrella de Mercado
+// (`normalizeSymbol` del ticker; el oro, XAU). Todo Seguimiento buscaba por `sym || name`, que casi ningún
+// activo tiene: tus propias posiciones salían como «—» aunque Aurix tenía su precio.
+function _aurixWlOwnedKey(a) {
+  if (!a) return '';
+  return normalizeSymbol(a.ticker || a.marketSymbol || a.sym || a.name || '');
+}
+// La cotización que Seguimiento ya resolvió para un activo que NO tienes; si no hay, se pide (la misma ruta
+// que Mercado) y el Panel se repinta cuando llega. Nunca un precio inventado: 0 = «cargando».
+let _aurixWlPanelRetry = 0;
+function _aurixWlKnownPrice(key, onName) {
+  try {
+    const k = normalizeSymbol(key);
+    const x = (typeof _aurixWlExtra !== 'undefined') ? _aurixWlExtra.get(k) : null;
+    if (x) {
+      if (onName && x.name) onName(x.name);
+      const v = Number(x.price != null ? x.price : x.current_price);
+      if (Number.isFinite(v) && v > 0) return v;
+      if (typeof _aurixWlRefresh === 'function' && Date.now() - (x._wlTs || 0) > 60e3) _aurixWlRefresh(k, x);
+    } else if (typeof _aurixWlResolve === 'function') {
+      _aurixWlResolve(k);
+    }
+    if (_aurixWlPanelRetry < 3) { _aurixWlPanelRetry++; setTimeout(() => { try { if (typeof window !== 'undefined' && typeof window.renderWatchlist === 'function') window.renderWatchlist(); } catch (_) {} }, 4000); }
+  } catch (_) {}
+  return 0;
+}
 function _aurixWatchlistRows() {
   const wl = (typeof getWatchlist === 'function') ? getWatchlist() : [];
   if (!wl.length) return [];
@@ -90956,7 +90982,7 @@ function _aurixWatchlistRows() {
   if (Array.isArray(assets)) {
     for (const a of assets) {
       if (!a) continue;
-      const k = a.sym || a.name;
+      const k = _aurixWlOwnedKey(a);
       if (k) ownedByKey.set(k, a);
     }
   }
@@ -90985,6 +91011,7 @@ function _aurixWatchlistRows() {
           type   = m.type || 'asset';
         }
       }
+      if (!(priced > 0)) priced = _aurixWlKnownPrice(key, n => { name = n || name; });   // v914 · M4
     } catch (_) {}
     out.push({
       key,
@@ -91018,16 +91045,11 @@ const marketStore = (() => {
   let _timer        = null;
 
   // Random walk with momentum — 32 pts, organic, no straight segments
+  // v914 · M3 — historia INICIAL PLANA. Antes era un paseo aleatorio (`Math.random`): el minigráfico de una
+  // fila sin datos dibujaba una subida o una bajada inventadas. Plano no afirma dirección; la línea se
+  // forma con los precios reales que van llegando.
   function _genInitialHistory(base) {
-    let v = base;
-    const out = [];
-    for (let i = 0; i < 32; i++) {
-      const drift    = (Math.random() - 0.5) * base * 0.002;
-      const momentum = i > 1 ? (out[i - 1] - out[i - 2]) * 0.35 : 0;
-      v += drift + momentum;
-      out.push(v);
-    }
-    return out;
+    return new Array(32).fill(Number(base) || 0);
   }
 
   function _smooth(data) {
@@ -91039,7 +91061,7 @@ const marketStore = (() => {
   // Best seed for a key — uses assets[] if available
   function _seedFor(key) {
     if (Array.isArray(assets)) {
-      const a = assets.find(x => (x.sym || x.name) === key);
+      const a = assets.find(x => _aurixWlOwnedKey(x) === key);
       if (a?.price > 0) return a.price;
     }
     return _prices[key]?.display ?? _prices[key]?.price ?? 100;
@@ -91233,7 +91255,7 @@ const marketStore = (() => {
   function syncFromRefresh() {
     if (!Array.isArray(assets)) return;
     watchlistStore.getWatchlist().forEach(key => {
-      const a = assets.find(x => (x.sym || x.name) === key);
+      const a = assets.find(x => _aurixWlOwnedKey(x) === key);
       if (a?.price > 0) _set(key, a.price);
     });
   }
@@ -91242,7 +91264,7 @@ const marketStore = (() => {
   async function _pollCrypto() {
     if (!Array.isArray(assets)) return;
     const cryptos = watchlistStore.getWatchlist()
-      .map(key => assets.find(a => (a.sym || a.name) === key && a.type === 'crypto' && a.coinId))
+      .map(key => assets.find(a => _aurixWlOwnedKey(a) === key && a.type === 'crypto' && a.coinId))
       .filter(Boolean);
     if (!cryptos.length) return;
     try {
@@ -91253,7 +91275,7 @@ const marketStore = (() => {
         const usd = data[a.coinId]?.usd;
         if (usd > 0) {
           const delay = Math.round(Math.random() * Math.random() * 120);
-          setTimeout(() => _set(a.sym || a.name, usd), delay);
+          setTimeout(() => _set(_aurixWlOwnedKey(a), usd), delay);
         }
       });
     } catch {}
@@ -91343,7 +91365,7 @@ const marketStore = (() => {
     if (Array.isArray(assets)) {
       for (const a of assets) {
         if (!a) continue;
-        const k = a.sym || a.name;
+        const k = _aurixWlOwnedKey(a);
         if (k) ownedByKey.set(k, a);
       }
     }
@@ -91364,6 +91386,8 @@ const marketStore = (() => {
             name   = m.name || key;
           }
         }
+        // v914 · M4 — sin Mercado abierto, la cotización que ya resolvió Seguimiento (o se pide una vez).
+        if (!(priced > 0)) priced = _aurixWlKnownPrice(key, n => { name = n || name; });
       } catch (_) {}
       rows.push({ key, name, price: priced, source: priced > 0 ? 'market' : 'placeholder' });
     }
@@ -91391,7 +91415,9 @@ const marketStore = (() => {
     const sig  = top.map(r => r.key + (r.source && r.source !== 'owned' ? ':s' : ':o'));
     const rows = [...content.querySelectorAll('.watchlist-row[data-key]')];
     if (rows.length === top.length &&
-        sig.every((s, i) => s === (rows[i]?.dataset.key + (rows[i]?.classList.contains('seeded') ? ':s' : ':o')))) return;
+        sig.every((s, i) => s === (rows[i]?.dataset.key + (rows[i]?.classList.contains('seeded') ? ':s' : ':o'))) &&
+        // v914 · M4 — una fila pintada con «—» cuyo precio YA se conoce no es «la misma estructura».
+        top.every((r, i) => !(r.price > 0) || (rows[i]?.querySelector('.watchlist-price')?.textContent || '—') !== '—')) return;
 
     const html = top.map(r => {
       const pd    = marketStore.getPrice(r.key);
@@ -91427,6 +91453,7 @@ const marketStore = (() => {
   }
 
   watchlistStore.subscribe(render);
+  try { if (typeof window !== 'undefined') window.renderWatchlist = renderWatchlist; } catch (_) {}   // v914 · M4
   render();
 })();
 
@@ -91447,8 +91474,8 @@ function _wlRenderBody() {
   const owned    = all.filter(r => r.source === 'owned');
   const virtuals = all.filter(r => r.source !== 'owned');
   owned.sort((a, b) => {
-    const av = a.price * (assets?.find(x => (x.sym || x.name) === a.key)?.qty || 0);
-    const bv = b.price * (assets?.find(x => (x.sym || x.name) === b.key)?.qty || 0);
+    const av = a.price * (assets?.find(x => _aurixWlOwnedKey(x) === a.key)?.qty || 0);
+    const bv = b.price * (assets?.find(x => _aurixWlOwnedKey(x) === b.key)?.qty || 0);
     return bv - av;
   });
   const tracked = [...owned, ...virtuals];
@@ -91528,7 +91555,7 @@ function _wlRenderPanel() {
 
   const query  = (document.getElementById('addAssetInput')?.value || '').toLowerCase();
   const hidden = Array.isArray(assets)
-    ? assets.filter(a => a.qty > 0 && !watchlistStore.includes(a.sym || a.name))
+    ? assets.filter(a => a.qty > 0 && !watchlistStore.includes_aurixWlOwnedKey(a))
     : [];
   const filtered = hidden.filter(a =>
     !query ||
@@ -91541,7 +91568,7 @@ function _wlRenderPanel() {
       (hidden.length === 0 ? t('watchlistModalEmpty') : t('watchlistModalNoResults')) + '</div>';
   } else {
     results.innerHTML = filtered.map(a =>
-      '<div class="add-asset-result" data-key="' + (a.sym || a.name) + '">' +
+      '<div class="add-asset-result" data-key="' + _aurixWlOwnedKey(a) + '">' +
         '<span class="watchlist-modal-sym">'  + (a.sym  || '') + '</span>' +
         '<span class="watchlist-modal-name">' + (a.name || '') + '</span>' +
       '</div>'
