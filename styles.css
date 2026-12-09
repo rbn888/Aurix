@@ -34516,3 +34516,16 @@ body.aurix-skeleton #totalValue.skeleton::after { display: none; }   /* una sola
   .dar-manage, .btn-submit, .btn-secondary, .settings-action, .empty-cta, .btn-summary-action, .aurix-confirm-btn,
   .intv5-sim-step, .intv9-preset, .assets-back-btn, #btnAddContext, .ad2-back { transition: none; transform: none !important; }
 }
+/* v916 · M6/M13 — salidas de «Sin resultados» dentro del propio desplegable (antes tapaba «Buscar por ISIN»). */
+.sugg-empty-actions { display: flex; flex-wrap: wrap; gap: 8px; padding: 4px 12px 0; justify-content: center; }
+.sugg-empty-act { font: inherit; font-size: 13px; font-weight: 600; min-height: 40px; padding: 0 14px; border-radius: 999px; cursor: pointer;
+  color: #cfe0ff; background-color: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.12);
+  background-image: linear-gradient(180deg, rgba(255,255,255,0.12) 0%, rgba(255,255,255,0.03) 48%, rgba(0,0,0,0.10) 100%);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.17), inset 0 -1px 0 rgba(0,0,0,0.36), 0 1px 2px rgba(0,0,0,0.42); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sugg-empty-act.is-primary { background-color: rgba(74,130,240,0.16); border-color: rgba(74,130,240,0.45); }
+.sugg-empty-note { margin: 8px 12px 10px; font-size: 12px; line-height: 1.4; text-align: center; color: rgba(200,214,240,0.62); }
+#manualPrice[aria-invalid="true"] { border-color: rgba(224,90,90,0.7); }
+/* El estado vacío va EN EL FLUJO: en móvil la hoja es baja y el panel absoluto quedaba recortado y
+   tapaba «Buscar por ISIN». La lista con resultados sigue flotando como antes (sin saltos de layout). */
+.asset-suggestions.open.is-empty { position: static; margin-top: 8px; max-height: none; box-shadow: none; }
+.asset-suggestions.open.is-empty::after { display: none; }

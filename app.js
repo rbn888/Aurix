@@ -5256,6 +5256,10 @@ const T = {
       real_estate: 'Describe el inmueble por tipo o ubicación…',
     },
     noResults:       q => `Sin resultados para "${q}"`,
+    searchEmptyIsin:   'Buscar por ISIN',
+    searchEmptyCustom: q => `Añadir «${q}» como activo propio`,
+    searchEmptyNote:   'Sin cotización automática: su valor será el precio que indiques.',
+    manualPriceRequired: ' (obligatorio)',
     // SPEC ASSET-DISCOVERY-IDENTITY.V1 — un contrato sin resolver no es "sin resultados".
     contractNotFound:    'Ese contrato no existe en las redes soportadas.',
     contractProviderDown:'No se ha podido verificar el contrato ahora mismo. Vuelve a intentarlo.',
@@ -9230,6 +9234,10 @@ const T = {
       real_estate: 'Describe the property by type or location…',
     },
     noResults:       q => `No results for "${q}"`,
+    searchEmptyIsin:   'Search by ISIN',
+    searchEmptyCustom: q => `Add “${q}” as your own asset`,
+    searchEmptyNote:   'No automatic quote: its value will be the price you enter.',
+    manualPriceRequired: ' (required)',
     // SPEC ASSET-DISCOVERY-IDENTITY.V1 — an unresolved contract is not "no results".
     contractNotFound:    'That contract does not exist on the supported networks.',
     contractProviderDown:'The contract could not be verified right now. Please try again.',
@@ -83524,11 +83532,35 @@ function renderSuggestions(results, query, loading = false) {
         if (msg) emptyHtml = `<div class="suggestion-empty">${escHtml(msg)}</div>`;
       }
     } catch (_) {}
+    // v916 · M6/M13 — «Sin resultados» ya no es un callejón ni tapa «Buscar por ISIN» (va en el flujo y el
+    // botón de ISIN queda visible debajo): ofrece añadirlo como activo propio. El activo propio entra por el alta manual existente, con PRECIO OBLIGATORIO (sin él,
+    // su valor sería un 1 inventado).
+    const _q = String(query || '').trim();
+    if (!loadingHtml && _q) {
+      emptyHtml += `<div class="sugg-empty-actions">
+          <button type="button" class="sugg-empty-act is-primary" data-sugg-act="custom">${escHtml(t('searchEmptyCustom')(_q.slice(0, 40)))}</button>
+        </div>
+        <p class="sugg-empty-note">${escHtml(t('searchEmptyNote'))}</p>`;
+    }
     assetSuggestionsEl.innerHTML = loadingHtml || emptyHtml;
     assetSuggestionsEl.classList.add('open');
+    assetSuggestionsEl.classList.toggle('is-empty', !loadingHtml);   // en el flujo: la hoja crece, nada queda tapado
+    assetSuggestionsEl.querySelectorAll('[data-sugg-act]').forEach(btn => btn.addEventListener('click', e => {
+      e.preventDefault(); e.stopPropagation();
+      closeSuggestions();
+      if (btn.dataset.suggAct === 'isin') {
+        try { _setIsinRevealed(true); } catch (_) {}
+        setTimeout(() => { try { document.getElementById('isinInput')?.focus(); } catch (_) {} }, 30);
+      } else {
+        const f = (document.getElementById('modalOverlay')?.querySelector('.modal')?.dataset.searchFilter) || '';
+        const type = ({ stocks: 'stock', stock: 'stock', crypto: 'crypto', etf: 'etf', fund: 'etf', funds: 'etf' })[String(f).toLowerCase()] || 'stock';
+        enterManualMode('', { name: _q.slice(0, 60), type, custom: true });
+      }
+    }));
     return;
   }
 
+  assetSuggestionsEl.classList.remove('is-empty');
   assetSuggestionsEl.innerHTML = results.map((a, i) => `
     <div class="suggestion-item" data-idx="${i}">
       ${_assetIconHtml(a, a.ticker, 'sugg-badge ' + a.type)}
@@ -84144,8 +84176,16 @@ function detectTypeFromISIN(isin) {
   return 'other';
 }
 
+let _aurixManualCustom = false;
+try { document.getElementById('manualPrice')?.addEventListener('input', e => e.target.removeAttribute('aria-invalid')); } catch (_) {}   // v916 · alta de un activo propio desde «Sin resultados»: precio obligatorio
+function _aurixManualPriceLabel(required) {
+  const el = document.querySelector('label[for="manualPrice"] .label-optional');
+  if (el) el.textContent = required ? t('manualPriceRequired') : t('manualPriceOptional');
+}
 function enterManualMode(isin, prefill = {}) {
   isManualMode         = true;
+  _aurixManualCustom   = !!prefill.custom;
+  _aurixManualPriceLabel(_aurixManualCustom);
   manualAssetType      = prefill.type     || detectTypeFromISIN(isin);
   manualCurrency       = prefill.currency || 'USD';
   manualPendingSymbol  = prefill.symbol   || null;
@@ -84200,6 +84240,8 @@ function enterManualMode(isin, prefill = {}) {
 
 function exitManualMode() {
   isManualMode        = false;
+  _aurixManualCustom  = false;
+  _aurixManualPriceLabel(false);
   manualPendingSymbol = null;
   manualPendingCoinId = null;
   const mf = document.getElementById('manualFields');
@@ -85137,6 +85179,12 @@ assetForm.addEventListener('submit', e => {
     if (!_aurixNumAmbiguityGate(qtyInput)) return;   // unidades: «1.000» se confirma, no se adivina
 
     const price  = _aurixReadNumberInput(document.getElementById('manualPrice')) || 0;
+    // v916 · un activo propio sin cotización vale lo que el usuario dice: sin precio no hay valor que guardar.
+    if (_aurixManualCustom && !(price > 0)) {
+      const pe = document.getElementById('manualPrice');
+      if (pe) { pe.setAttribute('aria-invalid', 'true'); pe.focus(); }
+      return;
+    }
     const ticker = nameVal.replace(/[^a-zA-Z]/g, '').slice(0, 4).toUpperCase() || 'MANU';
 
     // MANUAL-MERGE-1: merge only when the user typed a real ISIN AND
