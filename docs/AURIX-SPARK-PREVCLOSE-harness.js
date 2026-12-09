@@ -43,6 +43,14 @@ const run = async (range, body) => { adapter.fetch = async () => ({ ok: true, js
   ok('7D: sin tocar', r7.series.length === 2);
   const rc = await run('24h', Object.assign({}, body, { previousClose: null }));
   ok('sin cierre (cripto): sin tocar', rc.series.length === 2);
+  {
+    const app = fs.readFileSync(path.join(root, 'app.js'), 'utf8');
+    const c = { Number, Array }; vm.createContext(c);
+    vm.runInContext(braceSlice(app, app.indexOf('function _aurixMktSeriesStats(')) + '; this.S = _aurixMktSeriesStats;', c);
+    const st = c.S(s);
+    ok('máximo/mínimo del periodo: el cierre de ayer NO cuenta (no es un precio de hoy)', st.high === 364.7 && st.low === 360, JSON.stringify([st.high, st.low]));
+    ok('…pero sí abre la serie (la variación del periodo parte del cierre)', st.first === 368.12);
+  }
   ok('cache-bust del adaptador subido', /services\/chart-adapters\.js\?v=5/.test(html));
   console.log(`\n${fail ? '✗ FAIL' : '✓ PASS'}  ${pass} passed, ${fail} failed`);
   process.exit(fail ? 1 : 0);

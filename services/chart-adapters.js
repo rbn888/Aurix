@@ -235,7 +235,7 @@
     // que es la referencia de la variación del día. Un punto justo antes del primero de la sesión.
     const _pc = Number(body.previousClose);
     if (range === '24h' && Number.isFinite(_pc) && _pc > 0 && series.length && series[0].time > 60000) {
-      series.unshift({ time: series[0].time - 60000, value: _pc, open: null, high: null, low: null, close: _pc, volume: null });
+      series.unshift({ time: series[0].time - 60000, value: _pc, open: null, high: null, low: null, close: _pc, volume: null, anchor: 'previousClose' });   // `anchor`: referencia, no una cotización de hoy
     }
 
     // Yahoo's `meta.currency` is preserved verbatim by the backend (or

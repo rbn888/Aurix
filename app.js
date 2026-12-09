@@ -7676,6 +7676,7 @@ const T = {
     wsloan_cmp_insight: (int, cuota) => `Ahorras ${int} en intereses a cambio de pagar ${cuota} más al mes.`,
     wsloan_cmp_insight_save: int => `Ahorras ${int} en intereses.`,
     wsloan_cmp_insight_prin: (dp, less, di, lessInt) => `Comparas importes distintos: B pide ${dp} ${less ? 'menos' : 'más'}, por eso paga ${di} ${lessInt ? 'menos' : 'más'} de intereses. Para comparar condiciones, usa el mismo importe.`,
+    wsloan_cmp_insight_prin_mixed: (dp, less, di, lessInt) => `Comparas préstamos con importe, tipo o plazo distintos: B pide ${dp} ${less ? 'menos' : 'más'} y paga ${di} ${lessInt ? 'menos' : 'más'} de intereses. Para ver el efecto de una sola condición, cambia sólo esa.`,
     // WS.15 — Asset Price Tracker (Precios de activos)
     wsap_sub:        'Registra precios de compra y venta y entiende tu resultado.',
     wsap_save:       'Guardar seguimiento',
@@ -11220,6 +11221,7 @@ const T = {
     wsloan_cmp_insight: (int, cuota) => `You save ${int} in interest in exchange for paying ${cuota} more per month.`,
     wsloan_cmp_insight_save: int => `You save ${int} in interest.`,
     wsloan_cmp_insight_prin: (dp, less, di, lessInt) => `You are comparing different amounts: B borrows ${dp} ${less ? 'less' : 'more'}, so it pays ${di} ${lessInt ? 'less' : 'more'} in interest. To compare terms, use the same amount.`,
+    wsloan_cmp_insight_prin_mixed: (dp, less, di, lessInt) => `You are comparing loans with a different amount, rate or term: B borrows ${dp} ${less ? 'less' : 'more'} and pays ${di} ${lessInt ? 'less' : 'more'} in interest. To see the effect of one condition, change only that one.`,
     // WS.15 — Asset Price Tracker
     wsap_sub:        'Track buy and sell prices and understand your result.',
     wsap_save:       'Save tracker',
@@ -34394,8 +34396,11 @@ function _wsLoanCmpOutHtml(inp) {
   // v911 · M8 — con IMPORTES distintos la diferencia de intereses viene sobre todo de pedir menos dinero: no es
   // un «ahorro». Se dice lo que es («B pide 70.000 € menos: por eso paga 101.845 € menos de intereses»).
   const dPrin = (Number(A.principal) || 0) - bPrincipal;
+  // Revisión v911 — el «por eso» sólo es cierto si lo ÚNICO distinto es el importe (mismo tipo y plazo); si B
+  // cambia también tipo o plazo, se describe sin atribuir causa.
+  const _sameTerms = Math.abs((_wsNumOrNull(inp.bRate) ?? NaN) - (Number(A.annual) || 0)) < 1e-9 && Math.abs(bYears - (Number(A.years) || 0)) < 1e-9;
   const insight = Math.abs(dPrin) >= 0.5
-    ? (dInt !== 0 ? t('wsloan_cmp_insight_prin')(_wsMoney(Math.abs(dPrin)), dPrin > 0, _wsMoney(Math.abs(dInt)), dInt < 0) : '')
+    ? (dInt !== 0 ? t(_sameTerms ? 'wsloan_cmp_insight_prin' : 'wsloan_cmp_insight_prin_mixed')(_wsMoney(Math.abs(dPrin)), dPrin > 0, _wsMoney(Math.abs(dInt)), dInt < 0) : '')
     : (intSaved > 0 && dCuota > 0)
     ? t('wsloan_cmp_insight')(_wsMoney(intSaved), _wsMoney(dCuota))
     : (intSaved > 0 ? t('wsloan_cmp_insight_save')(_wsMoney(intSaved)) : '');
@@ -60924,10 +60929,15 @@ function _aurixMktSeriesStats(series) {
     const v  = Number(p.value);
     if (!Number.isFinite(ts) || !Number.isFinite(v) || v <= 0) continue;
     points++;
-    const ph = Number.isFinite(Number(p.high)) ? Number(p.high) : v;
-    const pl = Number.isFinite(Number(p.low))  ? Number(p.low)  : v;
-    if (hi === null || ph > hi) { hi = ph; hiTs = ts; }
-    if (lo === null || pl < lo) { lo = pl; loTs = ts; }
+    // v911 · M3 (revisión) — el cierre de ayer que abre la línea de 24 H es la REFERENCIA del día, no un precio
+    // negociado hoy: no puede ser «máximo» ni «mínimo del periodo».
+    if (!p.anchor) {
+      // `Number(null)` es 0: un máximo/mínimo ausente caía como 0 y se publicaba «Mínimo del periodo 0».
+      const ph = (p.high != null && Number(p.high) > 0) ? Number(p.high) : v;
+      const pl = (p.low  != null && Number(p.low)  > 0) ? Number(p.low)  : v;
+      if (hi === null || ph > hi) { hi = ph; hiTs = ts; }
+      if (lo === null || pl < lo) { lo = pl; loTs = ts; }
+    }
     if (firstTs === null || ts < firstTs) { firstTs = ts; first = v; }
     if (lastTs  === null || ts > lastTs)  { lastTs  = ts; last  = v; }
   }
