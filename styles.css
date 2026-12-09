@@ -34247,3 +34247,8 @@ body.aurix-skeleton #totalValue.skeleton::after { display: none; }   /* una sola
 .mkt-prv-native[hidden] { display: none; }
 .ad-tx-ccy-note { margin: 2px 0 8px; font-size: 12px; color: var(--text-dim, #8a96aa); }
 .ad-tx-ccy-note[hidden] { display: none; }
+/* v911 · comparador — «cuánto tendrías»: debajo del efecto, en tono neutro y cifras tabulares */
+.intv5-sim-total { margin: 4px 0 0; font-size: 12.5px; color: var(--text-dim, #9aa6bb); font-variant-numeric: tabular-nums; line-height: 1.35; min-height: 1.35em; }
+.aurix-intcc .intv22-scen .intv5-sim-total { font-size: 13px; }
+.intv5-sim-total strong { color: var(--text-primary, #eef2fa); font-weight: 700; white-space: nowrap; }
+@media (max-width: 767px) { .aurix-intcc .intv22-scen .intv22-scn-shock.is-empty { display: none; } }   /* v911 · una columna: sin hueco reservado */

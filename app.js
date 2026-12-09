@@ -6374,6 +6374,7 @@ const T = {
     intv5_sim_lead: 'Elige un movimiento y compara su efecto en tus principales dependencias.',
     intv8_dep_kind: 'Dependencia', intv8_dep_note: 'Escenario uniforme sobre los pesos actuales; no es una previsión.',
     intv8_dep_choose: 'Elegir dependencia',
+    intv5_sim_total: 'Tu patrimonio invertible pasaría a', intv5_sim_total_now: 'Tu patrimonio invertible hoy:',
     intv5_sim_aria: 'Movimiento simulado', intv5_sim_less: 'Bajar 5 puntos', intv5_sim_more: 'Subir 5 puntos',
     intv5_if_top1_down: (n, p) => `Si ${n} bajara un ${p}`, intv5_if_top1_up: (n, p) => `Si ${n} subiera un ${p}`, intv5_if_top1_flat: n => `Si ${n} no cambiara`,
     intv5_if_top3_down: (n, p) => `Si tus tres mayores inversiones bajaran un ${p}`, intv5_if_top3_up: (n, p) => `Si tus tres mayores inversiones subieran un ${p}`, intv5_if_top3_flat: () => 'Si tus tres mayores inversiones no cambiaran',
@@ -10191,6 +10192,7 @@ const T = {
     intv5_sim_lead: 'Choose a move and compare its effect on your main dependencies.',
     intv8_dep_kind: 'Dependency', intv8_dep_note: 'Uniform scenario on current weights; not a forecast.',
     intv8_dep_choose: 'Choose dependency',
+    intv5_sim_total: 'Your investable wealth would be', intv5_sim_total_now: 'Your investable wealth today:',
     intv5_sim_aria: 'Simulated move', intv5_sim_less: 'Down 5 points', intv5_sim_more: 'Up 5 points',
     intv5_if_top1_down: (n, p) => `If ${n} fell ${p}`, intv5_if_top1_up: (n, p) => `If ${n} rose ${p}`, intv5_if_top1_flat: n => `If ${n} did not change`,
     intv5_if_top3_down: (n, p) => `If your three largest investments fell ${p}`, intv5_if_top3_up: (n, p) => `If your three largest investments rose ${p}`, intv5_if_top3_flat: () => 'If your three largest investments did not change',
@@ -79330,7 +79332,9 @@ function _intv22HeroTags(ctx) {
 // porcentaje sobre el MISMO universo de los pesos (cartera financiera), convertido a
 // la moneda principal. No modela correlaciones, rebalanceos, divisa futura ni
 // impuestos, y no es una previsión.
-const _INTV5_SIM = { min: -50, max: 50, step: 5, start: -10 };
+// v911 · el founder (09-12): en cripto ±50 % se queda corto. Simétrico ±100 % (el centro sigue siendo 0);
+// −100 % es perder toda esa dependencia, +100 % es que se duplique.
+const _INTV5_SIM = { min: -100, max: 100, step: 5, start: -10 };
 // ── DEPENDENCIAS PERSONALIZABLES ─────────────────────────────────────────────
 // Catálogo SÓLO con lo que el owner de pesos ya clasifica (cartera financiera): cada
 // inversión (nunca la liquidez), «tres mayores» si existe, y cada clase de inversión
@@ -79389,6 +79393,7 @@ function _intv8DepBlockHtml(d, slot, esc) {
                 dependencia no cambia la altura de la card. */''}<p class="intv22-scn-shock${d.kind === 'group' ? '' : ' is-empty'}"${d.kind === 'group' ? ` title="${esc(d.names.join(' · '))}"` : ' aria-hidden="true"'}>${d.kind === 'group' ? esc(d.names.join(' · ')) : '&nbsp;'}</p>
           <p class="intv22-scn-impact"><span class="intv21-scn-val" data-sim-pct></span><span class="intv21-scn-unit">${esc(_intv4T('intv21_scn_unit'))}</span></p>
           <p class="intv5-sim-money" data-sim-money></p>
+          <p class="intv5-sim-total" data-sim-total></p>
           <div class="intv5-sim-bar" role="img" data-sim-bar><span class="intv5-sim-zero"></span><span class="intv5-sim-fill"></span></div>
         </div>`;
 }
@@ -79424,7 +79429,7 @@ function _intv22ScenarioHtml(W, esc) {
             <div class="intv5-sim-track" aria-hidden="true"><span class="intv5-sim-rail"></span><span class="intv5-sim-active"></span><span class="intv5-sim-origin"></span></div>
             <input type="range" min="${_INTV5_SIM.min}" max="${_INTV5_SIM.max}" step="${_INTV5_SIM.step}" value="${v0}"
                    aria-label="${esc(_intv4T('intv5_sim_aria'))}" aria-describedby="intv5-sim-lead" aria-valuetext="${esc(_intv5SimPct(v0))}">
-            <div class="intv5-sim-ticks" aria-hidden="true"><span>−50</span><span>−25</span><span>0</span><span>+25</span><span>+50</span></div>
+            <div class="intv5-sim-ticks" aria-hidden="true"><span>−100</span><span>−50</span><span>0</span><span>+50</span><span>+100</span></div>
           </div>
           <button type="button" class="intv5-sim-step" data-sim-step="1" aria-label="${esc(_intv4T('intv5_sim_more'))}">+</button>
           <output class="intv5-sim-value" data-sim-value aria-live="polite">${esc(_intv5SimPct(v0))}</output>
@@ -79471,10 +79476,17 @@ function _intv5SimApply(card, shock, animate) {
     const subj = b.querySelector('[data-sim-subject]');
     if (subj) subj.textContent = _intv4T('intv5_if_' + (b.getAttribute('data-copy') || id) + '_' + dir, b.getAttribute('data-label'), _intv21Pct(Math.abs(v), 0));
     const pct = b.querySelector('[data-sim-pct]'), mon = b.querySelector('[data-sim-money]');
+    // v911 · y CUÁNTO TENDRÍAS: patrimonio invertible de hoy + el efecto (misma base y misma moneda que el
+    // importe). Sin tipo de cambio no hay importe y tampoco total (nunca una cifra inventada).
+    const tot = b.querySelector('[data-sim-total]');
     const paint = (k) => {
       const i = impact * k, m = money * k;
       if (pct) pct.textContent = impact === 0 ? _intv21Pct(0, 0) : '≈ ' + _intv21Pct(i, 1, true);
       if (mon) mon.textContent = Number.isFinite(money) ? (money === 0 ? '' : (m > 0 ? '+' : '−')) + _intv4Money(Math.abs(m)) : '';
+      if (tot) {
+        const ok = Number.isFinite(money) && Number.isFinite(base) && base > 0;
+        tot.innerHTML = ok ? `<span>${_intccEsc(_intv4T(v === 0 ? 'intv5_sim_total_now' : 'intv5_sim_total'))}</span> <strong>${_intccEsc(_intv4Money(v === 0 ? base : Math.max(0, base + m)))}</strong>` : '';
+      }
     };
     // V7 · cifras finales EN EL MISMO FRAME para los tres escenarios (sin contar hacia
     // arriba); la transición es sólo visual (opacidad, ~150 ms, sin ella con movimiento reducido).
