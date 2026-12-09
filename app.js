@@ -70542,6 +70542,15 @@ function _applyTab(tab) {
   // Salir de la posición por otra pestaña cancela la vuelta pendiente a Market.
   if (typeof _mktPosReturn !== 'undefined' && tab !== 'market' && !(tab === 'home' && _mktPosOpenId)) _mktPosReturn = null;
   if (typeof _pgwReturnY !== 'undefined' && _pgwReturnY != null && tab !== _pgwDest) { _pgwReturnY = null; _pgwDest = null; }
+  // v916 · CADA SECCIÓN EMPIEZA ARRIBA (founder, móvil): cambiar de pestaña conservaba el desplazamiento de la
+  // anterior y la nueva aparecía «ya bajada». Sólo al CAMBIAR de sección (los repintados internos de la misma
+  // no mueven nada) y antes de montarla; las vueltas que restauran un sitio concreto (desde «Tus planes» o
+  // una página de vuelta) lo hacen más abajo en esta misma función, así que siguen ganando. WebKit puede
+  // desplazar el BODY en vez de la ventana: se llevan arriba los dos.
+  if (tab !== currentTab) {
+    try { window.scrollTo({ top: 0, left: 0, behavior: 'instant' }); } catch (_) { try { window.scrollTo(0, 0); } catch (__) {} }
+    [document.scrollingElement, document.documentElement, document.body].forEach(el => { try { if (el && el.scrollTop) el.scrollTop = 0; } catch (_) {} });
+  }
   currentTab = tab;
   // v874 · 2.7 — la pestaña se recuerda en ESTA pestaña del navegador (sessionStorage): recargar vuelve
   // a ella; una visita nueva empieza en el Resumen. Sólo el nombre de la pestaña, ningún dato.
