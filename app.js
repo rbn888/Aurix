@@ -7888,6 +7888,7 @@ const T = {
     monthlyIncome:     'Ingresos mensuales',
     totalMonthlyIncome:'Ingresos mensuales totales',
     noIncome:          'Sin ingresos',
+    reYieldLabel:      'Rentab. alquiler', reYieldSuffix: ' bruta/año',
     reWhyExcluded:     'Tus inmuebles se muestran aparte y no suman a tu patrimonio invertible: su valor lo estimas tú, no cotiza y no se vende en un clic. Así el total refleja lo que puedes mover hoy.',
     // Insights misc strings
     defaultPortfolio:  'la cartera',
@@ -11431,6 +11432,7 @@ const T = {
     monthlyIncome:     'Monthly income',
     totalMonthlyIncome:'Total monthly income',
     noIncome:          'No income',
+    reYieldLabel:      'Rental yield', reYieldSuffix: ' gross/yr',
     reWhyExcluded:     'Your properties are shown apart and do not count towards your investable wealth: you estimate their value, they are not quoted and cannot be sold in a click. That way the total reflects what you can move today.',
     // Insights misc strings
     defaultPortfolio:  'portfolio',
@@ -60698,7 +60700,8 @@ function _aurixCategoryPerfUpdateHeader(panel, type) {
   if (!changeEl) return;
   const key = String(type || '').toLowerCase();
   // Liquidity/cash: never fabricate investment performance (no yield/interest model exists).
-  if (key === 'cash' || key === 'liquidity') {
+  // v915 · inmuebles: no cotizan y su revalorización no se mide — tampoco una cifra de rendimiento aquí.
+  if (key === 'cash' || key === 'liquidity' || key === 'real_estate') {
     changeEl.className = 'category-perf-change is-flat';
     changeEl.textContent = t('categoryPerfNoMarket');
     return;
@@ -64660,6 +64663,7 @@ function buildCardVisual(type, typeAssets) {
 function _aurixCatReturnDisplay(type) {
   const key = String(type || '').toLowerCase();
   if (key === 'cash' || key === 'liquidity') return null;
+  if (key === 'real_estate') return null;   // v915 · sin revalorización medible no hay «% vs coste»
   let agg = null;
   try {
     const src = (typeof activeAssets === 'function') ? activeAssets() : [];
@@ -81788,7 +81792,15 @@ function render(animate = false) {
     else if (_mStatus === '24/7')   statusHtml = '<div class="market-status crypto">🟣 24/7</div>';
 
     // Per-asset P&L
-    const pnlData = assetPnLBase(asset);
+    // v915 · un inmueble no publica ganancia/pérdida: no sabemos cuánto se ha revalorizado (su valor lo
+    // estima el usuario) y un «+0,00 %» o un +40 % inventado parecerían medidos. Su rendimiento es la renta.
+    const pnlData = (asset.type === 'real_estate') ? null : assetPnLBase(asset);
+    // Su rendimiento medible: la renta. Bruta (sin gastos) y sobre el valor que estima el usuario, mismas divisas.
+    const _reYield = (() => {
+      if (asset.type !== 'real_estate' || !(Number(asset.rent) > 0)) return null;
+      const v = Number(assetNativeValue(asset));
+      return (Number.isFinite(v) && v > 0) ? (Number(asset.rent) * 12 / v) * 100 : null;
+    })();
     let pnlHtml = '';
     if (pnlData) {
       const pSign = pnlData.abs >= 0 ? '+' : '−';
@@ -81871,7 +81883,7 @@ function render(animate = false) {
         <div class="dar-right">
           <div class="dar-value ${isCash ? '' : flashClass}" data-lab="${escHtml(t('darValueLabel'))}"${(!isCash && prevValueBase != null) ? ` data-from="${prevValueBase.toFixed(6)}" data-to="${valueBase.toFixed(6)}"` : ''}>${primaryValueText}</div>
           ${cashIsCrossCurrency ? `<span class="dar-fx">≈ ${formatBase(valueBase)}</span>` : ''}
-          ${pnlData ? `<span class="dar-pnl ${pnlData.abs >= 0 ? 'up' : 'down'}" data-lab="${escHtml(t('darPnlLabel'))}"><span class="dar-metric-label">${t('darPnlLabel')}: </span>${pnlData.abs >= 0 ? '+' : '−'}${formatBase(Math.abs(pnlData.abs))} (${pnlData.abs >= 0 ? '+' : '−'}${((typeof _aurixPctDigits === 'function') ? _aurixPctDigits(Math.abs(pnlData.pct), 1) : (Math.abs(pnlData.pct)).toFixed(1))}%)</span>` : ''}
+          ${pnlData ? `<span class="dar-pnl ${pnlData.abs >= 0 ? 'up' : 'down'}" data-lab="${escHtml(t('darPnlLabel'))}"><span class="dar-metric-label">${t('darPnlLabel')}: </span>${pnlData.abs >= 0 ? '+' : '−'}${formatBase(Math.abs(pnlData.abs))} (${pnlData.abs >= 0 ? '+' : '−'}${((typeof _aurixPctDigits === 'function') ? _aurixPctDigits(Math.abs(pnlData.pct), 1) : (Math.abs(pnlData.pct)).toFixed(1))}%)</span>` : (isRE && _reYield != null) ? `<span class="dar-pnl up dar-re-yield" data-lab="${escHtml(t('reYieldLabel'))}"><span class="dar-metric-label">${t('reYieldLabel')}: </span>${(typeof _aurixPctDigits === 'function') ? _aurixPctDigits(_reYield, 1) : _reYield.toFixed(1)}%${t('reYieldSuffix')}</span>` : ''}
           ${categoryValue > 0 ? `<span class="dar-cat-pct" data-lab="${escHtml(t('darWeightShort'))}"><span class="dar-metric-label">${t('darWeightLabel')}: </span>${((typeof _aurixPctDigits === 'function') ? _aurixPctDigits((valueBase / categoryValue) * 100, 1) : ((valueBase / categoryValue) * 100).toFixed(1))}%</span>` : ''}
           ${darChangeHtml}
           <div class="dar-actions">${darActionsHtml}</div>
@@ -86538,8 +86550,8 @@ function openAssetDetailModal(assetId) {
   }
   document.getElementById('adValueLabel').textContent = t('adValueLabel');
 
-  // PnL
-  const pnl = assetPnLBase(asset);
+  // PnL (v915 · un inmueble no la publica: su revalorización no se puede medir)
+  const pnl = (asset.type === 'real_estate') ? null : assetPnLBase(asset);
   const pnlEl  = document.getElementById('adPnL');
   const pnlRow = document.getElementById('adPnLRow');
   if (pnl) {
@@ -86948,7 +86960,7 @@ function renderAssetDetail() {
   if ($('adsAvg'))    $('adsAvg').textContent    = p.avgBuyPrice ? formatBase(p.avgBuyPrice.base) : '—';
   const glEl = $('adsGl');
   if (glEl) {
-    if (p.gainLoss) {
+    if (p.gainLoss && a.type !== 'real_estate') {
       const pos = p.gainLoss.abs.base >= 0;
       glEl.textContent = `${pos ? '+' : '−'}${formatBase(Math.abs(p.gainLoss.abs.base))} (${pos ? '+' : '−'}${((typeof _aurixPctDigits === 'function') ? _aurixPctDigits(Math.abs(p.gainLoss.pct || 0), 1) : (Math.abs(p.gainLoss.pct || 0)).toFixed(1))}%)`;
       glEl.className   = 'ad2-v ' + (pos ? 'up' : 'down');
