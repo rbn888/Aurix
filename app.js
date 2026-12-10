@@ -51855,11 +51855,17 @@ function _aurixChartValueChange(emg) {
 // v875 · P0-02 — EN 24H EL TÍTULO ES LA CIFRA DE HOY. Con 24H elegido, el título del gráfico dice lo
 // mismo que «Rentabilidad 24 h» bajo el total (mismo owner, `_aurixPanelRet24`), con su mismo color: dos
 // cifras de «hoy» distintas en la misma pantalla eran el fallo. Sin esa cifra, lo de siempre.
+// v919 · DECISIÓN DEL FOUNDER (10-12, opción A): el número y el color de la línea dicen LO MISMO. En 24H el
+// número venía del cálculo de Inteligencia (`_aurixPanelRet24`) y la línea se colorea con el del motor del gráfico:
+// con historias algo distintas salía «+0,75 %» en verde sobre una línea roja. Ahora 24H usa la MISMA fuente que
+// el resto de rangos (v899): la rentabilidad del propio motor (`emg.returnPct`, sin aportaciones), la que colorea
+// la línea. Sin cifra certificada del motor, nada (el texto cae al camino de siempre).
 function _aurixBadgeRet24(emg) {
   try {
-    if (String((emg && emg.range) || '').toLowerCase() !== '24h' || typeof _aurixPanelRet24 !== 'function') return null;
-    const r = _aurixPanelRet24();
-    return (r && Number.isFinite(r.pct)) ? r : null;
+    if (!emg || String(emg.range || '').toLowerCase() !== '24h') return null;
+    if (emg.state !== 'ready' || emg.returnState !== 'ok' || !Number.isFinite(emg.returnPct)) return null;
+    const v = Number(emg.returnValue);
+    return { pct: emg.returnPct, money: Number.isFinite(v) ? v : null, endAt: Number.isFinite(emg.currentTs) ? emg.currentTs : null };
   } catch (_) { return null; }
 }
 // v899 · DECISIÓN DEL FOUNDER (08-12): EL % DEL PANEL ES RENTABILIDAD EN TODOS LOS RANGOS.
@@ -51920,7 +51926,8 @@ function _aurixEmergencyBadgeHtml(emg) {
 }
 function _aurixEmergencyBadgeTone(emg, fallback) {
   const r24 = (typeof _aurixBadgeRet24 === 'function') ? _aurixBadgeRet24(emg) : null;
-  if (r24) return r24.pct > 0 ? 'up' : (r24.pct < 0 ? 'down' : 'flat');   // mismo umbral que la línea del Panel
+  // v919 · el MISMO color que el motor da a la línea (calculado junto a su cifra, umbral ±0,05 %).
+  if (r24) return (emg && (emg.color === 'up' || emg.color === 'down' || emg.color === 'flat')) ? emg.color : (r24.pct > 0.05 ? 'up' : (r24.pct < -0.05 ? 'down' : 'flat'));
   const rr = (typeof _aurixBadgeRangeRet === 'function') ? _aurixBadgeRangeRet(emg) : null;
   return rr ? rr.color : fallback;
 }

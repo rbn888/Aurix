@@ -20,14 +20,17 @@ vm.createContext(sb);
   .forEach(n => vm.runInContext(fn(n), sb));
 const H = e => vm.runInContext('_aurixEmergencyBadgeHtml(' + JSON.stringify(e) + ')', sb);
 const TO = e => vm.runInContext('_aurixEmergencyBadgeTone(' + JSON.stringify(e) + ', "up")', sb);
-const e24 = { range: '24h', firstTs: 0, baselineTs: 0, currentTs: 864e5, baselineValue: 1000, currentValue: 1001, returnPct: 0.1 };
-ok('a 24H ⇒ «Rentabilidad 24 h» y la cifra del Panel', /Rentabilidad 24 h<\/span><span class="wsc-metric-val">−0,42%</.test(H(e24)), H(e24));
-ok('b 24H ⇒ el color del Panel (rojo aunque la variación bruta suba)', TO(e24) === 'down');
+// v919 · RE-DECIDIDO (founder 10-12, opción A): en 24H el número y el color salen del MISMO motor que la línea.
+// Antes el título copiaba la cifra de Inteligencia y podía salir «rojo aunque la variación bruta suba»: esa
+// contradicción es justo lo que el founder pidió eliminar.
+const e24 = { range: '24h', state: 'ready', returnState: 'ok', firstTs: 0, baselineTs: 0, currentTs: 864e5, baselineValue: 1000, currentValue: 1001, returnPct: 0.1, returnValue: 1, color: 'up' };
+ok('a 24H ⇒ «Rentabilidad 24 h» con la cifra del motor (la que colorea la línea)', /Rentabilidad 24 h<\/span><span class="wsc-metric-val">\+0,10%</.test(H(e24)), H(e24));
+ok('b 24H ⇒ el MISMO color que la línea (nunca verde arriba y rojo abajo)', TO(e24) === 'up' && TO(Object.assign({}, e24, { returnPct: -0.4, returnValue: -4, color: 'down' })) === 'down');
 sb.activePerfMode = 'curr';
-ok('c 24H en € ⇒ el importe del Panel', /−?-?4,23 €/.test(H(e24)));
+ok('c 24H en € ⇒ el importe del motor', /\+1,00 €/.test(H(e24)), H(e24));
 sb.activePerfMode = 'pct';
-R24 = null;
-ok('d sin cifra del Panel en 24H ⇒ sin etiqueta y sin variación del valor', !/Variación del valor/.test(H(e24)) && !/Rentabilidad/.test(H(e24)));
+const e24n = Object.assign({}, e24, { returnState: 'insufficient_return_history', returnPct: null });
+ok('d sin cifra certificada del motor en 24H ⇒ sin etiqueta «Rentabilidad 24 h»', !/Rentabilidad 24 h/.test(H(e24n)));
 // v899 · decisión del founder: desde 7D el badge es RENTABILIDAD (sin aportaciones), nunca variación del valor.
 const e30 = { range: '30d', state: 'ready', firstTs: 0, baselineTs: 0, currentTs: 30 * 864e5, baselineValue: 1000, currentValue: 11500, returnPct: null, returnState: 'insufficient_return_history' };
 const e30d = Object.assign({}, e30, { returnPct: -50, returnValue: -500, returnState: 'ok' });
@@ -35,7 +38,7 @@ ok('e 30D con aportación grande ⇒ «30D · Rentabilidad» −50 %, no +1050 %
 const e30ok = Object.assign({}, e30, { returnPct: 2, returnValue: 20, returnState: 'ok' });
 ok('f la rentabilidad certificada del motor; 1A con su «desde»', /30D · Rentabilidad/.test(H(e30ok)) && /1A · Rentabilidad/.test(H(Object.assign({}, e30ok, { range: '1y', returnSinceTs: 0 }))));
 ok('f2 sin ninguna rentabilidad certificada ⇒ sin etiqueta (nunca variación del valor)', !/Rentabilidad|Variación/.test(H(e30)));
-ok('g la línea del Panel repinta el título 24H sólo cuando su cifra CAMBIA', /_prev !== String\(r\.pct\) && typeof activeRange !== 'undefined' && String\(activeRange\)\.toLowerCase\(\) === '24h'/.test(src));
+ok('g 24H ya no copia la cifra de Inteligencia (una sola fuente: el motor)', !/_aurixPanelRet24\(\)/.test(fn('_aurixBadgeRet24')));
 ok('h textos es/en', /chartRet24Label: 'Rentabilidad 24 h'/.test(src) && /chartRet24Label: '24 h return'/.test(src));
 console.log('\n' + (fail ? 'FAIL' : 'PASS') + ' — ' + pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);

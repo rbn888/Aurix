@@ -11,6 +11,7 @@ ok('a es: tooltip «Patrimonio» = total «Patrimonio»', v('chartTipValue')[0] 
 ok('b en: tooltip «Portfolio value» = total «Portfolio value»', v('chartTipValue')[1] === 'Portfolio value' && v('totalValue')[1] === 'Portfolio value');
 ok('c ya no queda «Valor cartera»', !/'Valor cartera'/.test(app));
 ok('d el título de cada periodo lleva su prefijo (P0-02 v875 intacto)', /function _aurixBadgeRangeTag\(/.test(app));
-ok('e en 24H el título es la cifra de «Rentabilidad 24 h» (owner único)', /function _aurixBadgeRet24\(/.test(app) && /_aurixPanelRet24\(\)/.test(app.slice(app.indexOf('function _aurixBadgeRet24('), app.indexOf('function _aurixBadgeRet24(') + 1500)));
+// v919 · re-decidido (founder, opción A): el owner único de la cifra 24H es el MOTOR del gráfico (el que colorea la línea).
+ok('e en 24H el título es «Rentabilidad 24 h» con la cifra del motor (owner único)', /function _aurixBadgeRet24\(/.test(app) && /emg\.returnPct/.test(app.slice(app.indexOf('function _aurixBadgeRet24('), app.indexOf('function _aurixBadgeRet24(') + 900)));
 console.log('\n' + (fail ? 'FAIL' : 'PASS') + ' — ' + pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);
