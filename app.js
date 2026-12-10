@@ -51865,7 +51865,10 @@ function _aurixBadgeRet24(emg) {
     if (!emg || String(emg.range || '').toLowerCase() !== '24h') return null;
     if (emg.state !== 'ready' || emg.returnState !== 'ok' || !Number.isFinite(emg.returnPct)) return null;
     const v = Number(emg.returnValue);
-    return { pct: emg.returnPct, money: Number.isFinite(v) ? v : null, endAt: Number.isFinite(emg.currentTs) ? emg.currentTs : null };
+    // Cifra PARCIAL (el motor sólo tiene parte del día: `partial24hPublished`) ⇒ se dice desde cuándo (SPEC.46:
+    // nunca rotulada como 24 h completas).
+    const since = (emg.partial24hPublished && Number.isFinite(emg.baselineTs)) ? emg.baselineTs : null;
+    return { pct: emg.returnPct, money: Number.isFinite(v) ? v : null, endAt: Number.isFinite(emg.currentTs) ? emg.currentTs : null, since };
   } catch (_) { return null; }
 }
 // v899 · DECISIÓN DEL FOUNDER (08-12): EL % DEL PANEL ES RENTABILIDAD EN TODOS LOS RANGOS.
@@ -51897,8 +51900,16 @@ function _aurixEmergencyBadgeText(emg) {
     const r24 = (typeof _aurixBadgeRet24 === 'function') ? _aurixBadgeRet24(emg) : null;
     if (r24) {
       const curr = (typeof activePerfMode !== 'undefined' && activePerfMode === 'curr') && Number.isFinite(r24.money);
-      if (curr) return (typeof _dshFmtMoney2 === 'function') ? _dshFmtMoney2(r24.money) : String(r24.money);
-      return (typeof _intv21Pct === 'function') ? _intv21Pct(r24.pct, 2, true) : ((r24.pct >= 0 ? '+' : '') + r24.pct.toFixed(2) + '%');
+      // v919 · parcial ⇒ «desde HH:MM» (la hora real desde la que mide), igual que TOTAL dice su «desde».
+      let sinceTxt = '';
+      if (Number.isFinite(r24.since) && typeof t === 'function') {
+        try {
+          const hm = new Date(r24.since).toLocaleTimeString((typeof lang !== 'undefined' && lang === 'en') ? 'en-GB' : 'es-ES', { hour: '2-digit', minute: '2-digit' });
+          sinceTxt = '<span class="wsc-metric-since"><span class="wsc-metric-since-sep"> · </span>' + t('chartReturnSince')(hm) + '</span>';
+        } catch (_) { sinceTxt = ''; }
+      }
+      if (curr) return ((typeof _dshFmtMoney2 === 'function') ? _dshFmtMoney2(r24.money) : String(r24.money)) + sinceTxt;
+      return ((typeof _intv21Pct === 'function') ? _intv21Pct(r24.pct, 2, true) : ((r24.pct >= 0 ? '+' : '') + r24.pct.toFixed(2) + '%')) + sinceTxt;
     }
     const rr = (typeof _aurixBadgeRangeRet === 'function') ? _aurixBadgeRangeRet(emg) : null;
     const pct = rr ? rr.pct : emg.returnPct, val = rr ? rr.value : emg.returnValue;
