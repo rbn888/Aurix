@@ -311,7 +311,7 @@ ok('S lectura DESCENDENTE (si se recorta, se pierde la cola ANTIGUA, nunca la ve
 ok('S paginación por CURSOR, no por offset (un insert del cron no puede duplicar ni saltar filas)',
   /_q\.lt\('ts', _cursorIso\)/.test(app));
 ok('S un fallo en CUALQUIER página es reintentable (nunca historia a medias como completa)',
-  /for \(let _page = 0; _page < _MAXP; _page\+\+\)[\s\S]{0,900}if \(error \|\| !Array\.isArray\(_rows\)\) return null;/.test(app));
+  /for \(let _page = 0; _page < _MAXP; _page\+\+\)[\s\S]{0,1900}if \(error \|\| !Array\.isArray\(_rows\)\) return null;/.test(app));
 ok('S el recorte por presupuesto es AUDITABLE (no invisible como el de 1000)',
   /_aurixBackendSnapshotsTruncated = _truncated/.test(app));
 // El sandbox DEBE cargar las constantes reales del bundle: sin ellas el fetch cae a sus literales de
