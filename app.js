@@ -37177,6 +37177,7 @@ const _AURIX_LKG_RESULT_FIELDS = Object.freeze([
   'collapsedRange', 'rangeCollapsedBecauseHistoryTooShort', 'visualQualityPassed',
   'colorClass',   // the contract's resolved tone — stored so the republish is not re-judged
   'returnSinceTs',   // TOTAL «desde fecha fiable»: sin él, el % restaurado parecería de toda la historia
+  'partial24hPublished',   // v919 · 24H parcial: sin él, el frame restaurado diría «24 h» sin su «desde HH:MM»
 ]);
 
 // The result CURRENTLY published per range (in-memory, this page's lifetime). Consumers that used to

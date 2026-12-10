@@ -32,6 +32,7 @@ sb.activePerfMode = 'pct';
 const e24n = Object.assign({}, e24, { returnState: 'insufficient_return_history', returnPct: null });
 const e24p = Object.assign({}, e24, { partial24hPublished: true, baselineTs: Date.UTC(2026, 11, 10, 8, 5) });
 ok('d0 cifra PARCIAL de 24H ⇒ dice «desde HH:MM» (nunca 24 h completas)', /desde \d{2}:\d{2}/.test(H(e24p)) && !/desde/.test(H(e24)), H(e24p));
+ok('d1 el frame guardado (LKG) conserva la marca de parcial', /_AURIX_LKG_RESULT_FIELDS = Object\.freeze\(\[[\s\S]*'partial24hPublished'/.test(src));
 ok('d sin cifra certificada del motor en 24H ⇒ sin etiqueta «Rentabilidad 24 h»', !/Rentabilidad 24 h/.test(H(e24n)));
 // v899 · decisión del founder: desde 7D el badge es RENTABILIDAD (sin aportaciones), nunca variación del valor.
 const e30 = { range: '30d', state: 'ready', firstTs: 0, baselineTs: 0, currentTs: 30 * 864e5, baselineValue: 1000, currentValue: 11500, returnPct: null, returnState: 'insufficient_return_history' };
