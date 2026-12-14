@@ -403,6 +403,8 @@
   <script src="vendor/supabase-js-2.108.0/supabase.js" integrity="sha384-HlsOyqKcggCMG1je+4eTJKCduyUJxXpuVzI5SmMPXdo9VfJf/fKS57J3/z9EeaE+"></script>
   <script src="config.js"></script>
   <script src="services/ux.js"></script>
+  <script src="services/seo-resources.js?v=1"></script>
+  <script src="services/seo-acquisition.js?v=1"></script>
   <script>
     'use strict';
 
@@ -539,7 +541,7 @@
     // redirect breaker / pending-login state, or corrupt Supabase auth storage. These are read-only
     // diagnostics + narrowly-scoped self-heal. They NEVER touch portfolio / holdings / chart / history
     // data and NEVER log a secret. app.js already exposes aurixClearAuthRedirectState for the app page.
-    var AURIX_LOGIN_BUILD = 503;   // bumped ONLY when login.html changes (see version.json.loginhtml)
+    var AURIX_LOGIN_BUILD = 504;   // bumped ONLY when login.html changes (see version.json.loginhtml)
     function _storageAvailable() {
       try { var k = '__aurix_probe__'; localStorage.setItem(k, '1'); localStorage.removeItem(k); return true; } catch (_) { return false; }
     }
@@ -1445,7 +1447,7 @@
             email,
             // `data.lang` viaja a user_metadata al crear la cuenta: la plantilla del correo
             // lo lee ({{ .Data.lang }}) para enviar el código en el idioma de la pantalla.
-            options: { shouldCreateUser: true, data: { lang: LOGIN_LANG === 'en' ? 'en' : 'es' } }
+            options: { shouldCreateUser: true, data: typeof window.aurixSignupMetadata === 'function' ? window.aurixSignupMetadata(LOGIN_LANG) : { lang: LOGIN_LANG === 'en' ? 'en' : 'es' } }
           }));
           sendErr = error || null;
         } catch (e) {
@@ -1677,7 +1679,7 @@
       try {
         const { error } = await _authWithTimeout(client.auth.signInWithOtp({
           email,
-          options: { shouldCreateUser: true }
+          options: { shouldCreateUser: true, data: typeof window.aurixSignupMetadata === 'function' ? window.aurixSignupMetadata(LOGIN_LANG) : { lang: LOGIN_LANG === 'en' ? 'en' : 'es' } }
         }));
         resendErr = error || null;
       } catch (e) {

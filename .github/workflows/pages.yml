@@ -40,7 +40,11 @@ jobs:
       - name: Secret scan (fail-closed)
         run: node scripts/aurix-secret-scan.mjs
       - name: Chart-integrity certification gate
-        run: node scripts/aurix-ci-gate.mjs
+        # The landing image harness uses Pillow to inspect pixel margins.
+        # Match the locally validated version instead of relying on runner packages.
+        run: |
+          python3 -m pip install Pillow==11.3.0
+          node scripts/aurix-ci-gate.mjs
 
   deploy:
     needs: gate
