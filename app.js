@@ -13039,6 +13039,98 @@ function _aurixRemoteLosesEconomicGround(localModel, remote) {
   } catch (_) { return false; }                           // ante la duda, no bloquear el sync
 }
 // Decide which side to apply (NEVER loses assets). Returns { apply:'remote'|'local', reason }.
+// ═════════════════════════════════════════════════════════════════════════════════════════════════════
+// v920 · SYNC-UNION v1 — UNIÓN REAL ENTRE DISPOSITIVOS (función PURA; aún no conectada)
+// ═════════════════════════════════════════════════════════════════════════════════════════════════════
+// `_aurixMergePortfolio` elige la cartera ENTERA de un lado (más activos ⇒ gana, a igualdad la más
+// reciente), así que dos dispositivos con activos distintos se borraban uno a otro en el servidor. Esto une
+// por ACTIVO (`id`) y por OPERACIÓN (identidad = `ts` dentro del activo + `rec`/`flowId`), con lápidas que
+// sólo ganan a lo que no se tocó después. Diseño y revisión: docs/AURIX-SYNC-UNION-DESIGN.md.
+//   · Nunca deduplica por instrumento (sería SUMAR posiciones): lo marca como «posible duplicado».
+//   · Nunca funde dos operaciones distintas que se parezcan (dos compras iguales pueden ser una DCA real).
+//   · Cantidad, coste y realizado NO se combinan aquí: se marcan para recalcular desde las operaciones unidas.
+// Entrada: { assets, holdings, deletedAssets? } de cada lado (modelo del servidor). Salida: la unión, las
+// lápidas unidas y los avisos. No toca estado global.
+function _aurixSyncTxKey(tx) {
+  if (!tx || !Number.isFinite(Number(tx.ts))) return null;
+  return String(Number(tx.ts)) + (tx.rec ? '|rec:' + tx.rec : '') + (tx.flowId ? '|f:' + tx.flowId : '');
+}
+function _aurixSyncNum(v) { const n = Number(v); return Number.isFinite(n) ? n : 0; }
+function _aurixSyncInstrumentKey(a) {
+  if (!a) return '';
+  const t = String(a.type || '').toLowerCase();
+  const sym = String(a.coinId || a.marketSymbol || a.isin || a.symbol || a.ticker || '').toUpperCase();
+  return sym ? t + '|' + sym + (a.karat != null ? '|k' + a.karat : '') : '';
+}
+function _aurixSyncUnion(local, remote) {
+  const L = local || {}, R = remote || {};
+  const notes = [];
+  // ── Lápidas de activo: unión por id, la más reciente.
+  const tomb = new Map();
+  for (const side of [R.deletedAssets, L.deletedAssets]) {
+    for (const d of (Array.isArray(side) ? side : [])) {
+      if (!d || !d.id) continue;
+      const prev = tomb.get(d.id);
+      if (!prev || _aurixSyncNum(d.deletedAt) > _aurixSyncNum(prev.deletedAt)) tomb.set(d.id, d);
+    }
+  }
+  const catalog = (m) => new Map((Array.isArray(m.assets) ? m.assets : []).filter(a => a && a.id).map(a => [a.id, a]));
+  const holds = (m) => new Map((Array.isArray(m.holdings) ? m.holdings : []).filter(h => h && (h.asset_id || h.id)).map(h => [h.asset_id || h.id, h]));
+  const lA = catalog(L), rA = catalog(R), lH = holds(L), rH = holds(R);
+  const ids = new Set([...rA.keys(), ...lA.keys(), ...rH.keys(), ...lH.keys()]);
+  const outAssets = [], outHoldings = [];
+  for (const id of ids) {
+    const la = lA.get(id), ra = rA.get(id), lh = lH.get(id), rh = rH.get(id);
+    // Catálogo: el lado editado más tarde; a igualdad, el servidor (autoridad compartida).
+    const a = (la && ra) ? (_aurixSyncNum(la.updatedAt) > _aurixSyncNum(ra.updatedAt) ? la : ra) : (ra || la);
+    if (!a) continue;   // una posición sin activo en ningún lado la rescata el conversor existente (salvage)
+    // Operaciones: unión por identidad; misma identidad ⇒ la edición más reciente; a igualdad, el servidor.
+    const txMap = new Map();
+    for (const tx of ((rh && rh.transactions) || [])) { const k = _aurixSyncTxKey(tx); if (k) txMap.set(k, tx); }
+    for (const tx of ((lh && lh.transactions) || [])) {
+      const k = _aurixSyncTxKey(tx); if (!k) continue;
+      const cur = txMap.get(k);
+      if (!cur || _aurixSyncNum(tx.editedAt) > _aurixSyncNum(cur.editedAt)) txMap.set(k, tx);
+    }
+    // Lápidas de operación: unión; una lápida sólo borra lo que no se editó después.
+    const txTomb = new Map();
+    for (const side of [rh && rh.deletedTx, lh && lh.deletedTx]) {
+      for (const d of (Array.isArray(side) ? side : [])) {
+        if (!d || !d.key) continue;
+        const prev = txTomb.get(d.key);
+        if (!prev || _aurixSyncNum(d.deletedAt) > _aurixSyncNum(prev.deletedAt)) txTomb.set(d.key, d);
+      }
+    }
+    for (const [k, d] of txTomb) {
+      const tx = txMap.get(k);
+      if (tx && _aurixSyncNum(d.deletedAt) >= Math.max(_aurixSyncNum(tx.editedAt), _aurixSyncNum(tx.ts))) txMap.delete(k);
+    }
+    const txs = [...txMap.values()].sort((x, y) => _aurixSyncNum(x.ts) - _aurixSyncNum(y.ts));
+    // Último toque del activo: su edición o su operación más reciente.
+    let lastTouch = Math.max(_aurixSyncNum(la && la.updatedAt), _aurixSyncNum(ra && ra.updatedAt));
+    for (const tx of txs) lastTouch = Math.max(lastTouch, _aurixSyncNum(tx.editedAt), _aurixSyncNum(tx.ts));
+    const t = tomb.get(id);
+    if (t && _aurixSyncNum(t.deletedAt) >= lastTouch) continue;           // borrado y nadie lo tocó después
+    if (t) notes.push({ kind: 'tombstone_lost', id });                     // se tocó después: el activo sigue
+    // Posición: los metadatos del lado más reciente; cantidad/coste/realizado se recalculan desde `txs`.
+    const baseH = (lh && rh) ? (_aurixSyncNum(lh.updatedAt) > _aurixSyncNum(rh.updatedAt) ? lh : rh) : (rh || lh || { id, asset_id: id });
+    const sameAsR = rh && Array.isArray(rh.transactions) && rh.transactions.length === txs.length && rh.transactions.every(tx => txMap.get(_aurixSyncTxKey(tx)) === tx);
+    const sameAsL = lh && Array.isArray(lh.transactions) && lh.transactions.length === txs.length && lh.transactions.every(tx => txMap.get(_aurixSyncTxKey(tx)) === tx);
+    const h = Object.assign({}, baseH, { id: baseH.id || id, asset_id: id, transactions: txs });
+    const tombsOut = [...txTomb.values()];
+    if (tombsOut.length) h.deletedTx = tombsOut; else delete h.deletedTx;
+    // Si las operaciones unidas coinciden EXACTAMENTE con un lado, sus cifras guardadas valen tal cual.
+    if (sameAsR) { h.quantity = rh.quantity; h.costBasis = rh.costBasis; h.realizedPnL = rh.realizedPnL || 0; h.avg_price = rh.avg_price; }
+    else if (sameAsL) { h.quantity = lh.quantity; h.costBasis = lh.costBasis; h.realizedPnL = lh.realizedPnL || 0; h.avg_price = lh.avg_price; }
+    else { h._needsRecompute = true; notes.push({ kind: 'recompute', id }); }
+    outAssets.push(a); outHoldings.push(h);
+  }
+  // Mismo instrumento con dos ids: NO se funde (sería sumar posiciones). Se avisa para que decida el usuario.
+  const byInstr = new Map();
+  for (const a of outAssets) { const k = _aurixSyncInstrumentKey(a); if (!k) continue; if (!byInstr.has(k)) byInstr.set(k, []); byInstr.get(k).push(a.id); }
+  for (const [k, list] of byInstr) if (list.length > 1) notes.push({ kind: 'possible_duplicate', instrument: k, ids: list });
+  return { assets: outAssets, holdings: outHoldings, deletedAssets: [...tomb.values()], notes };
+}
 function _aurixMergePortfolio(localModel, remote) {
   const lc = (localModel && Array.isArray(localModel.assets)) ? localModel.assets.length : 0;
   const rc = (remote && Array.isArray(remote.assets)) ? remote.assets.length : 0;
