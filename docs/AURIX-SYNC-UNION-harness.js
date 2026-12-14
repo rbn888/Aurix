@@ -99,6 +99,10 @@ const txOf = (r, id) => (r.holdings.find(h => h.asset_id === id) || { transactio
 { const s1 = { type: 'buy', qty: 3, price: 100, ts: 1700000000000, pv: 2, pvPrice: 100 }, s2 = Object.assign({}, s1, { ts: 1700000999000 });
   const r = c.U({ assets: [A('x')], holdings: [H('x', [s1])] }, { assets: [A('x')], holdings: [H('x', [s2])] });
   ok('16c · compra heredada migrada por separado antes de v920 ⇒ UNA (se conserva la del servidor)', txOf(r, 'x').length === 1 && txOf(r, 'x')[0].ts === s2.ts && r.notes.some(n => n.kind === 'legacy_opening_collapsed')); }
+// 16d · …pero si una de las dos compras tiene lápida, no se funde (no se pierde la compra real que quedó)
+{ const s1 = { type: 'buy', qty: 3, price: 100, ts: 1000 }, s2 = { type: 'buy', qty: 3, price: 100, ts: 2000 };
+  const r = c.U({ assets: [A('x')], holdings: [H('x', [s2], { deletedTx: [{ key: '1000', deletedAt: 1500 }] })] }, { assets: [A('x')], holdings: [H('x', [s1])] });
+  ok('16d · con una lápida de por medio no se funde: queda la compra nueva', txOf(r, 'x').length === 1 && txOf(r, 'x')[0].ts === 2000, JSON.stringify(txOf(r, 'x'))); }
 // 16b · Activo heredado (sin operaciones) migrado en DOS dispositivos ⇒ una sola compra, cantidad intacta
 { const ctx = { Date, Number, Math, _AURIX_TX_PRICE_CONTRACT: 2, _getLegacyAvgPrice: a => a.costBasis / a.qty };
   vm.createContext(ctx);

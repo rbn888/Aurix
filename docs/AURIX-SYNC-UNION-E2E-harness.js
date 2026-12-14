@@ -169,6 +169,7 @@ const run = (d, code) => vm.runInContext(code, d);
     ok('10d · vacío + lápidas pero SIN historial ⇒ reset (un reset vacía el historial; borrar el último activo no)', run(d, "_aurixRemoteEmptyIsDeletion({ assets: [], deleted_assets: [{ id: 'x', deletedAt: 1 }], portfolio_epoch_ms: 0, portfolio_history: [], category_history: [] })") === false);
     ok('10e · el reset deja también vacías las lápidas (servidor y dispositivo)', /deleted_assets: \[\] \} : \{\}\),\s*\}, \{ onConflict: 'user_id' \}\);\s*if \(!error\) \{ try \{ localStorage\.removeItem\(_aurixTombKey\(\)\);/.test(app));
     ok('10b · vacío + epoch de reset más nuevo ⇒ es un reset de verdad', run(d, "_aurixRemoteEmptyIsDeletion({ assets: [], deleted_assets: [{ id: 'x', deletedAt: 1 }], portfolio_epoch_ms: 5, portfolio_history: [{ t: 1 }] })") === false);
+    ok('10f · un reset llegado de otro dispositivo borra también las lápidas locales (arranque y resync)', (app.match(/removeItem\(_aurixTombKey\(\)\)/g) || []).length === 3);
     ok('10c · con la columna, los tres borrados ya no marcan «reset» (sin ella, como en v919)', (app.match(/_persistEmptyPortfolioIfNeeded\('delete'\)/g) || []).length === 3 && (app.match(/if \(!_aurixDeletedColumnSeen\) (?:\{ try \{ )?_persistEmptyPortfolioIfNeeded\('delete'\)/g) || []).length === 3);
   }
   // 11 · Cerrar en A y comprar en B ⇒ la posición unida está VIVA (no se copia el cierre)

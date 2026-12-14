@@ -4456,6 +4456,7 @@ async function initPortfolioData(userId) {
     // A remote RESET propagated from another device: purge the local cache so the empty state
     // sticks (the boot writer skips empty sets), then re-stamp owner + synced marker.
     if (decision.reason === 'remote-reset') {
+      try { localStorage.removeItem(_aurixTombKey()); } catch (_) {}   // v920 · SYNC-UNION: las lápidas de antes del reset caducan con él
       // MISMO usuario, reset propagado desde otro de sus dispositivos: sus lápidas SON el reset
       // y su ledger local puede tener un flujo que nunca llegó al servidor. Coincide con lo que
       // hace `performSafeReset` en el dispositivo de origen, que tampoco borra el ledger: los
@@ -13176,7 +13177,8 @@ function _aurixSyncUnion(local, remote) {
       if (rt.length === 1 && lt.length === 1) {
         const r0 = rt[0], l0 = lt[0], kr = _aurixSyncTxKey(r0), kl = _aurixSyncTxKey(l0);
         if (r0 && l0 && kr && kl && kr !== kl && r0.type === 'buy' && l0.type === 'buy' && !r0.rec && !l0.rec && !r0.flowId && !l0.flowId
-            && !r0.execDate && !l0.execDate && _aurixSyncNum(r0.qty) === _aurixSyncNum(l0.qty) && _aurixSyncNum(r0.price) === _aurixSyncNum(l0.price)) {
+            && !r0.execDate && !l0.execDate && _aurixSyncNum(r0.qty) === _aurixSyncNum(l0.qty) && _aurixSyncNum(r0.price) === _aurixSyncNum(l0.price)
+            && ![...((rh && rh.deletedTx) || []), ...((lh && lh.deletedTx) || [])].some(d => d && (d.key === kr || d.key === kl))) {
           txMap.delete(kl); notes.push({ kind: 'legacy_opening_collapsed', id });
         }
       }
@@ -13484,6 +13486,7 @@ async function _aurixResyncFromRemote(reason) {
       // A remote-originated RESET is a legitimate reduction → use the destructive 'remote-reset'
       // context so the integrity lock permits clearing local; otherwise a non-reducing 'remote-sync'.
       const _ctx = (decision.reason === 'remote-reset') ? 'remote-reset' : 'remote-sync';
+      if (_ctx === 'remote-reset') { try { localStorage.removeItem(_aurixTombKey()); } catch (_) {} }   // v920 · SYNC-UNION: idem
       try { saveData(convertToNewModel(assets), _ctx); } catch (_) {}
       _aurixMarkSynced(_aurixRemoteUpdatedMs(remote));
       try { _aurixJournalAppend(decision.reason === 'remote-reset' ? 'reset_portfolio' : 'remote_sync', null, { reason: reason || 'foreground', counts: _aurixCountModel(remote.assets, remote.holdings) }, { assets: remote.assets, holdings: remote.holdings }); } catch (_) {}
