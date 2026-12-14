@@ -63,21 +63,31 @@ const txOf = (r, id) => (r.holdings.find(h => h.asset_id === id) || { transactio
   const r = c.U(loc, rem);
   ok('10 · mismo instrumento con dos ids ⇒ se conservan los dos y se avisa', r.assets.length === 2 && r.notes.some(n => n.kind === 'possible_duplicate')); }
 // 11 · Cifras: si la unión coincide con un lado, sus cifras valen; si mezcla, se marca para recalcular
-{ const rem = { assets: [A('x')], holdings: [H('x', [tx(10, 1, 100)], { costBasis: 100, realizedPnL: 7 })] }, loc = { assets: [A('x')], holdings: [H('x', [tx(10, 1, 100)])] };
+// (paso 4) con las mismas operaciones en los dos lados, las cifras son las del lado editado más tarde.
+{ const rem = { assets: [A('x', { updatedAt: 5 })], holdings: [H('x', [tx(10, 1, 100)], { costBasis: 100, realizedPnL: 7 })] }, loc = { assets: [A('x')], holdings: [H('x', [tx(10, 1, 100)])] };
   const r = c.U(loc, rem); const h = r.holdings[0];
-  ok('11 · unión igual a un lado ⇒ sus cifras (realizado incluido) sin recalcular', !h._needsRecompute && h.realizedPnL === 7);
+  ok('11 · mismas operaciones ⇒ las cifras del lado editado más tarde (realizado incluido), sin recalcular', !h._needsRecompute && h.realizedPnL === 7);
   const r2 = c.U({ assets: [A('x')], holdings: [H('x', [tx(30, 1, 120)])] }, rem);
   ok('11b · unión que mezcla operaciones ⇒ marcada para recalcular (nunca se suman cifras)', r2.holdings[0]._needsRecompute === true && r2.holdings[0].transactions.length === 2); }
 // 12 · Catálogo: gana el lado editado más tarde; a igualdad, el servidor
 { const loc = { assets: [A('x', { name: 'Local', updatedAt: 9 })], holdings: [H('x', [tx(1, 1, 1)])] }, rem = { assets: [A('x', { name: 'Servidor', updatedAt: 5 })], holdings: [H('x', [tx(1, 1, 1)])] };
   ok('12 · el nombre editado más tarde gana', c.U(loc, rem).assets[0].name === 'Local');
-  ok('12b · sin fechas, manda el servidor', c.U({ assets: [A('x', { name: 'L' })], holdings: [] }, { assets: [A('x', { name: 'S' })], holdings: [] }).assets[0].name === 'S'); }
+  // Re-decidido (paso 4): sin sellos gana el dispositivo que GUARDA — es el que acaba de editar. Un dispositivo
+  // atrasado no gana a una edición sellada en otro (12c).
+  ok('12b · sin sellos, gana el dispositivo que guarda (la edición recién hecha)', c.U({ assets: [A('x', { name: 'L' })], holdings: [] }, { assets: [A('x', { name: 'S' })], holdings: [] }).assets[0].name === 'L');
+  ok('12c · una edición sellada en otro dispositivo gana a uno atrasado sin sello', c.U({ assets: [A('x', { name: 'Viejo' })], holdings: [] }, { assets: [A('x', { name: 'Nuevo', updatedAt: 50 })], holdings: [] }).assets[0].name === 'Nuevo'); }
+// 16 · Inmueble editado SIN operación (valor = la edición): no se pierde al unir
+{ const re = (q, extra = {}) => ({ assets: [A('re', Object.assign({ type: 'real_estate' }, extra))], holdings: [H('re', [tx(1, 100000, 1)], Object.assign({ quantity: q, costBasis: q }, extra))] });
+  const r = c.U(re(250000, { updatedAt: 90 }), re(200000, { updatedAt: 10 }));
+  ok('16 · el valor editado de un inmueble (sin operación) se conserva', r.holdings[0].quantity === 250000 && !r.holdings[0]._needsRecompute, JSON.stringify(r.holdings[0]));
+  const r2 = c.U(re(200000), re(260000, { updatedAt: 99 }));
+  ok('16b · …y si se editó después en el otro dispositivo, gana esa edición', r2.holdings[0].quantity === 260000); }
 // 13 · Lápidas: la unión conserva la más reciente de cada id
 { const r = c.U({ assets: [], holdings: [], deletedAssets: [{ id: 'z', deletedAt: 5 }] }, { assets: [], holdings: [], deletedAssets: [{ id: 'z', deletedAt: 9 }] });
   ok('13 · las lápidas se unen (la más reciente)', r.deletedAssets.length === 1 && r.deletedAssets[0].deletedAt === 9); }
 // 14 · Pura: no toca las entradas
 { const loc = { assets: [A('x')], holdings: [H('x', [tx(10, 1, 1)])] }, snap = JSON.stringify(loc); c.U(loc, { assets: [A('y')], holdings: [H('y', [tx(2, 1, 1)])] });
   ok('14 · no modifica las entradas (pura)', JSON.stringify(loc) === snap); }
-ok('15 · todavía NO está conectada (paso 1 de 9)', (app.match(/_aurixSyncUnion\(/g) || []).length === 1);
+ok('15 · conectada por la única ruta de preparación (paso 4)', /const u = _aurixSyncUnion\(localModel, remoteModel\);/.test(app));
 console.log(`\n${fail ? '✗ FAIL' : '✓ PASS'}  ${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

@@ -1325,15 +1325,9 @@ async function supabaseSavePortfolio(catalogAssets, holdings) {
   // SPEC MULTI-DEVICE STATE HARDENING — reconciliation WRITE BARRIER on this legacy assets/holdings writer.
   if (typeof _aurixPersistenceReady === 'function' && !_aurixPersistenceReady()) return;
   try {
-    const { error } = await supabaseClient
-      .from('user_portfolios')
-      .upsert({
-        user_id: userId,
-        assets:  catalogAssets,
-        holdings,
-        updated_at: new Date().toISOString()
-      });
-    if (error && IS_DEV) console.warn('[SUPABASE] save error', error);
+    // v920 · SYNC-UNION — también este escritor antiguo (sin llamadas hoy) sube la UNIÓN, nunca sólo lo local.
+    const r = await _aurixUnionPush('legacy-save');
+    if (!r.ok && IS_DEV) console.warn('[SUPABASE] save error', r.reason);
   } catch (err) {
     if (IS_DEV) console.warn('[SUPABASE] save exception', err);
   }
@@ -1554,32 +1548,41 @@ async function autoSaveToBackend(attempt = 1) {
       symbols: Array.isArray(assets) ? assets.map(a => a.symbol || a.ticker) : [],
     });
     try { console.log('[SYNC][SAVE_START]', { reason: safe.reason, assetCount: Array.isArray(assets) ? assets.length : 0 }); } catch (_) {}
-    let error = null;
-    if (_casLive) {
-      const _cas = await supabaseClient
-        .from('user_portfolios')
-        .update({ assets, holdings, updated_at: _syncedAt })
-        .eq('user_id', currentUser.id)
-        .eq('updated_at', new Date(_syncedMs0).toISOString())
-        .select('user_id');
-      error = _cas.error;
-      if (!error && !(Array.isArray(_cas.data) && _cas.data.length)) {
-        try { console.log('[SYNC][LIVE_PUSH_DEFERRED]', 'remote changed since last sync — reconciling instead of overwriting'); } catch (_) {}
-        try { if (typeof _aurixSyncState !== 'undefined') _aurixSyncState.lastRemoteSaveStatus = 'deferred-remote-newer@' + _syncedAt; } catch (_) {}
-        if (typeof _aurixLivePushDeferUntil !== 'undefined') _aurixLivePushDeferUntil = Date.now() + _AURIX_LIVE_PUSH_DEFER_MS;
-        _setSaveStatus('saved');
-        if (typeof _aurixResyncFromRemote === 'function') { try { _aurixResyncFromRemote('remote-newer-before-push'); } catch (_) {} }
-        return;
-      }
+    let error = null;   // (declarado aquí: lo lee la comprobación de después de las dos ramas)
+    // v920 · SYNC-UNION — FUERA DE UN RESET, LOS ACTIVOS SÓLO SE ESCRIBEN POR LA UNIÓN: leer el servidor, unir
+    // (por activo y por operación, con lápidas) y escribir sólo si nadie escribió entretanto. Antes esta subida
+    // reescribía la fila ENTERA con lo de este dispositivo y borraba lo que otro había dado de alta.
+    if (!tombstone) {
+      const _u = await _aurixUnionPush('autosave', { force: true });
+      if (!_u.ok) throw new Error('sync-union: ' + _u.reason);
+      try { if (_u.prep && typeof render === 'function') render(true); } catch (_) {}
     } else {
-      ({ error } = await supabaseClient
-        .from('user_portfolios')
-        .upsert({
-          user_id:    currentUser.id,
-          assets,
-          holdings,
-          updated_at: _syncedAt
-        }, { onConflict: 'user_id' }));
+      if (_casLive) {
+        const _cas = await supabaseClient
+          .from('user_portfolios')
+          .update({ assets, holdings, updated_at: _syncedAt })
+          .eq('user_id', currentUser.id)
+          .eq('updated_at', new Date(_syncedMs0).toISOString())
+          .select('user_id');
+        error = _cas.error;
+        if (!error && !(Array.isArray(_cas.data) && _cas.data.length)) {
+          try { console.log('[SYNC][LIVE_PUSH_DEFERRED]', 'remote changed since last sync — reconciling instead of overwriting'); } catch (_) {}
+          try { if (typeof _aurixSyncState !== 'undefined') _aurixSyncState.lastRemoteSaveStatus = 'deferred-remote-newer@' + _syncedAt; } catch (_) {}
+          if (typeof _aurixLivePushDeferUntil !== 'undefined') _aurixLivePushDeferUntil = Date.now() + _AURIX_LIVE_PUSH_DEFER_MS;
+          _setSaveStatus('saved');
+          if (typeof _aurixResyncFromRemote === 'function') { try { _aurixResyncFromRemote('remote-newer-before-push'); } catch (_) {} }
+          return;
+        }
+      } else {
+        ({ error } = await supabaseClient
+          .from('user_portfolios')
+          .upsert({
+            user_id:    currentUser.id,
+            assets,
+            holdings,
+            updated_at: _syncedAt
+          }, { onConflict: 'user_id' }));
+      }
     }
 
     if (error) throw error;   // never mark synced/OK if the remote write failed
@@ -3986,6 +3989,7 @@ function _mergeRemoteState(remoteRow) {
     // (idempotent — union/LWW converge, so re-running is harmless).
     _bootLoadComplete = true;
     scheduleStateFlush();
+    if (_aurixUnionPushPending) { _aurixUnionPushPending = false; try { scheduleSave(); } catch (_) {} }   // v920 · SYNC-UNION
   } catch (e) {
     if (IS_DEV) console.warn('[STATE] merge failed', e);
     _bootLoadComplete = true; // never block flushing on a merge hiccup
@@ -4098,6 +4102,13 @@ async function _flushStatePersistence(reason) {
       _fRealPending = !_fm || ((_fm.lastRealMutationAt || 0) > (_fm.syncedAt || 0));
       _stateOnly = !!(_fm && (_fm.syncedAt || 0) > 0) && (safe.omit || !_fRealPending) && safe.reason !== 'reset';
     } catch (_) { _stateOnly = false; }
+    // v920 · SYNC-UNION — este flush ya NO escribe activos (salvo un reset): con una fila existente los activos
+    // sólo viajan por la unión (`_aurixUnionPush` desde el guardado automático), que no borra lo de otro
+    // dispositivo. Si había una mutación real pendiente, se encarga el guardado automático.
+    if (!_stateOnly && safe.reason !== 'reset' && !safe.omit && (typeof _aurixRemoteLoadOutcome === 'undefined' || _aurixRemoteLoadOutcome === 'ok-row')) {
+      _stateOnly = true;
+      if (_fRealPending) { try { if (typeof scheduleSave === 'function') scheduleSave(); } catch (_) {} }
+    }
     if (_stateOnly) { delete payload.assets; delete payload.holdings; delete payload.updated_at; }
     const _writesAssets = !!payload.assets && _fRealPending;
     const _assetsStampMs = _writesAssets ? new Date(payload.updated_at).getTime() : 0;
@@ -4412,6 +4423,19 @@ async function initPortfolioData(userId) {
   const decision = _aurixMergePortfolio(localModel, backendData);
   try { _aurixSyncState.lastMergeDecision = 'boot:' + decision.apply + ':' + decision.reason; _aurixBootMergeReason = decision.reason; } catch (_) {}
   try { console.log('[SYNC][MERGE]', { phase: 'boot', apply: decision.apply, reason: decision.reason }); } catch (_) {}
+  // v920 · SYNC-UNION — fuera de un reset, el arranque UNE lo local con el servidor en lugar de elegir una
+  // cartera entera (antes «más activos gana» borraba los del otro dispositivo).
+  if (backendData && Array.isArray(backendData.assets) && _AURIX_UNION_DECIDES.indexOf(decision.reason) !== -1) {
+    try {
+      const localFlat0 = convertFromNewToFlat(localModel.assets || [], localModel.holdings || []);
+      const prep = _aurixUnionPrepare(backendData, localFlat0);
+      try { const k = _aurixTombKey(); if (k) localStorage.setItem(k, JSON.stringify((prep.deletedAssets || []).slice(-500))); } catch (_) {}
+      if (prep.changedVsRemote) _aurixUnionPushPending = true; else { try { _aurixMarkSynced(_aurixRemoteUpdatedMs(backendData)); } catch (_) {} }
+      try { _aurixSyncState.lastMergeDecision = 'boot:union:' + decision.reason; _aurixSyncState.lastAppliedSource = 'union'; } catch (_) {}
+      try { console.log('[SYNC][UNION]', { phase: 'boot', assets: prep.flat.length, changedVsRemote: prep.changedVsRemote, notes: prep.notes.map(n => n.kind) }); } catch (_) {}
+      return prep.model;
+    } catch (e) { try { console.warn('[SYNC][UNION] boot failed — keeping previous decision', e && e.message); } catch (_) {} }
+  }
   if (decision.apply === 'remote' && isValidPortfolioData(backendData)) {
     // A remote RESET propagated from another device: purge the local cache so the empty state
     // sticks (the boot writer skips empty sets), then re-stamp owner + synced marker.
@@ -12900,6 +12924,7 @@ function _aurixEnforceCacheOwner(userId) {
       // nuevas tiene que volver a ganarse leyendo la fila de B.
       try { _aurixRemotePortfolioEpochMs = 0; } catch (_) {}
       try { _aurixEpochColumnSeen = false; } catch (_) {}
+      try { _aurixDeletedColumnSeen = false; _aurixUnionPushPending = false; } catch (_) {}   // v920 · SYNC-UNION: por cuenta
       try { _aurixLineageColumnSeen = false; } catch (_) {}
       try { _aurixLineageDirty = false; } catch (_) {}
       // Y el descubrimiento de la columna `intent`: es del esquema, no del usuario,
@@ -13106,8 +13131,13 @@ function _aurixSyncUnion(local, remote) {
   const outAssets = [], outHoldings = [];
   for (const id of ids) {
     const la = lA.get(id), ra = rA.get(id), lh = lH.get(id), rh = rH.get(id);
-    // Catálogo: el lado editado más tarde; a igualdad, el servidor (autoridad compartida).
-    const a = (la && ra) ? (_aurixSyncNum(la.updatedAt) > _aurixSyncNum(ra.updatedAt) ? la : ra) : (ra || la);
+    // Catálogo y cifras: el lado editado más tarde («editado en»); a igualdad, el dispositivo que guarda
+    // (es el que acaba de editar: la pantalla del usuario). Un dispositivo atrasado no gana a una edición
+    // sellada en otro, porque su sello es más viejo.
+    const lu = Math.max(_aurixSyncNum(la && la.updatedAt), _aurixSyncNum(lh && lh.updatedAt));
+    const ru = Math.max(_aurixSyncNum(ra && ra.updatedAt), _aurixSyncNum(rh && rh.updatedAt));
+    const preferLocal = (la || lh) ? (lu >= ru) : false;
+    const a = (la && ra) ? (preferLocal ? la : ra) : (ra || la);
     if (!a) continue;   // una posición sin activo en ningún lado la rescata el conversor existente (salvage)
     // Operaciones: unión por identidad; misma identidad ⇒ la edición más reciente; a igualdad, el servidor.
     const txMap = new Map();
@@ -13138,15 +13168,21 @@ function _aurixSyncUnion(local, remote) {
     if (t && _aurixSyncNum(t.deletedAt) >= lastTouch) continue;           // borrado y nadie lo tocó después
     if (t) notes.push({ kind: 'tombstone_lost', id });                     // se tocó después: el activo sigue
     // Posición: los metadatos del lado más reciente; cantidad/coste/realizado se recalculan desde `txs`.
-    const baseH = (lh && rh) ? (_aurixSyncNum(lh.updatedAt) > _aurixSyncNum(rh.updatedAt) ? lh : rh) : (rh || lh || { id, asset_id: id });
-    const sameAsR = rh && Array.isArray(rh.transactions) && rh.transactions.length === txs.length && rh.transactions.every(tx => txMap.get(_aurixSyncTxKey(tx)) === tx);
-    const sameAsL = lh && Array.isArray(lh.transactions) && lh.transactions.length === txs.length && lh.transactions.every(tx => txMap.get(_aurixSyncTxKey(tx)) === tx);
+    const baseH = (lh && rh) ? (preferLocal ? lh : rh) : (rh || lh || { id, asset_id: id });
+    // ¿Las operaciones unidas son EXACTAMENTE las de un lado? Por contenido (no por identidad de objeto).
+    const txSig = tx => { try { return _aurixSyncTxKey(tx) + '|' + JSON.stringify([tx.type, Number(tx.qty), Number(tx.price), Number(tx.editedAt) || 0]); } catch (_) { return ''; } };
+    const unionSig = txs.map(txSig).sort().join('§');
+    const sideSig = side => (side && Array.isArray(side.transactions)) ? side.transactions.filter(tx => _aurixSyncTxKey(tx)).map(txSig).sort().join('§') : null;
+    const sameAsR = !!rh && sideSig(rh) === unionSig;
+    const sameAsL = !!lh && sideSig(lh) === unionSig;
     const h = Object.assign({}, baseH, { id: baseH.id || id, asset_id: id, transactions: txs });
     const tombsOut = [...txTomb.values()];
     if (tombsOut.length) h.deletedTx = tombsOut; else delete h.deletedTx;
-    // Si las operaciones unidas coinciden EXACTAMENTE con un lado, sus cifras guardadas valen tal cual.
-    if (sameAsR) { h.quantity = rh.quantity; h.costBasis = rh.costBasis; h.realizedPnL = rh.realizedPnL || 0; h.avg_price = rh.avg_price; }
-    else if (sameAsL) { h.quantity = lh.quantity; h.costBasis = lh.costBasis; h.realizedPnL = lh.realizedPnL || 0; h.avg_price = lh.avg_price; }
+    // Si las operaciones unidas coinciden EXACTAMENTE con los dos lados, las cifras son las del lado preferido
+    // (un inmueble o una liquidez se editan SIN operación: su valor es la edición, no un recálculo). Si sólo
+    // coinciden con un lado, las de ese lado. Si la unión mezcla operaciones, se recalculan.
+    const pick = (sameAsR && sameAsL) ? (preferLocal ? lh : rh) : (sameAsR ? rh : (sameAsL ? lh : null));
+    if (pick) { h.quantity = pick.quantity; h.costBasis = pick.costBasis; h.realizedPnL = pick.realizedPnL || 0; h.avg_price = pick.avg_price; }
     else { h._needsRecompute = true; notes.push({ kind: 'recompute', id }); }
     outAssets.push(a); outHoldings.push(h);
   }
@@ -13155,6 +13191,90 @@ function _aurixSyncUnion(local, remote) {
   for (const a of outAssets) { const k = _aurixSyncInstrumentKey(a); if (!k) continue; if (!byInstr.has(k)) byInstr.set(k, []); byInstr.get(k).push(a.id); }
   for (const [k, list] of byInstr) if (list.length > 1) notes.push({ kind: 'possible_duplicate', instrument: k, ids: list });
   return { assets: outAssets, holdings: outHoldings, deletedAssets: [...tomb.values()], notes };
+}
+// v920 · SYNC-UNION v1 paso 4 — PREPARAR y GUARDAR la unión (única ruta de escritura de activos).
+// Prepara: une lo local (activos + lápidas de este dispositivo) con una fila remota y recalcula desde las
+// operaciones lo que la unión mezcló (cantidad y coste con los owners de siempre; el realizado sólo si el
+// recálculo es limpio — nunca se suman cifras de los dos lados).
+var _aurixUnionPushPending = false;   // el arranque unió algo que el servidor aún no tiene ⇒ subir al terminar
+function _aurixUnionPrepare(remoteRow, localFlatOverride) {
+  const row = remoteRow || {};
+  const localFlat = Array.isArray(localFlatOverride) ? localFlatOverride : ((typeof assets !== 'undefined' && Array.isArray(assets)) ? assets : []);
+  const localModel = convertToNewModel(localFlat);
+  localModel.deletedAssets = _aurixReadAssetTombs();
+  const remoteModel = { assets: Array.isArray(row.assets) ? row.assets : [], holdings: Array.isArray(row.holdings) ? row.holdings : [],
+    deletedAssets: Array.isArray(row.deleted_assets) ? row.deleted_assets : [] };
+  const u = _aurixSyncUnion(localModel, remoteModel);
+  const recompute = new Set(u.holdings.filter(h => h && h._needsRecompute).map(h => h.asset_id));
+  u.holdings.forEach(h => { if (h) delete h._needsRecompute; });
+  const flat = convertFromNewToFlat(u.assets, u.holdings, (typeof _aurixLegacyFallbackById === 'function') ? _aurixLegacyFallbackById() : undefined);
+  for (const a of flat) {
+    if (!a || !recompute.has(a.id)) continue;
+    try { syncQtyFromTransactions(a); } catch (_) {}
+    try { syncCostBasisFromTransactions(a); } catch (_) {}
+    try { const rp = _aurixAvgCostReplay(a, a.transactions); if (rp && rp.clean && Number.isFinite(rp.realized)) a.realizedPnL = rp.realized; } catch (_) {}
+  }
+  const removed = localFlat.filter(a => a && a.id && !flat.some(b => b.id === a.id)).length;
+  // ¿La unión cambia algo respecto al servidor? Los DOS lados pasan por los mismos conversores y la huella
+  // estructural (sin precios en vivo): una diferencia de formato nunca cuenta como cambio, así dos dispositivos
+  // no se reescriben mutuamente sin fin.
+  const model = convertToNewModel(flat);
+  let changedVsRemote = true;
+  try {
+    const rn = convertToNewModel(convertFromNewToFlat(remoteModel.assets, remoteModel.holdings));
+    const tombsR = JSON.stringify((remoteModel.deletedAssets || []).map(d => d.id + ':' + d.deletedAt).sort());
+    const tombsU = JSON.stringify((u.deletedAssets || []).map(d => d.id + ':' + d.deletedAt).sort());
+    changedVsRemote = _aurixStructuralFingerprint(model.assets, model.holdings) !== _aurixStructuralFingerprint(rn.assets, rn.holdings) || tombsR !== tombsU;
+  } catch (_) { changedVsRemote = true; }
+  return { flat, model, deletedAssets: u.deletedAssets, notes: u.notes, removedLocal: removed, changedVsRemote };
+}
+// Adopta la unión en este dispositivo: memoria, disco (con el contexto de borrado SÓLO si una lápida quitó
+// algo) y las lápidas unidas.
+function _aurixUnionAdopt(prep, syncedMs) {
+  assets = prep.flat;
+  try { _aurixResetAssetEditBaseline(assets); } catch (_) {}   // lo adoptado no es una edición de este dispositivo
+  try { _aurixPrevAssetCount = assets.length; } catch (_) {}
+  try { saveData(convertToNewModel(assets), prep.removedLocal > 0 ? 'delete-asset' : 'remote-sync'); } catch (_) {}
+  try { const k = _aurixTombKey(); if (k) localStorage.setItem(k, JSON.stringify((prep.deletedAssets || []).slice(-500))); } catch (_) {}
+  if (Number.isFinite(syncedMs)) { try { _aurixMarkSynced(syncedMs); } catch (_) {} }
+  try { if (typeof _aurixSyncState !== 'undefined') _aurixSyncState.lastUnionNotes = (prep.notes || []).map(n => n.kind).join(',') || 'none'; } catch (_) {}
+}
+// Guarda: leer → unir → escribir SÓLO si nadie escribió entretanto (`updated_at` igual); si otro escribió,
+// releer y reunir (3 intentos). Una lectura fallida NO escribe nada. Nunca se envía sólo lo local.
+var _aurixDeletedColumnSeen = false;
+// Decisiones de «gana uno» que pasan a ser UNIÓN. Se excluyen a propósito: el reset propio pendiente
+// (`tombstone`), el reset llegado de otro dispositivo (`remote-reset`) y la lectura fallida (`remote-unavailable`).
+var _AURIX_UNION_DECIDES = ['remote-more', 'local-more', 'remote-newer', 'local-current', 'remote-economically-behind', 'remote-empty-stale'];
+async function _aurixUnionPush(reason, opts) {
+  const force = !!(opts && opts.force);   // el guardado automático ya decidió subir (incl. el respaldo de precios de 15 min)
+  if (typeof supabaseClient === 'undefined' || !supabaseClient || typeof currentUser === 'undefined' || !currentUser || !currentUser.id) return { ok: false, reason: 'no_session' };
+  for (let attempt = 0; attempt < 3; attempt++) {
+    let row = null;
+    try {
+      const r = await supabaseClient.from('user_portfolios').select('*').eq('user_id', currentUser.id).maybeSingle();
+      if (r.error) return { ok: false, reason: 'read_failed' };
+      row = r.data || null;
+    } catch (_) { return { ok: false, reason: 'read_failed' }; }
+    if (row && Object.prototype.hasOwnProperty.call(row, 'deleted_assets')) _aurixDeletedColumnSeen = true;
+    const prep = _aurixUnionPrepare(row);
+    // Nada que subir: la unión ya es lo que hay en el servidor (no se mueve `updated_at` en balde).
+    if (row && !prep.changedVsRemote && !force) { _aurixUnionAdopt(prep, Date.parse(row.updated_at)); return { ok: true, prep, unchanged: true }; }
+    const nowIso = new Date().toISOString();
+    const payload = { assets: prep.model.assets, holdings: prep.model.holdings, updated_at: nowIso };
+    if (_aurixDeletedColumnSeen) payload.deleted_assets = prep.deletedAssets;
+    let res;
+    try {
+      res = row
+        ? await supabaseClient.from('user_portfolios').update(payload).eq('user_id', currentUser.id).eq('updated_at', row.updated_at).select('user_id')
+        : await supabaseClient.from('user_portfolios').insert(Object.assign({ user_id: currentUser.id }, payload)).select('user_id');
+    } catch (e) { return { ok: false, reason: 'write_failed' }; }
+    if (res.error) { if (!row && /duplicate|conflict|23505/i.test(String(res.error.message || res.error.code || ''))) continue; return { ok: false, reason: 'write_failed' }; }
+    if (!Array.isArray(res.data) || !res.data.length) { try { console.log('[SYNC][UNION_RETRY]', { reason, attempt }); } catch (_) {} continue; }
+    _aurixUnionAdopt(prep, Date.parse(nowIso));
+    try { console.log('[SYNC][UNION_OK]', { reason, assets: prep.flat.length, notes: prep.notes.length }); } catch (_) {}
+    return { ok: true, prep };
+  }
+  return { ok: false, reason: 'contended' };
 }
 function _aurixMergePortfolio(localModel, remote) {
   const lc = (localModel && Array.isArray(localModel.assets)) ? localModel.assets.length : 0;
@@ -13245,7 +13365,20 @@ async function _aurixResyncFromRemote(reason) {
     const decision = _aurixMergePortfolio(localModel, remote);
     try { _aurixSyncState.lastMergeDecision = decision.apply + ':' + decision.reason; } catch (_) {}
     try { console.log('[SYNC][MERGE]', decision); } catch (_) {}
-    if (decision.apply === 'remote' && isValidPortfolioData(remote)) {
+    // v920 · SYNC-UNION — fuera de un reset, UNIR (lo de los dos dispositivos se conserva) y, si la unión trae
+    // algo que el servidor no tiene, subirla por la ruta protegida.
+    if (remote && Array.isArray(remote.assets) && _AURIX_UNION_DECIDES.indexOf(decision.reason) !== -1) {
+      const prep = _aurixUnionPrepare(remote);
+      _aurixUnionAdopt(prep, prep.changedVsRemote ? null : _aurixRemoteUpdatedMs(remote));
+      try { _aurixSyncState.lastMergeDecision = 'union:' + decision.reason; _aurixSyncState.lastAppliedSource = 'union'; } catch (_) {}
+      try { if (typeof recomputeDerivedFinancialState === 'function') recomputeDerivedFinancialState('remote-sync'); } catch (_) {}
+      try { if (typeof render === 'function') render(true); } catch (_) {}
+      try { if (typeof updateDonut === 'function') updateDonut(); } catch (_) {}
+      try { if (typeof updateCategoryCards === 'function') updateCategoryCards(); } catch (_) {}
+      try { if (typeof scheduleAurixMobileLite === 'function') scheduleAurixMobileLite(typeof activeRange !== 'undefined' ? activeRange : '30d'); } catch (_) {}
+      try { if (typeof _aurixRepaintReturnBadges === 'function') _aurixRepaintReturnBadges('reconcile-union'); } catch (_) {}
+      if (prep.changedVsRemote) { try { scheduleSave(); } catch (_) {} }
+    } else if (decision.apply === 'remote' && isValidPortfolioData(remote)) {
       const flat = convertFromNewToFlat(remote.assets, remote.holdings, _aurixLegacyFallbackById());
       assets = flat;
       try { _aurixPrevAssetCount = Array.isArray(assets) ? assets.length : 0; } catch (_) {}   // v910 · tampoco al sincronizar
@@ -14071,9 +14204,35 @@ let _aurixPrevAssetCount = (() => {
 })();
 
 var _aurixDerivedStateInit = false;   // v876 · P1-23 — `var`: legible antes de su línea (sin TDZ)
+// v920 · SYNC-UNION — «EDITADO EN» AUTOMÁTICO. Cada guardado compara cada activo con su última versión vista
+// (sin los precios en vivo); si cambió algo, se le sella `updatedAt`. Así la unión sabe qué edición es la más
+// reciente entre dispositivos sin depender de que cada pantalla de edición se acuerde de sellar. La primera
+// vez sólo se toma la línea base (no se sella nada: un activo recién cargado no es una edición).
+const _aurixAssetFpSeen = new Map();
+function _aurixAssetEditFp(a) {
+  try { const o = Object.assign({}, a); delete o.price; delete o.prevPrice; delete o.change24h; delete o.updatedAt; return JSON.stringify(o); } catch (_) { return ''; }
+}
+function _aurixStampAssetEdits(list) {
+  try {
+    const arr = Array.isArray(list) ? list : [];
+    const first = _aurixAssetFpSeen.size === 0;
+    const now = Date.now();
+    for (const a of arr) {
+      if (!a || !a.id) continue;
+      const fp = _aurixAssetEditFp(a);
+      const prev = _aurixAssetFpSeen.get(a.id);
+      if (!first && prev !== fp) a.updatedAt = now;
+      _aurixAssetFpSeen.set(a.id, _aurixAssetEditFp(a));
+    }
+  } catch (_) {}
+}
+function _aurixResetAssetEditBaseline(list) {
+  try { _aurixAssetFpSeen.clear(); for (const a of (Array.isArray(list) ? list : [])) if (a && a.id) _aurixAssetFpSeen.set(a.id, _aurixAssetEditFp(a)); } catch (_) {}
+}
 function save(context) {
   try {
     try { if (typeof _aurixSyncState !== 'undefined') _aurixSyncState.lastSaveContext = context || 'mutation'; } catch (_) {}
+    _aurixStampAssetEdits(assets);   // v920 · SYNC-UNION
     const { assets: catalogAssets, holdings } = convertToNewModel(assets);
     const _res = saveData({ assets: catalogAssets, holdings }, context);
     if (_res && _res.blocked) {
@@ -15805,6 +15964,7 @@ function convertToNewModel(flatAssets) {
     location:      a.location   ?? null,
     price_source:  inferPriceSource(a),
     provider_id:   inferProviderId(a),
+    ...(Number.isFinite(a.updatedAt) ? { updatedAt: a.updatedAt } : {}),   // v920 · SYNC-UNION: «editado en»
   }));
   catalogAssets.forEach(c => {
     if (c.price_source === 'api' && !c.provider_id) {
@@ -15831,6 +15991,7 @@ function convertToNewModel(flatAssets) {
     // como `realizedPnL` — y sólo cuando está cerrada.
     ...(a.lifecycleStatus === 'closed' ? { lifecycleStatus: 'closed', closedAt: a.closedAt || null } : {}),
     ...((Array.isArray(a.deletedTx) && a.deletedTx.length) ? { deletedTx: a.deletedTx } : {}),   // v920 · SYNC-UNION: operaciones borradas
+    ...(Number.isFinite(a.updatedAt) ? { updatedAt: a.updatedAt } : {}),
   }));
   return { assets: catalogAssets, holdings };
 }
@@ -15962,6 +16123,7 @@ function convertFromNewToFlat(catalogAssets, holdings, fallbackById) {
       location:      asset.location   ?? null,   // WL.1: round-trip Wealth Location metadata
       ...((typeof _aurixHoldingIsClosed === 'function' && _aurixHoldingIsClosed(h)) ? { lifecycleStatus: 'closed', closedAt: h.closedAt || null } : {}),
       ...((Array.isArray(h.deletedTx) && h.deletedTx.length) ? { deletedTx: h.deletedTx } : {}),   // v920 · SYNC-UNION (ida y vuelta)
+      ...((Number.isFinite(asset.updatedAt) || Number.isFinite(h.updatedAt)) ? { updatedAt: Math.max(Number(asset.updatedAt) || 0, Number(h.updatedAt) || 0) } : {}),
     };
   }).filter(Boolean);
 }

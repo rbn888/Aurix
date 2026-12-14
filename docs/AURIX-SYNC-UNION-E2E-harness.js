@@ -1,0 +1,152 @@
+'use strict';
+// AURIX-SYNC-UNION-E2E-harness — v920 · SYNC-UNION v1 de extremo a extremo con DOS dispositivos y un servidor falso
+// con escritura condicional real (`updated_at`). Ejecuta los bytes reales de app.js: autoSaveToBackend,
+// _aurixUnionPush/Prepare/Adopt, _aurixSyncUnion, los conversores y los recálculos (sin stubs de los owners).
+// Exigencia del founder: ningún dispositivo borra lo de otro; cada movimiento se conserva.
+const fs = require('fs'), vm = require('vm'), path = require('path');
+const app = fs.readFileSync(process.env.AURIX_APP || path.join(__dirname, '..', 'app.js'), 'utf8');
+function braceSlice(i) { let k = app.indexOf('{', i), d = 0; for (; k < app.length; k++) { const c = app[k]; if (c === '{') d++; else if (c === '}') { d--; if (!d) { k++; break; } } } return app.slice(i, k); }
+function fnSrc(name) { let i = app.indexOf('async function ' + name + '('); if (i < 0) i = app.indexOf('function ' + name + '('); if (i < 0) throw new Error('missing fn ' + name); return braceSlice(i); }
+function constSrc(name) { const m = app.match(new RegExp('(?:const|var) ' + name + ' = [^;]+;')); if (!m) throw new Error('missing const ' + name); return m[0].replace(/^const /, 'var '); }
+let pass = 0, fail = 0;
+const ok = (n, c, x) => { if (c) { pass++; console.log('  ✓ ' + n); } else { fail++; console.log('  ✗ ' + n + (x ? '  →  ' + x : '')); } };
+
+function makeServer(row) {
+  const srv = { row: row ? JSON.parse(JSON.stringify(row)) : null, ops: [], failReads: 0, hook: null };
+  srv.from = () => {
+    const st = { op: 'select', obj: null, filters: [] };
+    const b = {
+      select() { return b; }, upsert(x) { st.op = 'upsert'; st.obj = x; return b; }, update(x) { st.op = 'update'; st.obj = x; return b; },
+      insert(x) { st.op = 'insert'; st.obj = x; return b; },
+      eq(k, v) { st.filters.push([k, v]); return b; }, single() { return b; }, maybeSingle() { return b; },
+      then(res, rej) {
+        const go = async () => {
+          if (srv.hook) await srv.hook(st);   // el gancho decide cuándo actuar (y se desactiva solo)
+          srv.ops.push({ op: st.op, filters: st.filters.slice() });
+          if (st.op === 'select' && srv.failReads > 0) { srv.failReads--; return { data: null, error: { message: 'network' } }; }
+          const match = r => r && st.filters.every(([k, v]) => k === 'updated_at' ? Date.parse(r.updated_at) === Date.parse(v) : String(r[k]) === String(v));
+          if (st.op === 'select') return { data: srv.row ? JSON.parse(JSON.stringify(srv.row)) : null, error: null };
+          if (st.op === 'insert') { if (srv.row) return { data: null, error: { message: 'duplicate key 23505' } }; srv.row = JSON.parse(JSON.stringify(st.obj)); return { data: [srv.row], error: null }; }
+          if (st.op === 'upsert') { srv.row = Object.assign({}, srv.row || {}, JSON.parse(JSON.stringify(st.obj))); return { data: [srv.row], error: null }; }
+          if (st.op === 'update') { if (match(srv.row)) { srv.row = Object.assign({}, srv.row, JSON.parse(JSON.stringify(st.obj))); return { data: [srv.row], error: null }; } return { data: [], error: null }; }
+        };
+        return go().then(res, rej);
+      },
+    };
+    return b;
+  };
+  return srv;
+}
+const FNS = ['convertToNewModel', 'convertFromNewToFlat', 'inferPriceSource', 'inferProviderId', '_aurixSalvageHolding', '_aurixHoldingIsClosed',
+  'syncQtyFromTransactions', 'syncCostBasisFromTransactions', '_aurixAvgCostReplay', '_aurixSyncTxKey', '_aurixSyncNum', '_aurixSyncInstrumentKey',
+  '_aurixSyncUnion', '_aurixTombKey', '_aurixReadAssetTombs', '_aurixRecordAssetTombstone', '_aurixUnionPrepare', '_aurixUnionAdopt', '_aurixUnionPush',
+  '_aurixContentFingerprint', '_aurixStructuralFingerprint', 'autoSaveToBackend'];
+let clock = Date.parse('2026-12-14T10:00:00Z');
+function device(srv, flat, user = 'u1') {
+  const store = {};
+  const ctx = {
+    console: { log() {}, warn() {}, error() {} }, JSON, Object, Array, Math, Number, String, Promise, Error, Set, Map, isFinite,
+    Date: class extends Date { constructor(...a) { super(...(a.length ? a : [clock])); } static now() { return clock; } },
+    setTimeout: () => 0, clearTimeout() {},
+    localStorage: { getItem: k => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); }, removeItem: k => { delete store[k]; } },
+    IS_DEV: false, RESET_AT_KEY: 'k', _AURIX_BLOCK_DESTRUCTIVE_SAVES: false, _aurixLastDestructiveSaveAt: 0, _aurixResetInProgress: false,
+    _isSaving: false, _aurixRemoteLoadOutcome: 'ok-row', _aurixPersistenceReady: () => true, _aurixResetAt: () => 0,
+    _persistDebug() {}, _setSaveStatus() {}, _aurixAuditSave() {}, _aurixReadPersistedCounts: () => null, _aurixCountModel: () => ({}),
+    _aurixSyncState: {}, currentUser: { id: user }, render() {}, _aurixPortfolioEpoch: () => 0, isClosedAsset: a => a && a.lifecycleStatus === 'closed',
+    _aurixUsableQuantity: q => Number(q) || 0, _goldGrams: q => q, _goldPurity: () => 1, OZ_TO_G: 31.1035, toBase: v => v, _aurixCacheIsForeign: () => false,
+    getPortfolioData: () => ({ source: 'new', assets: [], holdings: [] }),
+    _meta: { version: 1, updatedAt: clock, syncedAt: 0, lastRealMutationAt: clock },
+    saveCalls: [],
+  };
+  ctx.assets = flat;
+  ctx.saveData = (m, c) => { ctx.saveCalls.push(c); };
+  ctx._aurixReadPortfolioMeta = () => Object.assign({}, ctx._meta);
+  ctx._aurixWritePortfolioMeta = m => { ctx._meta = Object.assign({}, m); };
+  ctx._aurixMarkSynced = ms => { ctx._meta.syncedAt = ms; ctx._meta.updatedAt = Math.max(ctx._meta.updatedAt, ms); };
+  ctx._aurixAssetsForBackend = () => { const m = ctx.convertToNewModel(ctx.assets); return { assets: m.assets, holdings: m.holdings, omit: false, reason: 'live-data' }; };
+  ctx.supabaseClient = { from: srv.from };
+  vm.createContext(ctx);
+  for (const c of ['_AURIX_LIVE_PRICE_KEYS', '_AURIX_LIVE_PRICE_PERSIST_MS', '_AURIX_LIVE_PUSH_DEFER_MS', '_AURIX_TOMB_KEY']) vm.runInContext(constSrc(c), ctx);
+  vm.runInContext('var _aurixLastSyncedStructFp = null; var _aurixLastBackendSaveOkAt = 0; var _aurixLastSyncedStructUser = null; var _aurixLivePushDeferUntil = 0; var _aurixDeletedColumnSeen = false; var _aurixPrevAssetCount = 0;', ctx);
+  FNS.forEach(f => vm.runInContext(fnSrc(f), ctx));
+  vm.runInContext('var __assetsRef = assets;', ctx);
+  return ctx;
+}
+const A = (id, qty = 1, price = 100, ts = 1000) => ({ id, name: id, ticker: id.toUpperCase(), type: 'stock', qty, price, assetCurrency: 'USD', costBasis: qty * price, transactions: [{ type: 'buy', qty, price, ts }] });
+const srvIds = s => (s.row && s.row.assets || []).map(a => a.id).sort().join(',');
+const devIds = d => vm.runInContext('assets', d).map(a => a.id).sort().join(',');
+const run = (d, code) => vm.runInContext(code, d);
+
+(async () => {
+  console.log('AURIX-SYNC-UNION-E2E — dos dispositivos contra un servidor con escritura condicional\n');
+  // 1 · El caso real del founder: servidor con 7 (móvil), pestaña web con 12 propios ⇒ nadie pierde nada
+  {
+    const mob = Array.from({ length: 7 }, (_, i) => A('m' + i, 1, 100, 1000 + i));
+    const web = Array.from({ length: 12 }, (_, i) => A('w' + i, 1, 100, 2000 + i));
+    const d0 = device(makeServer(null), mob); const s0 = makeServer(null); d0.supabaseClient = { from: s0.from };
+    const srv = makeServer({ user_id: 'u1', assets: run(d0, 'convertToNewModel(assets)').assets, holdings: run(d0, 'convertToNewModel(assets)').holdings, updated_at: new Date(clock).toISOString() });
+    const w = device(srv, web);
+    clock += 1000; await run(w, 'autoSaveToBackend()');
+    ok('1 · la pestaña de 12 guarda ⇒ el servidor tiene los 19 (los 7 del móvil intactos)', srv.row.assets.length === 19 && mob.every(a => srvIds(srv).includes(a.id)), srvIds(srv));
+    ok('1b · …y la pestaña adopta la unión (ve también los 7)', run(w, 'assets').length === 19);
+    const m = device(srv, mob); clock += 1000; await run(m, 'autoSaveToBackend()');
+    ok('1c · el móvil guarda después ⇒ sigue habiendo 19 (no borra los 12)', srv.row.assets.length === 19 && run(m, 'assets').length === 19);
+  }
+  // 2 · Carrera: A y B leen la misma versión; B escribe entre la lectura y la escritura de A ⇒ A reintenta y une
+  {
+    const base = device(makeServer(null), [A('x')]);
+    const srv = makeServer({ user_id: 'u1', ...run(base, 'convertToNewModel(assets)'), updated_at: new Date(clock).toISOString() });
+    const a = device(srv, [A('x'), A('a', 1, 10, 3000)]); const b = device(srv, [A('x'), A('b', 1, 10, 3100)]);
+    let fired = false;
+    srv.hook = async (st) => { if (st.op === 'update' && !fired) { fired = true; clock += 1; await run(b, 'autoSaveToBackend()'); } };
+    clock += 1000; await run(a, 'autoSaveToBackend()');
+    ok('2 · dos dispositivos guardando a la vez ⇒ el servidor tiene lo de los dos (x, a, b)', srvIds(srv) === 'a,b,x', srvIds(srv));
+  }
+  // 3 · Lectura fallida ⇒ CERO escrituras
+  {
+    const srv = makeServer({ user_id: 'u1', assets: [], holdings: [], updated_at: new Date(clock).toISOString() }); srv.failReads = 5;
+    const d = device(srv, [A('x')]); await run(d, 'autoSaveToBackend()');
+    ok('3 · si no se puede leer el servidor, no se escribe nada', !srv.ops.some(o => o.op === 'update' || o.op === 'insert' || o.op === 'upsert'));
+  }
+  // 4 · Cuenta nueva sin fila ⇒ la crea
+  {
+    const srv = makeServer(null); const d = device(srv, [A('x')]); await run(d, 'autoSaveToBackend()');
+    ok('4 · cuenta nueva ⇒ crea su fila con sus activos', srvIds(srv) === 'x' && srv.ops.some(o => o.op === 'insert'));
+  }
+  // 5 · Borrar en A (lápida) ⇒ desaparece en el servidor y B no lo resucita
+  {
+    const base = device(makeServer(null), [A('x'), A('y')]);
+    const srv = makeServer({ user_id: 'u1', ...run(base, 'convertToNewModel(assets)'), updated_at: new Date(clock).toISOString(), deleted_assets: [] });
+    const a = device(srv, [A('y')]); clock += 1000; run(a, "_aurixRecordAssetTombstone('x')"); clock += 1000; await run(a, 'autoSaveToBackend()');
+    ok('5 · A borra X ⇒ el servidor ya no lo tiene y guarda su lápida', srvIds(srv) === 'y' && (srv.row.deleted_assets || []).some(d => d.id === 'x'), srvIds(srv));
+    const b = device(srv, [A('x'), A('y')]); clock += 1000; await run(b, 'autoSaveToBackend()');
+    ok('5b · B (que aún tenía X) guarda ⇒ X NO resucita', srvIds(srv) === 'y' && devIds(b) === 'y', srvIds(srv));
+  }
+  // 6 · Sin la columna de lápidas (SQL aún no aplicado) ⇒ no se envía, nada se rompe
+  {
+    const srv = makeServer({ user_id: 'u1', assets: [], holdings: [], updated_at: new Date(clock).toISOString() });
+    const d = device(srv, [A('x')]); await run(d, 'autoSaveToBackend()');
+    ok('6 · sin la columna nueva, la escritura no la incluye (compatibilidad)', !('deleted_assets' in srv.row) && srvIds(srv) === 'x');
+  }
+  // 7 · Sin cambios respecto al servidor ⇒ no se escribe (no se mueve updated_at en balde)
+  {
+    const base = device(makeServer(null), [A('x')]);
+    const stamp = new Date(clock).toISOString();
+    const srv = makeServer({ user_id: 'u1', ...run(base, 'convertToNewModel(assets)'), updated_at: stamp });
+    const d = device(srv, [A('x')]); clock += 1000; await run(d, "_aurixUnionPush('resync')");
+    ok('7 · una resincronización cuya unión ya es lo del servidor no escribe (no mueve updated_at)', srv.row.updated_at === stamp && !srv.ops.some(o => o.op === 'update'));
+    await run(d, 'autoSaveToBackend()');
+    ok('7b · el guardado automático, que ya decidió subir, sí escribe (respaldo de precios incluido)', srv.ops.some(o => o.op === 'update'));
+  }
+  // 8 · Operaciones: una compra en cada dispositivo sobre el mismo activo ⇒ las dos, cantidad recalculada
+  {
+    const base = device(makeServer(null), [A('x', 1, 100, 1000)]);
+    const srv = makeServer({ user_id: 'u1', ...run(base, 'convertToNewModel(assets)'), updated_at: new Date(clock).toISOString() });
+    const x2 = A('x', 1, 100, 1000); x2.transactions.push({ type: 'buy', qty: 2, price: 110, ts: 5000 }); x2.qty = 3; x2.costBasis = 320;
+    const d = device(srv, [x2]); clock += 1000; await run(d, 'autoSaveToBackend()');
+    const h = srv.row.holdings.find(h => h.asset_id === 'x');
+    ok('8 · una compra nueva se une a las del servidor (2 operaciones, 3 unidades)', h.transactions.length === 2 && Number(h.quantity) === 3, JSON.stringify(h));
+  }
+  console.log(`\n${fail ? '✗ FAIL' : '✓ PASS'}  ${pass} passed, ${fail} failed`);
+  process.exit(fail ? 1 : 0);
+})().catch(e => { console.log('  ✗ excepción: ' + (e && e.stack)); process.exit(1); });

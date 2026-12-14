@@ -29,12 +29,13 @@ function makeServer(row) {
       select(c) { st.sel = c; st.returning = true; return b; },
       upsert(x) { st.op = 'upsert'; st.obj = x; return b; },
       update(x) { st.op = 'update'; st.obj = x; return b; },
+      insert(x) { st.op = 'insert'; st.obj = x; return b; },
       eq(k, v) { st.filters.push([k, v]); return b; }, single() { return b; }, maybeSingle() { return b; },
       then(res, rej) {
         srv.ops.push({ table, op: st.op, keys: st.obj ? Object.keys(st.obj) : null, filters: st.filters.slice() });
         const match = r => r && st.filters.every(([k, v]) => k === 'updated_at' ? Date.parse(r.updated_at) === Date.parse(v) : String(r[k]) === String(v));
         let data = null;
-        if (st.op === 'upsert') { srv.row = Object.assign({}, srv.row || {}, st.obj); data = [srv.row]; }
+        if (st.op === 'upsert' || st.op === 'insert') { srv.row = Object.assign({}, srv.row || {}, st.obj); data = [srv.row]; }
         else if (st.op === 'update') { if (match(srv.row)) { srv.row = Object.assign({}, srv.row, st.obj); data = [srv.row]; } else data = []; }
         else data = srv.row;
         return Promise.resolve({ data, error: null }).then(res, rej);
@@ -66,7 +67,9 @@ function makeDevice(srv, o) {
   ctx._aurixReadPortfolioMeta = () => Object.assign({}, ctx._meta);
   ctx._aurixWritePortfolioMeta = m => { ctx._meta = Object.assign({}, m); };
   ctx._aurixMarkSynced = ms => { ctx._meta.syncedAt = ms; if (!(ctx._meta.updatedAt > ms)) ctx._meta.updatedAt = ms; };
-  ctx._aurixAssetsForBackend = () => ({ assets: ctx.__assets.map(t => ({ id: t, ticker: t })), holdings: ctx.__assets.map(t => ({ asset_id: t, quantity: 1 })), omit: false, reason: 'live-data' });
+  // v920 · SYNC-UNION — los activos «vivos» como en la app (el catálogo lo convierte el convertToNewModel REAL).
+  Object.defineProperty(ctx, 'assets', { configurable: true, get: () => (ctx.__flat && ctx.__flat.map(a => a.id).join(',') === ctx.__assets.join(',')) ? ctx.__flat : (ctx.__flat = ctx.__assets.map(t => ({ id: t, ticker: t, name: t, type: 'stock', qty: 1, price: 1, assetCurrency: 'USD', costBasis: 1, transactions: [] }))), set: v => { ctx.__flat = v; ctx.__assets = v.map(a => a.id); } });
+  ctx._aurixAssetsForBackend = () => { const m = ctx.convertToNewModel(ctx.assets); return { assets: m.assets, holdings: m.holdings, omit: false, reason: 'live-data' }; };
   ctx._aurixResyncFromRemote = r => { ctx.__resyncs.push(r); };
   ctx.supabaseClient = { from: srv.from };
   vm.createContext(ctx);
@@ -74,10 +77,16 @@ function makeDevice(srv, o) {
   // Última subida correcta hace >15 min: el salto «sólo precios» no aplica (el caso de la pestaña que vuelve).
   vm.runInContext('var _aurixLastSyncedStructFp = null; var _aurixLastBackendSaveOkAt = Date.now() - 20 * 60 * 1000; var _aurixLastSyncedStructUser = "u1"; var _aurixLivePushDeferUntil = 0; var _aurixLastFlushedStateFp = null; var _lastStateFlushMs = 0;', ctx);
   ['_aurixContentFingerprint', '_aurixStructuralFingerprint', 'autoSaveToBackend', '_flushStatePersistence'].forEach(f => vm.runInContext(fnSrc(f), ctx));
+  Object.assign(ctx, { saveData() {}, isClosedAsset: a => a && a.lifecycleStatus === 'closed', _aurixUsableQuantity: q => Number(q) || 0, toBase: v => v,
+    _goldGrams: q => q, _goldPurity: () => 1, OZ_TO_G: 31.1035, _aurixPrevAssetCount: 0, render() {}, inferPriceSource: () => 'api', inferProviderId: a => a.ticker || null });
+  vm.runInContext("var _AURIX_TOMB_KEY = 'aurix_deleted_assets_v1'; var _aurixDeletedColumnSeen = false; var _aurixAssetFpSeen = new Map();", ctx);
+  ['convertToNewModel', 'convertFromNewToFlat', '_aurixSalvageHolding', '_aurixHoldingIsClosed', 'syncQtyFromTransactions', 'syncCostBasisFromTransactions', '_aurixAvgCostReplay',
+   '_aurixSyncTxKey', '_aurixSyncNum', '_aurixSyncInstrumentKey', '_aurixSyncUnion', '_aurixTombKey', '_aurixReadAssetTombs', '_aurixAssetEditFp', '_aurixResetAssetEditBaseline',
+   '_aurixUnionPrepare', '_aurixUnionAdopt', '_aurixUnionPush'].forEach(f => vm.runInContext(fnSrc(f), ctx));
   return ctx;
 }
 const run = (c, code) => vm.runInContext(code, c);
-const serverTickers = s => (s.row && s.row.assets || []).map(a => a.ticker).join(',');
+const serverTickers = s => (s.row && s.row.assets || []).map(a => a.ticker || a.symbol || a.id).join(',');   // v920: el modelo del servidor lo llama `symbol`
 const writes = s => s.ops.filter(x => x.op === 'upsert' || x.op === 'update').length;
 
 (async () => {
@@ -91,41 +100,49 @@ const writes = s => s.ops.filter(x => x.op === 'upsert' || x.op === 'update').le
 
   await run(browser, 'autoSaveToBackend()');
   ok('E.1 tick de precios de la pestaña vieja ⇒ el alta del otro dispositivo sigue en el servidor', serverTickers(srv) === 'BTC,FUND', serverTickers(srv));
-  ok('E.2 …el sello del servidor no se mueve', Date.parse(srv.row.updated_at) === T1);
-  ok('E.3 …y la pestaña reconcilia con el remoto en vez de sobrescribir', browser.__resyncs[0] === 'remote-newer-before-push');
-  ok('E.4 _isSaving se libera tras aplazar', run(browser, '_isSaving') === false);
-  const w1 = writes(srv);
+  // v920 · SYNC-UNION — RE-DECIDIDO: la pestaña ya no aplaza ni «reconcilia y espera»: UNE (lee el servidor,
+  // une por activo y escribe sólo si nadie escribió entretanto). La garantía es la misma —el alta del otro
+  // dispositivo sigue (E.1)— y además la pestaña la recibe al instante.
+  ok('E.2 …la escritura es condicional (sobre el `updated_at` leído)', srv.ops.some(o => o.op === 'update' && o.filters.some(([k]) => k === 'updated_at')));
+  ok('E.3 …y la pestaña adopta la UNIÓN (ya ve el alta del otro dispositivo)', run(browser, 'assets').map(a => a.id).join(',') === 'BTC,FUND');
+  ok('E.4 _isSaving se libera', run(browser, '_isSaving') === false);
   await run(browser, 'autoSaveToBackend()');
-  ok('E.5 dentro del aplazamiento no se reintenta en cada tick de 30 s', writes(srv) === w1);
+  ok('E.5 un tick posterior tampoco borra nada', serverTickers(srv) === 'BTC,FUND');
 
+  const _uaBeforeFlush = srv.row.updated_at;
   await run(browser, "_flushStatePersistence('debounced')");
   ok('F.1 flush de snapshot/historial de la pestaña vieja ⇒ NO reescribe los activos', serverTickers(srv) === 'BTC,FUND', serverTickers(srv));
-  ok('F.2 …ni mueve `updated_at` (la versión de los activos)', Date.parse(srv.row.updated_at) === T1);
+  ok('F.2 …ni mueve `updated_at` (la versión de los activos)', srv.row.updated_at === _uaBeforeFlush);
   ok('F.3 …pero el historial sí se guarda', Array.isArray(srv.row.portfolio_history) && srv.row.portfolio_history.length === 1);
 
   // La reconciliación adopta el remoto (como hace _aurixResyncFromRemote con «remote-more»).
   browser.__assets = ['BTC', 'FUND']; run(browser, `_aurixMarkSynced(${T1}); _aurixLivePushDeferUntil = 0;`);
+  // v920 · la pestaña YA adoptó la unión; un tick sólo de precios dentro de 15 min se salta con razón. Pasado
+  // ese plazo la subida (respaldo de precios) se hace, condicional y sin borrar nada.
+  run(browser, '_aurixLastBackendSaveOkAt = Date.now() - 20 * 60 * 1000;');
   await run(browser, 'autoSaveToBackend()');
   const T2 = Date.parse(srv.row.updated_at);
-  ok('E.6 ya reconciliada, la subida de precios vuelve a funcionar (escritura condicional aceptada)', T2 > T1 && run(browser, '_meta.syncedAt') === T2);
+  ok('E.6 ya unida, la subida vuelve a funcionar (escritura condicional aceptada y sincronía marcada)', T2 > T1 && run(browser, '_meta.syncedAt') >= T2 - 1000);
   await run(browser, "_lastStateFlushMs = 0; _flushStatePersistence('debounced')");
   run(browser, '_aurixLastBackendSaveOkAt = Date.now() - 20 * 60 * 1000;');
   await run(browser, 'autoSaveToBackend()');
   const _lastOp = srv.ops[srv.ops.length - 1];
-  ok('E.7 el flush propio ya no rompe la escritura condicional del mismo dispositivo', _lastOp.op === 'update' && _lastOp.keys.includes('assets') && browser.__resyncs.length === 1 && Date.parse(srv.row.updated_at) >= T2, JSON.stringify(srv.ops.slice(-3)) + ' resyncs=' + browser.__resyncs.length);
+  ok('E.7 el flush propio ya no rompe la escritura condicional del mismo dispositivo', _lastOp.op === 'update' && _lastOp.keys.includes('assets') && _lastOp.filters.some(([k]) => k === 'updated_at') && Date.parse(srv.row.updated_at) >= T2, JSON.stringify(srv.ops.slice(-3)));
 
   // ── Mutación real: comportamiento de siempre ──
   {
     const s = makeServer({ user_id: 'u1', assets: [{ id: 'BTC', ticker: 'BTC' }], updated_at: new Date(T0).toISOString() });
     const d = makeDevice(s, { assets: ['BTC', 'ETH'], meta: { lastRealMutationAt: T0 + 5 } });
     await run(d, 'autoSaveToBackend()');
-    ok('E.8 mutación real pendiente ⇒ se sube como siempre', serverTickers(s) === 'BTC,ETH' && s.ops.some(x => x.op === 'upsert'));
+    ok('E.8 mutación real pendiente ⇒ se sube (por la unión, escritura condicional)', serverTickers(s) === 'BTC,ETH' && s.ops.some(x => x.op === 'update'));
     const s2 = makeServer({ user_id: 'u1', assets: [{ id: 'BTC', ticker: 'BTC' }], updated_at: new Date(T0).toISOString() });
     const d2 = makeDevice(s2, { assets: ['BTC', 'ETH'], meta: { lastRealMutationAt: T0 + 5 } });
     await run(d2, "_flushStatePersistence('debounced')");
     const stamp = Date.parse(s2.row.updated_at);
-    ok('F.4 flush con mutación real ⇒ sube los activos (upsert de siempre)', serverTickers(s2) === 'BTC,ETH' && stamp > T0);
-    ok('F.5 …y marca la sync con ese sello, así la siguiente subida condicional encaja', run(d2, '_meta.syncedAt') === stamp);
+    // v920 · RE-DECIDIDO: con fila existente el flush ya NO sube activos (los sube la unión del guardado automático).
+    ok('F.4 flush con mutación real ⇒ NO reescribe los activos (eso va por la unión)', serverTickers(s2) === 'BTC' && stamp === T0);
+    await run(d2, 'autoSaveToBackend()');
+    ok('F.5 …y el guardado automático los sube unidos, con la sincronía marcada', serverTickers(s2) === 'BTC,ETH' && run(d2, '_meta.syncedAt') >= Date.parse(s2.row.updated_at) - 1000);
   }
 
   // ── Bordes ──
@@ -133,7 +150,7 @@ const writes = s => s.ops.filter(x => x.op === 'upsert' || x.op === 'update').le
     const s = makeServer(null);
     const d = makeDevice(s, { assets: ['BTC'], meta: { syncedAt: 0, updatedAt: 0, lastRealMutationAt: 0 } });
     await run(d, 'autoSaveToBackend()');
-    ok('E.9 cuenta sin sincronizar aún ⇒ upsert normal (crea la fila)', serverTickers(s) === 'BTC' && s.ops[0].op === 'upsert');
+    ok('E.9 cuenta sin fila aún ⇒ la crea (inserción por la unión)', serverTickers(s) === 'BTC' && s.ops.some(x => x.op === 'insert'));
     const s2 = makeServer(null);
     const d2 = makeDevice(s2, { assets: ['BTC'] });
     await run(d2, "_flushStatePersistence('debounced')");

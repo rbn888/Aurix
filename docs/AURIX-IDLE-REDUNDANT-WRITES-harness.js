@@ -60,11 +60,12 @@ function makeCtx(opts) {
     const st = { table, op: 'select', obj: null, single: false };
     const b = {
       select(c) { st.sel = c; return b; }, upsert(x) { st.op = 'upsert'; st.obj = x; return b; }, update(x) { st.op = 'update'; st.obj = x; return b; },
+      insert(x) { st.op = 'insert'; st.obj = x; return b; },
       eq() { return b; }, single() { st.single = true; return b; }, maybeSingle() { st.single = true; return b; },
       then(res, rej) {
         ops.push({ table: st.table, op: st.op, keys: st.obj ? Object.keys(st.obj) : null, sel: st.sel || null });
         if (failNext > 0 && st.op !== 'select') { failNext--; return Promise.resolve({ data: null, error: { message: 'boom' } }).then(res, rej); }
-        if (st.op === 'upsert' || st.op === 'update') stored = Object.assign({}, stored, st.obj);
+        if (st.op === 'upsert' || st.op === 'update' || st.op === 'insert') stored = Object.assign({}, stored, st.obj);
         let row = Object.assign({}, stored);
         if (st.op === 'update' && ctx.__returnNoPs) row = { user_id: 'u1' };
         if (st.op === 'update' && ctx.__returnMismatch && row.performance_state) row.performance_state = Object.assign({}, row.performance_state, { byRange: { '24h': { performanceHash: 'otro' } } });
@@ -80,6 +81,14 @@ function makeCtx(opts) {
   vm.runInContext('var _aurixLastSyncedStructFp = null; var _aurixLastBackendSaveOkAt = 0; var _aurixLastSyncedStructUser = null; var _aurixLastFlushedStateFp = null; var _aurixLastWrittenPerfScope = null;', ctx);
   for (const f of ['convertToNewModel', '_aurixContentFingerprint', '_aurixStructuralFingerprint', '_aurixHistoryHash',
                    'autoSaveToBackend', '_flushStatePersistence', '_aurixFlushPerformanceState']) vm.runInContext(fnSrc(f), ctx);
+  // v920 · SYNC-UNION — los activos se suben por la unión (leer → unir → escritura condicional): se carga la
+  // ruta REAL para que estas pruebas sigan midiendo las escrituras de verdad.
+  Object.assign(ctx, { saveData() {}, isClosedAsset: a => a && a.lifecycleStatus === 'closed', _aurixUsableQuantity: q => Number(q) || 0,
+    toBase: v => v, _goldGrams: q => q, _goldPurity: () => 1, OZ_TO_G: 31.1035, _aurixPrevAssetCount: 0 });
+  vm.runInContext("var _AURIX_TOMB_KEY = 'aurix_deleted_assets_v1'; var _aurixDeletedColumnSeen = false; var _aurixAssetFpSeen = new Map();", ctx);
+  for (const f of ['convertFromNewToFlat', '_aurixSalvageHolding', '_aurixHoldingIsClosed', 'syncQtyFromTransactions', 'syncCostBasisFromTransactions',
+                   '_aurixAvgCostReplay', '_aurixSyncTxKey', '_aurixSyncNum', '_aurixSyncInstrumentKey', '_aurixSyncUnion', '_aurixTombKey', '_aurixReadAssetTombs',
+                   '_aurixAssetEditFp', '_aurixResetAssetEditBaseline', '_aurixUnionPrepare', '_aurixUnionAdopt', '_aurixUnionPush']) vm.runInContext(fnSrc(f), ctx);
   return ctx;
 }
 // Escrituras de la fila: upsert, o update que no sea el de performance_state aislado. La subida sólo-precios
@@ -164,10 +173,13 @@ const run = (ctx, code) => vm.runInContext(code, ctx);
     await run(c, `_flushStatePersistence('lifecycle')`);
     ok('B.3 con un punto de historial pendiente SÍ se escribe', upserts(c) === n1 + 1);
     run(c, `getWatchlist = () => ['BTC', 'ETH'];`); await run(c, `_flushStatePersistence('lifecycle')`);
-    run(c, `assets[1].qty = 11;`); await run(c, `_flushStatePersistence('lifecycle')`);
-    ok('B.4 un cambio de watchlist o de activos también se escribe', upserts(c) === n1 + 3);
-    run(c, '_lastStateFlushMs = 0;'); await run(c, `_flushStatePersistence('debounced')`);
-    ok('B.5 el flush programado (debounced) no cambia de comportamiento', upserts(c) === n1 + 4);
+    // v920 · SYNC-UNION — RE-DECIDIDO: este flush ya no escribe ACTIVOS (con fila existente sólo viajan por la
+    // unión, que no borra lo de otro dispositivo); un cambio de activos con mutación real PROGRAMA esa subida.
+    ok('B.4 un cambio de watchlist se escribe', upserts(c) === n1 + 2);
+    run(c, `__saves = 0; scheduleSave = () => { __saves++; }; _meta = Object.assign({}, _meta, { lastRealMutationAt: Date.now() + 1 }); assets[1].qty = 11;`); await run(c, `_flushStatePersistence('lifecycle')`);
+    ok('B.4b un cambio de ACTIVOS no lo sube el flush: programa la subida por la unión', run(c, '__saves') === 1 && !c.__ops.slice(-1)[0].keys.includes('assets'), JSON.stringify(c.__ops.slice(-1)));
+    run(c, '_lastStateFlushMs = 0;'); const nb = upserts(c); await run(c, `_flushStatePersistence('debounced')`);
+    ok('B.5 el flush programado (debounced) no cambia de comportamiento: escribe su estado, nunca los activos', upserts(c) === nb + 1 && !c.__ops.slice(-1)[0].keys.includes('assets'));
   }
   {
     const c = makeCtx();
