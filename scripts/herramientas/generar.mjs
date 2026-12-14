@@ -1,0 +1,205 @@
+import {mkdirSync, readFileSync, writeFileSync, existsSync} from 'node:fs';
+import {dirname, join} from 'node:path';
+import {fileURLToPath} from 'node:url';
+import comunes from './patrimonio.mjs';
+import guias from './guias.mjs';
+import educacion from './educacion.mjs';
+import adicionales from './adicionales.mjs';
+import espana from './espana.mjs';
+import regiones from './regiones.mjs';
+import plantillas from './plantillas.mjs';
+import {mostrar} from '../../landing/herramientas/assets/calculo.mjs';
+
+const landing = fileURLToPath(new URL('../../landing/', import.meta.url));
+const dominio = 'https://aurixsystem.io';
+const hub = '/herramientas/';
+const assets = hub + 'assets/';
+const metodologia = hub + 'metodologia/';
+const paises = {ES:'España', MX:'México', CO:'Colombia', CL:'Chile', AR:'Argentina', PE:'Perú'};
+const tipos = {calculadoras:'Calculadoras', comparar:'Comparadores', fiscalidad:'Fiscalidad e indicadores', conversores:'Conversores y diagnósticos', guias:'Guías', plantillas:'Plantillas'};
+const catalogo = [...comunes, ...guias, ...educacion, ...espana, ...regiones, ...plantillas, ...adicionales];
+const rutas = new Set();
+const porId = new Map();
+const esc = valor => String(valor).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+const enlace = (url, texto) => '<a href="' + esc(url) + '">' + esc(texto) + '</a>';
+const indiceDe = p => p.pais ? '/' + p.pais.toLowerCase() + '/' : hub;
+const etiquetaPais = p => paises[p.pais] || 'Todos los países';
+const idiomaDe = p => p.pais ? 'es-' + p.pais : 'es';
+const tipoDe = p => p.descarga ? 'plantillas' : ({D:'comparar', F:'fiscalidad', E:'conversores', G:'guias'}[p.ids[0][0]] || (p.calcular ? 'calculadoras' : 'guias'));
+const rutaDe = p => indiceDe(p) + tipoDe(p) + '/' + p.slug + '/';
+const agrupar = (lista, clave) => {
+  const grupos = new Map();
+  for (const p of lista) {
+    const k = clave(p);
+    if (!grupos.has(k)) grupos.set(k, []);
+    grupos.get(k).push(p);
+  }
+  return grupos;
+};
+
+for (const p of catalogo) {
+  if (!p.titulo || !p.resumen || !p.metodo || !p.grupo || !p.ids.length || !/^[a-z0-9]+(-[a-z0-9]+)*$/.test(p.slug)) throw Error('Ficha incompleta: ' + p.slug);
+  if (p.pais && !paises[p.pais]) throw Error('País: ' + p.pais);
+  for (const id of p.ids) {
+    if (porId.has(id)) throw Error('Idea duplicada: ' + id);
+    porId.set(id,p);
+  }
+}
+
+function guardar(ruta, contenido) {
+  if (rutas.has(ruta)) throw Error('URL duplicada: ' + ruta);
+  rutas.add(ruta);
+  const destino = join(landing, ruta, 'index.html');
+  if (existsSync(destino) && !readFileSync(destino,'utf8').includes('<!-- generado: herramientas -->')) throw Error('Conflicto con página existente: ' + ruta);
+  mkdirSync(dirname(destino), {recursive:true});
+  writeFileSync(destino, contenido);
+}
+
+function pagina({ruta, titulo, resumen, idioma='es', migas, cuerpo, schema='WebPage', script='', seo=titulo, alternas=''}) {
+  const url = dominio + ruta;
+  const objetos = [
+    {'@type':schema,'@id':url,url,name:titulo,description:resumen,inLanguage:idioma},
+    {'@type':'BreadcrumbList',itemListElement:migas.map(([nombre,path],i) => ({'@type':'ListItem',position:i+1,name:nombre,item:dominio+path}))}
+  ];
+  if (schema === 'WebApplication') Object.assign(objetos[0],{applicationCategory:'FinanceApplication',operatingSystem:'Web',offers:{'@type':'Offer',price:'0',priceCurrency:'EUR'}});
+  if (schema === 'Article') Object.assign(objetos[0],{headline:titulo,author:{'@type':'Organization',name:'AURIX',url:dominio}});
+  const miga = migas.slice(0,-1).map(([nombre,path])=>enlace(path,nombre)).concat('<span aria-current="page">'+esc(migas.at(-1)[0])+'</span>').join('<span aria-hidden="true">/</span>');
+  const graph = JSON.stringify({'@context':'https://schema.org','@graph':objetos}).replace(/</g,'\\u003c');
+  guardar(ruta,`<!doctype html>
+<!-- generado: herramientas -->
+<html lang="${esc(idioma)}">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${esc(seo.length <= 52 ? seo + ' | AURIX' : seo)}</title>
+<meta name="description" content="${esc(resumen)}"><link rel="canonical" href="${url}">
+${alternas}
+<meta name="theme-color" content="#080e19"><link rel="icon" href="/icon.svg" type="image/svg+xml">
+<meta property="og:site_name" content="AURIX"><meta property="og:title" content="${esc(titulo)}"><meta property="og:description" content="${esc(resumen)}">
+<meta property="og:url" content="${url}"><meta property="og:type" content="${schema==='Article'?'article':'website'}"><meta property="og:image" content="${dominio}/og-aurix-v3-es.png"><meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="${assets}recursos.css">
+<script type="application/ld+json">${graph}</script>
+<script defer src="/_vercel/insights/script.js"></script>
+</head>
+<body><a class="skip" href="#contenido">Saltar al contenido</a>
+<header><div class="wrap top"><a class="brand" href="/" aria-label="AURIX, página principal">AURIX</a>${enlace(hub,'Herramientas financieras')}</div></header>
+<main id="contenido" class="wrap"><div class="intro"><nav class="crumbs" aria-label="Ruta de navegación">${miga}</nav><h1>${esc(titulo)}</h1><p class="lead">${esc(resumen)}</p></div>
+${cuerpo}
+</main>
+<footer><div class="wrap"><a class="brand" href="/">AURIX</a>${enlace(metodologia,'Metodología y fuentes')}${enlace('https://app.aurixsystem.io/privacy.html?lang=es','Privacidad')}${enlace('https://app.aurixsystem.io/support.html?lang=es','Contacto')}</div></footer>
+${script}
+</body></html>
+`);
+}
+
+const dineroPorPais = ['EUR','MXN','COP','CLP','ARS','PEN','USD'];
+function calculadora(p) {
+  const campos = p.campos.map(([nombre,valor,min,max,step,opciones],i) => {
+    const control = opciones
+      ? '<select data-campo id="v'+i+'">'+opciones.map((op,j)=>'<option value="'+(min+j)+'"'+(valor===min+j?' selected':'')+'>'+esc(op)+'</option>').join('')+'</select>'
+      : `<input data-campo id="v${i}" type="number" value="${valor}" min="${min}" max="${max}" step="${step}" required>`;
+    return '<div class="control"><label for="v'+i+'">'+esc(nombre)+'</label>'+control+'</div>';
+  }).join('\n');
+  const valores = p.campos.map(c=>c[1]);
+  const filas = p.calcular(...valores);
+  if (!filas.length) throw Error('Resultado vacío: ' + p.slug);
+  const moneda = p.moneda || 'EUR';
+  const cambioMoneda = !p.pais && !p.moneda && filas.some(f=>['dinero','precio-unitario','dinero-minimo'].includes(f[2])) ? '<div class="control"><label for="moneda">Moneda de los importes</label><select id="moneda">'+dineroPorPais.map(c=>'<option>'+c+'</option>').join('')+'</select></div>' : '';
+  const dl = filas.map(([etiqueta,valor,unidad])=>'<div><dt>'+esc(etiqueta)+'</dt><dd>'+esc(mostrar(valor,unidad,moneda,idiomaDe(p)))+'</dd></div>').join('\n');
+  return `<section class="panel calc" id="calculadora" data-moneda="${esc(moneda)}" aria-labelledby="calc-titulo">
+<div><h2 id="calc-titulo">Haz tus cuentas</h2><p class="small">Cambia los datos del ejemplo para ver tu resultado.</p>
+<fieldset disabled aria-labelledby="calc-titulo"><div class="fields">${campos}${cambioMoneda}</div></fieldset></div>
+<div class="res" aria-live="polite" aria-atomic="true"><h3>Resultado</h3><dl>${dl}</dl><p role="status"></p></div>
+<noscript>El resultado corresponde a los datos del ejemplo. Activa JavaScript para modificarlos.</noscript></section>`;
+}
+function tarjetas(lista) {
+  return '<ul class="cards">'+lista.map(p=>'<li data-terminos="'+esc(p.grupo+' '+p.resumen)+'"><a href="'+rutaDe(p)+'"><small>'+esc(etiquetaPais(p)+' · '+p.grupo)+'</small>'+esc(p.titulo)+'</a></li>').join('\n')+'</ul>';
+}
+
+const hermanas = [
+ ['G3','I7','P2','E1'], ['D16','T-4','E15'], ['G31','E15','E14','T-4'],
+ ['A1','G14','A11','A12','I4'], ['A2','A3','E9','E11','E13'], ['I1','D1','I4','I6'],
+ ['H1','H2','H4','H5','T-8','N1'],['P1','P2','P10','P11','T-6'], ['I2','I3','I5','T-5'], ['T1','T2','T3','A11'],
+ ['E12','E16','T-1','T-2','T-3','T-7'], ['N2','D13','T-2'],
+ ['P9','P7','H9'], ['A6','D10','F7'], ['E3','P8','A7'], ['E5','H11','P14'], ['H13','H16','E2'], ['P13','H14','A10']
+];
+function relacionadas(p) {
+  const explicitas = (p.relacionados||[]).map(id=>porId.get(id)).filter(Boolean);
+  const lecturas = catalogo.filter(q=>q.calculadoraId && p.ids.includes(q.calculadoraId));
+  const afines = hermanas.filter(g=>p.ids.some(id=>g.includes(id))).flatMap(g=>g.map(id=>porId.get(id))).filter(Boolean);
+  const vecinas = catalogo.filter(q=>q.grupo===p.grupo && (!q.pais || q.pais===p.pais));
+  return [...new Set([...lecturas,...explicitas,...afines,...vecinas])].filter(q=>q!==p && (!q.pais || !p.pais || p.pais===q.pais)).slice(0,3);
+}
+
+const editorial = (bloques=[]) => bloques.map(([h,t])=>'<h3>'+esc(h)+'</h3><p>'+esc(t)+'</p>').join('\n');
+function tabla(t) {
+  return '<div class="scroll"><table><thead><tr>'+t.cabeceras.map(h=>'<th scope="col">'+esc(h)+'</th>').join('')+'</tr></thead><tbody>'+t.filas.map(f=>'<tr>'+f.map(c=>'<td>'+esc(c)+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';
+}
+const inicio = [['AURIX','/'],['Herramientas',hub]];
+function descargar(p) {
+  return '<section class="panel"><h2>Descarga la plantilla</h2><p>El archivo de Excel contiene las fórmulas y se puede importar a Google Sheets. El CSV sirve para registrar datos.</p><div class="actions">'+[[p.descarga,'Descargar Excel'],[p.csv,'Descargar CSV']].map(([f,t],i)=>{
+    if (!/^[a-z0-9-]+\.(xlsx|csv)$/.test(f) || !existsSync(join(landing,hub,'descargas',f))) throw Error('Falta descarga: '+f);
+    return '<a '+(i===0?'class="action" ':'')+'download href="'+hub+'descargas/'+f+'">'+t+'</a>';
+  }).join('')+'</div></section>';
+}
+for (const p of catalogo) {
+  const ruta = rutaDe(p);
+  const tipo = tipoDe(p);
+  const base = indiceDe(p);
+  const migas = [...inicio,...(p.pais?[[etiquetaPais(p),base]]:[]),[tipos[tipo],base+'#'+tipo],[p.titulo,ruta]];
+  const fuenteLista = [p.fuente,...(p.fuentesAdicionales||[]), ...(p.fuentesExtra||[])];
+  if (fuenteLista.some(f=>!Array.isArray(f)||!/^https:\/\//.test(f[1]))) throw Error('Fuente incompleta: '+p.slug);
+  const fuentes = fuenteLista.map(([texto,url])=>enlace(url,texto)).join(' · ');
+  const afin = relacionadas(p);
+  const ctaUrl = 'https://app.aurixsystem.io/?lang=es&utm_source=herramientas&utm_medium=referral&utm_content='+p.slug+'&from='+p.slug;
+  const cta = '<section class="jump"><p>Consulta cómo cambia tu patrimonio con el tiempo.</p><a data-cta href="'+esc(ctaUrl)+'">Ver mi patrimonio en AURIX →</a></section>';
+  const siguiente = p.calculadoraId && porId.get(p.calculadoraId);
+  if (p.calculadoraId && !siguiente?.calcular) throw Error('Calculadora sin resolver: '+p.slug);
+  const cuerpo = [
+    p.calcular ? calculadora(p) : p.descarga ? descargar(p) : '',
+    p.tabla ? tabla(p.tabla) : '',
+    p.calcular || p.descarga ? cta : '',
+    '<section class="article"><h2>'+(p.calcular?'Cómo se calcula':p.descarga?'Cómo funciona la plantilla':'Cómo interpretarlo')+'</h2><p>'+esc(p.metodo)+'</p>'+editorial(p.articulo)+editorial(p.preguntas)+'</section>',
+    siguiente ? '<section class="panel"><h2>Haz tus cuentas</h2><p>'+esc(siguiente.resumen)+'</p><div class="actions"><a class="action" href="'+rutaDe(siguiente)+'">'+esc(siguiente.titulo)+' →</a></div></section>' : '',
+    !p.calcular && !p.descarga ? cta : '',
+    '<section class="source"><h2>Fuentes y alcance</h2><p>'+fuentes+'</p><p class="small">Equipo AURIX · Edición del 14 de diciembre de 2026. Información educativa. '+enlace(metodologia,'Consulta la metodología')+'.</p></section>',
+    afin.length?'<section><h2>Recursos relacionados</h2>'+tarjetas(afin)+'</section>':''
+  ].filter(Boolean).join('\n');
+  const formula = p.calcular ? "import {cuota, futuro} from '"+assets+"calculo.mjs';\nimport {activar} from '"+assets+"interaccion.mjs';\nactivar("+p.calcular.toString()+");\n" : '';
+  const script = '<script type="module">\n'+formula+"document.querySelector('[data-cta]').addEventListener('click', () => window.va?.('event', { name: 'cta_aurix', data: { recurso: location.pathname } }));\n</script>";
+  pagina({ruta,titulo:p.titulo,resumen:p.resumen,idioma:idiomaDe(p),migas,cuerpo,schema:p.calcular?'WebApplication':'Article',script});
+}
+
+function listado(lista, pais) {
+  const ruta = pais ? '/'+pais.toLowerCase()+'/' : hub;
+  const titulo = pais ? 'Herramientas financieras de '+paises[pais] : 'Herramientas financieras';
+  const resumen = pais ? 'Consulta cálculos, ejemplos y referencias de '+paises[pais]+' para tus decisiones de ahorro, vivienda e inversión.' : 'Calcula una cuota, compara inversiones o descarga una plantilla para tus cuentas. Elige el recurso que necesitas y prueba tus propios datos.';
+  const grupos = agrupar(lista,tipoDe);
+  const navegacion = Object.entries(paises).filter(([codigo])=>catalogo.some(p=>p.pais===codigo)).map(([codigo,nombre])=>enlace('/'+codigo.toLowerCase()+'/',nombre)).join('');
+  const buscador = '<div class="find" hidden><label for="busqueda">Buscar en este catálogo</label><input type="search" id="busqueda" placeholder="Hipoteca, interés compuesto, dividendos…" autocomplete="off"><p role="status" id="coincidencias"></p></div>';
+  const secciones = Object.entries(tipos).filter(([clave])=>grupos.has(clave)).map(([clave,nombre])=>{
+    const recursos = grupos.get(clave).sort((a,b)=>a.titulo.localeCompare(b.titulo,'es'));
+    return '<section id="'+clave+'" data-listado><h2>'+nombre+'</h2>'+tarjetas(recursos)+'</section>';
+  });
+  const cuerpo = '<nav aria-label="Recursos por país"><h2>Explorar por país</h2><div class="filter">'+(pais?enlace(hub,'Todos los países'):'')+navegacion+'</div></nav>'+buscador+
+    '<nav aria-label="Tipos de recurso" class="filter">'+Object.entries(tipos).filter(([clave])=>grupos.has(clave)).map(([clave,nombre])=>enlace('#'+clave,nombre)).join('')+'</nav><div class="space">'+secciones.join('\n')+'</div>';
+  const variantes = [['es',hub], ...Object.keys(paises).filter(c=>catalogo.some(p=>p.pais===c)).map(c=>['es-'+c,'/'+c.toLowerCase()+'/']), ['x-default',hub]];
+  const alternas = variantes.map(([idioma,path])=>'<link rel="alternate" hreflang="'+idioma+'" href="'+dominio+path+'">').join('\n');
+  pagina({ruta,titulo,resumen,idioma:pais?'es-'+pais:'es',migas:pais?[...inicio,[paises[pais],ruta]]:inicio,cuerpo,schema:'CollectionPage',alternas,script:'<script type="module" src="'+assets+'busqueda.mjs"></script>'});
+}
+listado(catalogo);
+for (const pais of Object.keys(paises)) {
+  const items = catalogo.filter(p=>p.pais===pais);
+  if (items.length) listado(items,pais);
+}
+
+pagina({ruta:metodologia,titulo:'Metodología y fuentes',resumen:'Cómo prepara AURIX las herramientas financieras, qué representan sus resultados y dónde consultar el dato oficial.',migas:[...inicio,['Metodología',metodologia]],cuerpo:`
+<section class="article"><h2>De la pregunta al cálculo</h2><p>Cada herramienta indica los datos de entrada, su unidad y los supuestos que afectan al resultado. Los campos se abren con un ejemplo para que puedas reproducirlo. La fórmula del ejemplo y la que se ejecuta al editar los campos son la misma.</p>
+<h3>País, fuente y fecha</h3><p>El equipo de AURIX edita este catálogo. Cada recurso identifica su fuente y, cuando corresponde, el país o ejercicio aplicable. Las tasas de ejemplo sirven para explorar escenarios. Para reproducir una oferta, utiliza los importes, el calendario y las condiciones de tu contrato. En las unidades indexadas, consulta el valor oficial de la fecha de tu operación.</p>
+<h3>Qué datos salen del navegador</h3><p>Las calculadoras operan en tu dispositivo. Los importes, ingresos y deudas que escribes se quedan en la página. Los enlaces a la aplicación identifican el recurso de origen. Las plantillas se descargan para que guardes tus cuentas donde elijas.</p>
+<h3>Interpretación y correcciones</h3><p>Los resultados son educativos y no constituyen asesoramiento financiero o fiscal. Las condiciones de tu entidad, los redondeos y tu situación personal pueden cambiar el resultado real. Si encuentras una diferencia, envía el enlace, el supuesto y el resultado esperado mediante ${enlace('https://app.aurixsystem.io/support.html?lang=es','soporte de AURIX')}. Utiliza cifras de ejemplo.</p></section>`});
+
+const sitemap = join(landing,'sitemap.xml');
+const anterior = readFileSync(sitemap,'utf8').replace(/\s*<!-- herramientas:inicio -->[\s\S]*?<!-- herramientas:fin -->/,'');
+const bloque = '  <!-- herramientas:inicio -->\n'+[...rutas].sort().map(r=>'  <url><loc>'+dominio+r+'</loc></url>').join('\n')+'\n  <!-- herramientas:fin -->\n';
+writeFileSync(sitemap,anterior.replace(/\s*<\/urlset>/,'\n'+bloque+'</urlset>'));
+console.log(catalogo.length+' recursos, '+porId.size+' ideas implementadas, '+rutas.size+' URL en el sitemap.');

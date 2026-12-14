@@ -1,0 +1,88 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import patrimonio from './patrimonio.mjs';
+import {cuota, futuro, mostrar} from '../../landing/herramientas/assets/calculo.mjs';
+
+const resolver = (id, ...datos) => patrimonio.find(p => p.ids.includes(id)).calcular(...datos);
+const moneda = (importe, divisa) => new Intl.NumberFormat('es', {
+  style:'currency', currency:divisa, currencyDisplay:'code'
+}).format(importe);
+function cerca(real, esperado) {
+  assert.ok(Math.abs(real-esperado) <= 1e-10*Math.max(1,Math.abs(esperado)), `${real} frente a ${esperado}`);
+}
+
+for (const ficha of patrimonio) {
+  test(ficha.slug+' admite el ejemplo y las combinaciones de extremos declarados', () => {
+    const probar = datos => {
+      for (const [etiqueta,valor,unidad] of ficha.calcular(...datos)) {
+        assert.ok(Number.isFinite(valor), etiqueta+' con '+datos);
+        assert.ok(mostrar(valor,unidad,'CLP','es-CL').length > 0);
+      }
+    };
+    probar(ficha.campos.map(c => c[1]));
+    for (let caso=0; caso<2**ficha.campos.length; caso++) {
+      probar(ficha.campos.map((c,i) => caso & (1<<i) ? c[3] : c[2]));
+    }
+  });
+}
+
+test('el ahorro para una meta cubre el importe hasta el último céntimo o peso', () => {
+  const [,importe,unidad] = resolver('A11',100,0,3,0)[0];
+  assert.equal(mostrar(importe,unidad,'EUR'),moneda(33.34,'EUR'));
+  assert.equal(mostrar(importe,unidad,'CLP'),moneda(34,'CLP'));
+  assert.equal(mostrar(30.000000000000004,unidad,'EUR'),moneda(30,'EUR'));
+  assert.equal(resolver('A11',100,110,3,0)[0][1],0);
+  const objetivo=20000, plazo=60, inicial=3000;
+  const aporte=resolver('A11',objetivo,inicial,plazo,4)[0][1];
+  cerca(futuro(inicial,aporte,.04,plazo),objetivo);
+});
+
+test('el CAGR extremo conserva la variación total y expresa la tasa en notación científica', () => {
+  const [anual,total] = resolver('I7',1,10000,.01);
+  assert.equal(mostrar(anual[1],anual[2]),'1 × 10^402 %');
+  assert.equal(total[1],999900);
+  cerca(resolver('I7',100,121,2)[0][1],10);
+  assert.deepEqual(resolver('I7',100,0,1).map(f=>f[1]),[-100,-100]);
+});
+
+test('el coste por unidad conserva las fracciones y suma las cinco compras y los gastos', () => {
+  const [media,total] = resolver('I8',3,10,1,10.01,2,5,4,6,1,3.55,.65);
+  cerca(total[1],78.21);
+  cerca(media[1],78.21/11);
+  const fraccion=resolver('I8',3,10,1,10.01,0,0,0,0,0,0,0)[0];
+  assert.match(mostrar(fraccion[1],fraccion[2],'CLP'),/10,0025/);
+});
+
+test('la proyección coincide con una capitalización mensual paso a paso', () => {
+  for (const anual of [-.95,0,.04,1]) {
+    const inicial=1000, aporte=75, meses=48;
+    const mensual=(1+anual)**(1/12)-1;
+    let saldo=inicial;
+    for (let mes=0; mes<meses; mes++) saldo=saldo*(1+mensual)+aporte;
+    cerca(futuro(inicial,aporte,anual,meses),saldo);
+    cerca(resolver('A1',inicial,aporte,anual*100,4)[0][1],saldo);
+  }
+  assert.ok(futuro(1e12,0,-.95,180)>0);
+  assert.equal(resolver('I1',1e12,1e12,5,0,100)[0][1],0);
+  cerca(resolver('I4',100,1,0,0)[0][1],1200);
+});
+
+test('inflación, patrimonio y asignación conservan los signos y unidades acordados', () => {
+  assert.equal(resolver('E15',100,120)[0][1],-20);
+  assert.equal(resolver('I6',10,10)[0][1],0);
+  cerca(resolver('A3',10000,0,10,1)[0][1],10000/1.1);
+  cerca(resolver('A12',100)[0][1],1);
+  assert.equal(resolver('E12',500,3,2500)[1][1],0);
+  assert.equal(resolver('E16',100,130)[0][1],-30);
+  assert.equal(resolver('E14',100,20,10)[0][1],30);
+  assert.deepEqual(resolver('I9',6000,4000,50).map(f=>f[1]),[5000,-1000,1000]);
+  assert.equal(resolver('T2',12000,4)[0][1],300000);
+});
+
+test('la cuota amortiza el saldo con y sin interés', () => {
+  assert.equal(cuota(1200,0,12),100);
+  const cuotaMensual=cuota(1200,.01,12);
+  let pendiente=1200;
+  for (let i=0; i<12; i++) pendiente=pendiente*1.01-cuotaMensual;
+  cerca(pendiente,0);
+});

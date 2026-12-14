@@ -1,0 +1,117 @@
+import {herramienta as ficha, dinero, plazo, tasa, fuentes} from './modelo.mjs';
+import {futuro} from '../../landing/herramientas/assets/calculo.mjs';
+
+const inflacion = ['Banco de España · Tipos nominales y reales','https://www.bde.es/wbe/es/areas-actuacion/politica-monetaria/preguntas-frecuentes/papel-tipos-interes/tipos-de-interes-nominales-y-reales.html'];
+const reserva = ['Finanzas para Todos · Fondo de emergencia','https://www.finanzasparatodos.es/la-importancia-de-contar-con-un-fondo-de-emergencia'];
+const reparto = ['Investor.gov · Asignación y diversificación','https://www.investor.gov/additional-resources/general-resources/publications-research/info-sheets/beginners-guide-asset'];
+const indice = ['Investor.gov · Fondos indexados','https://www.investor.gov/introduction-investing/investing-basics/investment-products/mutual-funds-and-exchange-traded-4'];
+const ahorro = 'Ahorro';
+const inversion = 'Inversión';
+const cartera = 'Patrimonio';
+export default [
+  ficha(['E15','G31'],'patrimonio-neto','Calculadora de patrimonio neto',cartera,
+    'Conoce cuánto te pertenece después de descontar las deudas del valor actual de tus bienes, inversiones y cuentas.',
+    'Suma los activos a su valor actual y resta el capital que queda por devolver. Para una vivienda hipotecada, incluye el valor completo de tu parte de la casa y tu parte de la deuda pendiente. Usa la misma fecha y moneda en ambos campos.',
+    fuentes.patrimonio,[dinero('Activos totales',180000),dinero('Deudas pendientes',95000)],
+    (activos,deudas)=>[['Patrimonio neto',activos-deudas,'dinero']]),
+  ficha(['A1'],'interes-compuesto','Calculadora de interés compuesto con aportaciones mensuales',ahorro,
+    'Compara el dinero que aportas con los intereses acumulados al reinvertir cada mes durante el plazo que elijas.',
+    'La tasa anual efectiva se convierte a mensual mediante (1 + tasa anual) elevado a 1/12 menos 1. Cada aportación entra al final del mes. El interés simple se aplica solo al principal original; en la capitalización compuesta también participa el interés acumulado. El escenario mantiene la tasa constante y excluye impuestos y comisiones.',
+    fuentes.ahorro,[dinero('Capital inicial',5000),dinero('Aportación al final del mes',150),tasa('Tasa efectiva anual (%)',4,-95),plazo('Años',10)],
+    (capital,aporte,tipo,anos)=>{
+      const total=futuro(capital,aporte,tipo/100,anos*12);
+      const aportado=capital+aporte*12*anos;
+      return [['Capital final',total,'dinero'],['Capital aportado',aportado,'dinero'],['Interés acumulado',total-aportado,'dinero']];
+    }),
+  ficha(['A11'],'ahorro-mensual-para-una-meta','Cuánto ahorrar al mes para alcanzar una meta',ahorro,
+    'Calcula la aportación mensual necesaria para alcanzar un importe concreto desde el ahorro que ya tienes.',
+    'Proyectamos el ahorro actual hasta la fecha objetivo y dividimos lo que falta entre el valor futuro de aportar una unidad al final de cada mes. La aportación se redondea hacia arriba a la unidad mínima de tu moneda. Si el capital proyectado ya cubre la meta, la aportación es cero.',
+    fuentes.ahorro,[dinero('Meta de ahorro',20000),dinero('Ahorro actual',3000),plazo('Meses disponibles',60,600),tasa('Tasa efectiva anual (%)',0,-95)],
+    (meta,inicial,meses,tipo)=>[['Aportación mensual necesaria',Math.max(0,meta-futuro(inicial,0,tipo/100,meses))/futuro(0,1,tipo/100,meses),'dinero-minimo']]),
+  ficha(['I1','E10'],'coste-comision-fondo','Cuánto cuesta la comisión anual de un fondo',inversion,
+    'Estima la diferencia de capital final entre dos escenarios con iguales aportaciones y rentabilidad bruta, uno de ellos con gastos recurrentes.',
+    'El TER expresa gastos corrientes como porcentaje anual del patrimonio del fondo. Aquí modelamos el gasto como una deducción anual proporcional sobre el saldo tras el rendimiento bruto y convertimos esa tasa neta a mensual. La diferencia incluye el rendimiento que dejan de generar los costes. Si partes de una rentabilidad ya neta de gastos, volver a aplicar el TER los contaría dos veces.',
+    fuentes.costes,[dinero('Inversión inicial',10000),dinero('Aportación mensual',100),tasa('Rentabilidad bruta anual supuesta (%)',5,-95),tasa('Gasto anual (%)',1,0,20),plazo('Años',10)],
+    (capital,aporte,bruto,gasto,anos)=>{
+      const sin=futuro(capital,aporte,bruto/100,anos*12);
+      const con=futuro(capital,aporte,bruto/100-(1+bruto/100)*(gasto/100),anos*12);
+      return [['Impacto acumulado de los gastos',sin-con,'dinero'],['Saldo con gastos',con,'dinero'],['Saldo sin gastos',sin,'dinero']];
+    }),
+  ficha(['I6','E9'],'rentabilidad-real','Rentabilidad real después de inflación',inversion,
+    'Descubre cómo cambia tu capacidad de compra al comparar el rendimiento de una inversión con los precios durante el mismo periodo.',
+    'Dividimos el factor de rentabilidad nominal entre el factor de inflación y restamos uno. Con un rendimiento del 10 % y precios que suben un 10 %, el poder de compra queda igual. Introduce porcentajes de la misma moneda y del mismo intervalo.',
+    inflacion,[tasa('Rentabilidad nominal del periodo (%)',5,-99,1000),tasa('Inflación del periodo (%)',3,-99,1000)],
+    (r,i)=>[['Rentabilidad en poder de compra',100*((1+r/100)/(1+i/100)-1),'%']]),
+  ficha(['A3','E13'],'dinero-parado-inflacion','Cuánto poder adquisitivo pierde tu ahorro',ahorro,
+    'Expresa el saldo futuro de una cuenta en dinero de hoy y compara lo que podrás comprar con lo que compras ahora.',
+    'Capitalizamos el saldo al interés elegido y lo dividimos entre el crecimiento acumulado de los precios. Una variación negativa significa que el saldo compra menos que al inicio. No se suponen ingresos, retiradas ni impuestos.',
+    inflacion,[dinero('Saldo actual',10000),tasa('Interés efectivo anual (%)',0,-95),tasa('Inflación anual supuesta (%)',3,-95),plazo('Años',5)],
+    (saldo,r,i,n)=>{
+      const poder=saldo*((1+r/100)/(1+i/100))**n;
+      return [['Poder adquisitivo en dinero de hoy',poder,'dinero'],['Variación frente a hoy',poder-saldo,'dinero']];
+    }),
+  ficha(['I7'],'rentabilidad-anualizada','Calculadora de rentabilidad anualizada (CAGR)',inversion,
+    'Convierte el cambio entre el valor inicial y final de una inversión en una tasa anual compuesta comparable.',
+    'Divide el valor final entre el inicial, eleva el cociente a uno dividido entre los años y resta uno. Este cálculo presupone que todo el dinero estuvo invertido desde el principio. Con compras o retiradas intermedias, los dos saldos solos no permiten aislar el rendimiento.',
+    fuentes.ahorro,[dinero('Valor inicial',10000,0.01),dinero('Valor final',12500),['Tiempo transcurrido (años)',3,0.01,100,0.01]],
+    (a,b,n)=>{
+      if (b === 0) return [['Rentabilidad anualizada',-100,'%'],['Variación total',-100,'%']];
+      const exponente = Math.log(b/a) / n;
+      // A partir de 10^12 %, una mantisa y un exponente son legibles incluso fuera del rango de Number.
+      const anualizada = exponente > Math.log(1e10)
+        ? ['Rentabilidad anualizada',2+(exponente+Math.log1p(-Math.exp(-exponente)))/Math.LN10,'log10-porcentaje']
+        : ['Rentabilidad anualizada',100*Math.expm1(exponente),'%'];
+      return [anualizada,['Variación total',100*(b/a-1),'%']];
+    }),
+  ficha(['A12'],'regla-del-72','Regla del 72: tiempo para duplicar un capital',ahorro,
+    'Compara la estimación rápida de los años necesarios para duplicar tu dinero con el cálculo compuesto exacto.',
+    'Divide 72 entre el porcentaje anual para obtener una aproximación. El tiempo matemático resulta de dividir el logaritmo de 2 entre el logaritmo de 1 más la tasa. El escenario supone capitalización compuesta, tasa constante y ausencia de nuevas aportaciones.',
+    fuentes.ahorro,[tasa('Tasa efectiva anual (%)',6,0.01,100)],
+    r=>[['Tiempo según capitalización compuesta',Math.log(2)/Math.log1p(r/100),'años'],['Estimación con la regla del 72',72/r,'años']]),
+  ficha(['E12'],'fondo-de-emergencia','Calculadora de fondo de emergencia',ahorro,
+    'Elige cuántos meses de gastos esenciales quieres cubrir y calcula cuánto te queda por reservar.',
+    'Multiplica vivienda, alimentación, suministros y demás gastos imprescindibles de un mes por los meses que elijas cubrir. Resta el ahorro líquido ya reservado para imprevistos. Evita contar dinero comprometido para otros pagos.',
+    reserva,[dinero('Gastos esenciales al mes',1250,0.01),plazo('Meses que quieres cubrir',4,60),dinero('Reserva disponible',2000)],
+    (g,m,r)=>[['Reserva objetivo',g*m,'dinero'],['Pendiente de reservar',Math.max(0,g*m-r),'dinero'],['Cobertura actual',r/g,'meses']]),
+  ficha(['E16'],'tasa-de-ahorro','Calculadora de tasa de ahorro',ahorro,
+    'Mide qué parte de tus ingresos netos conservas después de los gastos de un mismo mes.',
+    'Resta gastos a ingresos y divide la diferencia entre los ingresos. Un porcentaje negativo indica que en ese periodo gastaste más de lo ingresado. Excluye transferencias entre tus propias cuentas para no contar el mismo dinero dos veces.',
+    fuentes.presupuesto,[dinero('Ingresos netos del mes',2300,0.01),dinero('Gastos del mes',1850)],
+    (i,g)=>[['Tasa de ahorro',100*(i-g)/i,'%'],['Ahorro del mes',i-g,'dinero']]),
+  ficha(['E14'],'ratio-endeudamiento','Qué porcentaje de tus ingresos se va en cuotas',cartera,
+    'Suma tus pagos mensuales de deuda y calcula qué parte de tu ingreso neto representan.',
+    'Incluye la cuota completa de hipoteca, préstamos y tarjetas del mismo mes. Mantén fuera el alquiler y otros gastos ordinarios al calcular este ratio de servicio de deuda. El resto del ingreso también tendrá que cubrir tus gastos de vida.',
+    fuentes.presupuesto,[dinero('Ingresos netos del mes',2400,0.01),dinero('Cuota hipotecaria',550),dinero('Otras cuotas de deuda',150)],
+    (i,h,p)=>[['Ingresos destinados a cuotas',100*(h+p)/i,'%'],['Ingreso tras pagar cuotas',i-h-p,'dinero']]),
+  ficha(['I8'],'precio-medio-compra','Precio medio de compra de una inversión',inversion,
+    'Calcula el coste medio ponderado de hasta cinco compras del mismo activo, con unidades fraccionarias y comisiones.',
+    'Para cada compra indica las unidades y el precio pagado por una unidad. Deja en cero las compras sin utilizar. Suma las comisiones de las operaciones en el último campo. Dividimos el coste conjunto, incluidas las comisiones, entre las unidades totales. Usa una sola moneda. Esta media sirve para seguimiento y no determina el coste fiscal de una venta.',
+    fuentes.costes,[...Array.from({length:5},(_,i)=>[
+      ['Unidades de la compra '+(i+1),[10,5,0,0,0][i],i===0?0.000001:0,1e9,0.000001],
+      ['Precio por unidad de la compra '+(i+1),[50,62,0,0,0][i],0,1e12,0.000001]
+    ]).flat(),dinero('Comisiones totales de las compras',1)],
+    (...valores)=>{
+      let unidades = 0;
+      let coste = valores.at(-1);
+      for (let i=0; i<valores.length-1; i+=2) {
+        unidades += valores[i];
+        coste += valores[i]*valores[i+1];
+      }
+      return [['Coste medio por unidad',coste/unidades,'precio-unitario'],['Coste total',coste,'dinero']];
+    }),
+  ficha(['I9'],'rebalanceo-dos-activos','Repartir una cartera entre dos activos',inversion,
+    'Compara el reparto actual de dos posiciones con el peso que tú elijas y calcula la diferencia en dinero.',
+    'El valor objetivo de la primera posición equivale al total multiplicado por el porcentaje elegido. La segunda recibe el resto. Un ajuste positivo representa el valor que faltaría para alcanzar el peso indicado. Se supone que el total permanece constante y se excluyen gastos y fiscalidad.',
+    reparto,[dinero('Valor de la posición A',6500),dinero('Valor de la posición B',3500),tasa('Peso objetivo de A (%)',60)],
+    (a,b,p)=>[['Valor objetivo de A',(a+b)*p/100,'dinero'],['Ajuste de A',(a+b)*p/100-a,'dinero'],['Ajuste de B',a-(a+b)*p/100,'dinero']]),
+  ficha(['T2'],'capital-jubilacion','Capital para cubrir un gasto anual en jubilación',cartera,
+    'Estima el capital inicial que equivale al gasto que quieres cubrir con tu ahorro, para una tasa de retirada elegida por ti.',
+    'Divide el gasto anual que queda tras tus otros ingresos por la tasa de retirada del primer año. Con una tasa del 4 %, el capital equivale a 25 veces ese gasto. Es una relación aritmética. La duración real depende de los rendimientos, su orden, los precios y las retiradas posteriores.',
+    fuentes.presupuesto,[dinero('Gasto anual que cubrirá tu ahorro',12000),tasa('Retirada inicial anual (%)',4,0.01,100)],
+    (g,r)=>[['Capital inicial estimado',g/(r/100),'dinero']]),
+  ficha(['I4'],'aportacion-mensual-fondo-indexado','Aportaciones mensuales a un fondo indexado',inversion,
+    'Proyecta el valor de tus aportaciones periódicas bajo una hipótesis de rentabilidad y un coste anual elegidos por ti.',
+    'Aplica la tasa neta anual (1 + rendimiento bruto) × (1 − coste) − 1 y convierte a su equivalente mensual. El S&P 500 agrupa grandes empresas estadounidenses y MSCI World sigue empresas de mercados desarrollados. Un fondo intenta seguir su índice; el resultado del simulador depende exclusivamente de tus supuestos.',
+    indice,[dinero('Aportación mensual',200),plazo('Años',15),tasa('Rendimiento bruto anual supuesto (%)',4,-95),tasa('Coste anual supuesto (%)',0.3,0,20)],
+    (a,n,r,c)=>[['Capital proyectado',futuro(0,a,r/100-(1+r/100)*(c/100),n*12),'dinero'],['Total aportado',a*n*12,'dinero']])
+];
