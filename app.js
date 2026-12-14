@@ -6127,7 +6127,7 @@ const T = {
     intel_sub_history:     'Las conclusiones de evolución aparecerán solas en cuanto haya observaciones suficientes.',
     // Descubrimientos: cada uno nace de una RELACIÓN entre hechos, nunca de una causa inventada.
     intel_d_apparent:      (pos, eff) => `Tienes ${pos} posiciones, pero tu peso se reparte como si tuvieras ${eff}.`,
-    intel_h_apparent_top3: (n, names, rest) => `${names[0]}, ${names[1]} y ${names[2]} pesan más que tus otras ${rest} inversiones juntas.`,
+    intel_h_apparent_top3: (n, names, rest) => rest === 1 ? `${names[0]}, ${names[1]} y ${names[2]} pesan más que tu otra inversión.` : `${names[0]}, ${names[1]} y ${names[2]} pesan más que tus otras ${rest} inversiones juntas.`,
     intel_h_apparent:      n => `Tienes ${n} inversiones, pero tu dinero invertido se concentra en unas pocas.`,
     intv6_h_liquidity:     p => `El ${p} de tu cartera financiera está en liquidez.`,
     intv872_h_struct:      (n, p) => `${n} reúne el ${p} de tu cartera financiera`,
@@ -6415,8 +6415,8 @@ const T = {
     intv875_k_ret: 'Rentabilidad (sin aportaciones)', intv875_ret_na: 'No disponible',
     intv876_h_value_up_ret: (l, p) => `${l}, el valor de tu cartera subió, aportaciones incluidas; sin ellas, tu rentabilidad fue ${p}.`,
     intv876_h_value_down_ret: (l, p) => `${l}, el valor de tu cartera bajó, retiradas incluidas; sin ellas, tu rentabilidad fue ${p}.`,
-    intv876_h_value_up_nort: l => `${l}, el valor de tu cartera subió, aportaciones incluidas. Aún no hay datos suficientes para saber qué parte fue rentabilidad.`,
-    intv876_h_value_down_nort: l => `${l}, el valor de tu cartera bajó, retiradas incluidas. Aún no hay datos suficientes para saber qué parte fue rentabilidad.`,
+    intv876_h_value_up_nort: l => `${l}, el valor registrado de tu cartera cambió con aportaciones y retiradas incluidas. Aún no hay datos suficientes para saber qué parte fue rentabilidad.`,
+    intv876_h_value_down_nort: l => `${l}, el valor registrado de tu cartera cambió con aportaciones y retiradas incluidas. Aún no hay datos suficientes para saber qué parte fue rentabilidad.`,
     intv875_k_ret_help: 'Lo que ganaron o perdieron tus inversiones en este periodo, sin contar el dinero que añadiste o retiraste.',
     intv22_h_liq_up: l => `${l}, tu liquidez ganó peso en la cartera.`,
     intv22_h_liq_down: l => `${l}, tu liquidez perdió peso en la cartera.`,
@@ -6578,7 +6578,7 @@ const T = {
     intv8_dep_choose: 'Elegir dependencia',
     intv5_sim_total: 'Tu patrimonio invertible pasaría a', intv5_sim_total_now: 'Tu patrimonio invertible hoy:',
     intv9_lead: 'Mueve la barra: simula que una parte de tu cartera sube o baja y mira cuánto valdría todo.', intv9_cmp_title: 'Compara tus tres dependencias', intv9_row_w: w => `Pesa el ${w}`, intv9_col_w: 'Peso', intv9_col_total: 'Mueve tu total', intv9_col_money: 'En dinero',
-    intv10_title: 'Tu patrimonio, en otras medidas', intv10_lead: v => `Lo que vale hoy tu patrimonio invertible (${v}), contado de otra forma:`, intv10_gold_u: 'onzas de oro', intv10_gold_s: g => `unos ${g} gramos`, intv10_btc_u: 'bitcoin', intv10_btc_s: v => `1 bitcoin = ${v}`, intv10_spy_u: 'participaciones del S&P 500 (SPY)', intv10_px: v => `a ${v} cada una`, intv10_foot: 'Con precios de mercado de hoy: cambia cada día.',
+    intv10_title: 'Tu patrimonio, en otras medidas', intv10_lead: v => `Lo que vale hoy tu patrimonio invertible (${v}), contado de otra forma:`, intv10_gold_u: 'onzas de oro', intv10_gold_s: g => `unos ${g} gramos`, intv10_btc_u: 'bitcoin', intv10_btc_s: v => `1 bitcoin = ${v}`, intv10_spy_u: 'participaciones de un ETF del S&P 500', intv10_px: v => `a ${v} cada una`, intv10_foot: 'Con precios de mercado de hoy: cambia cada día.',
     intv9_whatif_title: '¿Y si…?', intv9_today: 'Hoy', intv9_scenario: 'Escenario', intv9_presets: 'Movimientos rápidos', intv9_hero_now: 'Tu patrimonio invertible hoy', intv9_hero_from: v => `Tu patrimonio invertible pasaría de ${v} a`, intv9_hero_why_asset: (n, w, m, i, up) => `${n} pesa el ${w} de tu patrimonio invertible: por eso ${up ? 'una subida' : 'una caída'} del ${m} en ${n} mueve tu total un ${i}.`, intv9_hero_why_group: (n, w, m, i, up) => `Tus tres mayores inversiones pesan el ${w} de tu patrimonio invertible: por eso ${up ? 'una subida' : 'una caída'} del ${m} en ellas mueve tu total un ${i}.`, intv9_hero_why_class: (n, w, m, i, up) => `${n} pesa el ${w} de tu patrimonio invertible: por eso ${up ? 'una subida' : 'una caída'} del ${m} en todo ${n} mueve tu total un ${i}.`,
     intv5_sim_aria: 'Movimiento simulado', intv5_sim_less: 'Bajar 5 puntos', intv5_sim_more: 'Subir 5 puntos',
     intv5_if_top1_down: (n, p) => `Si ${n} bajara un ${p}`, intv5_if_top1_up: (n, p) => `Si ${n} subiera un ${p}`, intv5_if_top1_flat: n => `Si ${n} no cambiara`,
@@ -10021,7 +10021,7 @@ const T = {
     intel_sub_changed:     n => `${n} ${n === 1 ? 'reading has' : 'readings have'} moved. They are detailed below.`,
     intel_sub_history:     'Evolution conclusions will appear on their own once there are enough observations.',
     intel_d_apparent:      (pos, eff) => `You hold ${pos} positions, but your weight is spread as if you held ${eff}.`,
-    intel_h_apparent_top3: (n, names, rest) => `${names[0]}, ${names[1]} and ${names[2]} outweigh your other ${rest} investments combined.`,
+    intel_h_apparent_top3: (n, names, rest) => rest === 1 ? `${names[0]}, ${names[1]} and ${names[2]} outweigh your other investment.` : `${names[0]}, ${names[1]} and ${names[2]} outweigh your other ${rest} investments combined.`,
     intel_h_apparent:      n => `You hold ${n} investments, but your invested money sits in just a few.`,
     intv6_h_liquidity:     p => `${p} of your financial portfolio is in cash.`,
     intv872_h_struct:      (n, p) => `${n} holds ${p} of your financial portfolio`,
@@ -10245,8 +10245,8 @@ const T = {
     intv875_k_ret: 'Return (excl. contributions)', intv875_ret_na: 'Not available',
     intv876_h_value_up_ret: (l, p) => `${l}, your portfolio value rose, contributions included; without them, your return was ${p}.`,
     intv876_h_value_down_ret: (l, p) => `${l}, your portfolio value fell, withdrawals included; without them, your return was ${p}.`,
-    intv876_h_value_up_nort: l => `${l}, your portfolio value rose, contributions included. There is not enough data yet to tell how much was return.`,
-    intv876_h_value_down_nort: l => `${l}, your portfolio value fell, withdrawals included. There is not enough data yet to tell how much was return.`,
+    intv876_h_value_up_nort: l => `${l}, your recorded portfolio value changed with contributions and withdrawals included. There is not enough data yet to tell how much was return.`,
+    intv876_h_value_down_nort: l => `${l}, your recorded portfolio value changed with contributions and withdrawals included. There is not enough data yet to tell how much was return.`,
     intv875_k_ret_help: 'What your investments gained or lost in this period, not counting money you added or withdrew.',
     intv22_h_liq_up: l => `${l}, cash took up more of your portfolio.`,
     intv22_h_liq_down: l => `${l}, cash took up less of your portfolio.`,
@@ -10408,7 +10408,7 @@ const T = {
     intv8_dep_choose: 'Choose dependency',
     intv5_sim_total: 'Your investable wealth would be', intv5_sim_total_now: 'Your investable wealth today:',
     intv9_lead: 'Move the bar: simulate part of your portfolio rising or falling and see what everything would be worth.', intv9_cmp_title: 'Compare your three dependencies', intv9_row_w: w => `Weighs ${w}`, intv9_col_w: 'Weight', intv9_col_total: 'Moves your total', intv9_col_money: 'In money',
-    intv10_title: 'Your wealth, in other measures', intv10_lead: v => `What your investable wealth (${v}) is worth today, counted another way:`, intv10_gold_u: 'ounces of gold', intv10_gold_s: g => `about ${g} grams`, intv10_btc_u: 'bitcoin', intv10_btc_s: v => `1 bitcoin = ${v}`, intv10_spy_u: 'S&P 500 shares (SPY)', intv10_px: v => `at ${v} each`, intv10_foot: 'At today’s market prices: it changes every day.',
+    intv10_title: 'Your wealth, in other measures', intv10_lead: v => `What your investable wealth (${v}) is worth today, counted another way:`, intv10_gold_u: 'ounces of gold', intv10_gold_s: g => `about ${g} grams`, intv10_btc_u: 'bitcoin', intv10_btc_s: v => `1 bitcoin = ${v}`, intv10_spy_u: 'shares of an S&P 500 ETF', intv10_px: v => `at ${v} each`, intv10_foot: 'At today’s market prices: it changes every day.',
     intv9_whatif_title: 'What if…?', intv9_today: 'Today', intv9_scenario: 'Scenario', intv9_presets: 'Quick moves', intv9_hero_now: 'Your investable wealth today', intv9_hero_from: v => `Your investable wealth would go from ${v} to`, intv9_hero_why_asset: (n, w, m, i, up) => `${n} is ${w} of your investable wealth: so a ${m} ${up ? 'rise' : 'fall'} in ${n} moves your total ${i}.`, intv9_hero_why_group: (n, w, m, i, up) => `Your three largest investments are ${w} of your investable wealth: so a ${m} ${up ? 'rise' : 'fall'} in them moves your total ${i}.`, intv9_hero_why_class: (n, w, m, i, up) => `${n} is ${w} of your investable wealth: so a ${m} ${up ? 'rise' : 'fall'} across ${n} moves your total ${i}.`,
     intv5_sim_aria: 'Simulated move', intv5_sim_less: 'Down 5 points', intv5_sim_more: 'Up 5 points',
     intv5_if_top1_down: (n, p) => `If ${n} fell ${p}`, intv5_if_top1_up: (n, p) => `If ${n} rose ${p}`, intv5_if_top1_flat: n => `If ${n} did not change`,
@@ -76157,7 +76157,7 @@ function _intv5DriversHtml(snap, esc, limitLine, hero) {
   // DEPENDENCIA. `drivers.pct` cubre EXACTAMENTE las posiciones listadas.
   const depLine = (items.length >= 2 && Number.isFinite(Number(drivers.pct)) && Number(drivers.pct) > 0
                    && !heroTags.some(t => t && t.id === 'tag_top3'))
-    ? _intv4T('intv15_drv_dependency', items.length, _aurixPctLabel(Number(drivers.pct)))
+    ? _intv4T('intv15_drv_dependency', items.length, drivers.pctLabel || _aurixPctLabel(Number(drivers.pct)))
     : '';
   // CLASE DE INVERSIÓN con más peso (del owner; sin él, la de `snap.topCategory`), sólo con más de una.
   const tc = drivers.topCategory || (snap && snap.topCategory);
@@ -78130,9 +78130,17 @@ function _intv6InvestedDrivers() {
   if (!U.W || !(U.W.total > 0)) return null;
   const inv = U.invested.slice(0, 3);
   const ci = U.classesInvested[0] || null;
+  const items = inv.map(r => { const raw = r.w * 100; return { name: r.name, type: r.type, pct: Math.round(raw), pctRaw: +raw.toFixed(4), pctLabel: _intccPctLabel(raw) }; });
+  const sumRaw = inv.reduce((t, r) => t + r.w, 0) * 100;
+  // F1 · lo que se lee debe sumar: si 67 + 28 + 5 ≠ «99 %», filas y total pasan a un decimal.
+  let pctLabel = null;
+  if (items.length >= 2 && items.every(it => it.pctRaw >= 1) && items.reduce((t, it) => t + it.pct, 0) !== Math.round(sumRaw)) {
+    items.forEach(it => { it.pctLabel = _intv21Pct(it.pctRaw, 1); });
+    pctLabel = _intv21Pct(items.reduce((t, it) => t + Number(it.pctRaw.toFixed(1)), 0), 1);
+  }
   return {
-    items: inv.map(r => { const raw = r.w * 100; return { name: r.name, type: r.type, pct: Math.round(raw), pctRaw: +raw.toFixed(4), pctLabel: _intccPctLabel(raw) }; }),
-    pct: Math.round(inv.reduce((t, r) => t + r.w, 0) * 100),
+    items,
+    pct: Math.round(sumRaw), pctLabel,
     liquidityPct: +(U.liquidity.w * 100).toFixed(4),
     topCategory: ci ? { type: ci.bucket, label: _intv21ClassLabel(ci.bucket), pctTotal: ci.w * 100 } : null,
     categoryCount: U.classesInvested.length,
@@ -79323,7 +79331,8 @@ function _intv22Stats(metric, s) {
     : (metric === 'return' ? _intv21Pct(v, 2, true) : _intv21Pct(v, dp)));
   let delta;
   const sgn = (dd, d) => (_intv21Fixed(dd, d) === _intv21Fixed(0, d) ? '' : (dd > 0 ? '+' : (dd < 0 ? '−' : '')));
-  if (metric === 'value') { const pct = a.v > 0 ? (b.v / a.v - 1) * 100 : null; delta = (b.v - a.v >= 0 ? '+' : '−') + _intv4Money(Math.abs(b.v - a.v)) + (pct != null ? ' (' + _intv21Pct(pct, 1, true) + ')' : ''); }
+  // F1 · sin porcentaje: el cambio incluye aportaciones y un «+48 %» se lee como ganancia.
+  if (metric === 'value') delta = (b.v - a.v >= 0 ? '+' : '−') + _intv4Money(Math.abs(b.v - a.v));
   else if (metric === 'effective') delta = sgn(b.v - a.v, dp) + _intv21Fixed(b.v - a.v, dp);
   else if (metric === 'return') delta = _intv21Pct(b.v - a.v, 2, true);
   else { const dd = b.v - a.v; delta = sgn(dd, dp) + _intv21Fixed(dd, dp) + ' pp'; }
@@ -80077,8 +80086,13 @@ function _intv8DepCatalog(W) {
 // Nunca la misma identidad dos veces. Aquí no se escribe nada.
 function _intv8DepPref(cat) {
   const by = new Map(cat.map(d => [d.key, d]));
-  return [cat.find(d => d.kind === 'asset'), by.get('g:top3'), cat.find(d => d.kind === 'class')].filter(Boolean)
+  const order = [cat.find(d => d.kind === 'asset'), by.get('g:top3'), cat.find(d => d.kind === 'class')].filter(Boolean)
     .concat(cat.slice().sort((x, y) => y.w - x.w)).map(d => d.key).filter((k, i, a) => a.indexOf(k) === i);
+  // F1 · en la propuesta de Aurix, una dependencia a menos de 2 pp de otra ya elegida («Tres mayores»
+  // 99 % / «Cripto» 100 %) no informa: pasa al final. Sigue en el catálogo y el usuario puede elegirla.
+  const near = [], kept = [];
+  order.forEach(k => (kept.some(o => Math.abs(by.get(o).w - by.get(k).w) < 0.02) ? near : kept).push(k));
+  return kept.concat(near);
 }
 function _intv8DepSelection(W) {
   const cat = _intv8DepCatalog(W);
@@ -80271,8 +80285,8 @@ function _intv9HeroPaint(card, v, base, animate) {
   const mx = ok ? Math.max(base, total) : 0;
   q('[data-hero-now-bar]').style.width = (mx > 0 ? base / mx * 100 : 0).toFixed(2) + '%';
   q('[data-hero-sim-bar]').style.width = (mx > 0 ? total / mx * 100 : 0).toFixed(2) + '%';
-  q('[data-hero-now]').textContent = ok ? _intv4MoneyShort(base) : '—';
-  q('[data-hero-sim]').textContent = ok ? _intv4MoneyShort(total) : '—';
+  q('[data-hero-now]').textContent = ok ? _intv4Money(base) : '—';
+  q('[data-hero-sim]').textContent = ok ? _intv4Money(total) : '—';
   card.querySelectorAll('[data-sim-set]').forEach(x => x.classList.toggle('is-on', Number(x.getAttribute('data-sim-set')) === v));
 }
 function _intv4MoneyShort(x) {
@@ -80326,7 +80340,7 @@ function _intv10UnitsHtml(esc) {
   if (px) {
     if (px.gold) { const oz = tot / px.gold; tiles.push({ id: 'gold', ico: '◆', big: _intv10Num(oz, oz < 10 ? 2 : 1), unit: _intv4T('intv10_gold_u'), sub: _intv4T('intv10_gold_s', _intv10Num(oz * 31.1035, 0)) }); }
     if (px.btc)  { const b = tot / px.btc;  tiles.push({ id: 'btc', ico: '₿', big: _intv10Num(b, b < 1 ? 3 : 2), unit: _intv4T('intv10_btc_u'), sub: _intv4T('intv10_btc_s', formatBase(toBase(px.btc, 'USD'))) }); }
-    if (px.spy)  { const n = tot / px.spy;  tiles.push({ id: 'spy', ico: '▲', big: _intv10Num(n, n < 10 ? 1 : 0), unit: _intv4T('intv10_spy_u'), sub: _intv4T('intv10_px', formatBase(toBase(px.spy, 'USD'))) }); }
+    if (px.spy)  { const n = tot / px.spy;  tiles.push({ id: 'spy', ico: '▲', big: _intv10Num(n, n < 1000 ? 1 : 0), unit: _intv4T('intv10_spy_u'), sub: _intv4T('intv10_px', formatBase(toBase(px.spy, 'USD'))) }); }
     if (!tiles.length) return '';
   }
   const body = px

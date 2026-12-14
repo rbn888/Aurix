@@ -23,7 +23,8 @@ function mk(tot, px, failed, incomplete) {
 { const h = mk(46500, { gold: 3800.7, btc: 50551, spy: 725.31 });
   ok('oro: 46.500 / 3.800,70 = 12,2 onzas (≈ 381 g)', /intv10-big">12,2<\/p>[\s\S]*intv10_gold_s\(381\)/.test(h), h.slice(0, 300));
   ok('bitcoin: 0,920', /intv10-big">0,920</.test(h));
-  ok('SPY: 64 participaciones', /intv10-big">64</.test(h)); }
+  // F1 (14-12) re-decide: con un decimal (64,1 × 725,31 ≈ 46.500); «64» no multiplica al total. Sin ticker.
+  ok('SPY: 64,1 participaciones, sin ticker', /intv10-big">64,1</.test(h) && !/\(SPY\)/.test(h)); }
 ok('sin precio de una medida, esa medida no sale', !/is-btc/.test(mk(46500, { gold: 3800.7, spy: 725.31 })));
 ok('sin ningún precio fiable (o fallo): no hay card', mk(46500, null, true) === '' && mk(46500, {}) === '');
 ok('valoración parcial (un activo sin precio): no hay card', mk(46500, { gold: 3800.7 }, false, true) === '');

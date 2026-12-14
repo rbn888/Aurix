@@ -67,8 +67,12 @@ export function persona(kind) {
     ['a3', 'AAPL', 'Apple', 'stock', 5, 0.4, 2.0], ['a7', 'SOL', 'Solana', 'crypto', 4, -6.1, -9.0]];
   // V7 · universo mínimo: sólo liquidez, y una inversión + liquidez.
   if (kind === 'cashonly') spec = [['a5', 'EUR', 'Euros', 'cash', 100, 0, 0]];
+  // F1 · la cuenta de Lucía (v919): cripto casi entera, USDC clasificada `crypto`, una cuarta
+  // inversión pequeña (titular «otras 1»), 4 días de historia y ETH comprada a mitad (aportación).
+  if (kind === 'lucia') spec = [['a2', 'BTC', 'Bitcoin', 'crypto', 66.6, -2.4, -5.0], ['a4', 'ETH', 'Ethereum', 'crypto', 28, -1.5, 2.0],
+    ['u1', 'USDC', 'USD Coin', 'crypto', 4.4, 0, 0], ['a7', 'SOL', 'Solana', 'crypto', 1, -3.1, -4.0]];
   if (kind === 'one') spec = [['a5', 'EUR', 'Euros', 'cash', 60, 0, 0], ['a2', 'BTC', 'Bitcoin', 'crypto', 40, -2.4, -5.0]];
-  const days = kind === 'fresh' ? 0 : 44;
+  const days = kind === 'fresh' ? 0 : (kind === 'lucia' ? 4 : 44);
   const endAt = kind === 'stale' ? now - 5 * DAY : now - H;
   // precio(t) por activo: deriva lineal hasta −24 h y el cambio 24 h en el último día
   const priceNow = {}, qty = {};
@@ -83,7 +87,8 @@ export function persona(kind) {
     if (t >= ref - DAY) return p24 + (pNow - p24) * Math.min(1, (t - (ref - DAY)) / DAY);
     return p24 * Math.exp(d * (t - (ref - DAY)) / (30 * DAY));
   };
-  const q = (r, t) => (kind === 'flows' && r[0] === 'a2' && t < buyAt) ? btcBefore : qty[r[0]];
+  const ethAt = now - 2.5 * DAY;
+  const q = (r, t) => (kind === 'flows' && r[0] === 'a2' && t < buyAt) ? btcBefore : ((kind === 'lucia' && r[0] === 'a4' && t < ethAt) ? 0 : qty[r[0]]);
   const bucket = t2 => ({ cash: 'liquidity' })[t2] || t2;
   const at = (t) => {
     const vals = {}, cv = { crypto: 0, stock: 0, etf: 0, fund: 0, metal: 0, real_estate: 0, liquidity: 0, other: 0 };
@@ -105,6 +110,7 @@ export function persona(kind) {
   const memRows = memTs.map(ts => ({ ts, values: at(ts).vals, re: 0 }));
   const assets = spec.map(r => {
     const tx = [{ type: 'buy', qty: (kind === 'flows' && r[0] === 'a2') ? btcBefore : qty[r[0]], price: price(r, now - 60 * DAY), ts: now - 60 * DAY }];
+    if (kind === 'lucia' && r[0] === 'a4') { tx[0] = { type: 'buy', qty: qty.a4, price: price(r, ethAt), ts: ethAt }; }
     if (kind === 'flows' && r[0] === 'a2') tx.push({ type: 'buy', qty: qty.a2 - btcBefore, price: price(r, buyAt), ts: buyAt });
     return { id: r[0], ticker: r[1], name: r[2], type: r[3], qty: qty[r[0]], price: priceNow[r[0]], assetCurrency: 'USD',
       change24h: r[3] === 'cash' ? null : r[5], transactions: tx, createdAt: now - 60 * DAY,
