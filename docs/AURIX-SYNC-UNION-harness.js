@@ -88,6 +88,15 @@ const txOf = (r, id) => (r.holdings.find(h => h.asset_id === id) || { transactio
 // 14 · Pura: no toca las entradas
 { const loc = { assets: [A('x')], holdings: [H('x', [tx(10, 1, 1)])] }, snap = JSON.stringify(loc); c.U(loc, { assets: [A('y')], holdings: [H('y', [tx(2, 1, 1)])] });
   ok('14 · no modifica las entradas (pura)', JSON.stringify(loc) === snap); }
+// 16b · Activo heredado (sin operaciones) migrado en DOS dispositivos ⇒ una sola compra, cantidad intacta
+{ const ctx = { Date, Number, Math, _AURIX_TX_PRICE_CONTRACT: 2, _getLegacyAvgPrice: a => a.costBasis / a.qty };
+  vm.createContext(ctx);
+  vm.runInContext(fnSrc('migrateLegacyAssetToTransactions') + '; this.M = migrateLegacyAssetToTransactions;', ctx);
+  const leg = () => ({ id: 'x', qty: 3, costBasis: 300, price: 120 });
+  const a1 = leg(), a2 = leg(); ctx.M(a1); const t0 = Date.now(); while (Date.now() === t0) {} ctx.M(a2);
+  const r = c.U({ assets: [A('x')], holdings: [H('x', a1.transactions)] }, { assets: [A('x')], holdings: [H('x', a2.transactions)] });
+  const t = txOf(r, 'x');
+  ok('16b · activo heredado migrado en dos dispositivos ⇒ UNA compra (cantidad no se duplica)', t.length === 1 && t[0].qty === 3 && t[0].ts < Date.UTC(2021, 0, 1), JSON.stringify(t)); }
 ok('15 · conectada por la única ruta de preparación (paso 4)', /const u = _aurixSyncUnion\(localModel, remoteModel\);/.test(app));
 console.log(`\n${fail ? '✗ FAIL' : '✓ PASS'}  ${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

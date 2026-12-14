@@ -17811,7 +17811,10 @@ function migrateLegacyAssetToTransactions(asset) {
   // P2-COSTE-LEGADO: la operación sintética nace con el contrato de precio nuevo. Sin la marca,
   // sanitizeTransactionPrices la trataba como precio del parser antiguo y dividía entre 100 todo
   // coste unitario > 100.000 (un inmueble o una BRK.A heredados), recortando el coste 100×.
-  asset.transactions = [{ type: 'buy', qty: asset.qty, price: avgPrice, ts: Date.now(), pv: _AURIX_TX_PRICE_CONTRACT, pvPrice: avgPrice }];
+  // v920 · SYNC-UNION — instante FIJO y anterior a todo historial, igual en todos los dispositivos: con `Date.now()`
+  // cada dispositivo creaba la suya y la unión vería dos compras (cantidad duplicada). Queda fuera de cualquier
+  // ventana de rentabilidad (capital de partida), que es lo que el auto-arreglo del ledger ya hacía con ella.
+  asset.transactions = [{ type: 'buy', qty: asset.qty, price: avgPrice, ts: Date.UTC(2020, 0, 1), pv: _AURIX_TX_PRICE_CONTRACT, pvPrice: avgPrice }];
 }
 
 function syncQtyFromTransactions(asset) {
