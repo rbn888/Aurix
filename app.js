@@ -13220,9 +13220,15 @@ function _aurixUnionPrepare(remoteRow, localFlatOverride) {
   const flat = convertFromNewToFlat(u.assets, u.holdings, (typeof _aurixLegacyFallbackById === 'function') ? _aurixLegacyFallbackById() : undefined);
   for (const a of flat) {
     if (!a || !recompute.has(a.id)) continue;
+    // «Cerrada» se DERIVA de la unión, nunca se copia: cerrar en A y comprar en B deja una posición VIVA
+    // (copiar el cierre pondría su cantidad a cero). Se recalcula sin la marca y se vuelve a cerrar sólo si
+    // la cantidad unida es cero.
+    const _wasClosed = a.lifecycleStatus === 'closed', _closedAt = a.closedAt;
+    delete a.lifecycleStatus; delete a.closedAt;
     try { syncQtyFromTransactions(a); } catch (_) {}
     try { syncCostBasisFromTransactions(a); } catch (_) {}
     try { const rp = _aurixAvgCostReplay(a, a.transactions); if (rp && rp.clean && Number.isFinite(rp.realized)) a.realizedPnL = rp.realized; } catch (_) {}
+    if (_wasClosed && !(Number(a.qty) > 0)) { a.lifecycleStatus = 'closed'; a.closedAt = _closedAt || null; }
   }
   const removed = localFlat.filter(a => a && a.id && !flat.some(b => b.id === a.id)).length;
   // ¿La unión cambia algo respecto al servidor? Los DOS lados pasan por los mismos conversores y la huella
@@ -13247,6 +13253,11 @@ function _aurixUnionAdopt(prep, syncedMs) {
   try { saveData(convertToNewModel(assets), prep.removedLocal > 0 ? 'delete-asset' : 'remote-sync'); } catch (_) {}
   try { const k = _aurixTombKey(); if (k) localStorage.setItem(k, JSON.stringify((prep.deletedAssets || []).slice(-500))); } catch (_) {}
   if (Number.isFinite(syncedMs)) { try { _aurixMarkSynced(syncedMs); } catch (_) {} }
+  // Un borrado que PIERDE (el activo se tocó después en otro dispositivo) no puede dejar en el ledger una
+  // «retirada» de un activo que sigue en la cartera: fabricaría una ganancia. Se anula (lápida, nunca splice).
+  for (const n of (prep.notes || [])) {
+    if (n && n.kind === 'tombstone_lost' && n.id) { try { if (typeof _aurixRevokeFlow === 'function') _aurixRevokeFlow(_aurixAssetRemovalFlowId({ id: n.id })); } catch (_) {} }
+  }
   try { if (typeof _aurixSyncState !== 'undefined') _aurixSyncState.lastUnionNotes = (prep.notes || []).map(n => n.kind).join(',') || 'none'; } catch (_) {}
 }
 // Guarda: leer → unir → escribir SÓLO si nadie escribió entretanto (`updated_at` igual); si otro escribió,

@@ -40,7 +40,7 @@ function makeServer(row) {
 const FNS = ['convertToNewModel', 'convertFromNewToFlat', 'inferPriceSource', 'inferProviderId', '_aurixSalvageHolding', '_aurixHoldingIsClosed',
   'syncQtyFromTransactions', 'syncCostBasisFromTransactions', '_aurixAvgCostReplay', '_aurixSyncTxKey', '_aurixSyncNum', '_aurixSyncInstrumentKey',
   '_aurixSyncUnion', '_aurixTombKey', '_aurixReadAssetTombs', '_aurixRecordAssetTombstone', '_aurixUnionPrepare', '_aurixUnionAdopt', '_aurixUnionPush',
-  '_aurixContentFingerprint', '_aurixStructuralFingerprint', 'autoSaveToBackend'];
+  '_aurixContentFingerprint', '_aurixStructuralFingerprint', 'autoSaveToBackend', '_aurixAssetRemovalFlowId'];
 let clock = Date.parse('2026-12-14T10:00:00Z');
 function device(srv, flat, user = 'u1') {
   const store = {};
@@ -56,10 +56,11 @@ function device(srv, flat, user = 'u1') {
     _aurixUsableQuantity: q => Number(q) || 0, _goldGrams: q => q, _goldPurity: () => 1, OZ_TO_G: 31.1035, toBase: v => v, _aurixCacheIsForeign: () => false,
     getPortfolioData: () => ({ source: 'new', assets: [], holdings: [] }),
     _meta: { version: 1, updatedAt: clock, syncedAt: 0, lastRealMutationAt: clock },
-    saveCalls: [],
+    saveCalls: [], revoked: [],
   };
   ctx.assets = flat;
   ctx.saveData = (m, c) => { ctx.saveCalls.push(c); };
+  ctx._aurixRevokeFlow = id => { ctx.revoked.push(id); return true; };
   ctx._aurixReadPortfolioMeta = () => Object.assign({}, ctx._meta);
   ctx._aurixWritePortfolioMeta = m => { ctx._meta = Object.assign({}, m); };
   ctx._aurixMarkSynced = ms => { ctx._meta.syncedAt = ms; ctx._meta.updatedAt = Math.max(ctx._meta.updatedAt, ms); };
@@ -165,6 +166,25 @@ const run = (d, code) => vm.runInContext(code, d);
     ok('10 · vacío + lápidas + mismo epoch ⇒ borrado (se une, no se vacía el dispositivo)', run(d, "_aurixRemoteEmptyIsDeletion({ assets: [], deleted_assets: [{ id: 'x', deletedAt: 1 }], portfolio_epoch_ms: 0 })") === true);
     ok('10b · vacío + epoch de reset más nuevo ⇒ es un reset de verdad', run(d, "_aurixRemoteEmptyIsDeletion({ assets: [], deleted_assets: [{ id: 'x', deletedAt: 1 }], portfolio_epoch_ms: 5 })") === false);
     ok('10c · los tres borrados ya no marcan «reset»', (app.match(/_persistEmptyPortfolioIfNeeded\('delete'\)/g) || []).length === 0);
+  }
+  // 11 · Cerrar en A y comprar en B ⇒ la posición unida está VIVA (no se copia el cierre)
+  {
+    const open0 = A('x', 1, 100, 1000);
+    const base = device(makeServer(null), [open0]);
+    const srv = makeServer({ user_id: 'u1', ...run(base, 'convertToNewModel(assets)'), updated_at: new Date(clock).toISOString() });
+    const closedA = A('x', 1, 100, 1000); closedA.transactions.push({ type: 'sell', qty: 1, price: 120, ts: 2000 }); closedA.qty = 0; closedA.costBasis = 0; closedA.lifecycleStatus = 'closed'; closedA.closedAt = 2000; closedA.updatedAt = 2000;
+    const a = device(srv, [closedA]); clock += 1000; await run(a, 'autoSaveToBackend()');
+    const buyB = A('x', 1, 100, 1000); buyB.transactions.push({ type: 'buy', qty: 2, price: 130, ts: 3000 }); buyB.qty = 3;
+    const b = device(srv, [buyB]); clock += 1000; await run(b, 'autoSaveToBackend()');
+    const x = run(b, 'assets').find(t => t.id === 'x');
+    ok('11 · cerrada en A + compra en B ⇒ viva con 2 unidades y sin marca de cerrada', x && Number(x.qty) === 2 && x.lifecycleStatus !== 'closed', JSON.stringify(x && { qty: x.qty, st: x.lifecycleStatus, n: x.transactions.length }));
+  }
+  // 12 · Un borrado que pierde (B tocó el activo después) ⇒ se anula la «retirada» del ledger
+  {
+    const base = device(makeServer(null), [A('x')]);
+    const srv = makeServer({ user_id: 'u1', ...run(base, 'convertToNewModel(assets)'), updated_at: new Date(clock).toISOString(), deleted_assets: [{ id: 'x', deletedAt: 500 }] });
+    const b = device(srv, [A('x', 1, 100, 1000)]); clock += 1000; await run(b, 'autoSaveToBackend()');
+    ok('12 · borrado anterior a la última operación ⇒ el activo sigue y se anula rm:x', devIds(b) === 'x' && b.revoked.includes('rm:x'), JSON.stringify(b.revoked));
   }
   console.log(`\n${fail ? '✗ FAIL' : '✓ PASS'}  ${pass} passed, ${fail} failed`);
   process.exit(fail ? 1 : 0);
