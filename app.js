@@ -4379,7 +4379,8 @@ async function loadPortfolioFromBackend(userId) {
         const _noRow = !!(error && (error.code === 'PGRST116' || /0 rows|no rows|multiple \(or no\) rows/i.test(error.message || '')));
         _aurixRemoteLoadOutcome = _noRow ? 'no-row' : 'failed';
       } catch (_) { _aurixRemoteLoadOutcome = 'failed'; }
-      try { _aurixNoteCanonicalOutcome(); } catch (_) {}   // SPEC P0 CHART RELIABILITY — latch/recupera la retención canónica
+      try { if (typeof _aurixRemoteRetryNote === 'function') _aurixRemoteRetryNote(); } catch (_) {}   // v920 · reintento automático
+    try { _aurixNoteCanonicalOutcome(); } catch (_) {}   // SPEC P0 CHART RELIABILITY — latch/recupera la retención canónica
       _persistDebug('[persist-load-backend] ERROR', error.message);
       if (IS_DEV) console.warn('[DATA] Supabase load error:', error.message);
       try { if (typeof _aurixSyncState !== 'undefined') { _aurixSyncState.lastRemoteLoadStatus = 'error: ' + error.message; _aurixSyncState.lastError = error.message; } } catch (_) {}
@@ -4393,11 +4394,13 @@ async function loadPortfolioFromBackend(userId) {
     // SPEC MULTI-DEVICE STATE HARDENING — a successful read with a row ⇒ reconciled ('ok-row'); a null
     // payload without an error is treated as a failure (never assume an empty account on ambiguous data).
     try { _aurixRemoteLoadOutcome = data ? 'ok-row' : 'failed'; } catch (_) {}
+    try { if (typeof _aurixRemoteRetryNote === 'function') _aurixRemoteRetryNote(); } catch (_) {}   // v920 · reintento automático
     try { _aurixNoteCanonicalOutcome(); } catch (_) {}   // SPEC P0 CHART RELIABILITY — idem
     try { if (typeof _aurixSyncState !== 'undefined') _aurixSyncState.lastRemoteLoadStatus = data ? ('ok:' + ((data.assets || []).length) + ' assets') : 'null'; } catch (_) {}
     return data || null;
   } catch (err) {
     try { _aurixRemoteLoadOutcome = 'failed'; } catch (_) {}
+    try { if (typeof _aurixRemoteRetryNote === 'function') _aurixRemoteRetryNote(); } catch (_) {}   // v920 · reintento automático
     try { _aurixNoteCanonicalOutcome(); } catch (_) {}   // SPEC P0 CHART RELIABILITY — idem
     try { if (typeof _aurixSyncState !== 'undefined') { _aurixSyncState.lastRemoteLoadStatus = 'exception: ' + (err && err.message); _aurixSyncState.lastError = err && err.message; } } catch (_) {}
     if (IS_DEV) console.warn('[DATA] Supabase load exception:', err);
@@ -12935,6 +12938,7 @@ function _aurixEnforceCacheOwner(userId) {
       try { _aurixRemotePortfolioEpochMs = 0; } catch (_) {}
       try { _aurixEpochColumnSeen = false; } catch (_) {}
       try { _aurixDeletedColumnSeen = false; _aurixUnionPushPending = false; } catch (_) {}   // v920 · SYNC-UNION: por cuenta
+      try { _aurixRemoteRetryReset(); } catch (_) {}
       try { _aurixLineageColumnSeen = false; } catch (_) {}
       try { _aurixLineageDirty = false; } catch (_) {}
       // Y el descubrimiento de la columna `intent`: es del esquema, no del usuario,
@@ -13262,6 +13266,41 @@ function _aurixUnionAdopt(prep, syncedMs) {
 }
 // Guarda: leer → unir → escribir SÓLO si nadie escribió entretanto (`updated_at` igual); si otro escribió,
 // releer y reunir (3 intentos). Una lectura fallida NO escribe nada. Nunca se envía sólo lo local.
+// v920 · SYNC-UNION — REINTENTO AUTOMÁTICO de una lectura fallida del servidor (5 s · 15 s · 30 s · 60 s y luego
+// cada 60 s). Mientras tanto la barrera de escritura sigue cerrada (`_aurixRemoteLoadOutcome === 'failed'`) y el
+// indicador de guardado lo dice: «Reintentando…» y, agotada la primera tanda, «Sin sincronizar». Es seguro
+// porque toda escritura posterior es una UNIÓN: lo de este dispositivo y lo del servidor se conservan.
+var _aurixRemoteRetryTimer = null, _aurixRemoteRetryN = 0, _aurixRemoteRetryOwnsBadge = false;
+var _AURIX_REMOTE_RETRY_S = [5, 15, 30, 60];
+function _aurixRemoteRetryReset() {
+  try { if (_aurixRemoteRetryTimer) clearTimeout(_aurixRemoteRetryTimer); } catch (_) {}
+  _aurixRemoteRetryTimer = null; _aurixRemoteRetryN = 0; _aurixRemoteRetryOwnsBadge = false;
+}
+function _aurixRemoteRetryNote() {
+  try {
+    if (_aurixRemoteLoadOutcome === 'failed') {
+      if (_aurixRemoteRetryTimer || typeof currentUser === 'undefined' || !currentUser || !currentUser.id) return;
+      const offline = typeof navigator !== 'undefined' && navigator.onLine === false;
+      try { _setSaveStatus(offline ? 'offline' : (_aurixRemoteRetryN < _AURIX_REMOTE_RETRY_S.length ? 'retrying' : 'failed')); _aurixRemoteRetryOwnsBadge = true; } catch (_) {}
+      const sec = _AURIX_REMOTE_RETRY_S[Math.min(_aurixRemoteRetryN, _AURIX_REMOTE_RETRY_S.length - 1)];
+      _aurixRemoteRetryN++;
+      _aurixRemoteRetryTimer = setTimeout(async () => {
+        _aurixRemoteRetryTimer = null;
+        if (_aurixRemoteLoadOutcome !== 'failed') return;
+        try { await _aurixResyncFromRemote('auto-retry'); } catch (_) {}
+        // La lectura pudo no hacerse (arranque sin terminar, otra en vuelo): se vuelve a planificar.
+        if (_aurixRemoteLoadOutcome === 'failed') _aurixRemoteRetryNote();
+      }, sec * 1000);
+    } else if (_aurixRemoteRetryN || _aurixRemoteRetryTimer) {
+      const owned = _aurixRemoteRetryOwnsBadge;
+      _aurixRemoteRetryReset();
+      try { const el = document.getElementById('saveStatus'), st = el && el.getAttribute('data-state'); if (owned && (st === 'retrying' || st === 'failed' || st === 'offline')) _setSaveStatus('hidden'); } catch (_) {}
+    }
+  } catch (_) {}
+}
+if (typeof window !== 'undefined') {
+  window.addEventListener('online', async () => { try { if (_aurixRemoteLoadOutcome === 'failed') { _aurixRemoteRetryReset(); await _aurixResyncFromRemote('online'); if (_aurixRemoteLoadOutcome === 'failed') _aurixRemoteRetryNote(); } } catch (_) {} });
+}
 var _aurixDeletedColumnSeen = false;
 // Decisiones de «gana uno» que pasan a ser UNIÓN. Se excluyen a propósito: el reset propio pendiente
 // (`tombstone`), el reset llegado de otro dispositivo (`remote-reset`) y la lectura fallida (`remote-unavailable`).
