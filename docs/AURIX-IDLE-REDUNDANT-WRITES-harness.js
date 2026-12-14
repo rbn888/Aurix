@@ -85,7 +85,7 @@ function makeCtx(opts) {
   // ruta REAL para que estas pruebas sigan midiendo las escrituras de verdad.
   Object.assign(ctx, { saveData() {}, isClosedAsset: a => a && a.lifecycleStatus === 'closed', _aurixUsableQuantity: q => Number(q) || 0,
     toBase: v => v, _goldGrams: q => q, _goldPurity: () => 1, OZ_TO_G: 31.1035, _aurixPrevAssetCount: 0 });
-  vm.runInContext("var _AURIX_TOMB_KEY = 'aurix_deleted_assets_v1'; var _aurixDeletedColumnSeen = false; var _aurixAssetFpSeen = new Map();", ctx);
+  vm.runInContext("var _AURIX_TOMB_KEY = 'aurix_deleted_assets_v1'; var _aurixDeletedColumnSeen = true; var _aurixAssetFpSeen = new Map();", ctx);
   for (const f of ['convertFromNewToFlat', '_aurixSalvageHolding', '_aurixHoldingIsClosed', 'syncQtyFromTransactions', 'syncCostBasisFromTransactions',
                    '_aurixAvgCostReplay', '_aurixSyncTxKey', '_aurixSyncNum', '_aurixSyncInstrumentKey', '_aurixSyncUnion', '_aurixTombKey', '_aurixReadAssetTombs',
                    '_aurixAssetEditFp', '_aurixResetAssetEditBaseline', '_aurixUnionPrepare', '_aurixUnionAdopt', '_aurixUnionPush']) vm.runInContext(fnSrc(f), ctx);

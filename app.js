@@ -1326,6 +1326,7 @@ async function supabaseSavePortfolio(catalogAssets, holdings) {
   if (typeof _aurixPersistenceReady === 'function' && !_aurixPersistenceReady()) return;
   try {
     // v920 · SYNC-UNION — también este escritor antiguo (sin llamadas hoy) sube la UNIÓN, nunca sólo lo local.
+    if (!_aurixDeletedColumnSeen) return;   // sin la columna de lápidas no se une (y este escritor no tiene llamadas)
     const r = await _aurixUnionPush('legacy-save');
     if (!r.ok && IS_DEV) console.warn('[SUPABASE] save error', r.reason);
   } catch (err) {
@@ -1486,7 +1487,7 @@ async function autoSaveToBackend(attempt = 1) {
   const safe = _aurixAssetsForBackend();
   // v920 · SYNC-UNION — sin activos locales pero con BORRADOS pendientes (se borró el último): se sube la unión,
   // que quita del servidor sólo lo borrado aquí y conserva lo del otro dispositivo.
-  if (safe.omit && !tombstone && typeof _aurixReadAssetTombs === 'function' && _aurixReadAssetTombs().length) {
+  if (safe.omit && !tombstone && _aurixDeletedColumnSeen && typeof _aurixReadAssetTombs === 'function' && _aurixReadAssetTombs().length) {
     if (_isSaving) return;
     _isSaving = true;
     try { const _u = await _aurixUnionPush('autosave-empty', { force: true }); _setSaveStatus(_u.ok ? 'saved' : 'failed'); try { if (_u.ok && typeof render === 'function') render(true); } catch (_) {} }
@@ -1562,7 +1563,7 @@ async function autoSaveToBackend(attempt = 1) {
     // v920 · SYNC-UNION — FUERA DE UN RESET, LOS ACTIVOS SÓLO SE ESCRIBEN POR LA UNIÓN: leer el servidor, unir
     // (por activo y por operación, con lápidas) y escribir sólo si nadie escribió entretanto. Antes esta subida
     // reescribía la fila ENTERA con lo de este dispositivo y borraba lo que otro había dado de alta.
-    if (!tombstone) {
+    if (!tombstone && _aurixDeletedColumnSeen) {
       const _u = await _aurixUnionPush('autosave', { force: true });
       if (!_u.ok) throw new Error('sync-union: ' + _u.reason);
       try { if (_u.prep && typeof render === 'function') render(true); } catch (_) {}
@@ -4115,7 +4116,7 @@ async function _flushStatePersistence(reason) {
     // v920 · SYNC-UNION — este flush ya NO escribe activos (salvo un reset): con una fila existente los activos
     // sólo viajan por la unión (`_aurixUnionPush` desde el guardado automático), que no borra lo de otro
     // dispositivo. Si había una mutación real pendiente, se encarga el guardado automático.
-    if (!_stateOnly && safe.reason !== 'reset' && !safe.omit && (typeof _aurixRemoteLoadOutcome === 'undefined' || _aurixRemoteLoadOutcome === 'ok-row')) {
+    if (!_stateOnly && safe.reason !== 'reset' && !safe.omit && _aurixDeletedColumnSeen && (typeof _aurixRemoteLoadOutcome === 'undefined' || _aurixRemoteLoadOutcome === 'ok-row' || _aurixRemoteLoadOutcome === 'no-row')) {
       _stateOnly = true;
       if (_fRealPending) { try { if (typeof scheduleSave === 'function') scheduleSave(); } catch (_) {} }
     }
@@ -4126,10 +4127,11 @@ async function _flushStatePersistence(reason) {
       if (!_stateOnly) return supabaseClient.from('user_portfolios').upsert(p, { onConflict: 'user_id' });
       const r = await supabaseClient.from('user_portfolios').update(p).eq('user_id', currentUser.id).select('user_id');
       if (r.error || (Array.isArray(r.data) && r.data.length)) return r;
-      // Fila inexistente pese a la sync previa: se crea como antes (activos sólo si son seguros).
+      // Fila inexistente pese a la sync previa: se crea como antes (activos sólo si son seguros). v920 · SYNC-UNION:
+      // sólo CREAR — si otro dispositivo la creó entretanto, no se pisa (ignoreDuplicates = ON CONFLICT DO NOTHING).
       const full = Object.assign({}, p, { updated_at: new Date().toISOString() });
       if (!safe.omit) { full.assets = safe.assets; full.holdings = safe.holdings; }
-      return supabaseClient.from('user_portfolios').upsert(full, { onConflict: 'user_id' });
+      return supabaseClient.from('user_portfolios').upsert(full, { onConflict: 'user_id', ignoreDuplicates: true });
     };
     // SPEC MULTI-DEVICE STATE HARDENING — same defensive omit for the history columns. If the canonical
     // history is not loaded (and this is not a genuine new account), OMIT category_history/portfolio_history
@@ -4394,6 +4396,7 @@ async function loadPortfolioFromBackend(userId) {
     // SPEC MULTI-DEVICE STATE HARDENING — a successful read with a row ⇒ reconciled ('ok-row'); a null
     // payload without an error is treated as a failure (never assume an empty account on ambiguous data).
     try { _aurixRemoteLoadOutcome = data ? 'ok-row' : 'failed'; } catch (_) {}
+    try { if (data && Object.prototype.hasOwnProperty.call(data, 'deleted_assets')) _aurixDeletedColumnSeen = true; } catch (_) {}   // v920 · SYNC-UNION
     try { if (typeof _aurixRemoteRetryNote === 'function') _aurixRemoteRetryNote(); } catch (_) {}   // v920 · reintento automático
     try { _aurixNoteCanonicalOutcome(); } catch (_) {}   // SPEC P0 CHART RELIABILITY — idem
     try { if (typeof _aurixSyncState !== 'undefined') _aurixSyncState.lastRemoteLoadStatus = data ? ('ok:' + ((data.assets || []).length) + ' assets') : 'null'; } catch (_) {}
@@ -4438,7 +4441,7 @@ async function initPortfolioData(userId) {
   try { console.log('[SYNC][MERGE]', { phase: 'boot', apply: decision.apply, reason: decision.reason }); } catch (_) {}
   // v920 · SYNC-UNION — fuera de un reset, el arranque UNE lo local con el servidor en lugar de elegir una
   // cartera entera (antes «más activos gana» borraba los del otro dispositivo).
-  if (backendData && Array.isArray(backendData.assets) && (_AURIX_UNION_DECIDES.indexOf(decision.reason) !== -1 || (decision.reason === 'remote-reset' && _aurixRemoteEmptyIsDeletion(backendData)))) {
+  if (backendData && Array.isArray(backendData.assets) && _aurixUnionLive(backendData) && (_AURIX_UNION_DECIDES.indexOf(decision.reason) !== -1 || (decision.reason === 'remote-reset' && _aurixRemoteEmptyIsDeletion(backendData)))) {
     try {
       const localFlat0 = convertFromNewToFlat(localModel.assets || [], localModel.holdings || []);
       const prep = _aurixUnionPrepare(backendData, localFlat0);
@@ -12939,6 +12942,7 @@ function _aurixEnforceCacheOwner(userId) {
       try { _aurixEpochColumnSeen = false; } catch (_) {}
       try { _aurixDeletedColumnSeen = false; _aurixUnionPushPending = false; } catch (_) {}   // v920 · SYNC-UNION: por cuenta
       try { _aurixRemoteRetryReset(); } catch (_) {}
+      try { _aurixAssetFpSeen.clear(); } catch (_) {}   // v920 · la «edición» se mide contra lo de ESTA cuenta
       try { _aurixLineageColumnSeen = false; } catch (_) {}
       try { _aurixLineageDirty = false; } catch (_) {}
       // Y el descubrimiento de la columna `intent`: es del esquema, no del usuario,
@@ -13116,7 +13120,10 @@ function _aurixRecordTxTombstone(asset, tx, at) {
   } catch (_) {}
 }
 function _aurixSyncTxKey(tx) {
-  if (!tx || !Number.isFinite(Number(tx.ts))) return null;
+  if (!tx) return null;
+  // Una aportación periódica confirmada ES su ocurrencia (regla + fecha): confirmada en dos dispositivos, una sola.
+  if (tx.rec) return 'rec:' + tx.rec;
+  if (!Number.isFinite(Number(tx.ts))) return null;
   return String(Number(tx.ts)) + (tx.rec ? '|rec:' + tx.rec : '') + (tx.flowId ? '|f:' + tx.flowId : '');
 }
 function _aurixSyncNum(v) { const n = Number(v); return Number.isFinite(n) ? n : 0; }
@@ -13160,6 +13167,19 @@ function _aurixSyncUnion(local, remote) {
       const k = _aurixSyncTxKey(tx); if (!k) continue;
       const cur = txMap.get(k);
       if (!cur || _aurixSyncNum(tx.editedAt) > _aurixSyncNum(cur.editedAt)) txMap.set(k, tx);
+    }
+    // Compra sintética heredada migrada POR SEPARADO en cada dispositivo con bundles anteriores (hora distinta):
+    // cada lado tiene UNA sola compra con la misma cantidad y precio y sin fecha de ejecución ⇒ es la misma; se
+    // conserva la del servidor. Dos compras reales distintas no dejan a cada lado con una sola compra idéntica.
+    {
+      const rt = (rh && rh.transactions) || [], lt = (lh && lh.transactions) || [];
+      if (rt.length === 1 && lt.length === 1) {
+        const r0 = rt[0], l0 = lt[0], kr = _aurixSyncTxKey(r0), kl = _aurixSyncTxKey(l0);
+        if (r0 && l0 && kr && kl && kr !== kl && r0.type === 'buy' && l0.type === 'buy' && !r0.rec && !l0.rec && !r0.flowId && !l0.flowId
+            && !r0.execDate && !l0.execDate && _aurixSyncNum(r0.qty) === _aurixSyncNum(l0.qty) && _aurixSyncNum(r0.price) === _aurixSyncNum(l0.price)) {
+          txMap.delete(kl); notes.push({ kind: 'legacy_opening_collapsed', id });
+        }
+      }
     }
     // Lápidas de operación: unión; una lápida sólo borra lo que no se editó después.
     const txTomb = new Map();
@@ -13302,6 +13322,12 @@ if (typeof window !== 'undefined') {
   window.addEventListener('online', async () => { try { if (_aurixRemoteLoadOutcome === 'failed') { _aurixRemoteRetryReset(); await _aurixResyncFromRemote('online'); if (_aurixRemoteLoadOutcome === 'failed') _aurixRemoteRetryNote(); } } catch (_) {} });
 }
 var _aurixDeletedColumnSeen = false;
+// La unión sólo se usa cuando la fila del servidor TIENE la columna de lápidas: sin ella un borrado no viajaría
+// y otro dispositivo lo resucitaría en bucle. Sin columna, todo sigue exactamente como en v919.
+function _aurixUnionLive(row) {
+  try { if (row && Object.prototype.hasOwnProperty.call(row, 'deleted_assets')) _aurixDeletedColumnSeen = true; } catch (_) {}
+  return _aurixDeletedColumnSeen === true;
+}
 // Decisiones de «gana uno» que pasan a ser UNIÓN. Se excluyen a propósito: el reset propio pendiente
 // (`tombstone`), el reset llegado de otro dispositivo (`remote-reset`) y la lectura fallida (`remote-unavailable`).
 // Un «remoto vacío más nuevo» con LÁPIDAS y sin un epoch de reset más nuevo es un BORRADO (otro dispositivo
@@ -13309,6 +13335,9 @@ var _aurixDeletedColumnSeen = false;
 function _aurixRemoteEmptyIsDeletion(remote) {
   try {
     if (!remote || !Array.isArray(remote.deleted_assets) || !remote.deleted_assets.length) return false;
+    // Un reset vacía también el historial; borrar el último activo lo conserva. Sin historial ⇒ reset, siempre.
+    const hasHist = (Array.isArray(remote.portfolio_history) && remote.portfolio_history.length) || (Array.isArray(remote.category_history) && remote.category_history.length);
+    if (!hasHist) return false;
     const rEpoch = Number(remote.portfolio_epoch_ms) || 0;
     const lEpoch = (typeof _aurixPortfolioEpoch === 'function') ? (Number(_aurixPortfolioEpoch()) || 0) : 0;
     return !(rEpoch > lEpoch);
@@ -13437,7 +13466,7 @@ async function _aurixResyncFromRemote(reason) {
     try { console.log('[SYNC][MERGE]', decision); } catch (_) {}
     // v920 · SYNC-UNION — fuera de un reset, UNIR (lo de los dos dispositivos se conserva) y, si la unión trae
     // algo que el servidor no tiene, subirla por la ruta protegida.
-    if (remote && Array.isArray(remote.assets) && (_AURIX_UNION_DECIDES.indexOf(decision.reason) !== -1 || (decision.reason === 'remote-reset' && _aurixRemoteEmptyIsDeletion(remote)))) {
+    if (remote && Array.isArray(remote.assets) && _aurixUnionLive(remote) && (_AURIX_UNION_DECIDES.indexOf(decision.reason) !== -1 || (decision.reason === 'remote-reset' && _aurixRemoteEmptyIsDeletion(remote)))) {
       const prep = _aurixUnionPrepare(remote);
       _aurixUnionAdopt(prep, prep.changedVsRemote ? null : _aurixRemoteUpdatedMs(remote));
       try { _aurixSyncState.lastMergeDecision = 'union:' + decision.reason; _aurixSyncState.lastAppliedSource = 'union'; } catch (_) {}
@@ -86273,7 +86302,9 @@ assetsListEl.addEventListener('click', e => {
         try { _aurixLedgerAssetRemoval(delAsset, Date.now()); } catch (_) {}
         try { _aurixRecordAssetTombstone(delId); } catch (_) {}   // v920 · SYNC-UNION
         assets = assets.filter(a => a.id !== delId);
-        // v920 · SYNC-UNION: borrar el último activo NO es un reset (su lápida basta; un reset borraría lo de otro dispositivo)
+        // v920 · SYNC-UNION: con la columna de lápidas, borrar el último activo NO es un reset (su lápida basta; un reset
+        // borraría lo de otro dispositivo). Sin ella, como en v919.
+        if (!_aurixDeletedColumnSeen) _persistEmptyPortfolioIfNeeded('delete');
         save('delete-asset');
         render(true);
         _flashCategoryCard(delType);
@@ -87241,7 +87272,8 @@ async function _mngDelete() {
   try { _aurixLedgerAssetRemoval(a, Date.now()); } catch (_) {}
   try { _aurixRecordAssetTombstone(id); } catch (_) {}   // v920 · SYNC-UNION
   assets = assets.filter(x => x.id !== id);
-  // v920 · SYNC-UNION: borrar el último activo NO es un reset (su lápida basta)
+  // v920 · SYNC-UNION: con la columna de lápidas, borrar el último activo NO es un reset (su lápida basta)
+  if (!_aurixDeletedColumnSeen) { try { _persistEmptyPortfolioIfNeeded('delete'); } catch (_) {} }
   save('delete-asset'); closeAssetManage(); render(true);
   try { _flashCategoryCard(delType); } catch (_) {}
   onPortfolioChange(true);
@@ -87426,7 +87458,8 @@ async function _adsDeleteActive() {
   try { _aurixLedgerAssetRemoval(a, Date.now()); } catch (_) {}
   try { _aurixRecordAssetTombstone(id); } catch (_) {}   // v920 · SYNC-UNION
   assets = assets.filter(x => x.id !== id);
-  // v920 · SYNC-UNION: borrar el último activo NO es un reset (su lápida basta)
+  // v920 · SYNC-UNION: con la columna de lápidas, borrar el último activo NO es un reset (su lápida basta)
+  if (!_aurixDeletedColumnSeen) { try { _persistEmptyPortfolioIfNeeded('delete'); } catch (_) {} }
   save('delete-asset');
   closeAssetDetail();
   try { _flashCategoryCard(delType); } catch (_) {}
@@ -94555,7 +94588,10 @@ async function _pushEmptyPortfolioToBackend() {
         // performance_state that could re-publish an old return after reset.
         performance_state:    null,
         updated_at: new Date().toISOString(),
+        // v920 · SYNC-UNION — un reset deja también las lápidas vacías: «vacío sin lápidas» = reset para el resto.
+        ...(_aurixDeletedColumnSeen ? { deleted_assets: [] } : {}),
       }, { onConflict: 'user_id' });
+    if (!error) { try { localStorage.removeItem(_aurixTombKey()); } catch (_) {} }
     if (error) { console.warn('[reset] remote user_portfolios clear FAILED:', error.message); return false; }
     // Hard-delete the backend snapshot source (own rows only, via RLS DELETE
     // policy). Best-effort: a failure here does NOT fail the reset (the epoch

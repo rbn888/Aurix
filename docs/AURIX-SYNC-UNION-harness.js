@@ -39,9 +39,13 @@ const txOf = (r, id) => (r.holdings.find(h => h.asset_id === id) || { transactio
 // 5 · La MISMA operación en los dos lados (misma identidad) ⇒ una sola vez
 { const t = tx(10, 2, 100), loc = { assets: [A('x')], holdings: [H('x', [t])] }, rem = { assets: [A('x')], holdings: [H('x', [Object.assign({}, t)])] };
   ok('5 · la misma operación sincronizada en los dos ⇒ cuenta una vez', txOf(c.U(loc, rem), 'x').length === 1); }
-// 6 · Dos compras iguales en momentos distintos ⇒ son DOS (podría ser una DCA real)
-{ const loc = { assets: [A('x')], holdings: [H('x', [tx(10, 1, 100)])] }, rem = { assets: [A('x')], holdings: [H('x', [tx(20, 1, 100)])] };
-  ok('6 · dos compras iguales en momentos distintos ⇒ se conservan las dos', txOf(c.U(loc, rem), 'x').length === 2); }
+// 6 · Dos compras iguales en momentos distintos ⇒ son DOS (podría ser una DCA real). Re-decidido en la revisión
+//     v920: el activo comparte su compra de alta y cada dispositivo añade una igual en su momento.
+{ const loc = { assets: [A('x')], holdings: [H('x', [tx(5, 1, 90), tx(10, 1, 100)])] }, rem = { assets: [A('x')], holdings: [H('x', [tx(5, 1, 90), tx(20, 1, 100)])] };
+  ok('6 · dos compras iguales en momentos distintos ⇒ se conservan las dos', txOf(c.U(loc, rem), 'x').length === 3); }
+// 6c · …también si llevan fecha de ejecución (operación real, no la sintética heredada)
+{ const loc = { assets: [A('x')], holdings: [H('x', [tx(10, 1, 100, { execDate: '2026-12-01' })])] }, rem = { assets: [A('x')], holdings: [H('x', [tx(20, 1, 100, { execDate: '2026-12-02' })])] };
+  ok('6c · compras reales con fecha de ejecución nunca se funden', txOf(c.U(loc, rem), 'x').length === 2); }
 // 7 · Editar el precio de una operación (misma ts) ⇒ gana la edición, sin duplicar
 { const loc = { assets: [A('x')], holdings: [H('x', [tx(10, 1, 105, { editedAt: 90 })])] }, rem = { assets: [A('x')], holdings: [H('x', [tx(10, 1, 100)])] };
   const t = txOf(c.U(loc, rem), 'x');
@@ -55,6 +59,9 @@ const txOf = (r, id) => (r.holdings.find(h => h.asset_id === id) || { transactio
 // 8b · …pero si B la editó después del borrado, se conserva
 { const loc = { assets: [A('x')], holdings: [H('x', [tx(10, 1, 1)], { deletedTx: [{ key: '20', deletedAt: 30 }] })] }, rem = { assets: [A('x')], holdings: [H('x', [tx(10, 1, 1), tx(20, 1, 2, { editedAt: 40 })])] };
   ok('8b · una operación editada después de su borrado se conserva', txOf(c.U(loc, rem), 'x').length === 2); }
+// 9b · La MISMA ocurrencia periódica confirmada por separado en dos dispositivos (horas distintas) ⇒ una vez
+{ const loc = { assets: [A('x')], holdings: [H('x', [tx(10, 1, 100, { rec: 'r1|2026-12-01' })])] }, rem = { assets: [A('x')], holdings: [H('x', [tx(30, 1, 101, { rec: 'r1|2026-12-01' })])] };
+  ok('9b · la misma aportación confirmada en dos dispositivos ⇒ una sola (la cantidad no se duplica)', txOf(c.U(loc, rem), 'x').length === 1); }
 // 9 · Aportación periódica confirmada en los dos (misma ts y rec) ⇒ una vez
 { const t = tx(10, 1, 100, { rec: 'r1' }), loc = { assets: [A('x')], holdings: [H('x', [t])] }, rem = { assets: [A('x')], holdings: [H('x', [Object.assign({}, t)])] };
   ok('9 · la misma aportación periódica en los dos ⇒ una vez', txOf(c.U(loc, rem), 'x').length === 1); }
@@ -88,6 +95,10 @@ const txOf = (r, id) => (r.holdings.find(h => h.asset_id === id) || { transactio
 // 14 · Pura: no toca las entradas
 { const loc = { assets: [A('x')], holdings: [H('x', [tx(10, 1, 1)])] }, snap = JSON.stringify(loc); c.U(loc, { assets: [A('y')], holdings: [H('y', [tx(2, 1, 1)])] });
   ok('14 · no modifica las entradas (pura)', JSON.stringify(loc) === snap); }
+// 16c · Compra sintética heredada YA divergente (migrada antes de v920 con horas distintas) ⇒ una sola
+{ const s1 = { type: 'buy', qty: 3, price: 100, ts: 1700000000000, pv: 2, pvPrice: 100 }, s2 = Object.assign({}, s1, { ts: 1700000999000 });
+  const r = c.U({ assets: [A('x')], holdings: [H('x', [s1])] }, { assets: [A('x')], holdings: [H('x', [s2])] });
+  ok('16c · compra heredada migrada por separado antes de v920 ⇒ UNA (se conserva la del servidor)', txOf(r, 'x').length === 1 && txOf(r, 'x')[0].ts === s2.ts && r.notes.some(n => n.kind === 'legacy_opening_collapsed')); }
 // 16b · Activo heredado (sin operaciones) migrado en DOS dispositivos ⇒ una sola compra, cantidad intacta
 { const ctx = { Date, Number, Math, _AURIX_TX_PRICE_CONTRACT: 2, _getLegacyAvgPrice: a => a.costBasis / a.qty };
   vm.createContext(ctx);

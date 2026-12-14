@@ -42,7 +42,7 @@ const FNS = ['convertToNewModel', 'convertFromNewToFlat', 'inferPriceSource', 'i
   '_aurixSyncUnion', '_aurixTombKey', '_aurixReadAssetTombs', '_aurixRecordAssetTombstone', '_aurixUnionPrepare', '_aurixUnionAdopt', '_aurixUnionPush',
   '_aurixContentFingerprint', '_aurixStructuralFingerprint', 'autoSaveToBackend', '_aurixAssetRemovalFlowId'];
 let clock = Date.parse('2026-12-14T10:00:00Z');
-function device(srv, flat, user = 'u1') {
+function device(srv, flat, user = 'u1', col = true) {   // col = la columna deleted_assets existe (requisito de publicación)
   const store = {};
   const ctx = {
     console: { log() {}, warn() {}, error() {} }, JSON, Object, Array, Math, Number, String, Promise, Error, Set, Map, isFinite,
@@ -68,7 +68,7 @@ function device(srv, flat, user = 'u1') {
   ctx.supabaseClient = { from: srv.from };
   vm.createContext(ctx);
   for (const c of ['_AURIX_LIVE_PRICE_KEYS', '_AURIX_LIVE_PRICE_PERSIST_MS', '_AURIX_LIVE_PUSH_DEFER_MS', '_AURIX_TOMB_KEY']) vm.runInContext(constSrc(c), ctx);
-  vm.runInContext('var _aurixLastSyncedStructFp = null; var _aurixLastBackendSaveOkAt = 0; var _aurixLastSyncedStructUser = null; var _aurixLivePushDeferUntil = 0; var _aurixDeletedColumnSeen = false; var _aurixPrevAssetCount = 0;', ctx);
+  vm.runInContext('var _aurixLastSyncedStructFp = null; var _aurixLastBackendSaveOkAt = 0; var _aurixLastSyncedStructUser = null; var _aurixLivePushDeferUntil = 0; var _aurixDeletedColumnSeen = ' + (col ? 'true' : 'false') + '; var _aurixPrevAssetCount = 0;', ctx);
   FNS.forEach(f => vm.runInContext(fnSrc(f), ctx));
   vm.runInContext('var __assetsRef = assets;', ctx);
   return ctx;
@@ -123,11 +123,13 @@ const run = (d, code) => vm.runInContext(code, d);
     const b = device(srv, [A('x'), A('y')]); clock += 1000; await run(b, 'autoSaveToBackend()');
     ok('5b · B (que aún tenía X) guarda ⇒ X NO resucita', srvIds(srv) === 'y' && devIds(b) === 'y', srvIds(srv));
   }
-  // 6 · Sin la columna de lápidas (SQL aún no aplicado) ⇒ no se envía, nada se rompe
+  // 6 · Sin la columna de lápidas (SQL aún no aplicado) ⇒ NO se une (un borrado no viajaría y resucitaría en
+  //     bucle): todo sigue como en v919 y la columna no se envía
   {
     const srv = makeServer({ user_id: 'u1', assets: [], holdings: [], updated_at: new Date(clock).toISOString() });
-    const d = device(srv, [A('x')]); await run(d, 'autoSaveToBackend()');
-    ok('6 · sin la columna nueva, la escritura no la incluye (compatibilidad)', !('deleted_assets' in srv.row) && srvIds(srv) === 'x');
+    const d = device(srv, [A('x')], 'u1', false); await run(d, 'autoSaveToBackend()');
+    ok('6 · sin la columna nueva no se usa la unión (ruta v919) ni se envía la columna', !('deleted_assets' in srv.row) && srvIds(srv) === 'x' && !srv.ops.some(o => o.op === 'select'), JSON.stringify(srv.ops));
+    ok('6b · el arranque y la resincronización sólo unen con la columna vista en la fila', (app.match(/Array\.isArray\((?:backendData|remote)\.assets\) && _aurixUnionLive\((?:backendData|remote)\) && \(_AURIX_UNION_DECIDES/g) || []).length === 2);
   }
   // 7 · Sin cambios respecto al servidor ⇒ no se escribe (no se mueve updated_at en balde)
   {
@@ -163,9 +165,11 @@ const run = (d, code) => vm.runInContext(code, d);
   // 10 · Un servidor vacío CON lápidas y sin epoch de reset más nuevo es un borrado, no un reset
   {
     const d = device(makeServer(null), []); vm.runInContext(fnSrc('_aurixRemoteEmptyIsDeletion'), d);
-    ok('10 · vacío + lápidas + mismo epoch ⇒ borrado (se une, no se vacía el dispositivo)', run(d, "_aurixRemoteEmptyIsDeletion({ assets: [], deleted_assets: [{ id: 'x', deletedAt: 1 }], portfolio_epoch_ms: 0 })") === true);
-    ok('10b · vacío + epoch de reset más nuevo ⇒ es un reset de verdad', run(d, "_aurixRemoteEmptyIsDeletion({ assets: [], deleted_assets: [{ id: 'x', deletedAt: 1 }], portfolio_epoch_ms: 5 })") === false);
-    ok('10c · los tres borrados ya no marcan «reset»', (app.match(/_persistEmptyPortfolioIfNeeded\('delete'\)/g) || []).length === 0);
+    ok('10 · vacío + lápidas + mismo epoch ⇒ borrado (se une, no se vacía el dispositivo)', run(d, "_aurixRemoteEmptyIsDeletion({ assets: [], deleted_assets: [{ id: 'x', deletedAt: 1 }], portfolio_epoch_ms: 0, portfolio_history: [{ t: 1 }] })") === true);
+    ok('10d · vacío + lápidas pero SIN historial ⇒ reset (un reset vacía el historial; borrar el último activo no)', run(d, "_aurixRemoteEmptyIsDeletion({ assets: [], deleted_assets: [{ id: 'x', deletedAt: 1 }], portfolio_epoch_ms: 0, portfolio_history: [], category_history: [] })") === false);
+    ok('10e · el reset deja también vacías las lápidas (servidor y dispositivo)', /deleted_assets: \[\] \} : \{\}\),\s*\}, \{ onConflict: 'user_id' \}\);\s*if \(!error\) \{ try \{ localStorage\.removeItem\(_aurixTombKey\(\)\);/.test(app));
+    ok('10b · vacío + epoch de reset más nuevo ⇒ es un reset de verdad', run(d, "_aurixRemoteEmptyIsDeletion({ assets: [], deleted_assets: [{ id: 'x', deletedAt: 1 }], portfolio_epoch_ms: 5, portfolio_history: [{ t: 1 }] })") === false);
+    ok('10c · con la columna, los tres borrados ya no marcan «reset» (sin ella, como en v919)', (app.match(/_persistEmptyPortfolioIfNeeded\('delete'\)/g) || []).length === 3 && (app.match(/if \(!_aurixDeletedColumnSeen\) (?:\{ try \{ )?_persistEmptyPortfolioIfNeeded\('delete'\)/g) || []).length === 3);
   }
   // 11 · Cerrar en A y comprar en B ⇒ la posición unida está VIVA (no se copia el cierre)
   {
