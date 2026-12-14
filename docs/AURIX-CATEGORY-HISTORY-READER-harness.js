@@ -538,7 +538,11 @@ console.log('\n17–18 · Chart, Performance and Preview V1 are byte-identical:'
   // PERMANENT invariants first — no git history required, so they block in CI forever.
   // The risk these actually guard is someone WIRING the reader into an owner that must
   // not depend on it; that is visible in the current file and needs no baseline.
-  const untouched = ['_aurixNormalizeBackendSnapshot','_aurixMergeSnapshotSources','_aurixHistorySourceForDisplay',
+  // v921 · UNA SOLA VERDAD — `_aurixHistorySourceForDisplay` SALE de esta lista con causa: el gráfico pasa a
+  // leer las capturas del SERVIDOR como su historia (más los puntos en vivo posteriores a la última captura) en
+  // vez de mezclarlas con la historia local de cada dispositivo. Ese cambio es el objetivo del SPEC y lo fija
+  // AURIX-CHART-SERVER-TRUTH-harness; los demás owners siguen fijados byte a byte.
+  const untouched = ['_aurixNormalizeBackendSnapshot','_aurixMergeSnapshotSources',
     '_aurixBackendHealth','_aurixBackendHealthSnapshot',
     '_aurixIntelligencePreviewFacts','_aurixIntelligencePreviewHTML'];
   // SPEC MONETIZATION M.02 B3 — `hasAurixPremiumAccess` SALE de la lista de

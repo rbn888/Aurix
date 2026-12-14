@@ -230,7 +230,11 @@ console.log('\nD · no regresión de v705 / v707');
     // display que la revisión adversarial tumbó— lo siguen afirmando los DOS owners que quedan fijados
     // byte a byte y, sobre todo, D2b. El orden y la forma del FRC los fija ahora
     // AURIX-CHART-TRUTH-CONTINUITY (sección FRC).
-    return ['_aurixRejectStalePriceSpikes', '_aurixHistorySourceForDisplay']
+    // v921 · UNA SOLA VERDAD — `_aurixHistorySourceForDisplay` SALE de esta lista con causa: el gráfico pasa a
+    // leer las capturas del SERVIDOR como su historia (más los puntos en vivo posteriores a la última captura) en
+    // vez de mezclarlas con la historia local de cada dispositivo. Ese cambio es el objetivo del SPEC y lo fija
+    // AURIX-CHART-SERVER-TRUTH-harness; los demás owners siguen fijados byte a byte.
+    return ['_aurixRejectStalePriceSpikes']
       .every(n => { const a = bodyOf(base, n), b = bodyOf(app, n); return !!a && !!b && a === b; });
   })());
   ok('D2b …y no queda rastro del filtro de la familia de display que se revirtió',

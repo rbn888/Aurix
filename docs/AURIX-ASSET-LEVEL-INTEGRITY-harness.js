@@ -420,7 +420,11 @@ console.log('\n19–23 · Chart, Performance, Reader, Preview, User Health:');
     // histórica sobre bytes por la que de verdad protege este owner.
     const FRONTEND_OWNERS = ['buildValidatedHistoricalSeries',
       'computePerformanceSnapshot', '_aurixComputePerformanceStateCandidate',
-      '_aurixNormalizeBackendSnapshot', '_aurixMergeSnapshotSources', '_aurixHistorySourceForDisplay',
+      // v921 · UNA SOLA VERDAD — `_aurixHistorySourceForDisplay` SALE de esta lista con causa: el gráfico pasa a
+      // leer las capturas del SERVIDOR como su historia (más los puntos en vivo posteriores a la última captura) en
+      // vez de mezclarlas con la historia local de cada dispositivo. Ese cambio es el objetivo del SPEC y lo fija
+      // AURIX-CHART-SERVER-TRUTH-harness; los demás owners siguen fijados byte a byte.
+      '_aurixNormalizeBackendSnapshot', '_aurixMergeSnapshotSources',
       '_aurixIntelligencePreviewFacts'];
     // M.05 PREMIUM CONVERSION — `_aurixIntelligencePreviewHTML` SALE de esta lista con causa,
     // igual que salió `_aurixCatHistWindow`: M.05 edita legítimamente su CTA (mandaba al
