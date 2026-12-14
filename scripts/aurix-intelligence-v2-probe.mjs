@@ -360,6 +360,57 @@ for (const E of ENGINES) {
         ok(`${T} recarga y vuelta: métrica y escenario persisten, etiquetas idénticas; cero duplicados`, per.n === 1 && per.tags.join(',') === tags0 && Array.isArray(per.dups) && per.dups.length === 0
           && per.m === 'liquidity', JSON.stringify(per));
       }
+      // ═══ F1 (14-12) · precisión y orden, medidos en el DOM (no regex sobre el código) ═══
+      { const f1 = await page.evaluate(`(function(){
+          var vis=function(e){ return e && e.getBoundingClientRect().width>0; }, num=function(x){ return parseFloat(String(x).replace(/\./g,'').replace(',','.')); };
+          var root=document.querySelector('.aurix-intcc'), txt=root ? root.innerText : '';
+          var dr=document.querySelector('.intcc-drivers'), rows=dr ? [].slice.call(dr.querySelectorAll('.intcc-drv-pct')).map(function(e){ return e.textContent.trim(); }) : [];
+          var dep=dr ? (dr.innerText.match(/(?:reúnen el|account for) ([\d.,]+)%/)||[])[1] : null;
+          var ws=[].slice.call(document.querySelectorAll('.intv22-scn-block[data-w]')).filter(vis).map(function(b){ return Number(b.getAttribute('data-w'))*100; });
+          var bars=[].slice.call(document.querySelectorAll('[data-hero-now],[data-hero-sim]')).map(function(e){ return e.textContent; });
+          var row=null; if (innerWidth>=1024) { var cs=['.intcc-radar','.intcc-drivers','.intcc-explore'].map(function(q){ return document.querySelector('.aurix-intcc > '+q); }).filter(vis);
+            var hero=document.querySelector('.aurix-intcc > .intcc-hero'); if (cs.length && vis(hero)) { var g=hero.getBoundingClientRect(); row={ left: Math.min.apply(null,cs.map(function(c){ return c.getBoundingClientRect().left; }))-g.left, right: g.right-Math.max.apply(null,cs.map(function(c){ return c.getBoundingClientRect().right; })), n: cs.length }; } }
+          return JSON.stringify({ txt: txt, rows: rows, dep: dep, ws: ws, bars: bars, row: row }); })()`);
+        const d = JSON.parse(f1);
+        ok(`${T} F1 plural: nunca «otras 1 inversiones»`, !/otras 1 inversiones|other 1 investments/.test(d.txt));
+        ok(`${T} F1 sin ticker en las equivalencias`, !/\(SPY\)/.test(d.txt));
+        if (d.dep && d.rows.length >= 2 && d.rows.every(x => /^\d/.test(x))) { const n = x => parseFloat(x.replace(',', '.')); const sum = d.rows.reduce((t, x) => t + n(x), 0);
+          ok(`${T} F1 Factores: las filas suman lo que dice la frase`, Math.abs(sum - n(d.dep)) < 0.051, JSON.stringify({ rows: d.rows, dep: d.dep })); }
+        ok(`${T} F1 ¿Y si…?: importes completos en las barras (sin «mil»/K)`, d.bars.every(b => !/\bmil\b|K\b/.test(b)), JSON.stringify(d.bars));
+        ok(`${T} F1 ¿Y si…?: ninguna fila a menos de 2 pp de otra`, d.ws.every((w, i) => d.ws.slice(0, i).every(o => Math.abs(o - w) >= 2)), JSON.stringify(d.ws));
+        if (d.row) ok(`${T} F1 escritorio: la fila Radar/Factores/Explora llena el ancho`, d.row.left < 2 && d.row.right < 2, JSON.stringify(d.row));
+        const vchip = await page.$('[data-intv21-evo-metric="value"]');
+        if (vchip && await vchip.isVisible()) { await vchip.click(); await page.waitForTimeout(400);
+          const v = await page.evaluate(`(function(){ var e=document.querySelector('.intv21-evo'); return e ? JSON.stringify({ m: e.getAttribute('data-metric'), head: (e.querySelector('.intv22-head')||{}).textContent||'', delta: ((e.querySelectorAll('.intv22-stats dd')[2])||{}).textContent||'' }) : 'null'; })()`);
+          const vv = JSON.parse(v);
+          ok(`${T} F1 Variación del valor: el cambio no lleva porcentaje`, !vv || vv.m !== 'value' || !/%/.test(vv.delta), v);
+          ok(`${T} F1 Variación del valor: sin rentabilidad separable no dice «subió/bajó»`, !vv || !/aún no hay datos|not enough data/i.test(vv.head) || !/subió|bajó|\brose\b|\bfell\b/.test(vv.head), v); }
+        if (w < 768) { await page.evaluate(`window.scrollTo(0, document.documentElement.scrollHeight)`); await page.waitForTimeout(250);
+          const ft = JSON.parse(await page.evaluate(`(function(){ var d=[].slice.call(document.querySelectorAll('.aurix-intcc .intcc-disclaimer')).filter(function(e){ return e.getBoundingClientRect().width>0; }).pop(), n=document.querySelector('.bottom-nav');
+            return JSON.stringify({ b: d ? d.getBoundingClientRect().bottom : null, nav: n && n.getBoundingClientRect().height ? n.getBoundingClientRect().top : innerHeight }); })()`));
+          ok(`${T} F1 móvil: la barra fija no tapa el pie legal`, ft.b == null || ft.b <= ft.nav + 0.5, JSON.stringify(ft)); }
+      }
+      // F1 · casos que una persona no garantiza: entradas preparadas, funciones reales.
+      if (kind === 'lucia') { const u = JSON.parse(await page.evaluate(`(function(){
+          var out={};
+          var W0=window._intv21Weights, tot=10000, mk=function(n,p){ return { a:{ type:'crypto', name:n }, name:n, type:'crypto', usd:tot*p/100, w:p/100 }; };
+          window._intv21Weights=function(){ return { total: tot, rows:[mk('A',66.6),mk('B',28.3),mk('C',4.5),mk('D',0.6)], classes:[{ bucket:'crypto', w:1 }] }; };
+          try { var d=_intv6InvestedDrivers(); out.drv={ labels:d.items.map(function(i){ return i.pctLabel; }), total:d.pctLabel || (d.pct+'%') }; } catch(e){ out.drv={ err:String(e) }; }
+          window._intv21Weights=W0;
+          var P0=_intv10Px, t=investableValueUSD(); _intv10Px={ at:Date.now(), loading:false, failed:false, px:{ gold:2650, btc:60000, spy:t/14.9 } };
+          var h=_intv10UnitsHtml(_intccEsc)||''; _intv10Px=P0;
+          var m=h.match(/is-spy[\\s\\S]*?intv10-big">([^<]+)<[\\s\\S]*?intv10-unit">([^<]+)</); out.spy=m ? { big:m[1], unit:m[2], tot:t, px:t/14.9 } : { html:h.slice(0,200) };
+          var ex=document.querySelector('.aurix-intcc > .intcc-explore');
+          if (ex && innerWidth>=1024) { var par=ex.parentNode, nx=ex.nextSibling; ex.remove();
+            var hero=document.querySelector('.aurix-intcc > .intcc-hero').getBoundingClientRect(), ra=document.querySelector('.aurix-intcc > .intcc-radar'), dv=document.querySelector('.aurix-intcc > .intcc-drivers');
+            out.noex={ left: ra.getBoundingClientRect().left-hero.left, right: hero.right-dv.getBoundingClientRect().right };
+            par.insertBefore(ex, nx); }
+          return JSON.stringify(out); })()`));
+        const n = x => parseFloat(String(x).replace(',', '.'));
+        ok(`${T} F1 Factores (66,6/28,3/4,5): filas y total suman igual`, u.drv && u.drv.labels && Math.abs(u.drv.labels.reduce((a, x) => a + n(x), 0) - n(u.drv.total)) < 0.051, JSON.stringify(u.drv));
+        ok(`${T} F1 equivalencia S&P 500: cuadra con el total y sin ticker`, u.spy && u.spy.big && Math.abs(n(u.spy.big) * u.spy.px - u.spy.tot) / u.spy.tot < 0.005 && !/SPY/.test(u.spy.unit), JSON.stringify(u.spy));
+        if (w >= 1024) ok(`${T} F1 escritorio sin Explora: Radar y Factores llenan la fila`, u.noex && u.noex.left < 2 && u.noex.right < 2, JSON.stringify(u.noex));
+      }
       if (process.env.SHOTS_ALL) await page.screenshot({ path: join(OUT, `${E}-${kind}-${lng}-${w}.png`), fullPage: true });
       await ctx.close();
     }

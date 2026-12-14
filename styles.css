@@ -21486,6 +21486,9 @@ body.gs-open { overflow: hidden; }
   .aurix-intv6:not(:has(.intcc-radar)) .intcc-explore  { grid-column: 7 / 13; }
   .aurix-intv6:not(:has(.intcc-drivers)) .intcc-radar  { grid-column: 1 / 7; }
   .aurix-intv6:not(:has(.intcc-drivers)) .intcc-explore { grid-column: 7 / 13; }
+  /* F1 · sin Explora (cero preguntas), Radar y Factores reparten la fila: nunca una columna vacía. */
+  .aurix-intv6:not(:has(.intcc-explore)):has(.intcc-drivers) .intcc-radar { grid-column: 1 / 7; }
+  .aurix-intv6:not(:has(.intcc-explore)):has(.intcc-radar) .intcc-drivers { grid-column: 7 / 13; }
   .aurix-intv6:not(:has(.intcc-timeline)) .intcc-watch { grid-column: 1 / 13; }
   .aurix-intv6:not(:has(.intcc-watch)) .intcc-timeline { grid-column: 1 / 13; }
   .aurix-intv6:not(:has(.intv4-changed)) .intv5-structure { grid-column: 1 / 13; }
