@@ -1484,6 +1484,16 @@ async function autoSaveToBackend(attempt = 1) {
   // AURIX-PERSIST-HARDEN-1: never push an empty/ambiguous assets array over a
   // populated remote — only live data or an explicit reset writes the columns.
   const safe = _aurixAssetsForBackend();
+  // v920 · SYNC-UNION — sin activos locales pero con BORRADOS pendientes (se borró el último): se sube la unión,
+  // que quita del servidor sólo lo borrado aquí y conserva lo del otro dispositivo.
+  if (safe.omit && !tombstone && typeof _aurixReadAssetTombs === 'function' && _aurixReadAssetTombs().length) {
+    if (_isSaving) return;
+    _isSaving = true;
+    try { const _u = await _aurixUnionPush('autosave-empty', { force: true }); _setSaveStatus(_u.ok ? 'saved' : 'failed'); try { if (_u.ok && typeof render === 'function') render(true); } catch (_) {} }
+    catch (_) { _setSaveStatus('failed'); }
+    finally { _isSaving = false; }
+    return;
+  }
   if (safe.omit) {
     _persistDebug('[persist-save-backend] skip (omit assets → preserve remote)', { reason: safe.reason });
     if (IS_DEV) console.warn('[DATA] skip autosave (empty/ambiguous, remote preserved)');
@@ -4425,7 +4435,7 @@ async function initPortfolioData(userId) {
   try { console.log('[SYNC][MERGE]', { phase: 'boot', apply: decision.apply, reason: decision.reason }); } catch (_) {}
   // v920 · SYNC-UNION — fuera de un reset, el arranque UNE lo local con el servidor en lugar de elegir una
   // cartera entera (antes «más activos gana» borraba los del otro dispositivo).
-  if (backendData && Array.isArray(backendData.assets) && _AURIX_UNION_DECIDES.indexOf(decision.reason) !== -1) {
+  if (backendData && Array.isArray(backendData.assets) && (_AURIX_UNION_DECIDES.indexOf(decision.reason) !== -1 || (decision.reason === 'remote-reset' && _aurixRemoteEmptyIsDeletion(backendData)))) {
     try {
       const localFlat0 = convertFromNewToFlat(localModel.assets || [], localModel.holdings || []);
       const prep = _aurixUnionPrepare(backendData, localFlat0);
@@ -13244,6 +13254,16 @@ function _aurixUnionAdopt(prep, syncedMs) {
 var _aurixDeletedColumnSeen = false;
 // Decisiones de «gana uno» que pasan a ser UNIÓN. Se excluyen a propósito: el reset propio pendiente
 // (`tombstone`), el reset llegado de otro dispositivo (`remote-reset`) y la lectura fallida (`remote-unavailable`).
+// Un «remoto vacío más nuevo» con LÁPIDAS y sin un epoch de reset más nuevo es un BORRADO (otro dispositivo
+// borró su último activo), no un reset: se une en lugar de vaciar este dispositivo.
+function _aurixRemoteEmptyIsDeletion(remote) {
+  try {
+    if (!remote || !Array.isArray(remote.deleted_assets) || !remote.deleted_assets.length) return false;
+    const rEpoch = Number(remote.portfolio_epoch_ms) || 0;
+    const lEpoch = (typeof _aurixPortfolioEpoch === 'function') ? (Number(_aurixPortfolioEpoch()) || 0) : 0;
+    return !(rEpoch > lEpoch);
+  } catch (_) { return false; }
+}
 var _AURIX_UNION_DECIDES = ['remote-more', 'local-more', 'remote-newer', 'local-current', 'remote-economically-behind', 'remote-empty-stale'];
 async function _aurixUnionPush(reason, opts) {
   const force = !!(opts && opts.force);   // el guardado automático ya decidió subir (incl. el respaldo de precios de 15 min)
@@ -13367,7 +13387,7 @@ async function _aurixResyncFromRemote(reason) {
     try { console.log('[SYNC][MERGE]', decision); } catch (_) {}
     // v920 · SYNC-UNION — fuera de un reset, UNIR (lo de los dos dispositivos se conserva) y, si la unión trae
     // algo que el servidor no tiene, subirla por la ruta protegida.
-    if (remote && Array.isArray(remote.assets) && _AURIX_UNION_DECIDES.indexOf(decision.reason) !== -1) {
+    if (remote && Array.isArray(remote.assets) && (_AURIX_UNION_DECIDES.indexOf(decision.reason) !== -1 || (decision.reason === 'remote-reset' && _aurixRemoteEmptyIsDeletion(remote)))) {
       const prep = _aurixUnionPrepare(remote);
       _aurixUnionAdopt(prep, prep.changedVsRemote ? null : _aurixRemoteUpdatedMs(remote));
       try { _aurixSyncState.lastMergeDecision = 'union:' + decision.reason; _aurixSyncState.lastAppliedSource = 'union'; } catch (_) {}
@@ -86200,7 +86220,7 @@ assetsListEl.addEventListener('click', e => {
         try { _aurixLedgerAssetRemoval(delAsset, Date.now()); } catch (_) {}
         try { _aurixRecordAssetTombstone(delId); } catch (_) {}   // v920 · SYNC-UNION
         assets = assets.filter(a => a.id !== delId);
-        _persistEmptyPortfolioIfNeeded('delete');
+        // v920 · SYNC-UNION: borrar el último activo NO es un reset (su lápida basta; un reset borraría lo de otro dispositivo)
         save('delete-asset');
         render(true);
         _flashCategoryCard(delType);
@@ -87168,7 +87188,7 @@ async function _mngDelete() {
   try { _aurixLedgerAssetRemoval(a, Date.now()); } catch (_) {}
   try { _aurixRecordAssetTombstone(id); } catch (_) {}   // v920 · SYNC-UNION
   assets = assets.filter(x => x.id !== id);
-  try { _persistEmptyPortfolioIfNeeded('delete'); } catch (_) {}
+  // v920 · SYNC-UNION: borrar el último activo NO es un reset (su lápida basta)
   save('delete-asset'); closeAssetManage(); render(true);
   try { _flashCategoryCard(delType); } catch (_) {}
   onPortfolioChange(true);
@@ -87353,7 +87373,7 @@ async function _adsDeleteActive() {
   try { _aurixLedgerAssetRemoval(a, Date.now()); } catch (_) {}
   try { _aurixRecordAssetTombstone(id); } catch (_) {}   // v920 · SYNC-UNION
   assets = assets.filter(x => x.id !== id);
-  try { _persistEmptyPortfolioIfNeeded('delete'); } catch (_) {}
+  // v920 · SYNC-UNION: borrar el último activo NO es un reset (su lápida basta)
   save('delete-asset');
   closeAssetDetail();
   try { _flashCategoryCard(delType); } catch (_) {}

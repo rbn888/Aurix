@@ -147,6 +147,25 @@ const run = (d, code) => vm.runInContext(code, d);
     const h = srv.row.holdings.find(h => h.asset_id === 'x');
     ok('8 · una compra nueva se une a las del servidor (2 operaciones, 3 unidades)', h.transactions.length === 2 && Number(h.quantity) === 3, JSON.stringify(h));
   }
+  // 9 · A borra su ÚLTIMO activo mientras B tiene otro ⇒ el servidor conserva el de B (antes era un «reset»)
+  {
+    const base = device(makeServer(null), [A('x'), A('y')]);
+    const srv = makeServer({ user_id: 'u1', ...run(base, 'convertToNewModel(assets)'), updated_at: new Date(clock).toISOString(), deleted_assets: [] });
+    const a = device(srv, []); clock += 1000; run(a, "_aurixRecordAssetTombstone('x')"); run(a, "_aurixRecordAssetTombstone('y')");
+    // B tenía además 'z' recién dado de alta
+    const b = device(srv, [A('x'), A('y'), A('z', 1, 5, 9000)]);
+    clock += 1000; await run(a, 'autoSaveToBackend()');
+    ok('9 · A borra sus dos últimos activos ⇒ se quitan del servidor', srvIds(srv) === '' && (srv.row.deleted_assets || []).length === 2, srvIds(srv));
+    clock += 1000; await run(b, 'autoSaveToBackend()');
+    ok('9b · B guarda ⇒ conserva su alta nueva Z y no resucita X ni Y', srvIds(srv) === 'z' && devIds(b) === 'z', srvIds(srv));
+  }
+  // 10 · Un servidor vacío CON lápidas y sin epoch de reset más nuevo es un borrado, no un reset
+  {
+    const d = device(makeServer(null), []); vm.runInContext(fnSrc('_aurixRemoteEmptyIsDeletion'), d);
+    ok('10 · vacío + lápidas + mismo epoch ⇒ borrado (se une, no se vacía el dispositivo)', run(d, "_aurixRemoteEmptyIsDeletion({ assets: [], deleted_assets: [{ id: 'x', deletedAt: 1 }], portfolio_epoch_ms: 0 })") === true);
+    ok('10b · vacío + epoch de reset más nuevo ⇒ es un reset de verdad', run(d, "_aurixRemoteEmptyIsDeletion({ assets: [], deleted_assets: [{ id: 'x', deletedAt: 1 }], portfolio_epoch_ms: 5 })") === false);
+    ok('10c · los tres borrados ya no marcan «reset»', (app.match(/_persistEmptyPortfolioIfNeeded\('delete'\)/g) || []).length === 0);
+  }
   console.log(`\n${fail ? '✗ FAIL' : '✓ PASS'}  ${pass} passed, ${fail} failed`);
   process.exit(fail ? 1 : 0);
 })().catch(e => { console.log('  ✗ excepción: ' + (e && e.stack)); process.exit(1); });
