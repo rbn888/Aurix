@@ -140,6 +140,9 @@ ok('5c · `_aurixRangeReturn` (la base que exige Intelligence) mira el instante 
     ok('8f · si hubo un reset mientras tanto, la respuesta se descarta', c._aurixBackendSnapshots.length === 10); }
   { const { c, st } = mk(B, { fresh: [n1] }); c._aurixBackendSnapshotsState = 'loading'; await c._aurixRefreshServerTruth('timer');
     ok('8g · nunca compite con una hidratación en curso', st.calls === 0); }
+  { const many = Array.from({ length: 1000 }, (_, i) => ({ ts: new Date(B[9].ts + (i + 1) * 15 * 60000).toISOString(), total_value_usd: 1, real_estate: 0 }));
+    const { c, st } = mk(B, { fresh: many }); await c._aurixRefreshServerTruth('timer');
+    ok('8j · tras una ausencia larga (página llena) sigue pidiendo páginas antes de publicar (nunca una serie a medias)', st.calls >= 2, st.calls); }
   ok('8h · se dispara cada 5 min con la app visible y al volver a primer plano', /setInterval\(function \(\) \{ if \(document\.visibilityState === 'visible'\) _aurixRefreshServerTruth\('timer'\); \}, _AURIX_SRV_TRUTH_REFRESH_MS\)/.test(app) && /visibilitychange', function \(\) \{ if \(document\.visibilityState === 'visible'\) _aurixRefreshServerTruth\('visible'\)/.test(app));
   ok('8i · historial de hasta 10 años (TOTAL no empieza a «correr» al año)', /const _AURIX_BACKEND_SNAPSHOT_LOOKBACK_DAYS = 3650;/.test(app));
   fin();

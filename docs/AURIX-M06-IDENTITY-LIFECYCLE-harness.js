@@ -394,7 +394,9 @@ console.log('\nC · MURO DE BETA PRIVADA · el DEFECTO es abierto, el muro es la
 
 console.log('\nD · no regresión de lo certificado');
 {
-  ok('D1 v705 intacto', (app.match(/_aurixRejectStalePriceSpikes/g) || []).length === 4);
+  // v921 · la QUINTA referencia es la relectura incremental `_aurixRefreshServerTruth`: también es una LECTURA de
+  // capturas (aplica el mismo filtro a lo que llega), no un owner de serie/rendimiento. Se exige que esté ahí.
+  ok('D1 v705 intacto', (app.match(/_aurixRejectStalePriceSpikes/g) || []).length === 5 && /async function _aurixRefreshServerTruth\([\s\S]{0,4000}?_aurixRejectStalePriceSpikes\(base\.concat\(fresh\)\)/.test(app));
   ok('D2 v706/v707 intactos', /invalidReason = 'insufficient_range_coverage'/.test(app) && /cached_range_coverage_insufficient/.test(app));
   ok('D3 v708 intacto', /const _AURIX_RENDER_BUCKET_ENABLED = true;/.test(app));
   ok('D4 el suelo de epoch del gráfico invertible NO se toca', /const AURIX_INVESTABLE_CHART_EPOCH = 1780704000000;/.test(app));

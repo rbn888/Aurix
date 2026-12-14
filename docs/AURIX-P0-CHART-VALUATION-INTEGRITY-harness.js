@@ -99,8 +99,10 @@ console.log('\n5 · el filtro vive ANTES del pipeline y no toca la serie financi
 {
   ok('5.1 se aplica en la lectura de snapshots, no en el render',
     /return _aurixRejectStalePriceSpikes\(data\.map/.test(app));
+  // v921 · la QUINTA referencia es la relectura incremental `_aurixRefreshServerTruth`: también es una LECTURA de
+  // capturas (aplica el mismo filtro a lo que llega), no un owner de serie/rendimiento. Se exige que esté ahí.
   ok('5.2 los owners de serie/rendimiento no lo referencian (no hay segundo dueño)',
-    (app.match(/_aurixRejectStalePriceSpikes/g) || []).length === 4,
+    (app.match(/_aurixRejectStalePriceSpikes/g) || []).length === 5 && /async function _aurixRefreshServerTruth\([\s\S]{0,4000}?_aurixRejectStalePriceSpikes\(base\.concat\(fresh\)\)/.test(app),
     String((app.match(/_aurixRejectStalePriceSpikes/g) || []).length));
   ok('5.3 no interpola ni suaviza: no hay una sola asignación de valor en el owner',
     !/total_value_usd\s*=/.test(extract('_aurixRejectStalePriceSpikes')) &&

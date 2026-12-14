@@ -661,7 +661,7 @@ try { if (typeof window !== 'undefined') _aurixInstallDiagnosticsShare(window); 
 // APPJS_V y que el `app.js?v=` que index solicita. Si se queda atrás, `executedVersion`
 // nunca iguala a `expected`, la coherencia es imposible y el aviso "nueva versión
 // disponible" se queda fijo para siempre por muchas recargas que haga el usuario.
-try { if (typeof window !== 'undefined') window.__AURIX_APPJS_VERSION__ = '880'; } catch (_) {}
+try { if (typeof window !== 'undefined') window.__AURIX_APPJS_VERSION__ = '881'; } catch (_) {}
 
 // ── OWNER ÚNICO DEL AVISO "NUEVA VERSIÓN DISPONIBLE" ────────────────────────────
 // Esta app NO tiene Service Worker: todas las referencias a `navigator.serviceWorker` sólo
@@ -2451,11 +2451,23 @@ async function _aurixRefreshServerTruth(reason) {
     const uid = currentUser.id, seq = _aurixBackendHydrateSeq, base = _aurixBackendSnapshots;
     const _resetGen = (typeof _aurixResetGeneration !== 'undefined') ? _aurixResetGeneration : 0;
     let lastTs = -Infinity; for (const r of base) if (r && r.ts > lastTs) lastTs = r.ts;
-    let res;
+    // Paginada hasta agotar (cursor ascendente): tras una ausencia larga (> 1000 capturas) nunca se publica una
+    // serie que acabe a medias; cualquier página fallida ⇒ no se asigna nada.
+    let res = { data: [], error: null };
     try {
-      res = await _aurixBackendPageWithTimeout(supabaseClient.from('portfolio_snapshots')
-        .select('ts,total_value_usd,real_estate,category_values,source,confidence,market_state,price_staleness')
-        .eq('user_id', uid).gt('ts', new Date(lastTs).toISOString()).order('ts', { ascending: true }).limit(1000));
+      let cursor = lastTs;
+      for (let pg = 0; pg < 12; pg++) {
+        const r = await _aurixBackendPageWithTimeout(supabaseClient.from('portfolio_snapshots')
+          .select('ts,total_value_usd,real_estate,category_values,source,confidence,market_state,price_staleness')
+          .eq('user_id', uid).gt('ts', new Date(cursor).toISOString()).order('ts', { ascending: true }).limit(1000));
+        if (!r || r.error || !Array.isArray(r.data)) { res = null; break; }
+        for (const x of r.data) res.data.push(x);
+        if (r.data.length < 1000) break;
+        const t = Date.parse(r.data[r.data.length - 1].ts);
+        if (!Number.isFinite(t) || t <= cursor) { res = null; break; }
+        cursor = t;
+        if (pg === 11) res = null;                       // presupuesto agotado ⇒ que lo resuelva una hidratación completa
+      }
     } catch (_) { res = null; }
     _aurixSrvRefreshInFlight = false;
     // Otra cuenta, otra hidratación o un reset entretanto ⇒ esta respuesta no vale.
