@@ -40,6 +40,10 @@ const scan = () => p.evaluate(() => {
     // Dentro de una tira con desplazamiento horizontal, salirse es lo esperado.
     let sc = e.parentElement, inScroll = false; while (sc && sc !== document.body) { const o = getComputedStyle(sc).overflowX; if (o === 'auto' || o === 'scroll') { inScroll = true; break; } sc = sc.parentElement; }
     if (inScroll) continue;
+    // Recortado por un contenedor (carrusel con overflow oculto): si queda ENTERO fuera de él, no se ve ⇒ no cuenta.
+    let clip = e.parentElement, hidden = false;
+    while (clip && clip !== document.body) { const ox = getComputedStyle(clip).overflowX; if (ox === 'hidden' || ox === 'clip') { const cr = clip.getBoundingClientRect(); if (r.left >= cr.right - 1 || r.right <= cr.left + 1) { hidden = true; break; } } clip = clip.parentElement; }
+    if (hidden) continue;
     // Un recorte con «…» puesto a propósito (nombres largos) no es un desborde.
     let el = e, ell = false; for (let i = 0; i < 3 && el; i++, el = el.parentElement) { if (getComputedStyle(el).textOverflow === 'ellipsis') { ell = true; break; } }
     if (ell) continue;

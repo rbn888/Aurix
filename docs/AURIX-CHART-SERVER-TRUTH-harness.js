@@ -1,8 +1,8 @@
 'use strict';
 // AURIX-CHART-SERVER-TRUTH-harness — v921 · UNA SOLA VERDAD del gráfico (founder: «una única verdad, como hacen
 // las mejores plataformas»). Ejecuta los bytes reales de app.js:
-//  · la historia del gráfico son las capturas del SERVIDOR (`portfolio_snapshots`, iguales para todos los
-//    dispositivos) + sólo los puntos en vivo POSTERIORES a la última captura;
+//  · la historia del gráfico son SÓLO las capturas del SERVIDOR (`portfolio_snapshots`, iguales para todos los
+//    dispositivos), releídas en silencio e incrementalmente para seguir al minuto;
 //  · la rentabilidad ancla en la primera captura del rango (antes saltaba las del servidor y anclaba en la
 //    historia local: «Historial insuficiente» en 7D/30D/1A con meses de capturas);
 //  · el límite por cambio de base del tipo (puntos ANTIGUOS del cliente) no se aplica a una captura del servidor;
@@ -56,8 +56,8 @@ const fe = (ts, total) => ({ ts, total, real_estate: 0 });
   const src = c._aurixHistorySourceForDisplay();
   const nBe = src.filter(p => p.source === 'backend_snapshot').length, tail = src.filter(p => p.source !== 'backend_snapshot');
   ok('1 · la historia es la del servidor (todas sus capturas)', nBe === 200, nBe);
-  ok('1b · del dispositivo sólo cuentan los puntos POSTERIORES a la última captura (el «ahora»)', tail.length === 2 && tail.every(p => p.ts > lastBe), JSON.stringify(tail.map(p => p.ts - lastBe)));
-  ok('1c · ningún punto local dentro del tramo del servidor (no hay dientes de sierra entre dispositivos)', !src.some(p => p.source !== 'backend_snapshot' && p.ts <= lastBe));
+  ok('1b · NINGÚN punto del dispositivo (ni dentro del tramo ni después): un solo régimen de valoración de punta a punta (revisión v921)', tail.length === 0, JSON.stringify(tail.map(p => p.ts - lastBe)));
+  ok('1c · la línea acaba en la última captura del servidor', src[src.length - 1].ts === lastBe);
   ok('1d · ordenada por tiempo', src.every((p, i) => i === 0 || p.ts >= src[i - 1].ts));
 }
 // 2 · Sin capturas (cuenta recién creada) ⇒ historia local, como antes
@@ -109,6 +109,42 @@ ok('5c · `_aurixRangeReturn` (la base que exige Intelligence) mira el instante 
   const c = world({ backend: B, local, flagOff: true });
   ok('6 · con el interruptor apagado se vuelve a la mezcla anterior', c._aurixHistorySourceForDisplay().some(p => p.source !== 'backend_snapshot' && p.ts < B[49].ts));
 }
+// 8 · Relectura incremental y silenciosa (tiempo real sin mezclar valoraciones)
+(async () => {
+  const mk = (rows, opts) => {
+    opts = opts || {};
+    const st = { gt: null, calls: 0 };
+    const c = world({ backend: rows });
+    c._aurixBackendSnapshotsState = 'ready'; c._aurixBackendHydrateInFlight = false; c._aurixBackendHydrateSeq = 1;
+    c._aurixResetGeneration = 0; c._aurixIsResetStale = () => !!opts.resetStale; c.repaints = 0;
+    c._aurixNoteCanonicalOutcome = () => { c.repaints++; }; c._aurixForceMergedChartRepaint = () => {};
+    c._aurixBackendPageWithTimeout = q => q;
+    c._aurixRejectStalePriceSpikes = a => a;
+    c.supabaseClient = { from: () => { const b = { select() { return b; }, eq() { return b; }, gt(k, v) { st.gt = v; return b; }, order() { return b; }, limit() { return b; },
+      then(res) { st.calls++; if (opts.switchUser) c.currentUser = { id: 'u2' }; return Promise.resolve(opts.fail ? { data: null, error: { message: 'x' } } : { data: opts.fresh || [], error: null }).then(res); } }; return b; } };
+    vm.runInContext(constSrc('_AURIX_SRV_TRUTH_REFRESH_MS') + '\nvar _aurixSrvRefreshInFlight = false, _aurixSrvRefreshLastAt = 0;\nasync ' + fnSrc('_aurixRefreshServerTruth'), c);
+    return { c, st };
+  };
+  const B = be(10), lastIso = new Date(B[9].ts).toISOString();
+  const n1 = { ts: new Date(B[9].ts + 15 * 60000).toISOString(), total_value_usd: 100100, real_estate: 0 };
+  { const { c, st } = mk(B, { fresh: [n1] }); const r = await c._aurixRefreshServerTruth('timer');
+    ok('8 · pide SÓLO las capturas posteriores a la última que tiene', st.gt === lastIso, st.gt);
+    ok('8b · añade la nueva, repinta y no pasa por «cargando»', r === true && c._aurixBackendSnapshots.length === 11 && c.repaints === 1 && c._aurixBackendSnapshotsState === 'ready'); }
+  { const { c } = mk(B, { fresh: [] }); const r = await c._aurixRefreshServerTruth('timer');
+    ok('8c · sin capturas nuevas no repinta nada', r === false && c.repaints === 0 && c._aurixBackendSnapshots.length === 10); }
+  { const { c } = mk(B, { fail: true }); await c._aurixRefreshServerTruth('timer');
+    ok('8d · un fallo de red no toca lo que se ve', c._aurixBackendSnapshots.length === 10 && c.repaints === 0); }
+  { const { c } = mk(B, { fresh: [n1], switchUser: true }); await c._aurixRefreshServerTruth('timer');
+    ok('8e · si cambia la cuenta mientras tanto, la respuesta se descarta', c._aurixBackendSnapshots.length === 10); }
+  { const { c } = mk(B, { fresh: [n1], resetStale: true }); await c._aurixRefreshServerTruth('timer');
+    ok('8f · si hubo un reset mientras tanto, la respuesta se descarta', c._aurixBackendSnapshots.length === 10); }
+  { const { c, st } = mk(B, { fresh: [n1] }); c._aurixBackendSnapshotsState = 'loading'; await c._aurixRefreshServerTruth('timer');
+    ok('8g · nunca compite con una hidratación en curso', st.calls === 0); }
+  ok('8h · se dispara cada 5 min con la app visible y al volver a primer plano', /setInterval\(function \(\) \{ if \(document\.visibilityState === 'visible'\) _aurixRefreshServerTruth\('timer'\); \}, _AURIX_SRV_TRUTH_REFRESH_MS\)/.test(app) && /visibilitychange', function \(\) \{ if \(document\.visibilityState === 'visible'\) _aurixRefreshServerTruth\('visible'\)/.test(app));
+  ok('8i · historial de hasta 10 años (TOTAL no empieza a «correr» al año)', /const _AURIX_BACKEND_SNAPSHOT_LOOKBACK_DAYS = 3650;/.test(app));
+  fin();
+})();
+function fin() {
 // 7 · Cableado
 {
   ok('7 · la copia se guarda con cada lectura completa del historial', /_aurixBackendSnapshots = rows;[^\n]*\n\s*try \{ _aurixSrvTruthSave\(rows\); \}/.test(app));
@@ -119,3 +155,4 @@ ok('5c · `_aurixRangeReturn` (la base que exige Intelligence) mira el instante 
 }
 console.log(`\n${fail ? '✗ FAIL' : '✓ PASS'}  ${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
+}
