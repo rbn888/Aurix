@@ -13051,6 +13051,31 @@ function _aurixRemoteLosesEconomicGround(localModel, remote) {
 //   · Cantidad, coste y realizado NO se combinan aquí: se marcan para recalcular desde las operaciones unidas.
 // Entrada: { assets, holdings, deletedAssets? } de cada lado (modelo del servidor). Salida: la unión, las
 // lápidas unidas y los avisos. No toca estado global.
+// Lápidas locales de ACTIVOS borrados, por cuenta (la clave lleva el usuario: nunca se leen las de otra cuenta).
+const _AURIX_TOMB_KEY = 'aurix_deleted_assets_v1';
+function _aurixTombKey() { try { return (typeof currentUser !== 'undefined' && currentUser && currentUser.id) ? _AURIX_TOMB_KEY + '_' + currentUser.id : null; } catch (_) { return null; } }
+function _aurixReadAssetTombs() {
+  const k = _aurixTombKey(); if (!k) return [];
+  try { const a = JSON.parse(localStorage.getItem(k) || '[]'); return Array.isArray(a) ? a.filter(d => d && d.id) : []; } catch (_) { return []; }
+}
+function _aurixRecordAssetTombstone(id, at) {
+  const k = _aurixTombKey(); if (!k || !id) return;
+  try {
+    const list = _aurixReadAssetTombs().filter(d => d.id !== id);
+    list.push({ id: String(id), deletedAt: Number.isFinite(at) ? at : Date.now() });
+    localStorage.setItem(k, JSON.stringify(list.slice(-500)));
+  } catch (_) {}
+}
+// Lápida de una OPERACIÓN dentro de su activo (viaja con la posición).
+function _aurixRecordTxTombstone(asset, tx, at) {
+  try {
+    if (!asset || !tx) return;
+    const key = _aurixSyncTxKey(tx); if (!key) return;
+    const list = (Array.isArray(asset.deletedTx) ? asset.deletedTx : []).filter(d => d && d.key !== key);
+    list.push({ key, deletedAt: Number.isFinite(at) ? at : Date.now() });
+    asset.deletedTx = list.slice(-500);
+  } catch (_) {}
+}
 function _aurixSyncTxKey(tx) {
   if (!tx || !Number.isFinite(Number(tx.ts))) return null;
   return String(Number(tx.ts)) + (tx.rec ? '|rec:' + tx.rec : '') + (tx.flowId ? '|f:' + tx.flowId : '');
@@ -14960,6 +14985,7 @@ function aurixCashOperation(op, params) {
       const undo = -(Number(tx.qty) || 0) * sign;
       asset.qty       = +(Number(asset.qty || 0) + undo).toFixed(2);
       asset.costBasis = Math.max(0, +(Number(asset.costBasis || 0) + undo).toFixed(2));
+      try { _aurixRecordTxTombstone(asset, asset.transactions[i]); } catch (_) {}   // v920 · que no resucite desde otro dispositivo
       asset.transactions.splice(i, 1);
       _aurixRevokeFlow(flowId);                    // tombstone: el evento no se borra
       out.ok = true; out.flowId = flowId; out.balance = asset.qty;
@@ -15804,6 +15830,7 @@ function convertToNewModel(flatAssets) {
     // distribución). Va en el mismo jsonb de holdings — sin cambio de esquema,
     // como `realizedPnL` — y sólo cuando está cerrada.
     ...(a.lifecycleStatus === 'closed' ? { lifecycleStatus: 'closed', closedAt: a.closedAt || null } : {}),
+    ...((Array.isArray(a.deletedTx) && a.deletedTx.length) ? { deletedTx: a.deletedTx } : {}),   // v920 · SYNC-UNION: operaciones borradas
   }));
   return { assets: catalogAssets, holdings };
 }
@@ -15934,6 +15961,7 @@ function convertFromNewToFlat(catalogAssets, holdings, fallbackById) {
       rent:          asset.rent       ?? null,
       location:      asset.location   ?? null,   // WL.1: round-trip Wealth Location metadata
       ...((typeof _aurixHoldingIsClosed === 'function' && _aurixHoldingIsClosed(h)) ? { lifecycleStatus: 'closed', closedAt: h.closedAt || null } : {}),
+      ...((Array.isArray(h.deletedTx) && h.deletedTx.length) ? { deletedTx: h.deletedTx } : {}),   // v920 · SYNC-UNION (ida y vuelta)
     };
   }).filter(Boolean);
 }
@@ -86008,6 +86036,7 @@ assetsListEl.addEventListener('click', e => {
         // reducción se bloqueaba en disco y `save()` restauraba la fila desde el
         // último estado válido, así que la eliminación no persistía.
         try { _aurixLedgerAssetRemoval(delAsset, Date.now()); } catch (_) {}
+        try { _aurixRecordAssetTombstone(delId); } catch (_) {}   // v920 · SYNC-UNION
         assets = assets.filter(a => a.id !== delId);
         _persistEmptyPortfolioIfNeeded('delete');
         save('delete-asset');
@@ -86826,6 +86855,7 @@ document.getElementById('adTxList').addEventListener('click', e => {
     if (!asset || !asset.transactions) return;
     const idx = parseInt(delBtn.dataset.index, 10);
     if (isNaN(idx) || idx < 0 || idx >= asset.transactions.length) return;
+    try { _aurixRecordTxTombstone(asset, asset.transactions[idx]); } catch (_) {}   // v920 · SYNC-UNION
     asset.transactions.splice(idx, 1);
     syncCostBasisFromTransactions(asset);
     save('edit-transaction');
@@ -86913,6 +86943,7 @@ function _aurixEditTxPrice(assetId, ts, type, newPrice) {
   if (!before.clean || !after.clean || !Number.isFinite(after.realized - before.realized)) return { ok: false, reason: 'not_reconstructible' };
   if (!(Number.isFinite(Number(tx.mkt)) && Number(tx.mkt) > 0)) tx.mkt = oldPx;
   tx.price = px; tx.pv = _AURIX_TX_PRICE_CONTRACT; tx.pvPrice = px;
+  tx.editedAt = Date.now();   // v920 · SYNC-UNION: la edición más reciente gana entre dispositivos
   const dRealized = after.realized - before.realized;
   if (Math.abs(dRealized) > 1e-9) asset.realizedPnL = Number(asset.realizedPnL || 0) + dRealized;
   syncCostBasisFromTransactions(asset);
@@ -86973,6 +87004,7 @@ async function _mngDelete() {
   // mismo owner que las demás rutas de eliminación: el valor sale del patrimonio
   // y queda registrado, así que la caída no se lee como pérdida de mercado.
   try { _aurixLedgerAssetRemoval(a, Date.now()); } catch (_) {}
+  try { _aurixRecordAssetTombstone(id); } catch (_) {}   // v920 · SYNC-UNION
   assets = assets.filter(x => x.id !== id);
   try { _persistEmptyPortfolioIfNeeded('delete'); } catch (_) {}
   save('delete-asset'); closeAssetManage(); render(true);
@@ -87157,6 +87189,7 @@ async function _adsDeleteActive() {
   // mismo owner que las demás rutas de eliminación: el valor sale del patrimonio
   // y queda registrado, así que la caída no se lee como pérdida de mercado.
   try { _aurixLedgerAssetRemoval(a, Date.now()); } catch (_) {}
+  try { _aurixRecordAssetTombstone(id); } catch (_) {}   // v920 · SYNC-UNION
   assets = assets.filter(x => x.id !== id);
   try { _persistEmptyPortfolioIfNeeded('delete'); } catch (_) {}
   save('delete-asset');
