@@ -28115,7 +28115,19 @@ function _renderDashboardDiscover() {
     if (f && f.text) reading = f;
   } catch (_) { reading = null; }
   const lock = `<span class="pgw-row-ic is-lock" aria-hidden="true">${_wsCapIconHtml('lock')}</span>`;
-  const intViz = `<span class="pgw-orb" aria-hidden="true"></span>
+  // v923 · LA ESFERA DE INTELLIGENCE, NO UN DIBUJO APARTE: la misma pieza que el héroe de su portada
+  // (núcleo, anillos, halo y pulso), siempre decorativa aquí — la promo no abre la conversación.
+  const intViz = `<div class="pgw-orb" aria-hidden="true">
+        <div class="intcc-orb">
+          <span class="intcc-orb-glow"></span>
+          <span class="intcc-orb-ring intcc-orb-ring--1"></span>
+          <span class="intcc-orb-ring intcc-orb-ring--2"></span>
+          <span class="intcc-orb-core"></span>
+          <svg class="intcc-orb-ecg" viewBox="0 0 120 40" preserveAspectRatio="none">
+            <path pathLength="100" d="M0 20 H28 L33 20 L38 7 L44 33 L50 20 L62 20 L68 20 L73 13 L79 27 L85 20 H120"/>
+          </svg>
+        </div>
+      </div>
       <ul class="pgw-rows">
         ${reading ? `<li class="pgw-row is-real"><span class="pgw-row-ic is-dot" aria-hidden="true"></span><span class="pgw-row-t">${esc(_aurixIntPreviewFactText(reading))}</span></li>` : ''}
         <li class="pgw-row is-locked">${lock}<span class="pgw-row-t">${esc(t('pgw_int_l2'))}${sr(' · ' + t('pgw_locked_sr'))}</span></li>

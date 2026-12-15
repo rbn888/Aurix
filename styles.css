@@ -29968,34 +29968,27 @@ input.ws4-num.is-invalid {
    núcleo blanco azulado arriba a la izquierda, el cuerpo azul y una sombra en la parte baja
    que le da volumen; la sombra interior marca el borde. Respira su reflejo interior y su
    halo (ver la luz ambiental); con hover/focus se enciende claramente. */
+/* v923 · LA ESFERA ES LA DE INTELLIGENCE (`.intcc-orb`, con su núcleo, anillos, halo y pulso), al tamaño
+   del héroe de su portada. `.pgw-orb` es sólo su caja: fija el azul del orbe y el tamaño, y el pozo
+   recorta el halo difuminado (sale ~28 % de la caja) para que no ensucie el borde de la tarjeta. */
+.pgw-card.is-int .pgw-viz { overflow: hidden; }
 .pgw-orb {
-  position: relative; flex: 0 0 auto; width: 60px; height: 60px; border-radius: 50%;
-  background:
-    radial-gradient(circle at 33% 29%, rgba(246,250,255,1), rgba(176,206,255,0.95) 16%, rgba(96,152,255,0.72) 38%, rgba(44,86,200,0.55) 60%, rgba(18,36,104,0.9) 82%),
-    radial-gradient(circle at 70% 78%, rgba(6,12,40,0.55), transparent 58%);
-  box-shadow: inset -5px -7px 12px rgba(4,10,36,0.55), inset 3px 4px 9px rgba(190,215,255,0.28), 0 0 30px rgba(74,130,240,0.42);
+  --orb-c: 77,141,255; --pgw-orb: 112px;
+  position: relative; flex: 0 0 auto; display: grid; place-items: center;
+  width: var(--pgw-orb); height: var(--pgw-orb);
   transition: filter .3s ease;
 }
-/* El reflejo interior: un brillo más pequeño que la esfera (inset 14 %) que se desliza unos
-   píxeles DENTRO de ella; nunca asoma por el borde. */
-.pgw-orb::before {
-  content: ''; position: absolute; inset: 14%; border-radius: 50%; pointer-events: none;
-  background: radial-gradient(circle at 40% 36%, rgba(255,255,255,0.95), rgba(160,200,255,0.4) 44%, transparent 72%);
-  opacity: .4;
-}
-.pgw-orb::after {
-  content: ''; position: absolute; left: 50%; top: 50%; width: 84px; height: 84px;
-  transform: translate(-50%, -50%); border-radius: 50%; pointer-events: none;
-  border: 1px solid rgba(130,180,255,0.32);
-  background: radial-gradient(circle, rgba(74,130,240,0.18), transparent 68%);
-}
+.pgw-orb .intcc-orb { width: var(--pgw-orb); height: var(--pgw-orb); }
+/* El halo de la portada sale un 28 % de la caja; aquí, pegado al borde del pozo, ese recorte se veía como
+   una placa recta detrás de la esfera (móvil sobre todo). Dentro de la tarjeta el halo sale sólo un 12 % y
+   se apaga ANTES del borde: queda sólo la esfera, sin recuadro. */
+.pgw-orb .intcc-orb-glow { inset: -12%; filter: blur(9px); }
 /* Hover/focus: claramente más luminosa (esfera y halo), sin tocar geometría. */
-.pgw-card:hover .pgw-orb, .pgw-card:focus-within .pgw-orb { filter: brightness(1.28) saturate(1.08); }
-/* LA LECTURA, DESPLAZADA CON SU HALO: el halo (84 px sobre 60) sobresale 12 px de la esfera
-   (12,9 con la respiración); 38 px de separación dejan ~25 px reales entre el borde visible
-   del halo y el texto (24–28 en escritorio). Esfera y lectura, centradas en vertical como
-   una sola composición; el texto conserva su margen derecho. */
-.pgw-card.is-int .pgw-viz { gap: 38px; padding-left: 24px; }
+.pgw-card:hover .pgw-orb, .pgw-card:focus-within .pgw-orb { filter: brightness(1.22) saturate(1.08); }
+/* LA LECTURA, JUNTO A SU ESFERA: el anillo exterior vive 6 % dentro de la caja, así que 20 px de
+   separación dejan ~27 px entre el anillo visible y el texto (24–28; 16–20 en móvil). Esfera y lectura, centradas en
+   vertical como una sola composición; el texto conserva su margen derecho. */
+.pgw-card.is-int .pgw-viz { gap: 20px; padding-left: 18px; padding-right: 20px; }
 /* LA CAJA DE HERRAMIENTAS, UNA SOLA COMPOSICIÓN HORIZONTAL: rejilla 4×2 de ocho iconos
    publicados + los tres verbos, discretos, repartidos en la misma altura que la rejilla; el
    conjunto centrado en el pozo (mismo margen arriba y abajo, y a izquierda y derecha). `--t` es
@@ -30029,11 +30022,17 @@ input.ws4-num.is-invalid {
 }
 .pgw-row[data-ws-accent] .pgw-row-ic.is-dot::before { background: rgb(var(--ws-a)); box-shadow: 0 0 8px rgba(var(--ws-a), 0.6); }
 .pgw-row.is-real { font-weight: 600; color: rgba(255,255,255,0.96); }
+/* v923 · LA LECTURA REAL MANDA: es lo único que la promo afirma de SU cartera, así que pesa como un titular
+   (16 px, tracking ceñido) y se separa de las dos capas bloqueadas, que bajan un punto y se agrupan. */
+.pgw-card.is-int .pgw-rows { gap: 9px; }
+.pgw-card.is-int .pgw-row.is-real { font-size: 16px; line-height: 1.38; font-weight: 650; letter-spacing: -0.008em; margin-bottom: 6px; }
+.pgw-card.is-int .pgw-row.is-real .pgw-row-ic { height: 22px; }
+.pgw-card.is-int .pgw-row.is-real .pgw-row-ic.is-dot::before { width: 7px; height: 7px; }
 .pgw-row.is-locked { color: rgba(176,196,232,0.82); }
 .pgw-row-ic.is-lock { color: rgba(160,192,255,0.85); }
 .pgw-row-ic.is-lock .wsfc-cap-svg { width: 14px; height: 14px; }
 /* Los tres verbos de Workspace, solos: más cuerpo, y el acento de la herramienta que lo hace. */
-.pgw-row.is-verb { font-size: 15px; line-height: 1.2; align-items: center; }
+.pgw-row.is-verb { font-size: 16px; line-height: 1.2; align-items: center; letter-spacing: -0.005em; }
 .pgw-row.is-verb .pgw-verb { font-weight: 600; }
 .pgw-verb { font-weight: 700; color: rgb(var(--ws-a, 120,170,255)); }
 .pgw-t { margin: 0 0 6px; font-size: 17px; font-weight: 750; color: var(--text-bright); letter-spacing: -0.005em; }
@@ -30063,8 +30062,10 @@ input.ws4-num.is-invalid {
    el alto mínimo de la banda y el CTA anclado abajo siguen igualándolas. */
 @supports (grid-template-rows: subgrid) {
   @media (min-width: 701px) {
-    .pgw-grid { grid-auto-rows: auto; grid-template-rows: auto auto 1fr auto; row-gap: 0; }
-    .pgw-card { display: grid; grid-row: span 4; grid-template-rows: subgrid; row-gap: 0; }
+    /* v923 · CINCO FILAS, NO CUATRO: pozo · rótulo Premium · título · texto · CTA. Con cuatro (de antes de
+       que v882 añadiera el rótulo) el CTA caía en la fila del texto y lo PISABA («Explorar Espacio»). */
+    .pgw-grid { grid-auto-rows: auto; grid-template-rows: auto auto auto 1fr auto; row-gap: 0; }
+    .pgw-card { display: grid; grid-row: span 5; grid-template-rows: subgrid; row-gap: 0; }
     .pgw-cta { align-self: end; justify-self: start; }
   }
 }
@@ -30072,12 +30073,20 @@ input.ws4-num.is-invalid {
    (≤ scale 1.02), 6 s ease-in-out. Las herramientas: se encienden por turnos en ~2 s y
    descansan ~6 antes de repetir (ciclo de 8 s). Sólo transform/opacity; en PAUSA salvo con
    `.pgw-on` (sección visible y pestaña activa). */
-@keyframes pgwOrbLight { 0%, 100% { transform: translate(-4px, -4px); opacity: .36; } 50% { transform: translate(5px, 4px); opacity: .78; } }
-@keyframes pgwHalo     { 0%, 100% { transform: translate(-50%, -50%) scale(1); opacity: .82; } 50% { transform: translate(-50%, -50%) scale(1.02); opacity: 1; } }
 @keyframes pgwCycle    { 0% { opacity: 0; } 3% { opacity: .9; } 9% { opacity: 0; } 100% { opacity: 0; } }
-.pgw-orb::before { animation: pgwOrbLight 6s ease-in-out infinite paused; }
-.pgw-orb::after  { animation: pgwHalo 6s ease-in-out infinite paused; }
+/* v923 · Cada verbo se enciende cuando termina la pasada de las ocho herramientas (~1,8 s), con el mismo
+   ciclo de 8 s: herramientas → calcula → organiza → planifica → reposo. Y el punto de la lectura real late
+   con el halo de la esfera (4,2 s), para que lectura y esfera se lean como una sola pieza. */
+@keyframes pgwVerb     { 0%, 100% { transform: scale(1); box-shadow: 0 0 8px rgba(var(--ws-a), 0.6); } 3% { transform: scale(1.7); box-shadow: 0 0 14px rgba(var(--ws-a), 1); } 10% { transform: scale(1); box-shadow: 0 0 8px rgba(var(--ws-a), 0.6); } }
+@keyframes pgwReadDot  { 0%, 100% { opacity: .7; } 50% { opacity: 1; } }
+.pgw-orb .intcc-orb-glow, .pgw-orb .intcc-orb-ring, .pgw-orb .intcc-orb-ecg path { animation-play-state: paused; }
 .pgw-tile::after { animation: pgwCycle 8s linear infinite paused; }
+.pgw-row.is-verb .pgw-row-ic.is-dot::before { animation: pgwVerb 8s ease-out 1.9s infinite paused; }
+.pgw-row.is-verb:nth-child(2) .pgw-row-ic.is-dot::before { animation-delay: 2.25s; }
+.pgw-row.is-verb:nth-child(3) .pgw-row-ic.is-dot::before { animation-delay: 2.6s; }
+.pgw-row.is-real .pgw-row-ic.is-dot::before { animation: pgwReadDot 4.2s cubic-bezier(0.45, 0, 0.55, 1) infinite paused; }
+.pgw-on .pgw-orb .intcc-orb-glow, .pgw-on .pgw-orb .intcc-orb-ring, .pgw-on .pgw-orb .intcc-orb-ecg path,
+.pgw-on .pgw-row-ic.is-dot::before { animation-play-state: running; }
 .pgw-tile:nth-child(2)::after { animation-delay: .22s; }
 .pgw-tile:nth-child(3)::after { animation-delay: .44s; }
 .pgw-tile:nth-child(4)::after { animation-delay: .66s; }
@@ -30085,23 +30094,26 @@ input.ws4-num.is-invalid {
 .pgw-tile:nth-child(6)::after { animation-delay: 1.1s; }
 .pgw-tile:nth-child(7)::after { animation-delay: 1.32s; }
 .pgw-tile:nth-child(8)::after { animation-delay: 1.54s; }
-.pgw-on .pgw-orb::before, .pgw-on .pgw-orb::after, .pgw-on .pgw-tile::after { animation-play-state: running; }
+.pgw-on .pgw-tile::after { animation-play-state: running; }
 /* Dos columnas estrechas (701–1023): v846 medía aquí lo que medían las filas de Workspace
    partidas en dos líneas; sin esa repetición, el pozo conserva ese alto por mínimo. */
 @media (min-width: 701px) and (max-width: 1023px) {
   .pgw-viz { min-height: 195px; }
   .pgw-card.is-ws .pgw-viz { --t: 32px; --g: 10px; --v: 20px; }
-  .pgw-row.is-verb { font-size: 14px; }
+  .pgw-row.is-verb { font-size: 14.5px; }
+  .pgw-orb { --pgw-orb: 92px; }
+  .pgw-card.is-int .pgw-viz { gap: 19px; padding-left: 18px; padding-right: 14px; }
+  .pgw-card.is-int .pgw-row.is-real { font-size: 15px; }
 }
 @media (max-width: 700px) {
   .pgw-grid { grid-template-columns: minmax(0, 1fr); gap: 12px; }
   .pgw-card { padding: 16px; }
   .pgw-viz { gap: 14px; padding: 14px; min-height: 200px; }
   .pgw-card.is-ws .pgw-viz { --t: 36px; --g: 11px; --v: 24px; }
-  .pgw-row.is-verb { font-size: 14px; }
-  .pgw-orb { width: 54px; height: 54px; }
-  .pgw-orb::after { width: 76px; height: 76px; }
-  .pgw-card.is-int .pgw-viz { gap: 30px; }
+  .pgw-row.is-verb { font-size: 15px; }
+  .pgw-orb { --pgw-orb: 96px; }
+  .pgw-card.is-int .pgw-viz { gap: 12px; padding-left: 16px; padding-right: 14px; }
+  .pgw-card.is-int .pgw-row.is-real { font-size: 15.5px; }
   .pgw-cta { align-self: stretch; justify-content: center; }
 }
 /* Escritorio estrecho (1024–1279, tarjeta de ~470 px): la misma composición, proporcionalmente
@@ -30111,10 +30123,13 @@ input.ws4-num.is-invalid {
 }
 @media (max-width: 374px) {
   .pgw-card.is-ws .pgw-viz { --t: 32px; --g: 10px; --v: 18px; }
-  .pgw-row.is-verb { font-size: 13.5px; }
+  .pgw-row.is-verb { font-size: 14px; }
+  .pgw-orb { --pgw-orb: 84px; }
+  .pgw-card.is-int .pgw-row.is-real { font-size: 15px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .pgw-orb::before, .pgw-orb::after, .pgw-tile::after { animation: none; }
+  .pgw-orb .intcc-orb-glow, .pgw-orb .intcc-orb-ring, .pgw-orb .intcc-orb-ecg path,
+  .pgw-row-ic.is-dot::before, .pgw-tile::after { animation: none; }
   .pgw-card, .pgw-card::before, .pgw-orb, .pgw-tile { transition: none; }
 }
 
@@ -33786,9 +33801,29 @@ html body .aurix-premium-modal .aurix-premium-context { color: #c9d3e6; border-c
    «Premium» grabado, etiqueta «30 días gratis» sólo con prueba real, y el botón en píldora dorada discreta
    (ya no el azul a todo el ancho que competía con el patrimonio). El ::after del botón sigue cubriendo la tarjeta. */
 .pgw-card { position: relative; border-color: rgba(230,196,128,0.20); }
+/* v923 · EL MATERIAL DEL PANEL, NO UN AZUL GRIS APARTE. El fondo casi opaco y plano (22,32,58) con borde
+   dorado tenue se leía gris junto al héroe. Ahora es el MISMO material que `.dashboard-top.hero-card`: dos
+   luces azules Aurix (arriba-izquierda y abajo-derecha) sobre el marino translúcido, su filo azul y su halo.
+   El dorado se queda donde nombra el plan: el filete superior, el rótulo y el botón. El pozo gana un
+   matiz azul en vez de negro neutro. */
+.pgw-card {
+  background:
+    radial-gradient(120% 150% at 8% 8%, rgba(74,130,240,0.16), transparent 56%),
+    radial-gradient(120% 150% at 92% 92%, rgba(74,130,240,0.12), transparent 60%),
+    linear-gradient(165deg, rgba(30,46,82,0.62), rgba(13,19,36,0.66));
+  border-color: rgba(165,196,255,0.18);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.06), 0 18px 50px rgba(0,0,0,0.40), 0 0 40px rgba(74,130,240,0.10);
+}
+.pgw-card:hover, .pgw-card:focus-within {
+  border-color: rgba(165,196,255,0.30);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.07), 0 18px 50px rgba(0,0,0,0.40), 0 0 48px rgba(74,130,240,0.16);
+}
+.pgw-viz { background: linear-gradient(165deg, rgba(8,14,32,0.62), rgba(4,8,18,0.62)); border-color: rgba(74,130,240,0.16); }
 .pgw-card::before { content: ''; position: absolute; top: 0; left: 22%; right: 22%; height: 1px; pointer-events: none;
   background: linear-gradient(90deg, transparent, rgba(240,212,154,0.7), transparent); }
-.pgw-label { display: flex; align-items: center; gap: 10px; margin-bottom: -4px; }
+/* v923 · el rótulo respira: con -4 px «PREMIUM» se montaba sobre el título; ahora 10 px lo separan de él y
+   10 px del pozo, como una línea de firma y no como un sello encima. */
+.pgw-label { display: flex; align-items: center; gap: 10px; margin: 10px 0 10px; }
 .pgw-eyebrow { display: inline-flex; align-items: center; gap: 8px; font-size: 10.5px; font-weight: 800; letter-spacing: .22em;
   text-transform: uppercase; color: rgb(230,196,128); }
 .pgw-eyebrow::before { content: ''; width: 18px; height: 1px; background: linear-gradient(90deg, transparent, rgba(230,196,128,0.75)); }
@@ -34073,6 +34108,14 @@ html.aurix-is-premium .aurix-intv21 > .intcc-hero, html.aurix-is-premium .aurix-
 #marketList .asset-icon { border-radius: 50%; box-shadow: none; }
 #marketList .asset-icon img,
 #marketList .asset-icon > img { padding: 0; border-radius: 50%; }
+/* v923 · EL MISMO DISCO EN «AÑADIR» Y EN LA BÚSQUEDA. Populares del alta (`.add-v2-asset-icon`) y las
+   sugerencias (`.sugg-badge`) usan el mismo resolvedor que Market, pero su caja seguía siendo un cuadrado
+   redondeado (10 / 7 px): el pozo asomaba como una placa detrás de ETH, SOL, XRP o USDT. Ahora es el círculo
+   de Market; el logo hereda el radio y el respaldo sin logo ya es un círculo. */
+.add-v2-asset-icon,
+.sugg-badge { border-radius: 50%; }
+.add-v2-asset-icon .aurix-aicon-img,
+.sugg-badge .aurix-aicon-img { border-radius: 50%; }
 
 /* ══ v889 · UNA CIFRA DE DINERO NUNCA SE PARTE ════════════════════════════════════════════════════════
    Founder (07-12): «la € no puede bajar abajo en solitario». El formateador ya une cifra y símbolo con un

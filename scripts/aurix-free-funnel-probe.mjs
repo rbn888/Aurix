@@ -26,7 +26,7 @@ const DASH = `(function(){
     cls: sec ? sec.className : '',
     cards: cards.map(function(c){ var cb=R(c), cta=c.querySelector('.pgw-cta'), t=c.querySelector('.pgw-t'), tier=c.querySelector('.pgw-tier,.cvr-tier');
       var vz=R(c.querySelector('.pgw-viz')), orb=c.querySelector('.pgw-orb'), inV=function(r,m){ return r.l>=vz.l-0.5+m && r.r<=vz.r+0.5-m && r.t>=vz.t-0.5+m && r.b<=vz.b+0.5-m; };
-      var orbIn=true; if(orb){ var ob=R(orb), hw=parseFloat(getComputedStyle(orb,'::after').width)||0, cx=(ob.l+ob.r)/2, cy=(ob.t+ob.b)/2; orbIn=inV({l:cx-hw/2,r:cx+hw/2,t:cy-hw/2,b:cy+hw/2},0); }
+      var orbIn=true; if(orb){ var ob=R(orb), hw=ob.r-ob.l-2*0.06*(ob.r-ob.l), cx=(ob.l+ob.r)/2, cy=(ob.t+ob.b)/2; orbIn=inV({l:cx-hw/2,r:cx+hw/2,t:cy-hw/2,b:cy+hw/2},0); }
       var tilesIn=[].every.call(c.querySelectorAll('.pgw-tile'), function(e){ return inV(R(e), 6); });   // v848: la luz de la tesela es interior; 6 px de aire mínimo
       return { box: cb, titleDy: Math.round(R(t).t-cb.t), ctaFromBottom: Math.round(cb.b-R(cta).b), ctaH: Math.round(R(cta).h), ctaW: Math.round(R(cta).w),
         tier: tier ? tier.textContent.trim() : '', dest: cta.getAttribute('data-dsc-go'), txt: c.textContent, body: c.querySelector('.pgw-b').textContent.trim(),
@@ -57,11 +57,11 @@ const COVER = `(function(){
     overX: document.documentElement.scrollWidth > document.documentElement.clientWidth + 1,
     anim: getComputedStyle(c).animationName, dur: getComputedStyle(c).animationDuration, stageBg: getComputedStyle(st).backgroundColor + '|' + getComputedStyle(st).backgroundImage }); })()`;
 // v848 · luz AMBIENTAL: estado de las animaciones de la esfera y de las herramientas.
-const AMB = `(function(){ var o=document.querySelector('.pgw-orb'), t=document.querySelector('.pgw-tile:nth-child(5)'); var A=function(e,ps){ if(!e) return null; var c=getComputedStyle(e,ps); return { n:c.animationName, d:parseFloat(c.animationDuration), i:c.animationIterationCount, ps:c.animationPlayState }; };
-  return JSON.stringify({ on: /\\bpgw-on\\b/.test(document.getElementById('dashDiscoverSection').className), light: A(o,'::before'), halo: A(o,'::after'), tile: A(t,'::after') }); })()`;
+const AMB = `(function(){ var o=document.querySelector('.pgw-orb .intcc-orb-glow'), r1=document.querySelector('.pgw-orb .intcc-orb-ring--1'), t=document.querySelector('.pgw-tile:nth-child(5)'); var A=function(e,ps){ if(!e) return null; var c=getComputedStyle(e,ps); return { n:c.animationName, d:parseFloat(c.animationDuration), i:c.animationIterationCount, ps:c.animationPlayState }; };
+  return JSON.stringify({ on: /\\bpgw-on\\b/.test(document.getElementById('dashDiscoverSection').className), light: A(o), halo: A(r1), tile: A(t,'::after') }); })()`;
 const WSCOMP = `(function(){ var c=document.querySelector('.pgw-card.is-ws'), v=c.querySelector('.pgw-viz').getBoundingClientRect(), g=c.querySelector('.pgw-mosaic').getBoundingClientRect(), r=c.querySelector('.pgw-rows').getBoundingClientRect(), t=c.querySelector('.pgw-tile').getBoundingClientRect();
   var cs=getComputedStyle(c.querySelector('.pgw-viz')), inner=v.width-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight)-2;
-  var i=document.querySelector('.pgw-card.is-int'), o=i.querySelector('.pgw-orb').getBoundingClientRect(), iv=i.querySelector('.pgw-viz').getBoundingClientRect(), ir=i.querySelector('.pgw-rows').getBoundingClientRect(), hw=parseFloat(getComputedStyle(i.querySelector('.pgw-orb'),'::after').width)*1.02, cx=(o.left+o.right)/2, cy=(o.top+o.bottom)/2;
+  var i=document.querySelector('.pgw-card.is-int'), o=i.querySelector('.pgw-orb').getBoundingClientRect(), iv=i.querySelector('.pgw-viz').getBoundingClientRect(), ir=i.querySelector('.pgw-rows').getBoundingClientRect(), hw=(o.right-o.left)*0.88, cx=(o.left+o.right)/2, cy=(o.top+o.bottom)/2;
   return JSON.stringify({ tile: Math.round(t.width), pct: Math.round((r.right-g.left)/inner*100), dl: Math.round(g.left-v.left), dr: Math.round(v.right-r.right), dt: Math.round(g.top-v.top), db: Math.round(v.bottom-g.bottom), gh: Math.round(g.height), rh: Math.round(r.height),
     haloEdge: Math.round(Math.min(cx-hw/2-iv.left, iv.right-(cx+hw/2), cy-hw/2-iv.top, iv.bottom-(cy+hw/2))), haloText: +(ir.left-(cx+hw/2)).toFixed(1), vc: Math.round(Math.abs(cy-(ir.top+ir.bottom)/2)) }); })()`;
 const toCards = P => P.ev(`(function(){ var e=document.getElementById('dashDiscoverSection'); if(e && e.firstChild) e.scrollIntoView({block:'center'}); })()`);
@@ -98,7 +98,8 @@ async function run(ENG, browser, w, lang) {
   // que sólo corre mientras se ve. La tarjeta en sí sigue sin animar opacidad ni geometría.
   ok(`${T} la tarjeta no anima ni se desplaza`, [ci, cw].every(c => c.anim === 'none' && c.lift === 'none'), JSON.stringify([ci.anim, ci.lift]));
   const am = JSON.parse(await P.ev(AMB));
-  ok(`${T} esfera viva mientras se ve: luz interior y halo, 5–7 s, en marcha`, am.on && am.light.n === 'pgwOrbLight' && am.halo.n === 'pgwHalo' && [am.light, am.halo].every(x => x.d >= 5 && x.d <= 7 && x.ps === 'running'), JSON.stringify(am));
+  // v923 · la esfera es la de Intelligence: su halo late (~4,2 s) y su anillo gira lento; las dos, en marcha.
+  ok(`${T} esfera viva mientras se ve: halo y anillo de Intelligence en marcha`, am.on && am.light.n === 'intccOrbPulse' && am.halo.n === 'intccOrbSpin' && am.light.d >= 4 && am.light.d <= 5 && [am.light, am.halo].every(x => x.ps === 'running'), JSON.stringify(am));
   ok(`${T} herramientas: ciclo secuencial lento (7–9 s) en marcha`, am.tile.n === 'pgwCycle' && am.tile.d >= 7 && am.tile.d <= 9 && am.tile.ps === 'running', JSON.stringify(am.tile));
   const wc = JSON.parse(await P.ev(WSCOMP));
   ok(`${T} Workspace: una composición centrada, verbos a la altura de la rejilla`, Math.abs(wc.dl - wc.dr) <= 2 && Math.abs(wc.dt - wc.db) <= 2 && Math.abs(wc.gh - wc.rh) <= 1, JSON.stringify(wc));
@@ -168,7 +169,7 @@ async function personas(ENG, browser) {
     // Pausa fuera del viewport y con la pestaña oculta; vuelve al verse.
     if (w < 768) {
       const pz = await P.ev(`(async function(){ var s=document.getElementById('dashDiscoverSection'), w8=function(ms){ return new Promise(function(r){ setTimeout(r, ms); }); };
-        var st=function(){ var c=getComputedStyle(document.querySelector('.pgw-tile:nth-child(5)'),'::after').animationPlayState, l=getComputedStyle(document.querySelector('.pgw-orb'),'::before').animationPlayState; return (s.classList.contains('pgw-on')?'on':'off')+'/'+l+'/'+c; };
+        var st=function(){ var c=getComputedStyle(document.querySelector('.pgw-tile:nth-child(5)'),'::after').animationPlayState, l=getComputedStyle(document.querySelector('.pgw-orb .intcc-orb-glow')).animationPlayState; return (s.classList.contains('pgw-on')?'on':'off')+'/'+l+'/'+c; };
         s.scrollIntoView({block:'center'}); await w8(500); var a=st();
         window.scrollTo(0,0); await w8(500); var b=st();
         s.scrollIntoView({block:'center'}); await w8(500); var c=st();
