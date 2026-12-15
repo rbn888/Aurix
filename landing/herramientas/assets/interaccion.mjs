@@ -39,10 +39,26 @@ export function activar(calcular, comparador) {
     veredictoEl.hidden = false;
   }
 
+  function mensaje(campo) {
+    const v = campo.validity;
+    const nombre = '«' + campo.labels[0].textContent + '»';
+    const f = n => new Intl.NumberFormat('es', { maximumFractionDigits: 6, useGrouping: 'always' }).format(Number(n));
+    if (v.valueMissing || v.badInput) return 'Escribe un número en ' + nombre + '.';
+    if (v.rangeUnderflow) return nombre + ' no puede ser menor que ' + f(campo.min) + '.';
+    if (v.rangeOverflow) return nombre + ' no puede ser mayor que ' + f(campo.max) + '.';
+    if (v.stepMismatch) {
+      const paso = Number(campo.step) || 1;
+      if (Number.isInteger(paso)) return nombre + ' solo admite números enteros.';
+      const decimales = (String(paso).split('.')[1] || '').length;
+      return nombre + ' admite como máximo ' + decimales + ' decimales.';
+    }
+    return 'Revisa ' + nombre + '.';
+  }
+
   function actualizar() {
     try {
       const invalido = campos.find(campo => !campo.validity.valid);
-      if (invalido) throw new Error('Revisa «' + invalido.labels[0].textContent + '». ' + invalido.validationMessage);
+      if (invalido) throw new Error(mensaje(invalido));
       const filas = calcular(...campos.map(campo => Number(campo.value)));
       const divisa = moneda?.value || panel.dataset.moneda;
       const idioma = document.documentElement.lang;

@@ -56,10 +56,23 @@ function guardar(ruta, contenido) {
   writeFileSync(destino, contenido);
 }
 
+// La descripción para buscadores se ajusta a 70-160 caracteres sin tocar el resumen visible.
+function descripcionMeta(t) {
+  if (t.length < 90) return t + ' Con ejemplo, método y fuentes.';
+  if (t.length <= 160) return t;
+  let o = '';
+  for (const f of t.match(/[^.!?]+[.!?]+/g) || []) { if ((o + f).trim().length > 158) break; o += f; }
+  o = o.trim();
+  if (o.length >= 100) return o;
+  const corte = t.slice(0, 157);
+  return corte.slice(0, corte.lastIndexOf(' ')) + '…';
+}
+
 function pagina({ruta, titulo, resumen, idioma='es', migas, cuerpo, schema='WebPage', script='', seo=titulo, alternas=''}) {
   const url = dominio + ruta;
+  const meta = descripcionMeta(resumen);
   const objetos = [
-    {'@type':schema,'@id':url,url,name:titulo,description:resumen,inLanguage:idioma},
+    {'@type':schema,'@id':url,url,name:titulo,description:meta,inLanguage:idioma},
     {'@type':'BreadcrumbList',itemListElement:migas.map(([nombre,path],i) => ({'@type':'ListItem',position:i+1,name:nombre,item:dominio+path}))}
   ];
   if (schema === 'WebApplication') Object.assign(objetos[0],{applicationCategory:'FinanceApplication',operatingSystem:'Web',offers:{'@type':'Offer',price:'0',priceCurrency:'EUR'}});
@@ -72,10 +85,10 @@ function pagina({ruta, titulo, resumen, idioma='es', migas, cuerpo, schema='WebP
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(seo.length <= 52 ? seo + ' | AURIX' : seo)}</title>
-<meta name="description" content="${esc(resumen)}"><link rel="canonical" href="${url}">
+<meta name="description" content="${esc(meta)}"><link rel="canonical" href="${url}">
 ${alternas}
 <meta name="theme-color" content="#080e19"><link rel="icon" href="/icon.svg" type="image/svg+xml">
-<meta property="og:site_name" content="AURIX"><meta property="og:title" content="${esc(titulo)}"><meta property="og:description" content="${esc(resumen)}">
+<meta property="og:site_name" content="AURIX"><meta property="og:title" content="${esc(titulo)}"><meta property="og:description" content="${esc(meta)}">
 <meta property="og:url" content="${url}"><meta property="og:type" content="${schema==='Article'?'article':'website'}"><meta property="og:image" content="${dominio}/og-aurix-v3-es.png"><meta name="twitter:card" content="summary_large_image">
 <link rel="stylesheet" href="${assets}recursos.css">
 <script type="application/ld+json">${graph}</script>
