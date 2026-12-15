@@ -5291,6 +5291,42 @@ const T = {
     rpt_c_quiet_up:   w => 'Sin intervenir, tu cartera ganó terreno.',
     rpt_c_quiet_down: w => w ? 'Las semanas de retroceso forman parte de cualquier cartera de largo plazo.' : 'Los meses de retroceso forman parte de cualquier cartera de largo plazo.',
     rpt_c_quiet_flat: w => w ? 'Una semana sin sobresaltos.' : 'Un mes sin sobresaltos.',
+    // v928 · informe mensual con la plantilla aprobada
+    rpt_m_intro:      'Te cuento cómo ha ido tu mes, con calma y con tus números.',
+    rpt_m_k_now:      'Patrimonio hoy',
+    rpt_m_k_since:    (v, d) => `${v} desde el ${d}`,
+    rpt_m_k_ret:      'Rentabilidad del mes',
+    rpt_m_k_ret_sub:  'Sin contar lo que aportas',
+    rpt_m_k_in:       'Aportado',
+    rpt_m_k_out:      'Retirado',
+    rpt_m_k_cash:     'Liquidez',
+    rpt_m_k_cash_sub: p => `El ${p} de tu patrimonio`,
+    rpt_m_s_money:    'Cómo ha ido tu dinero',
+    rpt_m_s_movers:   'Tus activos del mes',
+    rpt_m_s_cash:     'Tu liquidez',
+    rpt_m_s_note:     'La nota del mes',
+    rpt_m_l_start:    d => `Al empezar, el ${d}`,
+    rpt_m_l_end:      d => `Al acabar, el ${d}`,
+    rpt_m_l_in:       'Lo que aportaste',
+    rpt_m_l_out:      'Lo que retiraste',
+    rpt_m_l_flows:    'Aportaciones y retiradas',
+    rpt_m_l_none:     'Ninguna',
+    rpt_m_l_netzero:  'Se compensaron',
+    rpt_m_l_ret:      'Rentabilidad del mes, sin tus aportaciones',
+    rpt_mv_label:     'Variación del precio en el mes, en la moneda de cada activo; no mide tu rentabilidad.',
+    rpt_mv_mixed:     (a, b) => `El precio de ${a} fue el que más subió este mes y el de ${b}, el que más corrigió.`,
+    rpt_mv_allup:     (a, b) => `El precio de tus principales activos subió este mes; el de ${a}, más que ninguno.`,
+    rpt_mv_alldown:   (a, b) => `El precio de tus principales activos bajó este mes; el de ${b} fue el que más corrigió.`,
+    rpt_mv_nonerose:  (a, b) => `Ninguno de tus principales activos subió de precio este mes; el de ${b} fue el que más corrigió.`,
+    rpt_mv_flat:      'El precio de tus principales activos apenas se movió este mes.',
+    rpt_mv_context:   'Es lo habitual: unos activos se mueven más que otros, en los dos sentidos. Por eso un mes, bueno o malo, dice poco por sí solo.',
+    rpt_m_alloc_market: 'No hiciste ninguna operación: es el propio mercado el que ha movido tu reparto.',
+    rpt_m_cash:       (v, p) => `Tienes ${v} en liquidez, el ${p} de tu patrimonio: la parte que no está invertida.`,
+    rpt_m_l_signnote: 'La rentabilidad tiene en cuenta cuándo entró o salió cada euro; por eso no siempre coincide con restar las cifras de arriba.',
+    rpt_m_note_on:    'Seguimos el mes que viene.',
+    rpt_m_note_down:  'Aurix no te dice qué hacer: te cuenta lo que ha pasado para que decidas con calma.',
+    rpt_m_sign:       d => `Hasta el próximo informe, el ${d}.`,
+    rpt_m_legal:      'Este informe describe tu cartera con los datos que registras en Aurix. No es asesoramiento financiero ni una recomendación de inversión. La rentabilidad del mes se calcula sin contar tus aportaciones ni tus retiradas.',
     // v927 · importar desde Excel o CSV
     imp_eyebrow:      'Importar',
     imp_title:        'Trae tu cartera desde Excel o desde tu bróker',
@@ -9401,6 +9437,42 @@ const T = {
     rpt_c_quiet_up:   w => 'Without stepping in, your portfolio gained ground.',
     rpt_c_quiet_down: w => w ? 'Down weeks are part of any long-term portfolio.' : 'Down months are part of any long-term portfolio.',
     rpt_c_quiet_flat: w => w ? 'A week without surprises.' : 'A month without surprises.',
+    // v928 · monthly report with the approved template
+    rpt_m_intro:      'Here is how your month went, calmly and with your numbers.',
+    rpt_m_k_now:      'Wealth today',
+    rpt_m_k_since:    (v, d) => `${v} since ${d}`,
+    rpt_m_k_ret:      'Return this month',
+    rpt_m_k_ret_sub:  'Excluding what you add',
+    rpt_m_k_in:       'Added',
+    rpt_m_k_out:      'Withdrawn',
+    rpt_m_k_cash:     'Cash',
+    rpt_m_k_cash_sub: p => `${p} of your wealth`,
+    rpt_m_s_money:    'How your money did',
+    rpt_m_s_movers:   'Your assets this month',
+    rpt_m_s_cash:     'Your cash',
+    rpt_m_s_note:     'This month’s note',
+    rpt_m_l_start:    d => `At the start, on ${d}`,
+    rpt_m_l_end:      d => `At the end, on ${d}`,
+    rpt_m_l_in:       'What you added',
+    rpt_m_l_out:      'What you withdrew',
+    rpt_m_l_flows:    'Contributions and withdrawals',
+    rpt_m_l_none:     'None',
+    rpt_m_l_netzero:  'They balanced out',
+    rpt_m_l_ret:      'Return this month, excluding contributions',
+    rpt_mv_label:     'Price change over the month, in each asset’s currency; it does not measure your return.',
+    rpt_mv_mixed:     (a, b) => `${a}’s price rose the most this month and ${b}’s fell the most.`,
+    rpt_mv_allup:     (a, b) => `The price of your main assets rose this month; ${a}’s the most.`,
+    rpt_mv_alldown:   (a, b) => `The price of your main assets fell this month; ${b}’s fell the most.`,
+    rpt_mv_nonerose:  (a, b) => `None of your main assets rose in price this month; ${b}’s fell the most.`,
+    rpt_mv_flat:      'The price of your main assets barely moved this month.',
+    rpt_mv_context:   'That is normal: some assets move more than others, both ways. That is why a single month, good or bad, says little on its own.',
+    rpt_m_alloc_market: 'You made no trades: the market itself moved your allocation.',
+    rpt_m_cash:       (v, p) => `You hold ${v} in cash, ${p} of your wealth: the part that is not invested.`,
+    rpt_m_l_signnote: 'The return accounts for when each euro came in or went out, so it does not always match subtracting the figures above.',
+    rpt_m_note_on:    'See you next month.',
+    rpt_m_note_down:  'Aurix does not tell you what to do: it tells you what happened so you can decide calmly.',
+    rpt_m_sign:       d => `Until the next report, on ${d}.`,
+    rpt_m_legal:      'This report describes your portfolio from the data you record in Aurix. It is not financial advice or an investment recommendation. The monthly return excludes your contributions and withdrawals.',
     // v927 · import from Excel or CSV
     imp_eyebrow:      'Import',
     imp_title:        'Bring your portfolio from Excel or your broker',
@@ -99435,7 +99507,7 @@ function _aurixReportMarkSeen(id) {
 function aurixBuildReport(kind) {
   const range = kind === 'month' ? '30d' : '7d';
   const out = { kind, range, certified: false, waiting: false, returnPct: null, startAt: null, endAt: null,
-                startValue: null, endValue: null, netFlow: null, changes: [], moves: [], quiet: false, acts: null, flowCount: null };
+                startValue: null, endValue: null, netFlow: null, changes: [], moves: [], quiet: false, acts: null, flowCount: null, flowAll: null };
   let perf = null;
   try { perf = _aurixInvestablePerformance(range); } catch (_) { perf = null; }
   let core = null;
@@ -99457,6 +99529,9 @@ function aurixBuildReport(kind) {
       out.returnPct = perf.returnPct; out.startValue = perf.startValue; out.endValue = perf.endValue;
       out.netFlow = Number.isFinite(perf.netFlow) ? perf.netFlow : null;
       out.flowCount = Number.isFinite(perf.externalFlowCount) ? perf.externalFlowCount : null;
+      // v928 · revisión: TODOS los flujos de la ventana (también altas, bajas y borrados de posiciones), para
+      // poder afirmar «no hubo ningún movimiento» o «ninguna aportación ni retirada».
+      out.flowAll = Number.isFinite(perf.flowCount) ? perf.flowCount : null;
     }
   }
   try {
@@ -99647,6 +99722,150 @@ function _aurixReportHead(r, w) {
       ${(Number.isFinite(r.startAt) && Number.isFinite(r.endAt)) ? `<span class="manage-ticker">${escHtml(t('rpt_period')(_aurixReportDate(r.startAt), _aurixReportDate(r.endAt)))}</span>` : ''}</div>
       <button class="manage-x" type="button" data-rpt-close aria-label="${escHtml(t('rec_cancel'))}">&times;</button></div>`;
 }
+// ════════════════════════════════════════════════════════════════════════════
+// v928 · EL INFORME MENSUAL DEL DÍA 27 (Premium) CON LA PLANTILLA APROBADA (founder 15-12) — el mismo diseño que
+// tendrá el correo: titular, tres cifras, «Cómo ha ido tu dinero», «Tus activos del mes», «Tu reparto», «Tus
+// decisiones», «Tu liquidez» y «La nota del mes». Cifras: las MISMAS certificadas del informe (`aurixBuildReport`,
+// revisión v883/v925); las frases, los MISMOS patrones por signos de `_aurixReportStory`. Tono de amigo que sabe
+// de finanzas: cuenta, da contexto y nunca dice qué comprar, vender o promediar.
+//   · «Tus activos del mes» = variación del PRECIO de tus principales activos en la ventana (en su moneda, sin
+//     tipo de cambio y sin tus compras), de las mismas series diarias que ya usa la app. Si no llegan, la
+//     sección no se pinta.
+//   · «No hiciste ninguna operación: es el propio mercado el que ha movido tu reparto» sólo con cero operaciones
+//     y cero flujos externos (lo único que entonces mueve los pesos son los precios).
+let _aurixMonthMovers = null;   // { key, rows } — memoria por periodo
+function _aurixMonthCash(r) {
+  try {
+    const act = activeAssets().filter(a => a && a.type !== 'real_estate');
+    const vals = act.map(a => ({ a, v: assetValueUSD(a) }));
+    if (vals.some(x => !Number.isFinite(x.v))) return null;            // valoración parcial: no se publica un %
+    const inv = vals.reduce((s, x) => s + x.v, 0);
+    const cash = vals.filter(x => x.a.type === 'cash').reduce((s, x) => s + x.v, 0);
+    if (!(cash > 0) || !(inv > 0) || cash / inv < 0.005) return null;   // menos del 0,5 %: nada que contar
+    const cashBase = toBase(cash, 'USD');
+    // Mismo denominador que «Patrimonio hoy» cuando está certificado: las dos cifras cuadran entre sí.
+    const den = (r && r.certified && r.endValue > 0) ? r.endValue : toBase(inv, 'USD');
+    return { base: cashBase, pct: cashBase / den * 100 };
+  } catch (_) { return null; }
+}
+async function _aurixMonthMoversLoad(r) {
+  const from = Number.isFinite(r.startAt) ? r.startAt : Date.now() - 2592e6;
+  const to = Number.isFinite(r.endAt) ? r.endAt : Date.now();
+  const d0 = _aurixReconDay(from), d1 = _aurixReconDay(to);
+  // Una fila por activo de mercado (varias carteras con el mismo activo cuentan una vez).
+  const seenK = new Set();
+  const cands = activeAssets().filter(a => a && a.type !== 'cash' && a.type !== 'real_estate' && !(a.ticker === 'XAU' && a.karat != null))
+    .map(a => ({ a, v: assetValueUSD(a) })).filter(x => Number.isFinite(x.v) && x.v > 0)
+    .sort((x, y) => y.v - x.v)
+    .filter(x => { const k = (x.a.type === 'crypto' && x.a.coinId) ? 'cg:' + x.a.coinId : 'y:' + (x.a.marketSymbol || x.a.id); if (seenK.has(k)) return false; seenK.add(k); return true; })
+    .slice(0, 8);
+  const rows = [];
+  await Promise.all(cands.map(async ({ a }) => {
+    try {
+      const p = (a.type === 'crypto' && a.coinId) ? { kind: 'cg', key: a.coinId }
+        : a.marketSymbol ? { kind: 'y', key: a.marketSymbol, ccy: String(a.assetCurrency || 'USD').toUpperCase() } : null;
+      if (!p) return;
+      const map = await _aurixReconFetchCloses(p);
+      if (!map) return;
+      const days = Object.keys(map).sort();
+      const gap = (a, b) => Math.abs(_aurixReconDayMs(a) - _aurixReconDayMs(b)) / 864e5;
+      // Los dos extremos tienen que estar en los bordes del mes (± fines de semana y festivos): si no, sería la
+      // variación de unos días, no la del mes.
+      const start = days.filter(d => d <= d0).pop();
+      const end = days.filter(d => d <= d1).pop();
+      if (!start || !end || end <= start || gap(start, d0) > _AURIX_RECON_MAX_GAP_DAYS || gap(end, d1) > _AURIX_RECON_MAX_GAP_DAYS) return;
+      const a0 = map[start], a1 = map[end];
+      if (!(a0 > 0) || !(a1 > 0)) return;
+      rows.push({ key: p.kind + ':' + p.key, name: getDisplayName(a), ticker: String(a.ticker || '').toUpperCase(), pct: (a1 / a0 - 1) * 100 });
+    } catch (_) {}
+  }));
+  // Sólo si TODOS los candidatos tienen su variación: con huecos, «tus principales activos» sería falso.
+  return rows.length === cands.length ? rows.sort((x, y) => y.pct - x.pct) : [];
+}
+function _aurixMonthMoversPick(rows) {
+  if (!rows || rows.length < 2) return null;
+  const best = rows.slice(0, rows.length >= 3 ? 2 : 1), worst = rows[rows.length - 1];
+  const list = best.concat(best.indexOf(worst) < 0 ? [worst] : []);
+  const top = rows[0], low = worst;
+  let k;
+  if (top.pct > 0 && low.pct < 0) k = 'rpt_mv_mixed';
+  else if (top.pct > 0 && low.pct >= 0) k = 'rpt_mv_allup';
+  else if (top.pct < 0) k = 'rpt_mv_alldown';
+  else if (low.pct < 0) k = 'rpt_mv_nonerose';
+  else return { list, text: t('rpt_mv_flat') };
+  return { list, text: t(k)(top.name, low.name) + ' ' + t('rpt_mv_context') };
+}
+function _aurixOpenMonthlyReport(period, r) {
+  const s = _aurixReportStory(r);
+  const fmt = v => { try { return formatBase(v); } catch (_) { return String(v); } };
+  const pct = (v, sg) => { try { return _intv21Pct(v, 1, sg); } catch (_) { return String(v); } };
+  const dLong = ts => { try { return new Date(ts).toLocaleDateString(lang === 'en' ? 'en-GB' : 'es-ES', { day: 'numeric', month: 'long' }); } catch (_) { return ''; } };
+  const c = r.certified, F = (c && Number.isFinite(r.netFlow) && Math.abs(r.netFlow) >= 0.5) ? r.netFlow : 0;
+  const dir = c ? (r.returnPct > 0 ? 'up' : r.returnPct < 0 ? 'down' : 'flat') : null;
+  const cash = _aurixMonthCash(r);
+  const acts = r.acts || { added: [], raised: [], trimmed: [], closed: [] };
+  const nActs = acts.added.length + acts.raised.length + acts.trimmed.length + acts.closed.length;
+  const k = (label, value, sub, cls) => `<div class="rpt-kpi"><span class="rpt-kpi-l">${escHtml(label)}</span><b class="rpt-kpi-v ${cls || ''}">${escHtml(value)}</b>${sub ? `<span class="rpt-kpi-s">${escHtml(sub)}</span>` : ''}</div>`;
+  const kpis = [];
+  if (c) {
+    const dv = r.endValue - r.startValue;
+    kpis.push(k(t('rpt_m_k_now'), fmt(r.endValue), Number.isFinite(r.startAt) ? t('rpt_m_k_since')((dv >= 0 ? '+' : '−') + fmt(Math.abs(dv)), dLong(r.startAt)) : ''));
+    kpis.push(k(t('rpt_ret_m'), _intv21Pct(r.returnPct, 2, true), t('rpt_m_k_ret_sub'), r.returnPct > 0 ? 'is-up' : r.returnPct < 0 ? 'is-down' : ''));
+  } else {
+    kpis.push(k(t('rpt_m_k_ret'), t('rpt_ret_none'), '', 'is-none'));
+  }
+  if (F > 0) kpis.push(k(t('rpt_m_k_in'), fmt(F), ''));
+  else if (F < 0) kpis.push(k(t('rpt_m_k_out'), fmt(-F), ''));
+  else if (cash) kpis.push(k(t('rpt_m_k_cash'), fmt(cash.base), t('rpt_m_k_cash_sub')(pct(cash.pct, false))));
+  const row = (l, v, cls, strong) => `<div class="rpt-led-r${strong ? ' is-strong' : ''}"><span>${escHtml(l)}</span><b class="${cls || ''}">${escHtml(v)}</b></div>`;
+  let ledger = '';
+  if (c) {
+    const flowRow = F > 0 ? row(t('rpt_m_l_in'), '+' + fmt(F)) : F < 0 ? row(t('rpt_m_l_out'), '−' + fmt(-F))
+      : row(t('rpt_m_l_flows'), t(r.flowAll === 0 ? 'rpt_m_l_none' : 'rpt_m_l_netzero'));
+    const g = r.endValue - r.startValue - F;
+    const signNote = (F && Math.abs(g) >= 0.5 && Math.sign(g) !== Math.sign(r.returnPct)) ? `<p class="rpt-note rpt-m-signnote">${escHtml(t('rpt_m_l_signnote'))}</p>` : '';
+    ledger = `<div class="rpt-ledger">${row(t('rpt_m_l_start')(dLong(r.startAt)), fmt(r.startValue))}${flowRow}${row(t('rpt_m_l_end')(dLong(r.endAt)), fmt(r.endValue))}${row(t('rpt_m_l_ret'), _intv21Pct(r.returnPct, 2, true), r.returnPct > 0 ? 'is-up' : r.returnPct < 0 ? 'is-down' : '', true)}</div>` + signNote;
+  }
+  const sec = (key, body, id) => body ? `<section class="rpt-sec"${id ? ` id="${id}"` : ''}><h3 class="rpt-k rpt-k-gold">${escHtml(t(key))}</h3>${body}</section>` : '';
+  const para = a => a.length ? a.map(x => `<p class="rpt-p">${escHtml(x)}</p>`).join('') : '';
+  const bars = r.moves.length ? `<ul class="rpt-moves">${r.moves.map(m => `<li class="rpt-move">
+        <div class="rpt-move-h"><span class="rpt-move-n">${escHtml(m.label)}</span><span class="rpt-move-v"><span class="rpt-move-a">${escHtml(m.a)}</span><span class="rpt-move-arrow" aria-hidden="true">→</span><b>${escHtml(m.b)}</b></span></div>
+        <div class="rpt-move-bar" aria-hidden="true"><span class="rpt-move-was" style="width:${m.an.toFixed(1)}%"></span><span class="rpt-move-now" style="width:${m.bn.toFixed(1)}%"></span></div></li>`).join('')}</ul>` : '';
+  const allocText = (r.moves.length && !nActs && !F && r.flowAll === 0) ? [t('rpt_m_alloc_market')] : [];
+  const alloc = bars ? bars + para(allocText) : (s.alloc === 'quiet' ? para([t('rpt_m_quiet')]) : '');
+  const note = s.close ? [s.close, t(dir === 'down' ? 'rpt_m_note_down' : 'rpt_m_note_on')] : [t('rpt_m_note_down')];
+  const nextDate = (() => { const n = new Date(); const m = new Date(n.getFullYear(), n.getMonth() + (n.getDate() >= 27 ? 1 : 0), 27); return dLong(m.getTime()); })();
+  const html = `${_aurixReportHead(r, false)}
+    <h2 class="rpt-m-title">${escHtml(s.lead)}</h2>
+    <p class="rpt-p rpt-m-intro">${escHtml(t('rpt_m_intro'))}</p>
+    <div class="rpt-kpis">${kpis.join('')}</div>
+    ${sec('rpt_m_s_money', ledger + para(s.money.slice(1)))}
+    <section class="rpt-sec" id="rptMovers" hidden><h3 class="rpt-k rpt-k-gold">${escHtml(t('rpt_m_s_movers'))}</h3><div class="rpt-movers-b"></div></section>
+    ${sec('rpt_moves', alloc)}
+    ${sec('rpt_k_acts', para(s.acts))}
+    ${cash ? sec('rpt_m_s_cash', para([t('rpt_m_cash')(fmt(cash.base), pct(cash.pct, false))])) : ''}
+    ${sec('rpt_m_s_note', para(note))}
+    <p class="rpt-p rpt-m-sign">${escHtml(t('rpt_m_sign')(nextDate))}</p>
+    <p class="rpt-m-legal">${escHtml(t('rpt_m_legal'))}</p>`;
+  const ov = _aurixRecSheet('reportOverlay', html);
+  ov.querySelector('.rec-sheet').classList.add('rpt-sheet', 'rpt-sheet-m');
+  ov.querySelector('[data-rpt-close]').addEventListener('click', () => _aurixRecClose('reportOverlay'));
+  if (!r.waiting && (r.certified || r.changes.length)) _aurixReportMarkSeen(period.id);
+  _aurixReportHasMemo = null;
+  try { _aurixRecordFunnelStep('report_open_' + r.kind); } catch (_) {}
+  try { _aurixReportRenderBanner(); } catch (_) {}
+  // Tus activos del mes: llegan después (series diarias) y sólo se pintan si son ciertos.
+  const mk = period.id + ':' + (r.endAt || '');
+  const paint = rows => {
+    const pick = _aurixMonthMoversPick(rows);
+    const sec = document.getElementById('rptMovers'); if (!sec || !pick) return;
+    sec.querySelector('.rpt-movers-b').innerHTML = `<p class="rpt-note">${escHtml(t('rpt_mv_label'))}</p><div class="rpt-ledger">${pick.list.map(m => `<div class="rpt-led-r"><span>${escHtml(m.name)} <i class="rpt-tk">${escHtml(m.ticker)}</i></span><b class="${m.pct > 0 ? 'is-up' : m.pct < 0 ? 'is-down' : ''}">${escHtml(pct(m.pct, true))}</b></div>`).join('')}</div><p class="rpt-p">${escHtml(pick.text)}</p>`;
+    sec.hidden = false;
+  };
+  if (_aurixMonthMovers && _aurixMonthMovers.key === mk) paint(_aurixMonthMovers.rows);
+  else _aurixMonthMoversLoad(r).then(rows => { _aurixMonthMovers = { key: mk, rows }; paint(rows); }).catch(() => {});
+}
+
 // v924 · LA MUESTRA FREE: dice QUÉ trae el informe, nunca una cifra de él (ni la rentabilidad ni el reparto),
 // y lleva al paywall canónico. Abrirla cuenta como vista: el aviso no persigue toda la semana.
 function _aurixOpenReportTeaser(period, r) {
@@ -99676,6 +99895,7 @@ function _aurixOpenReportTeaser(period, r) {
 function aurixOpenReport(period) {
   const r = aurixBuildReport(period.kind);
   if (period && period.tier === 'free') return _aurixOpenReportTeaser(period, r);
+  if (r.kind === 'month') return _aurixOpenMonthlyReport(period, r);
   const w = r.kind === 'week';
   // v925 · UNA NOTA, NO UNA FICHA: titular, rentabilidad, y luego el relato en párrafos — de dónde salió el
   // cambio, tus decisiones, tu reparto — con un cierre. Es un informe: se lee y se cierra; no remite a

@@ -77,7 +77,7 @@ function movers(rows) {
 export function render(d) {
   const sections = [
     section(d.labels.money, ledger(d.ledger) + d.money.map(t => p(esc(t))).join('')),
-    d.movers ? section(d.labels.movers, movers(d.movers) + p(esc(d.moversText))) : '',
+    d.movers ? section(d.labels.movers, (d.moversNote ? p(esc(d.moversNote), 'font-size:13px; color:#7E8CA3;') : '') + movers(d.movers) + p(esc(d.moversText))) : '',
     section(d.labels.alloc, bars(d.alloc) + (d.allocText ? p(esc(d.allocText)) : '')),
     section(d.labels.acts, d.acts.map(t => p(esc(t))).join('')),
     d.cash ? section(d.labels.cash, p(esc(d.cash))) : '',

@@ -146,5 +146,20 @@ n = S(P({ returnPct: 4.5, startValue: 1000, endValue: 545, netFlow: 0, externalF
 ok('15j · entradas y salidas que se compensan NO son «sin movimientos» ni «sin intervenir»',
   n.lead === 'rpt_h_up_act(true)' && n.acts[0] === 'rpt_d_none_flow(true)' && n.close === 'rpt_c_mixed', JSON.stringify(n));
 ok('15i · ningún patrón dice «ganancia»/«beneficio» ni da consejo', !/rpt_[a-z_]+:[^\n]*(ganancia|beneficio|deberías|te recomendamos|profit|you should|se debe a|dos motores|comes from)/i.test(app));
+// ── v928 · informe mensual con la plantilla aprobada ──
+const mon = fnSrc('_aurixOpenMonthlyReport');
+ok('M1 · el mensual Premium abre la plantilla mensual (el semanal no cambia)', /if \(r\.kind === 'month'\) return _aurixOpenMonthlyReport\(period, r\);/.test(fnSrc('aurixOpenReport')));
+ok('M2 · mismas cifras certificadas y mismas frases que el semanal (aurixBuildReport + _aurixReportStory)', /const s = _aurixReportStory\(r\);/.test(mon) && /const c = r\.certified/.test(mon));
+ok('M3 · «es el propio mercado el que ha movido tu reparto» sólo con cero operaciones y CERO flujos de cualquier tipo', /r\.moves\.length && !nActs && !F && r\.flowAll === 0/.test(mon));
+ok('M4 · la liquidez se cuenta sólo si es un colchón real (≥ 0,5 %)', /cash \/ inv < 0\.005/.test(fnSrc('_aurixMonthCash')));
+ok('M5 · «Tus activos del mes» sale oculto y sólo se pinta con datos reales', /id="rptMovers" hidden/.test(mon) && /if \(!sec \|\| !pick\) return;/.test(mon));
+ok('M6 · el mensual marca visto con las MISMAS reglas que el semanal', /if \(!r\.waiting && \(r\.certified \|\| r\.changes\.length\)\) _aurixReportMarkSeen\(period\.id\);/.test(mon));
+const mv = fnSrc('_aurixMonthMoversLoad'), pk = fnSrc('_aurixMonthMoversPick'), cs = fnSrc('_aurixMonthCash');
+ok('M7 · activos del mes: extremos en los bordes del mes (± días sin mercado) y TODOS los candidatos con dato', /_AURIX_RECON_MAX_GAP_DAYS/.test(mv) && /rows\.length === cands\.length/.test(mv));
+ok('M8 · «subieron» sólo si alguno sube y ninguno baja; todo a 0 % tiene su texto neutro', /top\.pct > 0 && low\.pct >= 0/.test(pk) && /rpt_mv_flat/.test(pk));
+ok('M9 · se dice que es PRECIO en su moneda, no tu ganancia', /rpt_mv_label:\s*'Variación del precio en el mes/.test(app));
+ok('M10 · liquidez: con un precio sin cargar no se publica %; denominador = «Patrimonio hoy» certificado', /vals\.some\(x => !Number\.isFinite\(x\.v\)\)\) return null/.test(cs) && /r\.certified && r\.endValue > 0\) \? r\.endValue/.test(cs));
+ok('M11 · «Ninguna» aportación ni retirada sólo con cero flujos de cualquier tipo', /r\.flowAll === 0 \? 'rpt_m_l_none'/.test(fnSrc('_aurixOpenMonthlyReport')));
+ok('M12 · sin «colchón»: la liquidez se describe, no se le asigna un propósito', !/rpt_m_cash:[^\n]*colch/.test(app));
 console.log('\n' + pass + ' passed, ' + fail + ' failed');
 if (fail) process.exit(1);
