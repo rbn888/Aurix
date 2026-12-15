@@ -13351,6 +13351,7 @@ function _aurixEnforceCacheOwner(userId) {
       // realidad fue un error de red de la sesión anterior.
       try { _aurixFlowIntentColumn = 'unknown'; } catch (_) {}
       try { _aurixFlowRecordedColumn = 'unknown'; } catch (_) {}
+      try { _aurixFlowProvColumn = 'unknown'; } catch (_) {}
       // La guarda de impresión de la pregunta es por SESIÓN de usuario: si no se
       // reinicia, la primera pregunta de B no se registraría como mostrada.
       try { _intelMarkedQuestionId = null; } catch (_) {}
@@ -14992,6 +14993,12 @@ let _aurixFlowIntentColumn = 'unknown';   // unknown | yes | no
 // columna ausente falla COMPLETO y dejaría sin sincronizar el ledger financiero de
 // todo el mundo. Mientras valga 'no', el comportamiento es EXACTAMENTE el de hoy.
 let _aurixFlowRecordedColumn = 'unknown';   // unknown | yes | no
+// v929 · PROCEDENCIA del movimiento (`db/capital_flows_3_provenance.sql`): source, original_ts, retime_reason,
+// retime_confidence, matched_step_ts, fx_basis y client_v. Sin ellas el servidor no distingue una compra
+// DERIVADA (reconstruida en el dispositivo) de una del usuario: otro dispositivo la adoptaba como «usuario» y la
+// misma aportación podía neutralizarse dos veces; y el servidor no podía reproducir la cifra de la app. Se
+// descubre igual que `intent`: escribiendo, una vez por sesión. Mientras valga 'no', todo es como hoy.
+let _aurixFlowProvColumn = 'unknown';   // unknown | yes | no
 // SPEC CIERRE PRE-FREEZE — la lectura del ledger sufría la MISMA clase de truncamiento silencioso que
 // se eliminó de `portfolio_snapshots`: `.select(...).eq('user_id', …)` sin `order`, sin `limit` y sin
 // paginación. PostgREST devuelve como mucho `max-rows` (1000) SIN señalarlo como error y, al no haber
@@ -15208,6 +15215,7 @@ function _aurixCaptureFlow(kind, amountUSD, ts, assetId, note, source, extra) {
     if (!Number.isFinite(amountUSD) || Math.round(Math.abs(amountUSD) * 100) === 0) return; // never NaN / ~0
     const t  = Number.isFinite(ts) ? ts : Date.now();
     const id = (extra && extra.flowId) ? String(extra.flowId)
+             : (extra && extra.stableId) ? String(extra.stableId)   // v929 · derivada: identidad ESTABLE
              : `${kind}:${assetId || 'cash'}:${t}:${Math.round(Math.abs(amountUSD))}`;
     const flows = _aurixLoadCapitalFlowsRaw();
     if (flows.some(f => f.id === id)) return;                       // idempotent (id keyed on effective ts)
@@ -15262,7 +15270,7 @@ function _aurixCaptureFlow(kind, amountUSD, ts, assetId, note, source, extra) {
     // `intent` se excluye de la copia genérica: ya se validó arriba contra el
     // vocabulario cerrado, y dejar que el bucle la sobrescriba con el valor crudo
     // permitiría meter en el ledger una intención que la base de datos rechazaría.
-    if (extra && typeof extra === 'object') { for (const k in extra) { if (k !== 'intent' && extra[k] !== undefined) flow[k] = extra[k]; } }
+    if (extra && typeof extra === 'object') { for (const k in extra) { if (k !== 'intent' && k !== 'stableId' && extra[k] !== undefined) flow[k] = extra[k]; } }
     if (extra && extra.flowId) { flow.amount = extra.amount; flow.currency = extra.currency; }
     flows.push(flow);
     _aurixSaveCapitalFlows(flows);
@@ -15318,7 +15326,7 @@ function _aurixFlowLedgerRevision() {
 function _aurixBumpFlowLedgerRevision() {
   try { const n = _aurixFlowLedgerRevision() + 1; localStorage.setItem(_AURIX_FLOW_REVISION_KEY, String(n)); return n; } catch (_) { return 0; }
 }
-function _aurixFlowRowFromLocal(f, withIntent, withRecorded) {
+function _aurixFlowRowFromLocal(f, withIntent, withRecorded, withProv) {
   const row = {
     flow_id:    String(f.id),
     ts:         new Date(Number(f.ts) || Date.now()).toISOString(),
@@ -15345,6 +15353,16 @@ function _aurixFlowRowFromLocal(f, withIntent, withRecorded) {
   if (withRecorded && Number.isFinite(Number(f.recordedAt))) {
     row.recorded_at = new Date(Number(f.recordedAt)).toISOString();
   }
+  if (withProv) {
+    const iso = v => (Number.isFinite(Number(v)) && Number(v) > 0) ? new Date(Number(v)).toISOString() : null;
+    row.source            = String(f.source || 'user');
+    row.original_ts       = iso(f.originalTs);
+    row.retime_reason     = (f.retimeReason != null) ? String(f.retimeReason) : null;
+    row.retime_confidence = Number.isFinite(Number(f.retimeConfidence)) ? Number(f.retimeConfidence) : null;
+    row.matched_step_ts   = iso(f.matchedStepTs);
+    row.fx_basis          = (f.fxBasis != null) ? String(f.fxBasis) : null;
+    try { const v = Number(window.__AURIX_APPJS_VERSION__); row.client_v = Number.isFinite(v) ? v : null; } catch (_) { row.client_v = null; }
+  }
   return row;
 }
 async function _aurixCapitalFlowsPush(flows) {
@@ -15353,9 +15371,9 @@ async function _aurixCapitalFlowsPush(flows) {
     if (typeof currentUser === 'undefined' || !currentUser || !currentUser.id) return false;
     const list = (Array.isArray(flows) ? flows : []).filter(Boolean);
     if (!list.length) return false;
-    const send = async (withIntent, withRecorded) => {
+    const send = async (withIntent, withRecorded, withProv) => {
       const rows = list.map(f => Object.assign({ user_id: currentUser.id },
-        _aurixFlowRowFromLocal(f, withIntent, withRecorded)));
+        _aurixFlowRowFromLocal(f, withIntent, withRecorded, withProv)));
       // Idempotente por (user_id, flow_id): repetir el push de un mismo evento es
       // un no-op, y una edición reescribe SU fila en vez de añadir otra.
       return await supabaseClient.from('capital_flows').upsert(rows, { onConflict: 'user_id,flow_id' });
@@ -15375,28 +15393,34 @@ async function _aurixCapitalFlowsPush(flows) {
     // el ledger sincroniza igual que hoy aunque no exista ninguna de las dos.
     const wantIntent = (_aurixFlowIntentColumn !== 'no');
     const wantRec    = (_aurixFlowRecordedColumn !== 'no');
+    const wantProv   = (typeof _aurixFlowProvColumn !== 'undefined' && _aurixFlowProvColumn !== 'no');
     const combos = [];
-    if (wantIntent && wantRec) combos.push([true, true]);
-    if (wantIntent)            combos.push([true, false]);
-    if (wantRec)               combos.push([false, true]);
-    combos.push([false, false]);
+    // v929 · la procedencia va PRIMERO (requiere las otras dos: el SQL la añade después que ellas); si el
+    // esquema no la tiene, se retira y se sigue exactamente con las combinaciones de siempre.
+    if (wantProv && wantIntent && wantRec) combos.push([true, true, true]);
+    if (wantIntent && wantRec) combos.push([true, true, false]);
+    if (wantIntent)            combos.push([true, false, false]);
+    if (wantRec)               combos.push([false, true, false]);
+    combos.push([false, false, false]);
     let error = null;
     for (let ci = 0; ci < combos.length; ci++) {
-      const [wi, wr] = combos[ci];
-      const res = await send(wi, wr);
+      const [wi, wr, wp] = combos[ci];
+      const res = await send(wi, wr, wp);
       error = res.error;
       if (!error) {
         // Sólo se AFIRMA lo que el intento demuestra: una escritura que incluyó la
         // columna prueba que existe; una que no la incluyó no prueba que falte.
         if (wi) _aurixFlowIntentColumn = 'yes';
         if (wr) _aurixFlowRecordedColumn = 'yes';
+        if (wp) { try { _aurixFlowProvColumn = 'yes'; } catch (_) {} }
         break;
       }
       if (!isSchemaError(error)) break;              // fallo transitorio: no se concluye nada
       if (ci === combos.length - 1) break;           // ya era el intento sin columnas
       // La combinación siguiente retira exactamente la columna que ésta llevaba y
       // la próxima no: eso es lo que convierte el fallo en conocimiento.
-      const [ni, nr] = combos[ci + 1];
+      const [ni, nr, np] = combos[ci + 1];
+      if (wp && !np) { try { _aurixFlowProvColumn = 'no'; } catch (_) {} continue; }   // se retira SÓLO la procedencia en este paso
       if (wi && !ni) _aurixFlowIntentColumn = 'no';
       if (wr && !nr) _aurixFlowRecordedColumn = 'no';
     }
@@ -15436,7 +15460,9 @@ async function _aurixCapitalFlowsPull() {
                   // ya demostró que la columna existe. Nombrarla sin estar hace
                   // fallar la lectura ENTERA, y una lectura fallida marca el ledger
                   // como incompleto ⇒ dejaría de publicarse rentabilidad.
-                  + (_aurixFlowRecordedColumn === 'yes' ? ', recorded_at' : '');
+                  + (_aurixFlowRecordedColumn === 'yes' ? ', recorded_at' : '')
+                  // v929 · procedencia: misma regla (sólo cuando la escritura demostró que existe).
+                  + ((typeof _aurixFlowProvColumn !== 'undefined' && _aurixFlowProvColumn === 'yes') ? ', source, original_ts, retime_reason, retime_confidence, matched_step_ts, fx_basis' : '');
       let _q = supabaseClient.from('capital_flows')
         .select(_cols, _page === 0 ? { count: 'exact' } : undefined)
         .eq('user_id', currentUser.id);
@@ -15490,6 +15516,11 @@ async function _aurixCapitalFlowsPull() {
       { const _rec = r.recorded_at ? new Date(r.recorded_at).getTime() : NaN;
         if (Number.isFinite(_rec)) remote.recordedAt = _rec; }
       if (!Number.isFinite(remote.ts) || !Number.isFinite(remote.amountUSD)) continue;
+      // v929 · UNA FILA DERIVADA NO SE ADOPTA COMO «DEL USUARIO». Este dispositivo reconstruye sus derivadas
+      // desde las operaciones (que ya sincronizan); adoptar la de otro la convertía en un hecho del usuario que
+      // nunca se purga y que la deduplicación no empareja ⇒ la misma aportación neutralizada dos veces.
+      // Una fila sin procedencia (legacy) sigue como hoy.
+      if (r.source === 'tx-backfill' || r.source === 'inferred') continue;
       const cur = byId.get(remote.id);
       // Autoridad por REVISIÓN, no por reloj: una edición posterior siempre gana,
       // y un cliente atrasado no puede resucitar el importe antiguo.
@@ -15974,6 +16005,10 @@ function _aurixEffectiveFlowTs(amountUSD, ts) { return _aurixFlowRetimeDecision(
 // Drop the DERIVED portion of the ledger (tx-backfill + inferred) so it can be rebuilt from the
 // current transactions/history with corrected timestamps. User-authored live flows (source
 // 'user') are the source of truth and are NEVER removed. Idempotent + reversible (re-derivable).
+// v929 · lo que la última purga quitó (id → {ts, revision}): la reconstrucción conserva la REVISIÓN de cada
+// derivada estable y sólo la sube si su instante cambió, para que el servidor (que guarda la revisión mayor)
+// reciba una edición de la MISMA fila y no una fila nueva.
+let _aurixPrevDerived = new Map();
 function _aurixPurgeDerivedFlows() {
   try {
     // SPEC ADVANCED INTELLIGENCE · A1 — SE PURGA SOBRE LA LECTURA CRUDA.
@@ -15985,6 +16020,7 @@ function _aurixPurgeDerivedFlows() {
     // la fila como si nunca se hubiera tocado. Se purga lo DERIVADO y se conserva
     // absolutamente todo lo demás.
     const flows = _aurixLoadCapitalFlowsRaw();
+    try { _aurixPrevDerived = new Map(flows.filter(f => f && (f.source === 'tx-backfill' || f.source === 'inferred')).map(f => [String(f.id), { ts: Number(f.ts), revision: Number(f.revision) || 1 }])); } catch (_) {}
     const kept = flows.filter(f => f && f.source !== 'tx-backfill' && f.source !== 'inferred');
     if (kept.length !== flows.length) _aurixSaveCapitalFlows(kept);
     return flows.length - kept.length;
@@ -16143,8 +16179,20 @@ function _aurixBackfillFlowsFromTransactions() {
       const effTs = Number.isFinite(dec.effectiveTs) ? dec.effectiveTs : c.originalTs;
       if (effTs !== c.originalTs) reAnchored++;
       // SAME (kind, assetId, ts, amount) as _ledgerTrade → idempotent with live flows.
-      _aurixCaptureFlow(c.isSell ? 'asset_remove' : 'asset_add', c.amountUSD, effTs, c.assetId, 'tx-backfill', 'tx-backfill',
-        { originalTs: c.originalTs, retimeReason: dec.reason, retimeConfidence: dec.confidence, matchedStepTs: dec.matchedStepTs, fxBasis: c.fxBasis });
+      // v929 · IDENTIDAD ESTABLE: la derivada se identifica por su OPERACIÓN de origen (instante ORIGINAL), no por
+      // el instante re-anclado. Antes, cada re-anclaje distinto creaba una fila NUEVA en `capital_flows` y la vieja
+      // seguía viva (medido: la misma alta 6 veces). Ahora re-anclar edita la MISMA fila (revisión + 1).
+      // Se conserva lo de hoy: si ya existe el flujo de USUARIO con la identidad clásica, la derivada no se escribe.
+      const _kind = c.isSell ? 'asset_remove' : 'asset_add';
+      const _amtR = Math.round(Math.abs(c.amountUSD));
+      const _legacyId = `${_kind}:${c.assetId || 'cash'}:${effTs}:${_amtR}`;
+      const _stableId = `${_kind}:${c.assetId || 'cash'}:o${c.originalTs}:${_amtR}`;
+      let _skip = false;
+      try { _skip = _aurixLoadCapitalFlowsRaw().some(f => f && String(f.id) === _legacyId && !_aurixFlowIsDerived(f)); } catch (_) {}
+      const _prev = _aurixPrevDerived.get(_stableId);
+      const _rev = _prev ? (_prev.ts === effTs ? _prev.revision : _prev.revision + 1) : 1;
+      if (!_skip) _aurixCaptureFlow(_kind, c.amountUSD, effTs, c.assetId, 'tx-backfill', 'tx-backfill',
+        { stableId: _stableId, revision: _rev, originalTs: c.originalTs, retimeReason: dec.reason, retimeConfidence: dec.confidence, matchedStepTs: dec.matchedStepTs, fxBasis: c.fxBasis });
       c.__effTs = effTs; c.__reason = dec.reason;
     }
     added = _aurixLoadCapitalFlows().length - before;
