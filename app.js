@@ -661,7 +661,7 @@ try { if (typeof window !== 'undefined') _aurixInstallDiagnosticsShare(window); 
 // APPJS_V y que el `app.js?v=` que index solicita. Si se queda atrás, `executedVersion`
 // nunca iguala a `expected`, la coherencia es imposible y el aviso "nueva versión
 // disponible" se queda fijo para siempre por muchas recargas que haga el usuario.
-try { if (typeof window !== 'undefined') window.__AURIX_APPJS_VERSION__ = '884'; } catch (_) {}
+try { if (typeof window !== 'undefined') window.__AURIX_APPJS_VERSION__ = '885'; } catch (_) {}
 
 // ── OWNER ÚNICO DEL AVISO "NUEVA VERSIÓN DISPONIBLE" ────────────────────────────
 // Esta app NO tiene Service Worker: todas las referencias a `navigator.serviceWorker` sólo
@@ -7577,17 +7577,17 @@ const T = {
     wspl_share_interest:  'intereses',
     wsx_title:            'Tu espacio',
     wsx_pinned_title:     'Herramientas fijadas',
-    wsx_sub:              'Tus planes y herramientas de Workspace, de un vistazo.',
+    wsx_sub:              'Tus planes y herramientas del Espacio, de un vistazo.',
     wsx_manage:           'Personalizar',
     wsx_m_title:          'Personaliza tu espacio',
-    wsx_m_lead:           'Elige qué ves en tu Dashboard. Ocultar algo no lo borra: sigue en Workspace.',
+    wsx_m_lead:           'Elige qué ves en tu Panel. Ocultar algo no lo borra: sigue en tu Espacio.',
     wsx_m_count:          '{n} visibles',
-    wsx_m_show:           'Mostrar en Dashboard',
+    wsx_m_show:           'Mostrar en Panel',
     wsx_m_plans_hint:     'Lo que has guardado, con sus cifras.',
     wsx_m_tools_hint:     'Accesos directos para abrir una herramienta en un toque.',
     wsx_m_noplans:        'Aún no has guardado ningún plan. Crea uno y podrás verlo aquí con sus cifras.',
     wsx_m_create:         'Crear un plan',
-    wsx_m_open_ws:        'Ir a Workspace',
+    wsx_m_open_ws:        'Ir al Espacio',
     wsx_m_done:           'Listo',
     wsx_pinned_open:      'Abrir',
     wsx_pinned_unpin:     'Quitar del Panel',
