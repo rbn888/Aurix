@@ -47,7 +47,7 @@ function ctx(opts) {
   vm.runInContext('var __UP = []; function openUpgradeIntent(o){ __UP.push(o); return false; }', sb);
   vm.runInContext('var _wsToolActive=null, _wsToolInputs=null, _wsToolEditId=null, _wsToolDirty=false, _wsReturnTab="tools", _wshView="home";', sb);
   ['_WSH_PROJECTS_KEY','_WSH_GOALS_KEY','_WS_CATALOG','_WS_TOOLKEY_TO_ID','_WS_TOOL_RENDER','_WS_TPL_RENDER','_WSPL_TYPES','_WSPL_GOAL',
-   '_WSBUD_INCOME','_WSBUD_EXPENSES','_WSBUD_PALETTE','_WSBUD_LEGACY_KEYS','_WSRECV_EPS','PLAN_ORDER_KEY','_WS_ROW_CCY_TYPES','_WS_TOOL_PHOTO','_WS_TOOL_COVER','_WS_TPL_ASSET','_WSFC_CAPS','_WS_SURFACE_ICON_EXTRA','_WS_ASSET_BASE'].forEach(n => vm.runInContext(konstSrc(n), sb));
+   '_WSBUD_INCOME','_WSBUD_EXPENSES','_WSBUD_PALETTE','_WSBUD_LEGACY_KEYS','_WSBUD_KINDS','_WSRECV_EPS','PLAN_ORDER_KEY','_WS_ROW_CCY_TYPES','_WS_TOOL_PHOTO','_WS_TOOL_COVER','_WS_TPL_ASSET','_WSFC_CAPS','_WS_SURFACE_ICON_EXTRA','_WS_ASSET_BASE'].forEach(n => vm.runInContext(konstSrc(n), sb));
   ['_wshReadStore','_ws4ProjectsRaw','_ws4Projects','_wsCatalogEntry','_wsSurfaceEntry','_wsEntryOpenable',
    '_wsToolAccess','_wsCatalogSurfaceKey','_wsLabel','_wsTypeLabel','_wsNum','_wsCapIconHtml','_wsGlyph',
    // §3 del cierre v789 — la tarjeta CALLA el subtítulo cuando repetiría el título
@@ -56,6 +56,8 @@ function ctx(opts) {
    // harness volvió a ser el primero en decirlo.
    '_wsSubIfDistinct',
    '_wsBudgetColorFor','_wsBudgetLegacyRows','_wsBudgetRows','_wsBudgetRowName',
+   // Presupuesto C — tipos de línea, excepciones de un mes y puntuales: el motor los lee.
+   '_wsBudgetKindOk','_wsBudgetKindOf','_wsBudgetMonthKey','_wsBudgetMonthMap','_wsBudgetOneoffs','_wsBudgetAmountIn','_wsBudgetCurrentPeriod',
    'calculateMonthlyBudget','calculateReceivables','calculateRealEstatePortfolio','_wsRecvStatus',
    // Cobros parciales con historial: lo cobrado se deriva de `payments` (o del `paidAmount` antiguo).
    '_wsRecvPayments','_wsRecvParseDate','_wsRecvTodayIso',
