@@ -8,6 +8,7 @@ import adicionales from './adicionales.mjs';
 import espana from './espana.mjs';
 import regiones from './regiones.mjs';
 import plantillas from './plantillas.mjs';
+import {ayudaDe, esOpcional, partirEtiqueta, etiquetaDe} from './ayudas.mjs';
 import {mostrar, veredicto} from '../../landing/herramientas/assets/calculo.mjs';
 
 const landing = fileURLToPath(new URL('../../landing/', import.meta.url));
@@ -117,13 +118,22 @@ for (const [slug, d] of Object.entries(comparadores)) {
 }
 
 const dineroPorPais = ['EUR','MXN','COP','CLP','ARS','PEN','USD'];
-function calculadora(p) {
-  const campos = p.campos.map(([nombre,valor,min,max,step,opciones],i) => {
+function calculadora(p, ctaUrl) {
+  const piezas = p.campos.map(([nombre,valor,min,max,step,opciones],i) => {
+    const {texto: crudo, unidad} = partirEtiqueta(nombre);
+    const texto = etiquetaDe(p.slug, crudo);
+    const ayuda = ayudaDe(p.slug, nombre);
     const control = opciones
       ? '<select data-campo id="v'+i+'">'+opciones.map((op,j)=>'<option value="'+(min+j)+'"'+(valor===min+j?' selected':'')+'>'+esc(op)+'</option>').join('')+'</select>'
-      : `<input data-campo id="v${i}" type="number" value="${valor}" min="${min}" max="${max}" step="${step}" required>`;
-    return '<div class="control"><label for="v'+i+'">'+esc(nombre)+'</label>'+control+'</div>';
-  }).join('\n');
+      : '<div class="inp'+(unidad.length>4?' largo':'')+'"><input data-campo id="v'+i+'" type="number" value="'+valor+'" min="'+min+'" max="'+max+'" step="'+step+'" required>'+(unidad?'<span class="u"'+(unidad==='€'?' data-eur':'')+'>'+esc(unidad)+'</span>':'')+'</div>';
+    const etiqueta = '<div class="lab"><label for="v'+i+'">'+esc(texto)+'</label>'+(ayuda?'<details class="help"><summary aria-label="Qué significa: '+esc(texto)+'"><span aria-hidden="true">?</span></summary><p>'+esc(ayuda)+'</p></details>':'')+'</div>';
+    return {html:'<div class="control">'+etiqueta+control+'</div>', opcional:esOpcional(nombre,valor)};
+  });
+  const hayPrincipales = piezas.some(x=>!x.opcional);
+  const principales = piezas.filter(x=>!hayPrincipales||!x.opcional).map(x=>x.html).join('\n');
+  const opcionales = hayPrincipales ? piezas.filter(x=>x.opcional).map(x=>x.html).join('\n') : '';
+  const campos = principales;
+  const masCampos = opcionales ? '<details class="mas"><summary>Ajustes opcionales</summary><div class="fields">'+opcionales+'</div></details>' : '';
   const valores = p.campos.map(c=>c[1]);
   const filas = p.calcular(...valores);
   if (!filas.length) throw Error('Resultado vacío: ' + p.slug);
@@ -143,10 +153,10 @@ function calculadora(p) {
   return `<section class="panel calc${d?' cmp':''}" id="calculadora" data-moneda="${esc(moneda)}" aria-labelledby="calc-titulo">
 <div class="calc-head"><h2 id="calc-titulo">Haz tus cuentas</h2><p class="small">Cambia los datos del ejemplo para ver tu resultado.</p></div>
 <div class="datos"><p class="paso"><span>1</span>Tus datos</p>
-<fieldset disabled aria-labelledby="calc-titulo"><div class="fields">${campos}${cambioMoneda}</div></fieldset></div>
+<fieldset disabled aria-labelledby="calc-titulo"><div class="fields">${campos}${cambioMoneda}</div>${masCampos}</fieldset></div>
 <div class="salida" aria-live="polite" aria-atomic="true"><p class="paso"><span>2</span>${d?'Qué te conviene':'Tu resultado'}</p>
 <div class="veredicto${d?'':' neutro'}" data-veredicto><span class="v-pre">${esc(principal.pre)}</span><strong class="v-titulo">${esc(principal.titulo)}</strong><span class="v-detalle">${esc(principal.detalle)}</span></div>
-<div class="res">${opciones}<dl>${dl}</dl><p role="status"></p>${d?'<p class="small nota">Resultado orientativo, según los supuestos de «Cómo se calcula».</p>':''}</div></div>
+<div class="res">${opciones}<dl>${dl}</dl><p role="status"></p>${d?'<p class="small nota">Resultado orientativo, según los supuestos de «Cómo se calcula».</p>':''}<a data-cta="resultado" class="micro" href="${esc(ctaUrl)}">Ver cómo encaja en mi patrimonio <span aria-hidden="true">→</span></a></div></div>
 <noscript>El resultado corresponde a los datos del ejemplo. Activa JavaScript para modificarlos.</noscript></section>`;
 }
 function tarjetas(lista) {
@@ -189,9 +199,11 @@ for (const p of catalogo) {
   const fuentes = fuenteLista.map(([texto,url])=>enlace(url,texto)).join(' · ');
   const afin = relacionadas(p);
   const ctaUrl = 'https://app.aurixsystem.io/login.html?lang=es&utm_source=herramientas&utm_medium=referral&utm_content='+p.slug+'&from='+p.slug;
-  const cta = '<section class="cta-aurix" aria-labelledby="cta-t"><div><p class="eyebrow">AURIX</p><h2 id="cta-t">'+(p.calcular||p.descarga?'Lleva este cálculo a tu patrimonio real':'Pon tu patrimonio en orden')+'</h2>'+
-    '<p>Reúne tus inversiones, tu efectivo y tus objetivos en un solo panel. Dentro de AURIX hay calculadoras y planes más completos que esta versión.</p></div>'+
-    '<div class="cta-acc"><a data-cta class="cta-btn" href="'+esc(ctaUrl)+'">Crear cuenta gratis <span aria-hidden="true">→</span></a></div></section>';
+  const titularCta = p.calcular ? 'Este cálculo es solo una pieza de tu patrimonio' : p.descarga ? 'Pasa de la hoja de cálculo a tu patrimonio completo' : 'Pasa de leerlo a verlo en tu propio patrimonio';
+  const cta = '<section class="cta-aurix" aria-labelledby="cta-t"><div class="cta-txt"><p class="eyebrow">AURIX</p><h2 id="cta-t">'+titularCta+'</h2>'+
+    '<p>AURIX reúne tus inversiones, tu efectivo y tus objetivos en un solo panel, para que veas el conjunto y decidas con él.</p>'+
+    '<a data-cta="tarjeta" class="cta-btn" href="'+esc(ctaUrl)+'">Ver mi patrimonio gratis <span aria-hidden="true">→</span></a></div>'+
+    '<div class="cta-img" role="img" aria-label="Panel de AURIX con un patrimonio de ejemplo"><span>Datos de ejemplo</span></div></section>';
   const siguiente = p.calculadoraId && porId.get(p.calculadoraId);
   if (p.calculadoraId && !siguiente?.calcular) throw Error('Calculadora sin resolver: '+p.slug);
   const titularMetodo = p.calcular?'Cómo se calcula':p.descarga?'Cómo funciona la plantilla':'Cómo interpretarlo';
@@ -200,10 +212,11 @@ for (const p of catalogo) {
     ? '<section class="how"><h2>'+titularMetodo+'</h2><p>'+esc(p.metodo)+'</p></section>'
     : '<section class="article"><h2>'+titularMetodo+'</h2><p>'+esc(p.metodo)+'</p>'+profundo+'</section>';
   const cuerpo = [
-    p.calcular ? calculadora(p) : p.descarga ? descargar(p) : '',
+    p.calcular ? calculadora(p, ctaUrl) : p.descarga ? descargar(p) : '',
+    p.calcular || p.descarga ? cta : '',
     p.calcular || p.descarga ? articulo : '',
     p.tabla ? '<section class="compara"><h2>Qué comparar</h2>'+tabla(p.tabla)+'</section>' : '',
-    p.calcular || p.descarga ? cta : articulo,
+    p.calcular || p.descarga ? '' : articulo,
     (p.calcular||p.descarga) && profundo ? '<section class="article"><h2>Para entenderlo mejor</h2>'+profundo+'</section>' : '',
     siguiente ? '<section class="panel"><h2>Haz tus cuentas</h2><p>'+esc(siguiente.resumen)+'</p><div class="actions"><a class="action" href="'+rutaDe(siguiente)+'">'+esc(siguiente.titulo)+' →</a></div></section>' : '',
     !p.calcular && !p.descarga ? cta : '',
@@ -211,7 +224,7 @@ for (const p of catalogo) {
     afin.length?'<section><h2>Recursos relacionados</h2>'+tarjetas(afin)+'</section>':''
   ].filter(Boolean).join('\n');
   const formula = p.calcular ? "import {cuota, futuro} from '"+assets+"calculo.mjs';\nimport {activar} from '"+assets+"interaccion.mjs';\nactivar("+p.calcular.toString()+(comparadores[p.slug]?", "+JSON.stringify(comparadores[p.slug]):"")+");\n" : '';
-  const script = '<script type="module">\n'+formula+"document.querySelectorAll('[data-cta]').forEach(a => a.addEventListener('click', () => window.va?.('event', { name: 'cta_aurix', data: { recurso: location.pathname } })));\n</script>";
+  const script = '<script type="module">\n'+formula+"document.querySelectorAll('[data-cta]').forEach(a => a.addEventListener('click', () => window.va?.('event', { name: 'cta_aurix', data: { recurso: location.pathname, lugar: a.dataset.cta } })));\n</script>";
   pagina({ruta,titulo:p.titulo,resumen:p.resumen,idioma:idiomaDe(p),migas,cuerpo,schema:p.calcular?'WebApplication':'Article',script});
 }
 

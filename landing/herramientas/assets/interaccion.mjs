@@ -2,7 +2,8 @@ import { mostrar, veredicto } from './calculo.mjs';
 
 export function activar(calcular, comparador) {
   const panel = document.querySelector('#calculadora');
-  const campos = [...panel.querySelectorAll('[data-campo]')];
+  // El orden de los argumentos es el de la fórmula (v0, v1…), no el de la pantalla: los ajustes opcionales se pintan aparte.
+  const campos = [...panel.querySelectorAll('[data-campo]')].sort((a, b) => Number(a.id.slice(1)) - Number(b.id.slice(1)));
   const moneda = panel.querySelector('#moneda');
   const resultado = panel.querySelector('dl');
   const error = panel.querySelector('[role="status"]');
@@ -70,6 +71,15 @@ export function activar(calcular, comparador) {
       error.textContent = e.message || 'Comprueba los datos introducidos.';
     }
   }
+
+  const unidadesEuro = [...panel.querySelectorAll('[data-eur]')];
+  if (moneda) moneda.addEventListener('change', () => unidadesEuro.forEach(u => { u.textContent = moneda.value === 'EUR' ? '€' : moneda.value; }));
+
+  const ayudas = [...panel.querySelectorAll('.help')];
+  const cerrarAyudas = excepto => ayudas.forEach(a => { if (a !== excepto) a.open = false; });
+  ayudas.forEach(a => a.addEventListener('toggle', () => { if (a.open) cerrarAyudas(a); }));
+  document.addEventListener('click', e => { if (!e.target.closest('.help')) cerrarAyudas(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') cerrarAyudas(); });
 
   panel.querySelector('fieldset').disabled = false;
   panel.addEventListener('input', actualizar);
