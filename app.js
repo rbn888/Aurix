@@ -4649,6 +4649,7 @@ const PORTFOLIO_KEYS = [
   'portfolio_history',         // PORTFOLIO_HISTORY snapshots
   'category_history',          // CATEGORY_HISTORY snapshots
   'aurix_srv_truth_v1',        // v921 · copia local del historial del SERVIDOR (gráfico al instante; recuperable)
+  'aurix_health_lkg_v1',       // v924 · última Salud PUBLICADA en la cápsula del Panel (al instante al volver)
   'portfolio_card_order',      // dashboard card order
   'portfolio_cat_order',       // category drill-down order
   'aurix_plan_order',          // «Tus planes» order (kind:id refs)
@@ -5244,6 +5245,27 @@ const T = {
     rpt_changes:     'Lo que más ha cambiado',
     rpt_no_changes:  'Sin cambios relevantes en tu cartera en este periodo.',
     rpt_cta:         'Ver mi análisis completo',
+    // v924 · el relato del informe (cifras certificadas de v883; sólo cambia cómo se cuentan)
+    rpt_lead_up_w:    'Una semana en verde para tu cartera.',
+    rpt_lead_down_w:  'Una semana en rojo para tu cartera.',
+    rpt_lead_flat_w:  'Una semana plana para tu cartera.',
+    rpt_lead_up_m:    'Un mes en verde para tu cartera.',
+    rpt_lead_down_m:  'Un mes en rojo para tu cartera.',
+    rpt_lead_flat_m:  'Un mes plano para tu cartera.',
+    rpt_lead_none_w:  'Así se movió tu cartera esta semana.',
+    rpt_lead_none_m:  'Así se movió tu cartera este mes.',
+    rpt_story:        (d, a, b) => `El ${d} tu patrimonio invertible era de ${a}. Ahora es de ${b}.`,
+    rpt_story_in:     x => `Por el camino añadiste ${x}. La rentabilidad de arriba ya lo descuenta: mide sólo cómo se movieron tus inversiones.`,
+    rpt_story_out:    x => `Por el camino retiraste ${x}. La rentabilidad de arriba ya lo descuenta: mide sólo cómo se movieron tus inversiones.`,
+    rpt_moves:        'Cómo se movió tu reparto',
+    rpt_cash:         'Liquidez',
+    rpt_more:         n => n === 1 ? 'Hay 1 cambio más: Intelligence te explica el porqué.' : `Hay ${n} cambios más: Intelligence te explica el porqué de cada uno.`,
+    rpt_tz_lead_w:    'Cada domingo, Aurix te cuenta cómo fue tu semana.',
+    rpt_tz_lead_m:    'Cada mes, Aurix te cuenta cómo fue tu mes.',
+    rpt_tz_1:         'Tu rentabilidad real, sin contar lo que añades o retiras',
+    rpt_tz_2:         'Cómo empezó y cómo acaba tu patrimonio',
+    rpt_tz_3:         'Cómo se movió tu reparto, de un vistazo',
+    rpt_tz_cta:       'Desbloquear mi informe',
     privShow:        'Mostrar cantidades',
     rec_menu:        'Aportación periódica',
     rec_title:       'Aportación periódica',
@@ -8969,6 +8991,9 @@ const T = {
     // ── Premium empty / activation states ────────────
     emptyHeroTitle:       'Tu portfolio está listo para empezar.',
     emptyHeroBody:        'Añade tu primer activo para construir tu visión financiera.',
+    emptyGuideTitle:      'Tu patrimonio empieza aquí',
+    emptyGuideBody:       'Añade lo que ya tienes —acciones, fondos, cripto o liquidez— y Aurix empezará a dibujar tu evolución desde hoy.',
+    emptyGuideCta:        'Añadir mi primer activo',
     emptyCtaPrimary:      'Añadir activo',
     emptyCtaSecondary:    'Añadir liquidez',
     emptyAssetCount:      'Sin activos todavía',
@@ -9227,6 +9252,26 @@ const T = {
     rpt_changes:     'What changed most',
     rpt_no_changes:  'No relevant changes in your portfolio in this period.',
     rpt_cta:         'See my full analysis',
+    rpt_lead_up_w:    'A green week for your portfolio.',
+    rpt_lead_down_w:  'A red week for your portfolio.',
+    rpt_lead_flat_w:  'A flat week for your portfolio.',
+    rpt_lead_up_m:    'A green month for your portfolio.',
+    rpt_lead_down_m:  'A red month for your portfolio.',
+    rpt_lead_flat_m:  'A flat month for your portfolio.',
+    rpt_lead_none_w:  'This is how your portfolio moved this week.',
+    rpt_lead_none_m:  'This is how your portfolio moved this month.',
+    rpt_story:        (d, a, b) => `On ${d} your investable wealth was ${a}. Now it is ${b}.`,
+    rpt_story_in:     x => `Along the way you added ${x}. The return above already excludes it: it only measures how your investments moved.`,
+    rpt_story_out:    x => `Along the way you withdrew ${x}. The return above already excludes it: it only measures how your investments moved.`,
+    rpt_moves:        'How your allocation moved',
+    rpt_cash:         'Cash',
+    rpt_more:         n => n === 1 ? 'There is 1 more change: Intelligence explains why.' : `There are ${n} more changes: Intelligence explains why each one happened.`,
+    rpt_tz_lead_w:    'Every Sunday, Aurix tells you how your week went.',
+    rpt_tz_lead_m:    'Every month, Aurix tells you how your month went.',
+    rpt_tz_1:         'Your real return, excluding what you add or withdraw',
+    rpt_tz_2:         'Where your wealth started and where it ends',
+    rpt_tz_3:         'How your allocation moved, at a glance',
+    rpt_tz_cta:       'Unlock my report',
     privShow:        'Show amounts',
     rec_menu:        'Recurring contribution',
     rec_title:       'Recurring contribution',
@@ -12440,6 +12485,9 @@ const T = {
     // ── Premium empty / activation states ────────────
     emptyHeroTitle:       'Your portfolio is ready to begin.',
     emptyHeroBody:        'Add your first asset to start building your financial view.',
+    emptyGuideTitle:      'Your wealth starts here',
+    emptyGuideBody:       'Add what you already own — stocks, funds, crypto or cash — and Aurix will start drawing your evolution from today.',
+    emptyGuideCta:        'Add my first asset',
     emptyCtaPrimary:      'Add asset',
     emptyCtaSecondary:    'Add liquidity',
     emptyAssetCount:      'No assets yet',
@@ -82167,6 +82215,7 @@ function render(animate = false) {
   // and drill-down views; otherwise it picks the highest-priority
   // rule and writes copy + kind tag.
   try { renderAurixSignal(); } catch (_) {}
+  try { _aurixEmptyGuideSync(); } catch (_) {}
 
   // Update section header: show category name + back button, or the normal title
   const assetsTitleEl    = document.getElementById('assetsSectionTitle');
@@ -98080,6 +98129,44 @@ function _aurixSignalBindResize() {
   });
 }
 
+// v924 · CUENTA VACÍA = UNA GUÍA, NO UNA CARGA. Sin activos, el gráfico enseñaba su esqueleto de carga para
+// siempre, la cápsula de Salud salía vacía y la línea decía «precios no cargados»: parecía que Aurix no
+// terminaba de cargar. Con cero activos CONFIRMADOS —el reconcile remoto asentado (`_aurixPersistenceReady`),
+// nunca «todavía no lo he leído» (§6: hidratación pendiente ≠ cero activos)— el Panel lo dice y lleva al primer
+// paso. Es una capa propia encima del área del gráfico: el motor del gráfico no se toca.
+function _aurixEmptyGuideSync() {
+  let empty = false;
+  try {
+    empty = Array.isArray(assets) && assets.length === 0
+      && typeof _aurixPersistenceReady === 'function' && _aurixPersistenceReady()
+      && !((typeof activeCategory !== 'undefined') && activeCategory);
+  } catch (_) { empty = false; }
+  const hosts = [['.dashboard-top', '.hero-right'], ['.portfolio-slider-card', '.mobile-slide-chart']];
+  hosts.forEach(([cardSel, areaSel]) => {
+    const card = document.querySelector(cardSel); if (!card) return;
+    card.classList.toggle('is-empty', empty);
+    const area = card.querySelector(areaSel); if (!area) return;
+    let g = area.querySelector(':scope > .aurix-empty-guide');
+    if (!empty) { if (g) g.hidden = true; return; }
+    if (!g) {
+      g = document.createElement('div');
+      g.className = 'aurix-empty-guide';
+      area.appendChild(g);
+      g.addEventListener('click', e => {
+        if (!e.target.closest('[data-empty-add]')) return;
+        const b = document.getElementById('btnAdd') || document.getElementById('portfolioFab');
+        if (b) b.click();
+      });
+    }
+    g.hidden = false;
+    const html = `<span class="aurix-empty-guide-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 17l5-5 3 3 7-7"/><path d="M15 8h4v4"/></svg></span>
+      <h3 class="aurix-empty-guide-t">${escHtml(t('emptyGuideTitle'))}</h3>
+      <p class="aurix-empty-guide-b">${escHtml(t('emptyGuideBody'))}</p>
+      <button type="button" class="aurix-empty-guide-cta" data-empty-add>${escHtml(t('emptyGuideCta'))}</button>`;
+    if (g._html !== html) { g.innerHTML = html; g._html = html; }
+  });
+}
+
 let _aurixSignalWaitArmed = false;
 function renderAurixSignal() {
   const sec = document.getElementById('aurixSignal');
@@ -98136,9 +98223,30 @@ function renderAurixSignal() {
   // v904 · la MISMA espera que la Salud de Inteligencia (v876): antes del primer refresco de precios el
   // estado se calcula con la caché y al llegar los precios podía cambiar de palabra. Mientras tanto, la
   // cápsula ya ocupa su sitio (nada se mueve al llegar) con una línea de carga y sin estado provisional.
+  // v924 \u00b7 AL VOLVER, LA \u00daLTIMA SALUD PUBLICADA, NO UN HUECO. La espera de arriba dejaba la c\u00e1psula vac\u00eda
+  // hasta 6 s en cada recarga. Si ESTA cuenta, con ESTAS mismas posiciones y en este idioma, public\u00f3 una
+  // Salud hace menos de 24 h, esa palabra \u2014calculada entonces con precios reales\u2014 ocupa la c\u00e1psula mientras
+  // llegan los de hoy, y se sustituye en cuanto se asientan. Nunca se calcula nada con la cach\u00e9: es una
+  // lectura ya publicada. Sin coincidencia exacta, la espera de siempre.
   const _sigWait = (typeof _intccHealthPending === 'function') && _intccHealthPending();
-  sec.classList.toggle('is-wait', !!_sigWait);
-  if (_sigWait) {
+  const _lkgSig = (() => { try { return assets.map(a => String(a && a.id) + ':' + String(a && a.qty)).sort().join('|'); } catch (_) { return ''; } })();
+  const _lkgUid = (typeof _aurixActiveUserId !== 'undefined' && _aurixActiveUserId) ? String(_aurixActiveUserId) : '';
+  let _lkg = null;
+  if (_sigWait && _lkgUid) {
+    try {
+      const o = JSON.parse(localStorage.getItem('aurix_health_lkg_v1') || 'null');
+      if (o && o.u === _lkgUid && o.g === _lkgSig && o.l === lang && typeof o.s === 'string' && o.s && Date.now() - o.at < 864e5) _lkg = o.s;
+    } catch (_) { _lkg = null; }
+  }
+  sec.classList.toggle('is-wait', !!_sigWait && !_lkg);
+  if (_sigWait && _lkg) {
+    sec.removeAttribute('aria-busy');
+    if (msgEl) { msgEl.textContent = _lkg; msgEl.title = _lkg; }
+    if (!_aurixSignalWaitArmed) {
+      _aurixSignalWaitArmed = true;
+      setTimeout(() => { try { renderAurixSignal(); } catch (_) {} }, _INTCC_HEALTH_WAIT_MS + 100);
+    }
+  } else if (_sigWait) {
     sec.setAttribute('aria-busy', 'true');
     if (msgEl) { msgEl.textContent = '\u00a0'; msgEl.removeAttribute('title'); }
     if (!_aurixSignalWaitArmed) {
@@ -98148,6 +98256,11 @@ function renderAurixSignal() {
   } else {
     sec.removeAttribute('aria-busy');
     if (msgEl) { msgEl.textContent = state; msgEl.title = state; }
+    // Sólo una Salud REAL (con precios asentados y una banda publicable) se guarda como última publicada.
+    const _pricesOk = typeof _aurixPricesReady !== 'boolean' || _aurixPricesReady;
+    if (_pricesOk && _lkgUid && h2 && h2.band !== 'empty' && h2.band !== 'no_positions' && h2.label) {
+      try { localStorage.setItem('aurix_health_lkg_v1', JSON.stringify({ u: _lkgUid, g: _lkgSig, l: lang, s: state, at: Date.now() })); } catch (_) {}
+    }
   }
   if (ctaEl) ctaEl.textContent = t('signalHealthCta') || 'Ver análisis';
 
@@ -98951,7 +99064,7 @@ document.addEventListener('click', e => {
 }, true);
 
 // ════════════════════════════════════════════════════════════════════════════
-// v883 · INFORME DE LOS LUNES Y DEL DÍA 27 (Premium) — sólo con cifras certificadas
+// v883 · INFORME SEMANAL (DOMINGOS desde v924) Y DEL DÍA 27 (Premium) — sólo con cifras certificadas
 // ════════════════════════════════════════════════════════════════════════════
 // Diseño aprobado por la revisión financiera previa:
 //   · ventana MÓVIL 7d / 30d del owner (`_aurixInvestablePerformance`), rotulada con sus fechas REALES
@@ -98962,20 +99075,21 @@ document.addEventListener('click', e => {
 //     con la rentabilidad certificada; jamás B − A − capital como «ganancia»;
 //   · «lo que más ha cambiado» = las mismas filas que «Qué ha cambiado» (`_intv4FindingRows`) de ESA ventana;
 //   · un solo objeto por periodo: el aviso y la hoja leen lo mismo.
-// Cuándo: el semanal desde el lunes hasta que se abre; el mensual desde el día 27 hasta que se abre (gana el
+// Cuándo: el semanal desde el DOMINGO hasta que se abre (v924; antes, el lunes); el mensual desde el día 27 hasta que se abre (gana el
 // mensual si los dos están pendientes). «Visto» se guarda por periodo y por cuenta en este dispositivo.
 const _RPT_SEEN_KEY = 'aurix_report_seen_v1';
 let _aurixReportHasMemo = null;
 function _aurixReportYmd(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
 function _aurixReportPeriods(now) {
   const d = new Date(Number.isFinite(now) ? now : Date.now());
-  const mon = new Date(d.getFullYear(), d.getMonth(), d.getDate() - ((d.getDay() + 6) % 7));
+  // v924 · el semanal sale el DOMINGO (founder): el periodo se identifica por el domingo más reciente.
+  const sun = new Date(d.getFullYear(), d.getMonth(), d.getDate() - d.getDay());
   let y = d.getFullYear(), m = d.getMonth();
   if (d.getDate() < 27) { m--; if (m < 0) { m = 11; y--; } }
   // El mensual se ofrece la semana siguiente al día 27; el resto del mes manda el semanal.
   const since27 = Math.floor((new Date(d.getFullYear(), d.getMonth(), d.getDate()) - new Date(y, m, 27)) / 864e5);
   return {
-    week:  { id: 'w' + _aurixReportYmd(mon), kind: 'week', range: '7d' },
+    week:  { id: 'w' + _aurixReportYmd(sun), kind: 'week', range: '7d' },
     month: { id: 'm' + y + '-' + String(m + 1).padStart(2, '0'), kind: 'month', range: '30d', open: since27 >= 0 && since27 < 7 },
   };
 }
@@ -98991,7 +99105,7 @@ function _aurixReportMarkSeen(id) {
 function aurixBuildReport(kind) {
   const range = kind === 'month' ? '30d' : '7d';
   const out = { kind, range, certified: false, waiting: false, returnPct: null, startAt: null, endAt: null,
-                startValue: null, endValue: null, netFlow: null, changes: [] };
+                startValue: null, endValue: null, netFlow: null, changes: [], moves: [], more: 0 };
   let perf = null;
   try { perf = _aurixInvestablePerformance(range); } catch (_) { perf = null; }
   let core = null;
@@ -99018,24 +99132,61 @@ function aurixBuildReport(kind) {
     // REVISIÓN FINANCIERA — (1) del conjunto COMPLETO (`all`: también lo que el usuario ya dio por visto en
     // Intelligence, que sigue siendo un cambio de ESTE periodo) y (2) sin la familia de rentabilidad: ésa la
     // publica la cabecera con su propia guarda de frescura, y aquí podría contradecirla o repetirla.
-    out.changes = (core ? _intv4FindingRows(core, { all: true }) : [])
+    const rows = (core ? _intv4FindingRows(core, { all: true }) : [])
       .filter(x => x && x.f && x.f.family !== _AURIX_FACT_FAMILY.PERFORMANCE
         && x.f.window && String(x.f.window.range || '').toLowerCase() === range)
       // «Lo que MÁS ha cambiado»: por materialidad, la mayor primero (el conjunto completo no garantiza orden).
-      .sort((a, b) => (Number(b.f.materiality) || 0) - (Number(a.f.materiality) || 0))
-      .slice(0, 3).map(x => x.txt);
+      .sort((a, b) => (Number(b.f.materiality) || 0) - (Number(a.f.materiality) || 0));
+    out.changes = rows.slice(0, 3).map(x => x.txt);
+    out._rows = rows;
   } catch (_) { out.changes = []; }
+  try {
+    const rows = out._rows || [];
+    // v924 · EL INFORME CUENTA SU HISTORIA, NO COPIA INTELLIGENCE. De las derivas de reparto (exposición por
+    // clase y liquidez) se publican los DOS extremos como «antes → ahora», con las MISMAS guardas que la frase
+    // de Intelligence (`_aurixDriftClaimCoherent` + `_intv4PctPair`): sin par coherente no hay fila. El resto
+    // de hallazgos no se repite aquí; sólo se cuentan para remitir a Intelligence.
+    const isMove = k => /^exposure_drift_/.test(k) || /^cash_drift_liquidity_/.test(k) || k === 'liquidity_improved';
+    const seen = new Set();
+    rows.forEach(x => {
+      const k = x.f.semanticKey || '', v = x.f.values || {};
+      if (!isMove(k)) return;
+      const cash = !/^exposure_drift_/.test(k);
+      const id = cash ? 'cash' : String(v.category || '');
+      if (seen.has(id) || out.moves.length >= 3) return;
+      const pr = _aurixDriftClaimCoherent(x.f) ? _intv4PctPair(v.startPct, v.endPct) : null;
+      if (!pr || !Number.isFinite(Number(v.startPct)) || !Number.isFinite(Number(v.endPct))) return;
+      seen.add(id);
+      let asOf = '';
+      if (cash) { try { asOf = String(_intv4AsOf(x.f.window && x.f.window.endAt, v.endPct, v.livePct) || '').replace(/^[,;\s]+/, ''); } catch (_) { asOf = ''; } }
+      out.moves.push({ label: cash ? t('rpt_cash') : _intv5CatLabel(v.category), a: pr.a, b: pr.b,
+        an: Math.max(0, Math.min(100, Number(v.startPct))), bn: Math.max(0, Math.min(100, Number(v.endPct))), asOf });
+    });
+    out.more = Math.max(0, rows.length - out.moves.length);
+  } catch (_) { out.moves = []; out.more = Math.max(0, (out._rows || []).length); }
+  delete out._rows;
   return out;
 }
-// Qué informe toca ahora (o ninguno): sólo Premium confirmado, con la cartera cargada y sin ver.
+// Qué informe toca ahora (o ninguno): con la cartera cargada, con contenido y sin ver. Premium confirmado lo
+// lee; v924 · un Free CONFIRMADO (el owner de tres estados `_wsPremiumShell`, así nunca destella a quien paga
+// mientras el resolver contesta) recibe el MISMO aviso, que le abre una muestra sin cifras y lleva a Premium.
+function _aurixReportTier() {
+  try { if (typeof _aurixEntLoaded === 'function' && _aurixEntLoaded() && hasAurixPremiumAccess()) return 'premium'; } catch (_) {}
+  try { if (typeof _wsPremiumShell === 'function' && _wsPremiumShell() === false) return 'free'; } catch (_) {}
+  return null;
+}
 function _aurixReportDue() {
   try {
-    if (!(typeof _aurixEntLoaded === 'function' && _aurixEntLoaded() && hasAurixPremiumAccess())) return null;
+    const tier = _aurixReportTier();
+    if (!tier) return null;
     if (typeof _bootLoadComplete !== 'undefined' && !_bootLoadComplete) return null;
     if (!(Array.isArray(assets) && assets.length)) return null;
     const s = _aurixReportSeenMap(); if (!s) return null;
     const p = _aurixReportPeriods();
-    const pick = [p.month.open ? p.month : null, p.week].find(x => x && !s.map[x.id]);
+    // Transición v924: un informe de LUNES ya visto (id con fecha posterior al domingo actual) es el de esta
+    // misma semana; no se vuelve a anunciar.
+    const weekSeen = id => !!s.map[id] || Object.keys(s.map).some(k => k[0] === 'w' && k > id);
+    const pick = [p.month.open ? p.month : null, p.week].find(x => x && !(x.kind === 'week' ? weekSeen(x.id) : !!s.map[x.id]));
     if (!pick) return null;
     // Un informe sin nada que decir no interrumpe: sólo con rentabilidad certificada o algún cambio relevante.
     // La comprobación (que construye el Core) se guarda 10 min por periodo: el render corre en cada tick.
@@ -99044,7 +99195,7 @@ function _aurixReportDue() {
       const r = aurixBuildReport(pick.kind);
       _aurixReportHasMemo = { id: pick.id, at: now, has: !!(r.certified || r.changes.length) };
     }
-    return _aurixReportHasMemo.has ? pick : null;
+    return _aurixReportHasMemo.has ? Object.assign({ tier }, pick) : null;
   } catch (_) { return null; }
 }
 function _aurixReportRenderBanner() {
@@ -99060,29 +99211,77 @@ function _aurixReportRenderBanner() {
     after.parentNode.insertBefore(el, after.nextSibling);
   }
   el.hidden = false;
-  el.innerHTML = `<span class="rpt-banner-mark" aria-hidden="true"></span><span class="rpt-banner-t">${escHtml(t(due.kind === 'month' ? 'rpt_ready_m' : 'rpt_ready_w'))}</span><span class="rpt-banner-go">${escHtml(t('rpt_open'))} ›</span>`;
+  const free = due.tier === 'free';
+  el.classList.toggle('is-free', free);
+  el.innerHTML = `<span class="rpt-banner-mark" aria-hidden="true"></span><span class="rpt-banner-t">${escHtml(t(due.kind === 'month' ? 'rpt_ready_m' : 'rpt_ready_w'))}</span>`
+    + (free ? `<span class="rpt-banner-tag">${escHtml(t('pgw_premium'))}</span>` : '')
+    + `<span class="rpt-banner-go">${escHtml(t('rpt_open'))} ›</span>`;
 }
 function _aurixReportDate(ts) {
   try { return new Date(ts).toLocaleDateString(lang === 'en' ? 'en-GB' : 'es-ES', { day: 'numeric', month: 'short' }); } catch (_) { return ''; }
 }
+function _aurixReportHead(r, w) {
+  return `
+    <div class="manage-head"><div class="manage-id"><span class="rpt-eyebrow">${escHtml(t(w ? 'rpt_week' : 'rpt_month'))}</span>
+      ${(Number.isFinite(r.startAt) && Number.isFinite(r.endAt)) ? `<span class="manage-ticker">${escHtml(t('rpt_period')(_aurixReportDate(r.startAt), _aurixReportDate(r.endAt)))}</span>` : ''}</div>
+      <button class="manage-x" type="button" data-rpt-close aria-label="${escHtml(t('rec_cancel'))}">&times;</button></div>`;
+}
+// v924 · LA MUESTRA FREE: dice QUÉ trae el informe, nunca una cifra de él (ni la rentabilidad ni el reparto),
+// y lleva al paywall canónico. Abrirla cuenta como vista: el aviso no persigue toda la semana.
+function _aurixOpenReportTeaser(period, r) {
+  const w = r.kind === 'week';
+  const html = `${_aurixReportHead(r, w)}
+    <section class="rpt-block rpt-story">
+      <p class="rpt-lead">${escHtml(t(w ? 'rpt_tz_lead_w' : 'rpt_tz_lead_m'))}</p>
+      <ul class="rpt-tz">
+        <li><span class="rpt-tz-ic" aria-hidden="true"></span>${escHtml(t('rpt_tz_1'))}</li>
+        <li><span class="rpt-tz-ic" aria-hidden="true"></span>${escHtml(t('rpt_tz_2'))}</li>
+        <li><span class="rpt-tz-ic" aria-hidden="true"></span>${escHtml(t('rpt_tz_3'))}</li>
+      </ul>
+    </section>
+    <button type="button" class="rec-btn rpt-cta" data-rpt-premium>${escHtml(t('rpt_tz_cta'))}</button>`;
+  const ov = _aurixRecSheet('reportOverlay', html);
+  ov.querySelector('.rec-sheet').classList.add('rpt-sheet');
+  ov.querySelector('[data-rpt-close]').addEventListener('click', () => _aurixRecClose('reportOverlay'));
+  ov.querySelector('[data-rpt-premium]').addEventListener('click', () => {
+    _aurixRecClose('reportOverlay');
+    try { if (window.openAurixPremiumModal) window.openAurixPremiumModal({ source: 'weekly-report:' + r.kind }); } catch (_) {}
+  });
+  _aurixReportMarkSeen(period.id);
+  _aurixReportHasMemo = null;
+  try { _aurixRecordFunnelStep('report_teaser_' + r.kind); } catch (_) {}
+  try { _aurixReportRenderBanner(); } catch (_) {}
+}
 function aurixOpenReport(period) {
   const r = aurixBuildReport(period.kind);
+  if (period && period.tier === 'free') return _aurixOpenReportTeaser(period, r);
   const w = r.kind === 'week';
   const fmt = v => { try { return formatBase(v); } catch (_) { return String(v); } };
+  // v924 · EL INFORME CUENTA UNA HISTORIA PROPIA — titular de la semana (por el SIGNO de la rentabilidad
+  // certificada, sin umbrales), cómo empezó y cómo acaba el patrimonio invertible, y cómo se movió el reparto
+  // dibujado «antes → ahora». No repite las frases de Intelligence: el resto de hallazgos se cuentan y se
+  // remiten a ella. Mismas cifras y mismas guardas que v883 (revisión financiera): sólo cambia cómo se cuentan.
+  const dir = r.certified ? (r.returnPct > 0 ? 'up' : r.returnPct < 0 ? 'down' : 'flat') : null;
+  const lead = dir ? t('rpt_lead_' + dir + (w ? '_w' : '_m')) : t(w ? 'rpt_lead_none_w' : 'rpt_lead_none_m');
   const retHtml = r.certified
     ? `<b class="rpt-ret ${r.returnPct > 0 ? 'is-up' : r.returnPct < 0 ? 'is-down' : ''}">${escHtml(_intv21Pct(r.returnPct, 2, true))}</b><span class="rpt-note">${escHtml(t('rpt_ret_note'))}</span>`
     : `<b class="rpt-ret is-none">${escHtml(t('rpt_ret_none'))}</b>`;
   const flow = (r.certified && Number.isFinite(r.netFlow) && Math.abs(r.netFlow) >= 0.5)
-    ? `<p class="rpt-line">${escHtml((r.netFlow > 0 ? t('rpt_flow_in') : t('rpt_flow_out'))(fmt(Math.abs(r.netFlow))))}</p>` : '';
-  const html = `
-    <div class="manage-head"><div class="manage-id"><span class="rpt-eyebrow">${escHtml(t(w ? 'rpt_week' : 'rpt_month'))}</span>
-      ${(Number.isFinite(r.startAt) && Number.isFinite(r.endAt)) ? `<span class="manage-ticker">${escHtml(t('rpt_period')(_aurixReportDate(r.startAt), _aurixReportDate(r.endAt)))}</span>` : ''}</div>
-      <button class="manage-x" type="button" data-rpt-close aria-label="${escHtml(t('rec_cancel'))}">&times;</button></div>
-    <section class="rpt-block"><span class="rpt-k">${escHtml(t(w ? 'rpt_ret_w' : 'rpt_ret_m'))}</span>${retHtml}</section>
-    ${r.certified ? `<section class="rpt-block"><p class="rpt-line">${escHtml(t('rpt_value')(fmt(r.startValue), fmt(r.endValue)))}</p>${flow}</section>` : ''}
+    ? `<p class="rpt-line is-muted">${escHtml((r.netFlow > 0 ? t('rpt_story_in') : t('rpt_story_out'))(fmt(Math.abs(r.netFlow))))}</p>` : '';
+  const story = (r.certified && Number.isFinite(r.startAt))
+    ? `<p class="rpt-line">${escHtml(t('rpt_story')(_aurixReportDate(r.startAt), fmt(r.startValue), fmt(r.endValue)))}</p>${flow}` : '';
+  const moves = r.moves.length ? `<section class="rpt-block"><span class="rpt-k">${escHtml(t('rpt_moves'))}</span>
+      <ul class="rpt-moves">${r.moves.map(m => `<li class="rpt-move">
+        <div class="rpt-move-h"><span class="rpt-move-n">${escHtml(m.label)}</span><span class="rpt-move-v"><span class="rpt-move-a">${escHtml(m.a)}</span><span class="rpt-move-arrow" aria-hidden="true">→</span><b>${escHtml(m.b)}</b></span></div>
+        <div class="rpt-move-bar" aria-hidden="true"><span class="rpt-move-was" style="width:${m.an.toFixed(1)}%"></span><span class="rpt-move-now" style="width:${m.bn.toFixed(1)}%"></span></div>
+        ${m.asOf ? `<span class="rpt-note">${escHtml(m.asOf)}</span>` : ''}</li>`).join('')}</ul></section>` : '';
+  const more = r.more > 0 ? `<p class="rpt-more">${escHtml(t('rpt_more')(r.more))}</p>` : '';
+  const html = `${_aurixReportHead(r, w)}
+    <section class="rpt-block rpt-story"><p class="rpt-lead">${escHtml(lead)}</p>
+      <span class="rpt-k">${escHtml(t(w ? 'rpt_ret_w' : 'rpt_ret_m'))}</span>${retHtml}</section>
+    ${story ? `<section class="rpt-block">${story}</section>` : ''}
     ${/* Sin hallazgos de esta ventana no se afirma «no hubo cambios»: simplemente no hay sección. */''}
-    ${r.changes.length ? `<section class="rpt-block"><span class="rpt-k">${escHtml(t('rpt_changes'))}</span>
-      <ul class="rpt-list">${r.changes.map(c => `<li>${escHtml(c)}</li>`).join('')}</ul></section>` : ''}
+    ${moves}${more}
     <button type="button" class="rec-btn rpt-cta" data-rpt-go>${escHtml(t('rpt_cta'))}</button>`;
   const ov = _aurixRecSheet('reportOverlay', html);
   ov.querySelector('.rec-sheet').classList.add('rpt-sheet');
