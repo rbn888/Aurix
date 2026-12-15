@@ -628,13 +628,22 @@
   var langExplicit = false;
 
   function detectLang() {
-    // English by default. Spanish stays available via the ES/EN toggle and is
-    // remembered once chosen — we no longer auto-switch from the browser locale.
+    // Orden: enlace con ?lang= · elección explícita en el interruptor · IDIOMA DEL NAVEGADOR (v926+, founder
+    // 15-12: «que se abra en el idioma que el usuario tenga configurado») · lo último pintado · inglés.
+    // El idioma del navegador NO es una elección explícita: el CTA lo pasa como `langhint`, así que nunca
+    // pisa el idioma que la persona ya eligió dentro de Aurix.
     var choice;
     // Un enlace con `?lang=es|en` (p. ej. compartido desde una campaña) es una elección explícita.
     try { var q = new URLSearchParams(location.search).get('lang'); if (q === 'es' || q === 'en') { langExplicit = true; return q; } } catch (_) {}
     try { choice = localStorage.getItem(LS_CHOICE_KEY); } catch (_) {}
     if (choice === 'es' || choice === 'en') { langExplicit = true; return choice; }
+    try {
+      var nl = (navigator.languages && navigator.languages.length) ? navigator.languages : [navigator.language || ''];
+      for (var i = 0; i < nl.length; i++) {
+        var c = String(nl[i] || '').toLowerCase().slice(0, 2);
+        if (c === 'es' || c === 'en') return c;
+      }
+    } catch (_) {}
     var stored;
     try { stored = localStorage.getItem(LS_KEY); } catch (_) {}
     if (stored === 'es' || stored === 'en') return stored;
