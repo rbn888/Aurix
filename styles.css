@@ -34738,3 +34738,123 @@ body.aurix-skeleton #totalValue.skeleton::after { display: none; }   /* una sola
 .aurix-chart-host .aurix-chart-tooltip-pct { font-size: 11.5px; margin-top: 3px; }
 .aurix-chart-host .aurix-chart-tooltip-value.is-up, .aurix-chart-host .aurix-chart-tooltip-pct.is-up { color: #52dc98; }
 .aurix-chart-host .aurix-chart-tooltip-value.is-down, .aurix-chart-host .aurix-chart-tooltip-pct.is-down { color: #ff7a6e; }
+/* ══════════════════════════════════════════════════════════════════════════════
+   TU ESPACIO · CABECERA Y PANEL «PERSONALIZAR»
+   Cabecera con intención (qué es + la única puerta para decidir qué se ve).
+   ══════════════════════════════════════════════════════════════════════════════ */
+#wsPlansSection .wsx-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 14px; margin: 0 0 16px; }
+#wsPlansSection .wsx-head-txt { min-width: 0; }
+#wsPlansSection .wsx-sub { margin: 5px 0 0; font-size: 13px; line-height: 1.4; color: var(--text-tertiary, rgba(170,186,215,0.8)); }
+#wsPlansSection .wsx-manage {
+  flex: 0 0 auto; display: inline-flex; align-items: center; gap: 7px; min-height: 40px; padding: 0 14px;
+  font: inherit; font-size: 13px; font-weight: 600; color: #d6e4ff; cursor: pointer; border-radius: 999px;
+  background: linear-gradient(180deg, rgba(74,130,240,0.16), rgba(74,130,240,0.08)); border: 1px solid rgba(120,165,255,0.30);
+  transition: background 160ms ease, border-color 160ms ease;
+}
+#wsPlansSection .wsx-manage:hover { background: linear-gradient(180deg, rgba(74,130,240,0.26), rgba(74,130,240,0.14)); border-color: rgba(140,180,255,0.5); }
+#wsPlansSection .wsx-manage:focus-visible { outline: 2px solid rgba(140,180,255,0.9); outline-offset: 2px; }
+#wsPlansSection .wsx-manage svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
+#wsPlansSection .wsx-gtitle { display: flex; align-items: center; gap: 8px; }
+#wsPlansSection .wsx-gtitle[data-n]::after {
+  content: attr(data-n); min-width: 20px; height: 20px; padding: 0 6px; box-sizing: border-box; display: inline-grid; place-items: center;
+  border-radius: 999px; font-size: 11px; letter-spacing: 0; color: #9fc2ff; background: rgba(120,160,255,0.12);
+}
+/* «Personalizar» y «+ Nuevo plan» van juntos a la derecha; en móvil, en su propia fila bajo el texto. */
+#wsPlansSection .wsx-head .wsx-manage { margin-left: auto; }
+#wsPlansSection .wsx-head .wspl-new { flex: 0 0 auto; }
+@media (max-width: 639px) {
+  #wsPlansSection .wsx-head { flex-wrap: wrap; align-items: center; row-gap: 12px; }
+  #wsPlansSection .wsx-head-txt { flex: 1 1 100%; }
+  #wsPlansSection .wsx-head .wsx-manage { margin-left: 0; min-height: 44px; padding: 0 13px; }
+}
+
+/* ── Panel «Personalizar» ─────────────────────────────────────────────────── */
+.wsxm-overlay .ws-modal.wsxm {
+  width: min(560px, 100%); max-width: 560px; max-height: min(86vh, 760px); padding: 0; display: flex; flex-direction: column; overflow: hidden;
+  background: linear-gradient(180deg, #0e1730, #070c1a); border: 1px solid rgba(120,160,255,0.22);
+  box-shadow: 0 30px 80px -30px rgba(0,0,0,0.9), inset 0 1px 0 rgba(255,255,255,0.04);
+}
+.wsxm-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 20px 22px 14px; border-bottom: 1px solid rgba(120,160,255,0.10); }
+.wsxm-head .ws-modal-title { margin: 0; font-size: 18px; }
+.wsxm-lead { margin: 6px 0 0; font-size: 13px; line-height: 1.45; color: var(--text-muted); }
+.wsxm-count { flex: 0 0 auto; margin-top: 2px; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; color: #9fc2ff; background: rgba(120,160,255,0.12); white-space: nowrap; }
+.wsxm-body { flex: 1 1 auto; overflow: auto; -webkit-overflow-scrolling: touch; padding: 6px 22px 10px; overscroll-behavior: contain; }
+.wsxm-grp { padding: 12px 0 6px; }
+.wsxm-grp + .wsxm-grp { border-top: 1px solid rgba(120,160,255,0.08); }
+.wsxm-gt { margin: 0; font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--text-secondary); }
+.wsxm-gh { margin: 3px 0 10px; font-size: 12.5px; color: var(--text-tertiary, rgba(170,186,215,0.8)); }
+.wsxm-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.wsxm-row {
+  display: grid; grid-template-columns: 64px minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 8px 8px 8px 8px; border-radius: 12px;
+  background: rgba(8,13,28,0.7); border: 1px solid rgba(var(--ws-a, 74,130,240), 0.14);
+}
+.wsxm-thumb { position: relative; display: block; width: 64px; height: 36px; border-radius: 7px; overflow: hidden; background: #05080f; }
+.wsxm-thumb > * { width: 100%; height: 100%; display: block; }
+.wsxm-thumb img { width: 100%; height: 100%; object-fit: contain; }
+.wsxm-thumb .wsh-toolcover { height: 100%; border: 0; border-radius: 0; background: transparent; }
+.wsxm-thumb .wsh-mse2-ic2 { display: grid; place-items: center; }
+.wsxm-thumb svg { max-width: 22px; max-height: 22px; }
+.wsxm-txt { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.wsxm-name { font-size: 14.5px; font-weight: 600; color: var(--text-bright, #fff); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wsxm-type { font-size: 12px; color: var(--text-tertiary, rgba(170,186,215,0.8)); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wsxm-sw {
+  position: relative; width: 52px; height: 44px; padding: 0; border: 0; background: transparent; cursor: pointer; flex: 0 0 auto;
+}
+.wsxm-sw::before {
+  content: ''; position: absolute; left: 4px; right: 4px; top: 50%; height: 26px; transform: translateY(-50%); border-radius: 999px;
+  background: rgba(120,140,180,0.22); border: 1px solid rgba(150,175,220,0.22); transition: background 180ms ease, border-color 180ms ease;
+}
+.wsxm-knob {
+  position: absolute; top: 50%; left: 7px; width: 20px; height: 20px; border-radius: 50%; transform: translateY(-50%);
+  background: #c9d4ea; box-shadow: 0 2px 6px rgba(0,0,0,0.45); transition: left 180ms cubic-bezier(.2,.7,.2,1), background 180ms ease;
+}
+.wsxm-sw.is-on::before { background: rgba(var(--ws-a, 74,130,240), 0.85); border-color: rgba(var(--ws-a, 74,130,240), 1); }
+.wsxm-sw.is-on .wsxm-knob { left: 25px; background: #fff; }
+.wsxm-sw:focus-visible { outline: none; }
+.wsxm-sw:focus-visible::before { box-shadow: 0 0 0 2px rgba(140,180,255,0.9); }
+.wsxm-empty { padding: 14px; border-radius: 12px; border: 1px dashed rgba(120,160,255,0.22); }
+.wsxm-empty p { margin: 0 0 8px; font-size: 13px; line-height: 1.45; color: var(--text-muted); }
+.wsxm-link { min-height: 44px; padding: 0; background: none; border: 0; font: inherit; font-size: 13.5px; font-weight: 700; color: #9fc2ff; cursor: pointer; }
+.wsxm-actions { padding: 14px 22px calc(16px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid rgba(120,160,255,0.10); }
+.wsxm-actions .ws-modal-btn { min-height: 44px; }
+@media (max-width: 639px) {
+  .ws-modal-overlay.wsxm-overlay { place-items: end stretch; padding: 0; }
+  .wsxm-overlay .ws-modal.wsxm { width: 100%; max-width: none; max-height: 88vh; border-radius: 20px 20px 0 0; border-bottom: 0; }
+  .wsxm-head { padding: 18px 16px 12px; }
+  .wsxm-body { padding: 4px 16px 8px; }
+  .wsxm-actions { padding: 12px 16px calc(14px + env(safe-area-inset-bottom, 0px)); }
+  .wsxm-actions .ws-modal-btn { flex: 1 1 0; }
+}
+@media (prefers-reduced-motion: reduce) { .wsxm-sw::before, .wsxm-knob, #wsPlansSection .wsx-manage { transition: none; } }
+
+/* ── TUS PLANES · «CONTINUAR» = FLECHA EN CÍRCULO ─────────────────────────────────────────────
+   La tarjeta entera ya abre el documento; el texto «Continuar» no aportaba nada y robaba sitio.
+   Queda la flecha dentro de un círculo premium de 36 px, con 44 px reales de objetivo táctil
+   (el círculo se pinta con ::before para no inflar la caja). La etiqueta accesible no cambia. */
+#wsPlansSection #wsPlansGrid .wspl-card > .wspl-go {
+  position: relative; width: 44px; min-width: 44px; height: 44px; min-height: 44px; padding: 0; gap: 0;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: none; border: 0; border-radius: 50%; box-shadow: none; color: #e6efff;
+}
+#wsPlansSection #wsPlansGrid .wspl-card > .wspl-go::after { content: none; }
+#wsPlansSection #wsPlansGrid .wspl-card > .wspl-go::before {
+  content: ''; position: absolute; inset: 4px; border-radius: 50%;
+  background: linear-gradient(180deg, rgba(74,130,240,0.34), rgba(74,130,240,0.16));
+  border: 1px solid rgba(110,160,255,0.45);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.10), 0 6px 14px -8px rgba(74,130,240,0.6);
+  transition: background 160ms ease, border-color 160ms ease, transform 160ms ease;
+}
+#wsPlansSection #wsPlansGrid .wspl-card > .wspl-go svg { position: relative; width: 16px; height: 16px; stroke-width: 2.4; }
+#wsPlansSection #wsPlansGrid .wspl-card:hover > .wspl-go::before,
+#wsPlansSection #wsPlansGrid .wspl-card > .wspl-go:hover::before {
+  background: linear-gradient(180deg, rgba(74,130,240,0.50), rgba(74,130,240,0.28)); border-color: rgba(140,180,255,0.7);
+}
+#wsPlansSection #wsPlansGrid .wspl-card:hover > .wspl-go { color: #fff; }
+#wsPlansSection #wsPlansGrid .wspl-card:hover > .wspl-go svg { transform: translateX(2px); }
+#wsPlansSection #wsPlansGrid .wspl-card > .wspl-go:active::before { transform: scale(0.94); }
+#wsPlansSection #wsPlansGrid .wspl-card > .wspl-go:focus-visible { outline: none; }
+#wsPlansSection #wsPlansGrid .wspl-card > .wspl-go:focus-visible::before { outline: 2px solid rgba(140,180,255,0.9); outline-offset: 2px; }
+#wsPlansSection #wsPlansGrid .wspl-card[data-wspl-id] { cursor: pointer; }
+@media (prefers-reduced-motion: reduce) {
+  #wsPlansSection #wsPlansGrid .wspl-card > .wspl-go::before, #wsPlansSection #wsPlansGrid .wspl-card > .wspl-go svg { transition: none; }
+}

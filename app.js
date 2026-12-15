@@ -7577,6 +7577,18 @@ const T = {
     wspl_share_interest:  'intereses',
     wsx_title:            'Tu espacio',
     wsx_pinned_title:     'Herramientas fijadas',
+    wsx_sub:              'Tus planes y herramientas de Workspace, de un vistazo.',
+    wsx_manage:           'Personalizar',
+    wsx_m_title:          'Personaliza tu espacio',
+    wsx_m_lead:           'Elige qué ves en tu Dashboard. Ocultar algo no lo borra: sigue en Workspace.',
+    wsx_m_count:          '{n} visibles',
+    wsx_m_show:           'Mostrar en Dashboard',
+    wsx_m_plans_hint:     'Lo que has guardado, con sus cifras.',
+    wsx_m_tools_hint:     'Accesos directos para abrir una herramienta en un toque.',
+    wsx_m_noplans:        'Aún no has guardado ningún plan. Crea uno y podrás verlo aquí con sus cifras.',
+    wsx_m_create:         'Crear un plan',
+    wsx_m_open_ws:        'Ir a Workspace',
+    wsx_m_done:           'Listo',
     wsx_pinned_open:      'Abrir',
     wsx_pinned_unpin:     'Quitar del Panel',
     wscap_dash_add:       'Mostrar en Panel',
@@ -11219,6 +11231,18 @@ const T = {
     wspl_share_interest:  'interest',
     wsx_title:            'Your space',
     wsx_pinned_title:     'Pinned tools',
+    wsx_sub:              'Your Workspace plans and tools, at a glance.',
+    wsx_manage:           'Customize',
+    wsx_m_title:          'Customize your space',
+    wsx_m_lead:           'Choose what you see on your Dashboard. Hiding something does not delete it: it stays in Workspace.',
+    wsx_m_count:          '{n} shown',
+    wsx_m_show:           'Show on Dashboard',
+    wsx_m_plans_hint:     'What you have saved, with its figures.',
+    wsx_m_tools_hint:     'Shortcuts to open a tool in one tap.',
+    wsx_m_noplans:        'You have not saved any plan yet. Create one and you will see it here with its figures.',
+    wsx_m_create:         'Create a plan',
+    wsx_m_open_ws:        'Go to Workspace',
+    wsx_m_done:           'Done',
     wsx_pinned_open:      'Open',
     wsx_pinned_unpin:     'Remove from Dashboard',
     wscap_dash_add:       'Show on Dashboard',
@@ -27948,7 +27972,13 @@ function _renderDashboardPlans() {
   // DEBAJO del patrimonio, que no alimentan.
   const pins = _wsPinnedCaps();
   const pinnedHtml = pins.length ? _renderDashboardPinned(pins) : '';
-  const head = `<header class="wspl-head"><h2 class="wspl-title">${esc(t('wsx_title'))}</h2></header>`;
+  // CABECERA CON INTENCIÓN: qué es este bloque, en una frase, y la única puerta para decidir qué se
+  // ve aquí («Personalizar»). Antes publicar algo exigía saber que vivía en un ⋯ dentro de Workspace.
+  const head = `<header class="wspl-head wsx-head"><div class="wsx-head-txt"><h2 class="wspl-title">${esc(t('wsx_title'))}</h2>`
+    + `<p class="wsx-sub">${esc(t('wsx_sub'))}</p></div>`
+    + `<button type="button" class="wsx-manage" data-wsx-manage aria-haspopup="dialog">`
+    + `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>`
+    + `<span>${esc(t('wsx_manage'))}</span></button></header>`;
   if (!docs.length) {
     const st = _wsPlansEmptyState();
     const body = st === 'loading'
@@ -27958,7 +27988,7 @@ function _renderDashboardPlans() {
       : st === 'error'
         ? `<p class="wspl-note is-warn">${esc(t('wspl_error'))} <button type="button" class="wspl-link" data-ws-sync-retry>${esc(t('ws_sync_retry'))}</button></p>`
         : `<p class="wspl-note">${esc(t('wspl_empty'))} <button type="button" class="wspl-link" data-wspl-templates>${esc(t('wspl_empty_cta'))}</button></p>`;
-    if (!pinnedHtml) return `<header class="wspl-head"><h2 class="wspl-title">${esc(t('wsx_title'))}</h2></header>${body}`;
+    if (!pinnedHtml) return `${head}${body}`;
     return `${head}<section class="wsx-grp" data-wsx-grp="plans"><h3 class="wsx-gtitle">${esc(t('wspl_title'))}</h3>${body}</section>${pinnedHtml}`;
   }
   const cards = docs.map(it => {
@@ -28013,7 +28043,7 @@ function _renderDashboardPlans() {
         <div class="wspl-slot wspl-slot-viz">${share}</div>
         <div class="wspl-slot wspl-slot-m">${mets.length > 1 ? `<div class="wspl-metrics">${mets.slice(1).map(x =>
           `<span class="wspl-m${x.tone ? ' is-' + x.tone : ''}"><i>${esc(x.k)}</i><b>${esc(x.v)}</b></span>`).join('')}</div>` : ''}${spec.sim ? `<span class="wspl-sim">${esc(t('wspl_sim'))}</span>` : ''}</div>
-        <button type="button" class="wspl-go" data-wspl-open="${esc(p.id)}" data-wspl-okind="${esc(it.kind)}" aria-label="${esc(t('wspl_continue') + ' — ' + nm)}">${esc(t('wspl_continue'))}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+        <button type="button" class="wspl-go" data-wspl-open="${esc(p.id)}" data-wspl-okind="${esc(it.kind)}" aria-label="${esc(t('wspl_continue') + ' — ' + nm)}" title="${esc(t('wspl_continue'))}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
       </article>`;
   }).join('');
   const _rec = (typeof _wsDocsPullSkippedAbsent === 'number' && _wsDocsPullSkippedAbsent > 0)
@@ -28021,7 +28051,7 @@ function _renderDashboardPlans() {
   // v876 · P1-21 — con planes guardados también se puede empezar uno nuevo desde aquí (antes sólo desde
   // Espacio › herramienta › Guardar). Lleva a las plantillas, como el botón del estado vacío.
   const headNew = head.replace('</header>', `<button type="button" class="wspl-new" data-wspl-templates>${esc(t('wspl_new'))}</button></header>`);
-  return `${headNew}<section class="wsx-grp" data-wsx-grp="plans"><h3 class="wsx-gtitle">${esc(t('wspl_title'))}</h3>${_rec}
+  return `${headNew}<section class="wsx-grp" data-wsx-grp="plans"><h3 class="wsx-gtitle" data-n="${docs.length}">${esc(t('wspl_title'))}</h3>${_rec}
     <div class="wspl-grid" id="wsPlansGrid" data-wspl-n="${docs.length}">${cards}</div></section>${pinnedHtml}
     <span id="dashReorderHintPlans" class="intcc-sr-only">${esc(t('dash_reorder_hint_plans'))}</span>`;
 }
@@ -28035,6 +28065,14 @@ function _wsPinnedCaps() {
   try { pins = _wsDashTools(); } catch (_) { return out; }
   if (!pins.length) return out;
   const byRef = Object.create(null);
+  _wsDashToolCaps().forEach(c => { byRef[c.ref] = c; });
+  pins.forEach(p => { if (p && byRef[p.ref]) { out.push(byRef[p.ref]); delete byRef[p.ref]; } });
+  return out;
+}
+// TODAS las herramientas que esta cuenta podría tener como acceso en el Dashboard, en el orden del
+// catálogo. Un solo owner para lo que se pinta (`_wsPinnedCaps`) y lo que se ofrece en «Personalizar».
+function _wsDashToolCaps() {
+  const byRef = Object.create(null), order = [];
   // CIERRE DE ESTADOS — un ACCESO es de una HERRAMIENTA. Una plantilla se publica por sus
   // DOCUMENTOS (Tus planes), nunca como acceso: sus marcas antiguas se ignoran (no se borran).
   [['tool', _WS_TOOL_RENDER]].forEach(([kind, map]) => {
@@ -28052,10 +28090,10 @@ function _wsPinnedCaps() {
       if (!ref || byRef[ref]) return;
       const cat = r.cat || e.id;
       byRef[ref] = { ref, cat, name: r.nameKey ? t(r.nameKey) : e.id, accent: _WS_TOOL_ACCENT[cat] || 'blue', icon: _wsSurfaceIcon(cat) };
+      order.push(byRef[ref]);
     });
   });
-  pins.forEach(p => { if (p && byRef[p.ref]) { out.push(byRef[p.ref]); delete byRef[p.ref]; } });
-  return out;
+  return order;
 }
 // LA PORTADA CANÓNICA DE UNA CAPACIDAD, en un sitio: la fotografía de herramienta, la de plantilla
 // o, si no hay, su glifo. La usan los accesos y los planes del Dashboard (Mi espacio conserva su
@@ -28094,7 +28132,7 @@ function _renderDashboardPinned(pins) {
             title="${esc(t('wspl_menu'))}" aria-label="${esc(t('wspl_menu') + ' — ' + c.name)}"><span aria-hidden="true">&#8943;</span></button>
         </div>
       </article>`).join('');
-  return `<section class="wsx-grp" data-wsx-grp="pinned"><h3 class="wsx-gtitle">${esc(t('wsx_pinned_title'))}</h3>
+  return `<section class="wsx-grp" data-wsx-grp="pinned"><h3 class="wsx-gtitle" data-n="${pins.length}">${esc(t('wsx_pinned_title'))}</h3>
     <div class="wspin-grid" id="wsPinGrid" data-wspl-n="${pins.length}">${cards}</div>
     <span id="dashReorderHintPins" class="intcc-sr-only">${esc(t('dash_reorder_hint_plans'))}</span></section>`;
 }
@@ -28141,6 +28179,104 @@ _aurixReorderRegister('wsPinGrid', {
 // nada: ni la sección, ni un hueco reservado, ni un candado, ni un teaser. Y
 // perder Premium la OCULTA — no borra un solo documento, que siguen en su
 // almacén esperando a que el derecho vuelva.
+// ── «PERSONALIZAR» · QUÉ SE VE EN TU ESPACIO, EN UN SOLO SITIO ─────────────────────────────
+// Un panel con TODO lo que puede estar en el Dashboard y un interruptor por fila. No crea estado:
+// cada interruptor llama al owner de siempre (`_wsPlanDashSet` para documentos y objetivos,
+// `_wsToggleDashTool` para accesos), así que la marca vive donde vivía, se sincroniza igual y el
+// Dashboard se repinta por el mismo camino. El panel se repinta desde los almacenes después de
+// cada cambio: muestra lo que SE GUARDÓ, nunca lo que se pulsó.
+function _wsxManageItems() {
+  const plans = [], tools = [];
+  let raw = []; try { raw = _ws4Projects(); } catch (_) { raw = []; }
+  raw.filter(p => p && p.id && _WSPL_TYPES[p.type])
+    .filter(p => { try { return _wsToolAccess(_WSPL_TYPES[p.type].tool).ok === true; } catch (_) { return false; } })
+    .sort((a, b) => (b.updatedAt || b.createdAt || 0) - (a.updatedAt || a.createdAt || 0))
+    .forEach(p => plans.push({ kind: 'workspace', id: p.id, name: _wsLabel('workspace', p), type: _wsTypeLabel(p.type) || '',
+      tool: _WSPL_TYPES[p.type].tool, accent: _WSPL_TYPES[p.type].accent || 'blue', on: _wsPlanOnDash(p) }));
+  let goalsOk = false; try { goalsOk = _wsToolAccess('goals').ok === true; } catch (_) { goalsOk = false; }
+  if (goalsOk) {
+    let gl = []; try { gl = _wsgGoals(); } catch (_) { gl = []; }
+    gl.filter(g => g && g.id).forEach(g => plans.push({ kind: 'goal', id: g.id, name: g.name || t('wsg_title'), type: t('wsg_title'),
+      tool: 'goals', accent: _WSPL_GOAL.accent, on: g.dashPinned === true }));
+  }
+  let caps = []; try { caps = _wsDashToolCaps(); } catch (_) { caps = []; }
+  caps.filter(c => { try { return _wsIsToolCapRef(c.ref); } catch (_) { return false; } })
+    .forEach(c => tools.push({ kind: 'tool', id: c.ref, name: c.name, type: '', tool: c.cat, accent: c.accent, on: _wsIsDashTool(c.ref) }));
+  return { plans, tools };
+}
+function _wsxManageHtml() {
+  const esc = _intccEsc;
+  const { plans, tools } = _wsxManageItems();
+  const row = it => `<li class="wsxm-row" data-ws-accent="${esc(it.accent)}">
+      <span class="wsxm-thumb" aria-hidden="true">${_wsCapCoverHtml(it.tool)}</span>
+      <span class="wsxm-txt"><span class="wsxm-name">${esc(it.name)}</span>${it.type ? `<span class="wsxm-type">${esc(it.type)}</span>` : ''}</span>
+      <button type="button" class="wsxm-sw${it.on ? ' is-on' : ''}" role="switch" aria-checked="${it.on ? 'true' : 'false'}"
+        data-wsxm-kind="${esc(it.kind)}" data-wsxm-id="${esc(it.id)}" aria-label="${esc(t('wsx_m_show') + ' — ' + it.name)}"><span class="wsxm-knob"></span></button>
+    </li>`;
+  const on = plans.filter(x => x.on).length + tools.filter(x => x.on).length;
+  const plansHtml = plans.length
+    ? `<ul class="wsxm-list">${plans.map(row).join('')}</ul>`
+    : `<div class="wsxm-empty"><p>${esc(t('wsx_m_noplans'))}</p><button type="button" class="wsxm-link" data-wsxm-go="templates">${esc(t('wsx_m_create'))}</button></div>`;
+  const toolsHtml = tools.length ? `<ul class="wsxm-list">${tools.map(row).join('')}</ul>` : '';
+  return `<div class="wsxm-head">
+        <div><h3 class="ws-modal-title" id="wsModalTitle">${esc(t('wsx_m_title'))}</h3>
+        <p class="wsxm-lead">${esc(t('wsx_m_lead'))}</p></div>
+        <span class="wsxm-count" aria-live="polite">${esc(String(t('wsx_m_count')).replace('{n}', String(on)))}</span>
+      </div>
+      <div class="wsxm-body">
+        <section class="wsxm-grp"><h4 class="wsxm-gt">${esc(t('wspl_title'))}</h4><p class="wsxm-gh">${esc(t('wsx_m_plans_hint'))}</p>${plansHtml}</section>
+        ${toolsHtml ? `<section class="wsxm-grp"><h4 class="wsxm-gt">${esc(t('wsx_pinned_title'))}</h4><p class="wsxm-gh">${esc(t('wsx_m_tools_hint'))}</p>${toolsHtml}</section>` : ''}
+      </div>
+      <div class="ws-modal-actions wsxm-actions">
+        <button type="button" class="ws-modal-btn is-cancel" data-wsxm-go="workspace">${esc(t('wsx_m_open_ws'))}</button>
+        <button type="button" class="ws-modal-btn is-primary" data-wsxm-done>${esc(t('wsx_m_done'))}</button>
+      </div>`;
+}
+function _wsxManageOpen() {
+  const prev = document.getElementById('wsConfirmModal'); if (prev) prev.remove();
+  const opener = document.activeElement;
+  const ov = document.createElement('div');
+  ov.id = 'wsConfirmModal'; ov.className = 'ws-modal-overlay wsxm-overlay';
+  ov.innerHTML = `<div class="ws-modal wsxm" role="dialog" aria-modal="true" aria-labelledby="wsModalTitle">${_wsxManageHtml()}</div>`;
+  const box = () => ov.querySelector('.wsxm');
+  let done = false;
+  const close = () => {
+    if (done) return; done = true;
+    ov.remove(); document.removeEventListener('keydown', onKey);
+    try { if (opener && opener.focus && document.contains(opener)) opener.focus(); } catch (_) {}
+  };
+  const onKey = e => { if (e.key === 'Escape') close(); };
+  ov.addEventListener('click', e => {
+    if (e.target === ov) { close(); return; }
+    const sw = e.target.closest ? e.target.closest('[data-wsxm-id]') : null;
+    if (sw) {
+      const kind = sw.getAttribute('data-wsxm-kind'), id = sw.getAttribute('data-wsxm-id');
+      const wasOn = sw.getAttribute('aria-checked') === 'true';
+      if (kind === 'tool') { try { _wsToggleDashTool(id); } catch (_) {} }
+      else { try { _wsPlanDashSet(id, wasOn, kind); } catch (_) {} }
+      // Si el gate abrió su propia invitación (cuenta sin derecho), este panel ya no es el de delante.
+      if (!document.body.contains(ov)) return;
+      const b = box(); if (b) { b.innerHTML = _wsxManageHtml();
+        const again = b.querySelector(`[data-wsxm-id="${CSS.escape(id)}"]`); if (again) { try { again.focus(); } catch (_) {} } }
+      return;
+    }
+    const go = e.target.closest ? e.target.closest('[data-wsxm-go]') : null;
+    if (go) {
+      const dest = go.getAttribute('data-wsxm-go');
+      close();
+      _wshView = 'home'; _wsTab = dest === 'templates' ? 'templates' : 'space';
+      try { switchTab('workspace'); } catch (_) {}
+      return;
+    }
+    if (e.target.closest && e.target.closest('[data-wsxm-done]')) close();
+  });
+  document.addEventListener('keydown', onKey);
+  document.body.appendChild(ov);
+  requestAnimationFrame(() => {
+    ov.classList.add('is-open');
+    const first = ov.querySelector('.wsxm-sw, [data-wsxm-done]'); if (first) { try { first.focus({ preventScroll: true }); } catch (_) {} }
+  });
+}
 function updateDashboardPlans() {
   const sec = document.getElementById('wsPlansSection');
   if (!sec) return;
@@ -28339,6 +28475,8 @@ function _wsPlansWireOnce() {
       _wsDashPinOpen(pin.getAttribute('data-wspin-ref'));
       return;
     }
+    const mg = e.target && e.target.closest ? e.target.closest('#wsPlansSection [data-wsx-manage]') : null;
+    if (mg) { _wsxManageOpen(); return; }
     const el = e.target && e.target.closest ? e.target.closest('[data-wspl-open],[data-wspl-menu],[data-wspl-templates],[data-ws-sync-retry],[data-ws-recover]') : null;
     // Pulsar la tarjeta abre el documento igual que «Continuar» (salvo sus propios controles, y
     // salvo el clic que sigue a un arrastre).
