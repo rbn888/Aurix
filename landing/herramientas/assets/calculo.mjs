@@ -13,7 +13,7 @@ export function mostrar(valor, unidad, moneda = 'EUR', idioma = 'es') {
   if (['dinero','dinero-minimo','precio-unitario'].includes(unidad)) {
     // Los motores de navegador usan versiones diferentes de los datos regionales del COP.
     const decimales = moneda === 'CLP' ? 0 : 2;
-    const opciones = {style:'currency', currency:moneda, currencyDisplay:'code',
+    const opciones = {style:'currency', currency:moneda, currencyDisplay:'code', useGrouping:'always',
       minimumFractionDigits:decimales, maximumFractionDigits:decimales};
     if (unidad === 'precio-unitario') opciones.maximumFractionDigits = 6;
     const formato = new Intl.NumberFormat(idioma, opciones);
@@ -33,7 +33,7 @@ export function mostrar(valor, unidad, moneda = 'EUR', idioma = 'es') {
     const formato = new Intl.NumberFormat(idioma, {maximumFractionDigits:3});
     return formato.format(mantisa === 10 ? 1 : mantisa) + ' × 10^' + (mantisa === 10 ? exponente + 1 : exponente) + ' %';
   }
-  return new Intl.NumberFormat(idioma, {maximumFractionDigits: 2}).format(valor) + (unidad ? ' ' + unidad : '');
+  return new Intl.NumberFormat(idioma, {maximumFractionDigits: 2, useGrouping: 'always'}).format(valor) + (unidad ? ' ' + unidad : '');
 }
 
 // Veredicto de un comparador: reordena filas YA calculadas, no añade ninguna cifra nueva.
@@ -50,11 +50,12 @@ export function veredicto(filas, d, moneda = 'EUR', idioma = 'es') {
   if (empate) return {ganador: -1, titulo: 'Salen prácticamente igual', detalle: 'Con estos datos no hay una diferencia que se note. Prueba a cambiar los supuestos.', etiqueta: ''};
   const cantidad = mostrar(dif, unidad, moneda, idioma) + (d.complemento || '') + (d.sufijo || '');
   const rival = valores.length > 2 ? 'la siguiente mejor opción (' + d.nombres[sigue] + ')' : d.nombres[sigue];
+  const frente = /^el /.test(rival) ? 'al ' + rival.slice(3) : 'a ' + rival;
   const nombre = d.nombres[gana];
   return {
     ganador: gana,
     titulo: nombre.charAt(0).toUpperCase() + nombre.slice(1),
-    detalle: coste ? 'Ahorras ' + cantidad + ' frente a ' + rival + '.' : 'Obtienes ' + cantidad + ' más que con ' + rival + '.',
+    detalle: coste ? 'Ahorras ' + cantidad + ' frente ' + frente + '.' : 'Obtienes ' + cantidad + ' más que con ' + rival + '.',
     etiqueta: coste ? 'Más barato' : 'Más rentable'
   };
 }

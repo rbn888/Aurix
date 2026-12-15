@@ -21,7 +21,7 @@ const tipos = {calculadoras:'Calculadoras', comparar:'Comparadores', fiscalidad:
 const catalogo = [...comunes, ...guias, ...educacion, ...espana, ...regiones, ...plantillas, ...adicionales];
 const rutas = new Set();
 const porId = new Map();
-const esc = valor => String(valor).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+const esc = valor => String(valor).replace(/(\d) %/g, '$1\u00a0%').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 const enlace = (url, texto) => '<a href="' + esc(url) + '">' + esc(texto) + '</a>';
 const indiceDe = p => p.pais ? '/' + p.pais.toLowerCase() + '/' : hub;
 const etiquetaPais = p => paises[p.pais] || 'Todos los países';
