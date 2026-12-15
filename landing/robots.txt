@@ -1,4 +1,5 @@
 User-agent: *
 Allow: /
+Disallow: /herramientas/ir/
 
 Sitemap: https://aurixsystem.io/sitemap.xml
