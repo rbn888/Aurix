@@ -17,15 +17,18 @@ vm.createContext(cx);
 vm.runInContext(`
   function _aurixInvestablePerformance() { return st.perf; }
   function _aurixIntelContext() { return {}; } function _intv4ReadShown() { return []; }
-  function _aurixIntelligenceCore() { return {}; } function _aurixTodayDataStale() { return st.stale; }
+  function _aurixIntelligenceCore() { return st.core || {}; }
+  const _AURIX_CAUSAL_ROOT = { CATEGORY_MIX: 'category_mix', CASH_WEIGHT: 'cash_weight' }; function _aurixTodayDataStale() { return st.stale; }
   function _intv4FindingRows(core, opts) { st.lastOpts = opts; return st.rows; }
   const _AURIX_FACT_FAMILY = { PERFORMANCE: 'performance' };
   function _aurixDriftClaimCoherent(f) { return !(f.values && f.values.incoherent); }
   function _intv4PctPair(a, b) { return (a == null || b == null || a === b) ? null : { a: a + '%', b: b + '%' }; }
   function _intv5CatLabel(c) { return 'L:' + c; } function _intv4AsOf() { return ''; } function t(k) { return k; }
-` + ['_aurixReportYmd', '_aurixReportPeriods', 'aurixBuildReport'].map(fnSrc).join('\n'), cx);
+  var assets = []; function getDisplayName(a) { return a.name; } function formatBase(v) { return '€' + v; }
+  function _intv21Pct(v) { return v + '%'; }
+` + ['_aurixReportYmd', '_aurixReportPeriods', 'aurixBuildReport', '_aurixReportStory'].map(fnSrc).join('\n'), cx);
 const B = k => vm.runInContext(`aurixBuildReport(${JSON.stringify(k)})`, cx);
-const P = o => Object.assign({ valid: true, coversNominal: true, returnPct: 1.84, startAt: NOW - 7 * 864e5, endAt: NOW - 3600e3, startValue: 100, endValue: 112, netFlow: 10, fallbackReason: null }, o || {});
+const P = o => Object.assign({ valid: true, coversNominal: true, returnPct: 1.84, startAt: NOW - 7 * 864e5, endAt: NOW - 3600e3, startValue: 100, endValue: 112, netFlow: 10, externalFlowCount: 1, fallbackReason: null }, o || {});
 console.log('AURIX-REPORT-WEEKLY-MONTHLY\n');
 cx.st.perf = P();
 let r = B('week');
@@ -62,7 +65,8 @@ ok('9b · transición: el informe de LUNES ya visto de esta semana no se vuelve 
 const tz = fnSrc('_aurixOpenReportTeaser');
 ok('9c · la muestra Free no publica NINGUNA cifra del informe y lleva al paywall canónico', !/returnPct|startValue|endValue|netFlow|moves|changes/.test(tz) && /openAurixPremiumModal\(\{ source: 'weekly-report:'/.test(tz));
 ok('10 · abrirlo CON contenido lo marca visto; en espera de sincronización no quema el periodo', /if \(!r\.waiting && \(r\.certified \|\| r\.changes\.length\)\) _aurixReportMarkSeen\(period\.id\);/.test(fnSrc('aurixOpenReport')));
-ok('10b · sin cambios no se afirma «no hubo cambios»', !/rpt_no_changes/.test(fnSrc('aurixOpenReport')));
+ok('10b · sin cambios no se afirma «no hubo cambios» (sólo «reparto estable» con su guarda, test 17)', !/rpt_no_changes/.test(fnSrc('aurixOpenReport')));
+ok('10c · es un informe: se lee y se cierra, sin remitir a Intelligence', !/switchTab\('intelligence'\)|data-rpt-go|rpt_more/.test(fnSrc('aurixOpenReport')));
 ok('11 · el owner publica netFlow con los MISMOS flujos que neutraliza (aditivo)', /out\.netFlow = \+flows\.reduce\(\(acc, f\) => acc \+ f\.amount, 0\)\.toFixed\(2\);/.test(app) && /flowCount: 0, netFlow: null,/.test(app));
 ok('12 · nunca «ganancia»: valor «pasó de… a…» y capital aparte (es/en)', /rpt_value:\s*\(a, b\) => `Tu patrimonio invertible pasó de/.test(app) && /rpt_flow_in:\s*x => `Capital neto añadido en el periodo/.test(app) && !/rpt_[a-z_]+:[^\n]*(ganancia|beneficio|ganaste|profit)/i.test(app));
 cx.st.perf = P();
@@ -74,8 +78,73 @@ cx.st.rows = [
   { f: { family: 'concentration', materiality: 0.5, semanticKey: 'top_weight', values: {}, window: { range: '7d' } }, txt: 'X5' }];
 r = B('week');
 ok('13 · reparto «antes → ahora»: una fila por clase, sólo con par coherente, en orden de materialidad', JSON.stringify(r.moves.map(m => [m.label, m.a, m.b])) === JSON.stringify([['L:crypto', '80.4%', '50.3%'], ['rpt_cash', '4.7%', '12.3%']]), JSON.stringify(r.moves));
-ok('13b · lo que no es reparto no se repite: se cuenta para remitir a Intelligence', r.more === 3 && r.changes.length === 3, JSON.stringify([r.more, r.changes]));
+ok('13b · con una deriva de reparto en la ventana NO se afirma «reparto estable» (aunque su par no sea coherente)', r.quiet === false);
+cx.st.rows = [{ f: { family: 'exposure', materiality: 0.6, semanticKey: 'exposure_drift_etf_7d', values: { category: 'etf', startPct: 10, endPct: 20, incoherent: true }, window: { range: '7d' } }, txt: 'X4' }];
+r = B('week');
+ok('13c · deriva sin par coherente: ni barra ni «estable»', r.moves.length === 0 && r.quiet === false);
+cx.st.rows = [{ f: { family: 'concentration', materiality: 0.5, semanticKey: 'top_weight', values: {}, window: { range: '7d' } }, txt: 'X5' }];
+r = B('week');
+ok('17 · sin PRUEBA medida de estabilidad, la ausencia de hallazgos NO es «reparto estable» (§5)', r.quiet === false);
+const EV = { root: 'category_mix', range: '7D', startAt: NOW - 7 * 864e5, endAt: NOW - 3600e3 };
+cx.st.core = { stabilityEvidence: [EV] }; r = B('week');
+ok('17a · con la prueba del Core en ESTA ventana y sin deriva: «reparto estable»', r.quiet === true);
+cx.st.core = { stabilityEvidence: [Object.assign({}, EV, { range: '30D' })] }; r = B('week');
+ok('17c · una prueba de OTRA ventana no vale', r.quiet === false);
+cx.st.core = { stabilityEvidence: [EV], dataAvailability: { gaps: [{ semanticKey: 'exposure_drift_crypto_7d' }] } }; r = B('week');
+ok('17d · una categoría sin medir en la ventana (hueco de deriva) impide afirmarlo', r.quiet === false);
+cx.st.core = { stabilityEvidence: [EV] };
+cx.st.perf = P({ coversNominal: false }); r = B('week');
+ok('17b · sin certificar no se afirma «reparto estable»', r.quiet === false);
+cx.st.perf = P(); cx.st.core = null;
 cx.st.rows = [];
 ok('14 · el titular sale del SIGNO de la rentabilidad certificada, sin umbrales nuevos', /r\.returnPct > 0 \? 'up' : r\.returnPct < 0 \? 'down' : 'flat'/.test(fnSrc('aurixOpenReport')));
+// ── LA NOTA: patrones por signos (test 15) y decisiones del registro (test 16) ──
+const D = 864e5;
+vm.runInContext(`assets = [
+  { name: 'Apple', type: 'stock', qty: 5, transactions: [{ type: 'buy', qty: 3, ts: ${NOW - 60 * D} }, { type: 'buy', qty: 2, ts: ${NOW - 2 * D} }] },
+  { name: 'Nvidia', type: 'stock', qty: 1, transactions: [{ type: 'buy', qty: 1, ts: ${NOW - 1 * D} }] },
+  { name: 'Tesla', type: 'stock', qty: 0, transactions: [{ type: 'buy', qty: 4, ts: ${NOW - 90 * D} }, { type: 'sell', qty: 4, ts: ${NOW - 3 * D} }] },
+  { name: 'MSCI', type: 'etf', qty: 6, transactions: [{ type: 'buy', qty: 10, ts: ${NOW - 90 * D} }, { type: 'sell', qty: 4, ts: ${NOW - 3 * D} }] },
+  { name: 'Viejo', type: 'stock', qty: 2, transactions: [{ type: 'buy', qty: 2, ts: ${NOW - 90 * D} }] },
+  { name: 'Cuenta', type: 'cash', qty: 900, transactions: [{ type: 'buy', qty: 900, price: 1, ts: ${NOW - 2 * D}, flowId: 'f' }] },
+  { name: 'Piso', type: 'real_estate', qty: 1, transactions: [{ type: 'buy', qty: 1, ts: ${NOW - 2 * D} }] },
+  { name: 'Apertura', type: 'stock', qty: 1, transactions: [{ type: 'buy', qty: 1, ts: ${NOW - 2 * D}, opening: true }] }]`, cx);
+cx.st.rows = []; cx.st.perf = P();
+r = B('week');
+ok('16 · decisiones: nueva, reforzada, reducida y cerrada; fuera liquidez, inmueble, apertura y lo antiguo',
+  JSON.stringify(r.acts) === JSON.stringify({ added: ['Nvidia'], raised: ['Apple'], trimmed: ['MSCI'], closed: ['Tesla'], rec: false }), JSON.stringify(r.acts));
+vm.runInContext(`assets = [
+  { name: 'Legado', type: 'stock', qty: 7, transactions: [{ type: 'buy', qty: 2, ts: ${NOW - 2 * D} }] },
+  { name: 'Reabierta', type: 'stock', qty: 3, transactions: [{ type: 'buy', qty: 4, ts: ${NOW - 90 * D} }, { type: 'sell', qty: 4, ts: ${NOW - 40 * D} }, { type: 'buy', qty: 3, ts: ${NOW - 2 * D} }] }]`, cx);
+r = B('week');
+ok('16b · decide la cantidad al INICIO: posición antigua sin historial se refuerza; una cerrada que vuelve se incorpora',
+  JSON.stringify(r.acts) === JSON.stringify({ added: ['Reabierta'], raised: ['Legado'], trimmed: [], closed: [], rec: false }), JSON.stringify(r.acts));
+vm.runInContext(`t = function (k) { return (...a) => k + (a.length ? '(' + a.join('|') + ')' : ''); }`, cx);
+const S = (perf, acts) => { cx.st.perf = perf; vm.runInContext('assets = ' + JSON.stringify(acts || []), cx); return vm.runInContext(`_aurixReportStory(aurixBuildReport('week'))`, cx); };
+let n = S(P({ returnPct: 2, startValue: 100, endValue: 102, netFlow: 0, externalFlowCount: 0 }));
+ok('15a · sube sin mover nada: titular «avance sin movimientos», todo del mercado, «no hiciste operaciones» y cierre tranquilo',
+  n.lead === 'rpt_h_up_quiet(true)' && n.money[1] === 'rpt_a_mkt(€0|2%)' && n.acts[0] === 'rpt_d_none(true)' && n.close === 'rpt_c_quiet_up(true)', JSON.stringify(n));
+n = S(P({ returnPct: -1.5, startValue: 100, endValue: 105, netFlow: 10 }));
+ok('15b · TWR negativo y patrimonio arriba por aportar: NO atribuye el avance al capital (el signo del TWR no es el de B − A − capital)',
+  n.lead === 'rpt_h_down_in(true)' && n.money[1] === 'rpt_a_in_down(€10|1.5%)' && n.close === 'rpt_c_in', JSON.stringify(n));
+n = S(P({ returnPct: -1.5, startValue: 100, endValue: 95, netFlow: 3 }));
+ok('15c · aportó y aun así acabó abajo: no atribuye, sólo yuxtapone', n.money[1] === 'rpt_a_in_down(€3|1.5%)', JSON.stringify(n));
+n = S(P({ returnPct: 1, startValue: 100, endValue: 80, netFlow: -21 }));
+ok('15d · retiró y bajó con TWR positivo: «descontando esa retirada», sin «la bajada se debe a»', n.lead === 'rpt_h_up_out(true)' && n.money[1] === 'rpt_a_out_up(€21|1%)' && n.acts[0] === 'rpt_d_none_flow(true)', JSON.stringify(n));
+n = S(P({ returnPct: 3, startValue: 100, endValue: 101, netFlow: -2 }));
+ok('15e · retiró y aun así acabó por encima', n.money[1] === 'rpt_a_out_up_held(€2|3%)', JSON.stringify(n));
+n = S(P({ returnPct: 0.5, startValue: 100, endValue: 100.2, netFlow: 0, externalFlowCount: 0 }), [{ name: 'Nvidia', type: 'stock', qty: 1, transactions: [{ type: 'buy', qty: 1, ts: NOW - D }] }]);
+ok('15f · operó sin capital nuevo: titular «con decisiones», patrimonio «se mantuvo», cierre «reorganizaste»',
+  n.lead === 'rpt_h_up_act(true)' && n.money[0] === 'rpt_s_same(€100.2)' && n.acts[0] === 'rpt_d_added(Nvidia|1)' && n.close === 'rpt_c_act', JSON.stringify(n));
+n = S(P({ coversNominal: false }), [{ name: 'Nvidia', type: 'stock', qty: 1, transactions: [{ type: 'buy', qty: 1, ts: NOW - D }] }]);
+ok('15g · sin certificar: titular neutro, NINGUNA frase de dinero ni cierre, pero sí tus decisiones (son hechos)',
+  n.lead === 'rpt_h_none(true)' && n.money.length === 0 && n.close === '' && n.acts.length === 1, JSON.stringify(n));
+const many = ['A', 'B', 'C', 'D', 'E'].map(x => ({ name: x, type: 'stock', qty: 1, transactions: [{ type: 'buy', qty: 1, ts: NOW - D }] }));
+n = S(P({ netFlow: 50 }), many);
+ok('15h · una lista larga no se desborda: tres nombres y «N más»', n.acts[0] === 'rpt_d_added(A, B, Crpt_andrpt_n_more(2)|5)', JSON.stringify(n.acts));
+n = S(P({ returnPct: 4.5, startValue: 1000, endValue: 545, netFlow: 0, externalFlowCount: 2 }));
+ok('15j · entradas y salidas que se compensan NO son «sin movimientos» ni «sin intervenir»',
+  n.lead === 'rpt_h_up_act(true)' && n.acts[0] === 'rpt_d_none_flow(true)' && n.close === 'rpt_c_mixed', JSON.stringify(n));
+ok('15i · ningún patrón dice «ganancia»/«beneficio» ni da consejo', !/rpt_[a-z_]+:[^\n]*(ganancia|beneficio|deberías|te recomendamos|profit|you should|se debe a|dos motores|comes from)/i.test(app));
 console.log('\n' + pass + ' passed, ' + fail + ' failed');
 if (fail) process.exit(1);

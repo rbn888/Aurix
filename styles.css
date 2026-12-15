@@ -33898,7 +33898,24 @@ html.aurix-is-premium .aurix-intv21 > .intcc-hero, html.aurix-is-premium .aurix-
 .rpt-move-was, .rpt-move-now { position: absolute; left: 0; top: 0; bottom: 0; border-radius: inherit; }
 .rpt-move-was { background: rgba(165,196,255,0.22); }
 .rpt-move-now { top: 2px; bottom: 2px; background: linear-gradient(90deg, #3f78e8, #6fa2ff); box-shadow: 0 0 10px rgba(77,141,255,0.45); }
-.rpt-more { margin: 0; padding: 0 4px; font-size: 13.5px; line-height: 1.5; color: var(--text-secondary, #b8bfcc); }
+/* v925 · LA NOTA SE LEE COMO UNA CARTA: párrafos con interlineado holgado, rótulos discretos, un filete entre
+   secciones y aire a los lados. Ninguna palabra se parte (ni guiones ni corte forzado): si una línea no cabe,
+   salta entera; `text-wrap: pretty` evita la viuda al final del párrafo. El cierre, en voz baja. */
+.rpt-sheet { gap: 0; }
+.rpt-sheet, .rpt-sheet p, .rpt-sheet li, .rpt-sheet h3 { hyphens: none; -webkit-hyphens: none; overflow-wrap: normal; word-break: normal; text-wrap: pretty; }
+.rpt-sheet > .manage-head { margin-bottom: 14px; }
+.rpt-sheet > .rpt-story { margin-bottom: 8px; }
+.rpt-sec { display: flex; flex-direction: column; gap: 10px; padding: 18px 6px 0; margin-top: 18px; border-top: 1px solid rgba(165,196,255,0.09); }
+.rpt-sec > h3.rpt-k { margin: 0; }
+.rpt-p { margin: 0; max-width: 62ch; font-size: 15.5px; line-height: 1.65; color: var(--text-primary, #e8ecf4); }
+.rpt-close { margin: 22px 6px 4px; padding-top: 18px; border-top: 1px solid rgba(165,196,255,0.09); font-size: 14.5px; line-height: 1.6;
+  font-style: italic; color: var(--text-secondary, #b8bfcc); }
+.rpt-lead { text-wrap: balance; }
+@media (max-width: 768px) {
+  .rpt-sec { padding: 16px 2px 0; margin-top: 16px; }
+  .rpt-p { font-size: 15px; line-height: 1.6; }
+  .rpt-close { margin: 18px 2px 2px; padding-top: 16px; }
+}
 .rpt-tz { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 10px; font-size: 14.5px; line-height: 1.45; color: var(--text-primary, #e8ecf4); }
 .rpt-tz li { display: flex; align-items: flex-start; gap: 10px; }
 .rpt-tz-ic { flex: 0 0 auto; width: 7px; height: 7px; margin-top: 7px; border-radius: 50%; background: linear-gradient(180deg, #f0d9a2, #d4af5d); box-shadow: 0 0 8px rgba(212,175,93,0.5); }
