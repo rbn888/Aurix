@@ -50,40 +50,29 @@ function world(opts) {
     await n._aurixCapitalFlowsPush([{ id: 'a', ts: 1, amountUSD: 5, kind: 'deposit', source: 'user' }]);
     ok('2b · sin las columnas, se retira SÓLO la procedencia y el movimiento se sube igual (como hoy)', n._aurixFlowProvColumn === 'no' && n.sent.length === 2 && !('source' in n.sent[1][0]) && 'intent' in n.sent[1][0]);
   }
-  // 3 · identidad ESTABLE de una derivada: re-anclar edita la MISMA fila con revisión + 1
+  // 3 · el identificador NO cambia (revisión v929: migrar de id abría una transición con doble conteo)
+  ok('3 · la derivada conserva su identidad de siempre (sin migración de ids)', !/stableId|_aurixPrevDerived/.test(app) &&
+    /_aurixCaptureFlow\(c\.isSell \? 'asset_remove' : 'asset_add', c\.amountUSD, effTs, c\.assetId, 'tx-backfill', 'tx-backfill',/.test(app));
+  // 4 · memoria de ids derivados de ESTE dispositivo
   {
     const c = world();
-    const capture = (effTs) => {
-      // la misma lógica que escribe el backfill (bytes reales del bloque de escritura)
-      const i = app.indexOf("const _kind = c.isSell ? 'asset_remove' : 'asset_add';");
-      const j = app.indexOf("fxBasis: c.fxBasis });", i) + "fxBasis: c.fxBasis });".length;
-      const block = app.slice(i, j);
-      vm.runInContext('(function(c, effTs, dec){ ' + block + ' })', c)({ isSell: false, amountUSD: 32347.4, assetId: 'btc', originalTs: 1000, fxBasis: null }, effTs, { reason: 'r', confidence: 0.9, matchedStepTs: effTs });
-    };
-    c._aurixPurgeDerivedFlows(); capture(5000);
-    const a = c.store().filter(f => f.source === 'tx-backfill');
-    ok('3 · la derivada se identifica por su operación de origen (instante ORIGINAL), no por el re-anclado', a.length === 1 && a[0].id === 'asset_add:btc:o1000:32347' && a[0].ts === 5000 && a[0].revision === 1, JSON.stringify(a));
-    c._aurixPurgeDerivedFlows(); capture(5000);
-    let b = c.store().filter(f => f.source === 'tx-backfill');
-    ok('3b · reconstruir con el MISMO instante no cambia la revisión (no hay escritura nueva que ganar)', b.length === 1 && b[0].revision === 1);
-    c._aurixPurgeDerivedFlows(); capture(9000);
-    b = c.store().filter(f => f.source === 'tx-backfill');
-    const ids = new Set(c.sent.flat().map(r => r.flow_id));
-    ok('3c · re-anclar a otro instante edita la MISMA fila con revisión + 1 (antes: una fila nueva cada vez)', b.length === 1 && b[0].ts === 9000 && b[0].revision === 2 && ids.size === 1, JSON.stringify({ b, ids: [...ids] }));
-  }
-  // 4 · si ya existe el flujo de USUARIO con la identidad clásica, la derivada no se escribe (como hoy)
-  {
-    const c = world({ flows: [{ id: 'asset_add:btc:1000:32347', ts: 1000, amountUSD: 32347.4, kind: 'asset_add', source: 'user', revision: 1 }] });
-    const i = app.indexOf("const _kind = c.isSell ? 'asset_remove' : 'asset_add';");
-    const j = app.indexOf("fxBasis: c.fxBasis });", i) + "fxBasis: c.fxBasis });".length;
-    vm.runInContext('(function(c, effTs, dec){ ' + app.slice(i, j) + ' })', c)({ isSell: false, amountUSD: 32347.4, assetId: 'btc', originalTs: 1000, fxBasis: null }, 1000, { reason: 'r', confidence: 1, matchedStepTs: null });
-    ok('4 · con el flujo de usuario ya presente, no se añade la derivada (idempotencia de siempre)', c.store().length === 1 && c.store()[0].source === 'user');
+    const st = {}; c.localStorage = { getItem: k => (k in st ? st[k] : null), setItem: (k, v) => { st[k] = String(v); } };
+    vm.runInContext(app.match(/const _AURIX_KNOWN_DERIVED_KEY = [^;]+;/)[0].replace('const ', 'var ') + fnSrc('_aurixKnownDerivedIds') + fnSrc('_aurixRememberDerivedIds'), c);
+    c._aurixCaptureFlow('asset_add', 32347.4, 5000, 'btc', 'tx-backfill', 'tx-backfill', { originalTs: 1000 });
+    c._aurixCaptureFlow('deposit', 100, 6000, null, 'x', 'user');
+    const known = c._aurixKnownDerivedIds();
+    ok('4 · al escribir una derivada, su id queda recordado en el dispositivo (y no el de un flujo de usuario)', known.has('asset_add:btc:5000:32347') && known.size === 1, JSON.stringify([...known]));
+    c._aurixSaveCapitalFlows([{ id: 'asset_add:btc:4000:32347', ts: 4000, amountUSD: 1, kind: 'asset_add', source: 'tx-backfill' }]);
+    c._aurixPurgeDerivedFlows();
+    ok('4b · la purga recuerda también los ids derivados que quita', c._aurixKnownDerivedIds().has('asset_add:btc:4000:32347'));
+    ok('4c · la memoria se purga con el estado del usuario', /const PORTFOLIO_KEYS = \[[\s\S]{0,900}'aurix_known_derived_flow_ids_v1'/.test(app));
   }
   // 5 · bajada: una fila DERIVADA de otro dispositivo no se adopta como «del usuario»
   {
     const pull = fnSrc('_aurixCapitalFlowsPull');
     ok('5 · la bajada pide la procedencia cuando existe la columna', /_aurixFlowProvColumn === 'yes'\) \? ', source, original_ts, retime_reason, retime_confidence, matched_step_ts, fx_basis' : ''/.test(pull));
     ok('5b · una fila derivada remota no entra como «usuario» (se reconstruye aquí desde las operaciones)', /if \(r\.source === 'tx-backfill' \|\| r\.source === 'inferred'\) continue;/.test(pull));
+    ok('5d · una fila SIN procedencia cuyo id este dispositivo escribió como derivado tampoco entra como «usuario» (el hallazgo crítico de la revisión)', /if \(!r\.source && _knownDerived\.has\(remote\.id\)\) continue;/.test(pull) && /local\.forEach\(f => \{ if \(f && \(f\.source === 'tx-backfill' \|\| f\.source === 'inferred'\)\) _knownDerived\.add/.test(pull));
     ok('5c · el descubrimiento se reinicia al cambiar de cuenta', /_aurixFlowRecordedColumn = 'unknown'; \} catch \(_\) \{\}\s*try \{ _aurixFlowProvColumn = 'unknown'; \}/.test(app));
   }
   console.log(`\n${fail ? '✗ FAIL' : '✓ PASS'}  ${pass} passed, ${fail} failed`);

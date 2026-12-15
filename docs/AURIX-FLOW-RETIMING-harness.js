@@ -237,13 +237,11 @@ ok('6.1 _aurixFlowRetimeDecision conserva su forma pública', (() => {
 })());
 ok('6.2 un solo flujo pasa por el MISMO plan (sin segunda fuente de verdad)',
    /function _aurixFlowRetimeDecision[\s\S]{0,420}_aurixPlanFlowRetiming\(\[\{ key: '_single'/.test(app));
-// v929 · re-decidido con la MISMA garantía: la escritura del backfill ahora calcula una identidad ESTABLE
-// (instante original) antes de escribir; sigue habiendo UN planificador y UN punto de escritura.
 ok('6.3 hay UN solo planificador y UN solo punto de escritura del ledger',
    (app.match(/^function _aurixPlanFlowRetiming\(/gm) || []).length === 1 &&
-   (app.match(/_aurixCaptureFlow\(_kind, c\.amountUSD, effTs, c\.assetId, 'tx-backfill'/g) || []).length === 1);
+   (app.match(/_aurixCaptureFlow\(c\.isSell \? 'asset_remove' : 'asset_add'/g) || []).length === 1);
 ok('6.4 el backfill recolecta y planifica ANTES de escribir (no decide dentro del bucle)',
-   /const candidates = \[\];[\s\S]{0,3400}const plan = _aurixPlanFlowRetiming\(candidates\);[\s\S]{0,2400}_aurixCaptureFlow\(/.test(app) &&
+   /const candidates = \[\];[\s\S]{0,3400}const plan = _aurixPlanFlowRetiming\(candidates\);[\s\S]{0,600}_aurixCaptureFlow\(/.test(app) &&
    !/for \(const tx of a\.transactions\)[\s\S]{0,700}_aurixFlowRetimeDecision\(/.test(app));
 ok('6.5 NO se tocó el guard double_matched_flow_step',
    /winFlows\.forEach\(f => \{ if \(f\.matchedStepTs != null\) stepCounts\[f\.matchedStepTs\] = \(stepCounts\[f\.matchedStepTs\] \|\| 0\) \+ 1; \}\);/.test(app) &&
@@ -261,7 +259,7 @@ ok('6.7 _aurixCaptureFlow, el esquema del ledger y el id determinista siguen int
 ok('6.7b y el id estable sólo se usa cuando la operación lo aporta (cash editable)',
    /const id = \(extra && extra\.flowId\) \? String\(extra\.flowId\)/.test(app));
 ok('6.8 el backfill sigue escribiendo originalTs = ts de la transacción',
-   /originalTs: c\.originalTs, retimeReason: dec\.reason/.test(app));
+   /\{ originalTs: c\.originalTs, retimeReason: dec\.reason/.test(app));
 
 // ── 7) FORENSE V2 DESPLEGADO ────────────────────────────────────────────────
 // El diagnóstico vive en el bundle a propósito: pegarlo a mano en la consola lo corrompía.

@@ -4649,6 +4649,7 @@ const PORTFOLIO_KEYS = [
   'portfolio_history',         // PORTFOLIO_HISTORY snapshots
   'category_history',          // CATEGORY_HISTORY snapshots
   'aurix_srv_truth_v1',        // v921 · copia local del historial del SERVIDOR (gráfico al instante; recuperable)
+  'aurix_known_derived_flow_ids_v1', // v929 · ids de movimientos DERIVADOS escritos por este dispositivo
   'aurix_health_lkg_v1',       // v924 · última Salud PUBLICADA en la cápsula del Panel (al instante al volver)
   'portfolio_card_order',      // dashboard card order
   'portfolio_cat_order',       // category drill-down order
@@ -14999,6 +15000,21 @@ let _aurixFlowRecordedColumn = 'unknown';   // unknown | yes | no
 // misma aportación podía neutralizarse dos veces; y el servidor no podía reproducir la cifra de la app. Se
 // descubre igual que `intent`: escribiendo, una vez por sesión. Mientras valga 'no', todo es como hoy.
 let _aurixFlowProvColumn = 'unknown';   // unknown | yes | no
+// v929 · IDS QUE ESTE DISPOSITIVO HA ESCRITO COMO DERIVADOS. Una fila remota escrita antes de la procedencia no
+// trae `source`; si su id es uno de éstos, es una derivada de aquí (la reconstrucción la purga y la rehace) y la
+// bajada NO puede adoptarla como «del usuario» —eso la dejaba viva para siempre y la misma compra se neutralizaba
+// dos veces—. Se purga con el estado del usuario (PORTFOLIO_KEYS).
+const _AURIX_KNOWN_DERIVED_KEY = 'aurix_known_derived_flow_ids_v1';
+function _aurixKnownDerivedIds() {
+  try { const a = JSON.parse(localStorage.getItem(_AURIX_KNOWN_DERIVED_KEY) || '[]'); return new Set(Array.isArray(a) ? a.map(String) : []); } catch (_) { return new Set(); }
+}
+function _aurixRememberDerivedIds(ids) {
+  try {
+    const set = _aurixKnownDerivedIds(); let n = set.size;
+    for (const id of (ids || [])) if (id != null) set.add(String(id));
+    if (set.size !== n) localStorage.setItem(_AURIX_KNOWN_DERIVED_KEY, JSON.stringify([...set].slice(-5000)));
+  } catch (_) {}
+}
 // SPEC CIERRE PRE-FREEZE — la lectura del ledger sufría la MISMA clase de truncamiento silencioso que
 // se eliminó de `portfolio_snapshots`: `.select(...).eq('user_id', …)` sin `order`, sin `limit` y sin
 // paginación. PostgREST devuelve como mucho `max-rows` (1000) SIN señalarlo como error y, al no haber
@@ -15215,7 +15231,6 @@ function _aurixCaptureFlow(kind, amountUSD, ts, assetId, note, source, extra) {
     if (!Number.isFinite(amountUSD) || Math.round(Math.abs(amountUSD) * 100) === 0) return; // never NaN / ~0
     const t  = Number.isFinite(ts) ? ts : Date.now();
     const id = (extra && extra.flowId) ? String(extra.flowId)
-             : (extra && extra.stableId) ? String(extra.stableId)   // v929 · derivada: identidad ESTABLE
              : `${kind}:${assetId || 'cash'}:${t}:${Math.round(Math.abs(amountUSD))}`;
     const flows = _aurixLoadCapitalFlowsRaw();
     if (flows.some(f => f.id === id)) return;                       // idempotent (id keyed on effective ts)
@@ -15270,10 +15285,11 @@ function _aurixCaptureFlow(kind, amountUSD, ts, assetId, note, source, extra) {
     // `intent` se excluye de la copia genérica: ya se validó arriba contra el
     // vocabulario cerrado, y dejar que el bucle la sobrescriba con el valor crudo
     // permitiría meter en el ledger una intención que la base de datos rechazaría.
-    if (extra && typeof extra === 'object') { for (const k in extra) { if (k !== 'intent' && k !== 'stableId' && extra[k] !== undefined) flow[k] = extra[k]; } }
+    if (extra && typeof extra === 'object') { for (const k in extra) { if (k !== 'intent' && extra[k] !== undefined) flow[k] = extra[k]; } }
     if (extra && extra.flowId) { flow.amount = extra.amount; flow.currency = extra.currency; }
     flows.push(flow);
     _aurixSaveCapitalFlows(flows);
+    try { if (_aurixFlowIsDerived(flow) && typeof _aurixRememberDerivedIds === 'function') _aurixRememberDerivedIds([flow.id]); } catch (_) {}
     try { _aurixCapitalFlowsPush([flow]); } catch (_) {}
     if (typeof IS_DEV !== 'undefined' && IS_DEV) { try { console.debug('[capital-flow]', flow); } catch (_) {} }
   } catch (_) {}
@@ -15495,6 +15511,8 @@ async function _aurixCapitalFlowsPull() {
     try { if (typeof _aurixIntelScheduleRefresh === 'function') _aurixIntelScheduleRefresh(); } catch (_) {}
     const local = _aurixLoadCapitalFlowsRaw();
     const byId  = new Map(local.map(f => [String(f.id), f]));
+    const _knownDerived = (typeof _aurixKnownDerivedIds === 'function') ? _aurixKnownDerivedIds() : new Set();
+    try { local.forEach(f => { if (f && (f.source === 'tx-backfill' || f.source === 'inferred')) _knownDerived.add(String(f.id)); }); } catch (_) {}
     let changed = 0;
     for (const r of data) {
       const remote = {
@@ -15521,6 +15539,7 @@ async function _aurixCapitalFlowsPull() {
       // nunca se purga y que la deduplicación no empareja ⇒ la misma aportación neutralizada dos veces.
       // Una fila sin procedencia (legacy) sigue como hoy.
       if (r.source === 'tx-backfill' || r.source === 'inferred') continue;
+      if (!r.source && _knownDerived.has(remote.id)) continue;   // derivada de aquí escrita sin procedencia
       const cur = byId.get(remote.id);
       // Autoridad por REVISIÓN, no por reloj: una edición posterior siempre gana,
       // y un cliente atrasado no puede resucitar el importe antiguo.
@@ -16005,10 +16024,6 @@ function _aurixEffectiveFlowTs(amountUSD, ts) { return _aurixFlowRetimeDecision(
 // Drop the DERIVED portion of the ledger (tx-backfill + inferred) so it can be rebuilt from the
 // current transactions/history with corrected timestamps. User-authored live flows (source
 // 'user') are the source of truth and are NEVER removed. Idempotent + reversible (re-derivable).
-// v929 · lo que la última purga quitó (id → {ts, revision}): la reconstrucción conserva la REVISIÓN de cada
-// derivada estable y sólo la sube si su instante cambió, para que el servidor (que guarda la revisión mayor)
-// reciba una edición de la MISMA fila y no una fila nueva.
-let _aurixPrevDerived = new Map();
 function _aurixPurgeDerivedFlows() {
   try {
     // SPEC ADVANCED INTELLIGENCE · A1 — SE PURGA SOBRE LA LECTURA CRUDA.
@@ -16020,7 +16035,7 @@ function _aurixPurgeDerivedFlows() {
     // la fila como si nunca se hubiera tocado. Se purga lo DERIVADO y se conserva
     // absolutamente todo lo demás.
     const flows = _aurixLoadCapitalFlowsRaw();
-    try { _aurixPrevDerived = new Map(flows.filter(f => f && (f.source === 'tx-backfill' || f.source === 'inferred')).map(f => [String(f.id), { ts: Number(f.ts), revision: Number(f.revision) || 1 }])); } catch (_) {}
+    try { _aurixRememberDerivedIds(flows.filter(f => f && (f.source === 'tx-backfill' || f.source === 'inferred')).map(f => f.id)); } catch (_) {}
     const kept = flows.filter(f => f && f.source !== 'tx-backfill' && f.source !== 'inferred');
     if (kept.length !== flows.length) _aurixSaveCapitalFlows(kept);
     return flows.length - kept.length;
@@ -16179,20 +16194,8 @@ function _aurixBackfillFlowsFromTransactions() {
       const effTs = Number.isFinite(dec.effectiveTs) ? dec.effectiveTs : c.originalTs;
       if (effTs !== c.originalTs) reAnchored++;
       // SAME (kind, assetId, ts, amount) as _ledgerTrade → idempotent with live flows.
-      // v929 · IDENTIDAD ESTABLE: la derivada se identifica por su OPERACIÓN de origen (instante ORIGINAL), no por
-      // el instante re-anclado. Antes, cada re-anclaje distinto creaba una fila NUEVA en `capital_flows` y la vieja
-      // seguía viva (medido: la misma alta 6 veces). Ahora re-anclar edita la MISMA fila (revisión + 1).
-      // Se conserva lo de hoy: si ya existe el flujo de USUARIO con la identidad clásica, la derivada no se escribe.
-      const _kind = c.isSell ? 'asset_remove' : 'asset_add';
-      const _amtR = Math.round(Math.abs(c.amountUSD));
-      const _legacyId = `${_kind}:${c.assetId || 'cash'}:${effTs}:${_amtR}`;
-      const _stableId = `${_kind}:${c.assetId || 'cash'}:o${c.originalTs}:${_amtR}`;
-      let _skip = false;
-      try { _skip = _aurixLoadCapitalFlowsRaw().some(f => f && String(f.id) === _legacyId && !_aurixFlowIsDerived(f)); } catch (_) {}
-      const _prev = _aurixPrevDerived.get(_stableId);
-      const _rev = _prev ? (_prev.ts === effTs ? _prev.revision : _prev.revision + 1) : 1;
-      if (!_skip) _aurixCaptureFlow(_kind, c.amountUSD, effTs, c.assetId, 'tx-backfill', 'tx-backfill',
-        { stableId: _stableId, revision: _rev, originalTs: c.originalTs, retimeReason: dec.reason, retimeConfidence: dec.confidence, matchedStepTs: dec.matchedStepTs, fxBasis: c.fxBasis });
+      _aurixCaptureFlow(c.isSell ? 'asset_remove' : 'asset_add', c.amountUSD, effTs, c.assetId, 'tx-backfill', 'tx-backfill',
+        { originalTs: c.originalTs, retimeReason: dec.reason, retimeConfidence: dec.confidence, matchedStepTs: dec.matchedStepTs, fxBasis: c.fxBasis });
       c.__effTs = effTs; c.__reason = dec.reason;
     }
     added = _aurixLoadCapitalFlows().length - before;
