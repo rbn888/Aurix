@@ -141,12 +141,12 @@ function calculadora(p) {
       return '<div class="opt'+(pos===v.ganador?' gana':'')+'"><span class="opt-n">'+esc(etiqueta)+'</span><strong class="opt-v">'+esc(mostrar(valor,unidad,moneda,idiomaDe(p)))+'</strong>'+(pos===v.ganador?'<em class="badge">'+esc(v.etiqueta)+'</em>':'')+'</div>';
     }).join('')+'</div>' : '';
   return `<section class="panel calc${d?' cmp':''}" id="calculadora" data-moneda="${esc(moneda)}" aria-labelledby="calc-titulo">
-<div class="calc-head"><h2 id="calc-titulo">Haz tus cuentas</h2><p class="small">Cambia los datos del ejemplo y el resultado se actualiza al momento.</p></div>
+<div class="calc-head"><h2 id="calc-titulo">Haz tus cuentas</h2><p class="small">Cambia los datos del ejemplo para ver tu resultado.</p></div>
 <div class="datos"><p class="paso"><span>1</span>Tus datos</p>
 <fieldset disabled aria-labelledby="calc-titulo"><div class="fields">${campos}${cambioMoneda}</div></fieldset></div>
 <div class="salida" aria-live="polite" aria-atomic="true"><p class="paso"><span>2</span>${d?'Qué te conviene':'Tu resultado'}</p>
 <div class="veredicto${d?'':' neutro'}" data-veredicto><span class="v-pre">${esc(principal.pre)}</span><strong class="v-titulo">${esc(principal.titulo)}</strong><span class="v-detalle">${esc(principal.detalle)}</span></div>
-<div class="res">${opciones}<dl>${dl}</dl><p role="status"></p>${d?'<p class="small nota">Resultado orientativo con los supuestos de «Cómo se calcula».</p>':''}</div></div>
+<div class="res">${opciones}<dl>${dl}</dl><p role="status"></p>${d?'<p class="small nota">Resultado orientativo, según los supuestos de «Cómo se calcula».</p>':''}</div></div>
 <noscript>El resultado corresponde a los datos del ejemplo. Activa JavaScript para modificarlos.</noscript></section>`;
 }
 function tarjetas(lista) {
@@ -190,8 +190,8 @@ for (const p of catalogo) {
   const afin = relacionadas(p);
   const ctaUrl = 'https://app.aurixsystem.io/login.html?lang=es&utm_source=herramientas&utm_medium=referral&utm_content='+p.slug+'&from='+p.slug;
   const cta = '<section class="cta-aurix" aria-labelledby="cta-t"><div><p class="eyebrow">AURIX</p><h2 id="cta-t">'+(p.calcular||p.descarga?'Lleva este cálculo a tu patrimonio real':'Pon tu patrimonio en orden')+'</h2>'+
-    '<p>Reúne tus inversiones, tu efectivo y tus objetivos en un solo panel, entiende qué está cambiando y planifica tus próximos pasos. Dentro de AURIX hay calculadoras y planes más completos que esta versión sencilla.</p></div>'+
-    '<div class="cta-acc"><a data-cta class="cta-btn" href="'+esc(ctaUrl)+'">Crear cuenta gratis <span aria-hidden="true">→</span></a><p class="small">Sin contraseñas: entras con un código que te enviamos por correo.</p></div></section>';
+    '<p>Reúne tus inversiones, tu efectivo y tus objetivos en un solo panel. Dentro de AURIX hay calculadoras y planes más completos que esta versión.</p></div>'+
+    '<div class="cta-acc"><a data-cta class="cta-btn" href="'+esc(ctaUrl)+'">Crear cuenta gratis <span aria-hidden="true">→</span></a></div></section>';
   const siguiente = p.calculadoraId && porId.get(p.calculadoraId);
   if (p.calculadoraId && !siguiente?.calcular) throw Error('Calculadora sin resolver: '+p.slug);
   const titularMetodo = p.calcular?'Cómo se calcula':p.descarga?'Cómo funciona la plantilla':'Cómo interpretarlo';
