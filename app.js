@@ -5291,6 +5291,17 @@ const T = {
     rpt_c_quiet_up:   w => 'Sin intervenir, tu cartera ganó terreno.',
     rpt_c_quiet_down: w => w ? 'Las semanas de retroceso forman parte de cualquier cartera de largo plazo.' : 'Los meses de retroceso forman parte de cualquier cartera de largo plazo.',
     rpt_c_quiet_flat: w => w ? 'Una semana sin sobresaltos.' : 'Un mes sin sobresaltos.',
+    // v925 · ten Aurix a un toque
+    inst_banner:      'Ten Aurix a un toque en tu pantalla de inicio',
+    inst_cta:         'Añadir',
+    inst_x:           'Ahora no',
+    inst_title:       'Añade Aurix a tu pantalla de inicio',
+    inst_ios_1:       'Toca el botón Compartir de la barra del navegador.',
+    inst_ios_2:       'Elige «Añadir a pantalla de inicio» y confirma.',
+    inst_and_1:       'Abre el menú del navegador (los tres puntos).',
+    inst_and_2:       'Elige «Instalar aplicación» o «Añadir a pantalla de inicio».',
+    inst_note:        'Aurix se abrirá como una app: a pantalla completa y con tu sesión.',
+    inst_ok:          'Entendido',
     rpt_tz_lead_w:    'Cada domingo, Aurix te cuenta cómo fue tu semana.',
     rpt_tz_lead_m:    'Cada mes, Aurix te cuenta cómo fue tu mes.',
     rpt_tz_1:         'Tu rentabilidad real, sin contar lo que añades o retiras',
@@ -9341,6 +9352,17 @@ const T = {
     rpt_c_quiet_up:   w => 'Without stepping in, your portfolio gained ground.',
     rpt_c_quiet_down: w => w ? 'Down weeks are part of any long-term portfolio.' : 'Down months are part of any long-term portfolio.',
     rpt_c_quiet_flat: w => w ? 'A week without surprises.' : 'A month without surprises.',
+    // v925 · keep Aurix one tap away
+    inst_banner:      'Keep Aurix one tap away on your home screen',
+    inst_cta:         'Add',
+    inst_x:           'Not now',
+    inst_title:       'Add Aurix to your home screen',
+    inst_ios_1:       'Tap the Share button in the browser bar.',
+    inst_ios_2:       'Choose “Add to Home Screen” and confirm.',
+    inst_and_1:       'Open the browser menu (the three dots).',
+    inst_and_2:       'Choose “Install app” or “Add to Home screen”.',
+    inst_note:        'Aurix will open like an app: full screen and signed in.',
+    inst_ok:          'Got it',
     rpt_tz_lead_w:    'Every Sunday, Aurix tells you how your week went.',
     rpt_tz_lead_m:    'Every month, Aurix tells you how your month went.',
     rpt_tz_1:         'Your real return, excluding what you add or withdraw',
@@ -70122,6 +70144,8 @@ async function refreshMarketInBackground(tab) {
 }
 
 async function _refreshCrypto() {
+  // v925 · fuera MATIC y FTM: migraron (POL, Sonic) y CoinGecko ya no da su variación de 24 h —
+  // filas sin cambio ni mini gráfico (informe 15-12, 4.1). Quien los tenga en cartera no se ve afectado.
   const CRYPTO_IDS = [
     { id: 'bitcoin',              symbol: 'BTC',   name: 'Bitcoin'          },
     { id: 'ethereum',             symbol: 'ETH',   name: 'Ethereum'         },
@@ -70136,7 +70160,6 @@ async function _refreshCrypto() {
     { id: 'tron',                 symbol: 'TRX',   name: 'TRON'             },
     { id: 'polkadot',             symbol: 'DOT',   name: 'Polkadot'         },
     { id: 'chainlink',            symbol: 'LINK',  name: 'Chainlink'        },
-    { id: 'matic-network',        symbol: 'MATIC', name: 'Polygon'          },
     { id: 'wrapped-bitcoin',      symbol: 'WBTC',  name: 'Wrapped Bitcoin'  },
     { id: 'shiba-inu',            symbol: 'SHIB',  name: 'Shiba Inu'        },
     { id: 'dai',                  symbol: 'DAI',   name: 'Dai'              },
@@ -70161,7 +70184,6 @@ async function _refreshCrypto() {
     { id: 'quant-network',        symbol: 'QNT',   name: 'Quant'            },
     { id: 'the-graph',            symbol: 'GRT',   name: 'The Graph'        },
     { id: 'injective-protocol',   symbol: 'INJ',   name: 'Injective'        },
-    { id: 'fantom',               symbol: 'FTM',   name: 'Fantom'           },
     { id: 'immutable-x',          symbol: 'IMX',   name: 'Immutable'        },
     { id: 'theta-token',          symbol: 'THETA', name: 'Theta Network'    },
     { id: 'tezos',                symbol: 'XTZ',   name: 'Tezos'            },
@@ -82361,6 +82383,7 @@ function render(animate = false) {
   try { _aurixPrivSyncUI(); } catch (_) {}   // v880 · el ojo dice su estado en el idioma activo
   try { _aurixRecRenderBanner(); } catch (_) {}   // v881 · aportaciones periódicas por confirmar
   try { _aurixReportRenderBanner(); } catch (_) {}   // v883 · informe semanal / mensual (Premium)
+  try { _aurixInstallRenderBanner(); } catch (_) {}  // v925 · ten Aurix a un toque (sólo móvil, tras los demás avisos)
   // v883 · PREMIUM, CON DISCRECIÓN — quien ya es Premium ve el mismo oro de la oferta en tres sitios (filo de su
   // patrimonio, su distintivo y el borde de su análisis). Sólo con el plan CONFIRMADO por el servidor: mientras
   // se resuelve, nada (sin destellos de un estado que aún no se sabe).
@@ -99578,4 +99601,138 @@ function aurixOpenReport(period) {
   _aurixReportHasMemo = null;
   try { _aurixRecordFunnelStep('report_open_' + r.kind); } catch (_) {}
   try { _aurixReportRenderBanner(); } catch (_) {}
+}
+
+// ════════════════════════════════════════════════════════════════════════════
+// v925 · TEN AURIX A UN TOQUE — banner de instalar (informe 15-12, bloque 5). RETENCIÓN, no captación:
+//   · sólo en MÓVIL, sólo en el Panel raíz, sólo a quien ya tiene cartera y vuelve (2.º día de uso o más),
+//     y nunca si ya está instalada (standalone) ni dentro del navegador de otra app (no se puede instalar);
+//   · UN aviso cada vez: no sale si hay otro aviso a la vista (informe, aportación, oferta, primer análisis,
+//     cualquier hoja abierta) ni en la sesión en la que alguno de ellos apareció, ni en los primeros 15 s;
+//   · una línea, descartable con la X: 1.º y 2.º descarte ⇒ vuelve en 2 días; el 3.º seguido ⇒ una semana;
+//   · Android: el aviso nativo del navegador (`beforeinstallprompt`) con un toque; si el navegador no lo
+//     ofrece, dos pasos con su menú. iOS: no existe aviso nativo ⇒ mini guía de dos pasos (Compartir →
+//     «Añadir a pantalla de inicio»).
+// El estado es del DISPOSITIVO (instalar es por dispositivo), no de la cuenta: no viaja ni se sincroniza.
+const _INST_KEY = 'aurix_install_v1', _INST_BLOCK = 'aurix_install_block_s';
+const _INST_T0 = Date.now();
+let _aurixInstEvt = null;
+try {
+  window.addEventListener('beforeinstallprompt', e => { try { e.preventDefault(); } catch (_) {} _aurixInstEvt = e; });
+  window.addEventListener('appinstalled', () => {
+    _aurixInstEvt = null;
+    try { _aurixRecordFunnelStep('install_installed'); } catch (_) {}
+    _aurixInstWrite(Object.assign(_aurixInstRead(), { installed: Date.now() }));
+    try { _aurixInstallRenderBanner(); } catch (_) {}
+  });
+} catch (_) {}
+// El render no corre solo pasados los 15 s: una comprobación más entonces (y ninguna otra).
+setTimeout(() => { try { _aurixInstallRenderBanner(); } catch (_) {} }, 16000);
+function _aurixInstRead() { try { return JSON.parse(localStorage.getItem(_INST_KEY) || '{}') || {}; } catch (_) { return {}; } }
+function _aurixInstWrite(o) { try { localStorage.setItem(_INST_KEY, JSON.stringify(o)); } catch (_) {} }
+function _aurixInstPlatform() {
+  try {
+    const ua = navigator.userAgent || '';
+    if (window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true) return null;
+    if (/FBAN|FBAV|FB_IAB|FBIOS|Instagram|Line\/|TikTok|musical_ly|TelegramWebview|TGWebView|Twitter|GSA\//i.test(ua)) return null;
+    const coarse = window.matchMedia('(pointer: coarse)').matches;
+    if (!coarse || Math.min(screen.width || 9999, screen.height || 9999) > 820) return null;   // sólo móvil
+    if (/iPhone|iPad|iPod/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1)) return 'ios';
+    if (/Android/i.test(ua)) return 'android';
+    return null;
+  } catch (_) { return null; }
+}
+// Otro AVISO a la vista (informe, aportación, primer análisis, oferta/planes) ⇒ no sale en esta sesión.
+// Una hoja o un modal cualquiera abierto (añadir activo, editar…) sólo lo aplaza.
+function _aurixInstOtherNotice() {
+  return !!document.querySelector('#rptBanner:not([hidden]), #recBanner:not([hidden]), .fintel-overlay:not([hidden]), .aurix-premium-overlay.is-open');
+}
+function _aurixInstEligible() {
+  const plat = _aurixInstPlatform(); if (!plat) return null;
+  if (typeof currentTab !== 'undefined' && currentTab !== 'home') return null;
+  if (typeof activeCategory !== 'undefined' && activeCategory) return null;
+  if (!(Array.isArray(assets) && assets.length)) return null;
+  if (typeof _aurixPersistenceReady === 'function' && !_aurixPersistenceReady()) return null;
+  let blocked = false; try { blocked = sessionStorage.getItem(_INST_BLOCK) === '1'; } catch (_) {}
+  if (blocked) return null;
+  if (_aurixInstOtherNotice()) { try { sessionStorage.setItem(_INST_BLOCK, '1'); } catch (_) {} return null; }
+  if (document.body.classList.contains('modal-open') || document.querySelector('.manage-overlay.open, .modal-overlay.open')) return null;
+  if (Date.now() - _INST_T0 < 15000) return null;
+  const st = _aurixInstRead(), now = Date.now();
+  if (st.installed) return null;
+  if (Number(st.until) > now) return null;
+  // Vuelve: al menos un día de uso ANTERIOR a hoy en este dispositivo.
+  const today = new Date().toDateString();
+  const days = Array.isArray(st.days) ? st.days : [];
+  if (!days.some(d => d !== today)) return null;
+  return plat;
+}
+function _aurixInstallRenderBanner() {
+  // Registro de días de uso (como mucho los dos últimos distintos: sólo se pregunta «¿volvió?»).
+  try {
+    const st = _aurixInstRead(), today = new Date().toDateString();
+    const days = Array.isArray(st.days) ? st.days : [];
+    if (days[days.length - 1] !== today) { st.days = days.concat([today]).slice(-2); _aurixInstWrite(st); }
+  } catch (_) {}
+  let el = document.getElementById('instBanner');
+  const plat = _aurixInstEligible();
+  if (!plat) { if (el) el.hidden = true; return; }
+  const top = document.querySelector('.dashboard-top'); if (!top || !top.parentNode) return;
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'instBanner'; el.className = 'inst-banner';
+    el.addEventListener('click', e => {
+      if (e.target.closest('[data-inst-x]')) { _aurixInstDismiss(); return; }
+      _aurixInstOpen();
+    });
+    const after = document.getElementById('rptBanner') || document.getElementById('recBanner') || top;
+    after.parentNode.insertBefore(el, after.nextSibling);
+  }
+  const wasHidden = el.hidden || !el.innerHTML;
+  el.hidden = false;
+  el.innerHTML = `<button type="button" class="inst-banner-main"><span class="inst-banner-ic" aria-hidden="true"><img src="icon-192.png" alt="" width="28" height="28"></span>`
+    + `<span class="inst-banner-t">${escHtml(t('inst_banner'))}</span><span class="inst-banner-go">${escHtml(t('inst_cta'))}</span></button>`
+    + `<button type="button" class="inst-banner-x" data-inst-x aria-label="${escHtml(t('inst_x'))}">&times;</button>`;
+  if (wasHidden) { try { _aurixRecordFunnelStep('install_shown_' + plat); } catch (_) {} }
+}
+function _aurixInstDismiss() {
+  const st = _aurixInstRead();
+  st.dismissed = (Number(st.dismissed) || 0) + 1;
+  st.until = Date.now() + (st.dismissed >= 3 ? 7 : 2) * 864e5;
+  if (st.dismissed >= 3) st.dismissed = 0;
+  _aurixInstWrite(st);
+  try { _aurixRecordFunnelStep('install_dismissed'); } catch (_) {}
+  const el = document.getElementById('instBanner'); if (el) el.hidden = true;
+}
+async function _aurixInstOpen() {
+  const plat = _aurixInstPlatform();
+  try { _aurixRecordFunnelStep('install_open_' + (plat || 'x')); } catch (_) {}
+  if (plat === 'android' && _aurixInstEvt) {
+    const ev = _aurixInstEvt; _aurixInstEvt = null;
+    try {
+      await ev.prompt();
+      const ch = ev.userChoice ? await ev.userChoice : null;
+      if (ch && ch.outcome === 'accepted') { try { _aurixRecordFunnelStep('install_accepted'); } catch (_) {} }
+      else _aurixInstDismiss();
+    } catch (_) {}
+    try { _aurixInstallRenderBanner(); } catch (_) {}
+    return;
+  }
+  const ios = plat === 'ios';
+  const share = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7.5 7.5 12 3l4.5 4.5"/><path d="M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1"/></svg>';
+  const dots = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="12" cy="19" r="1.6"/></svg>';
+  const plus = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8.5v7M8.5 12h7"/></svg>';
+  const html = `
+    <div class="manage-head"><div class="manage-id"><span class="rpt-eyebrow">Aurix</span></div>
+      <button class="manage-x" type="button" data-inst-close aria-label="${escHtml(t('inst_x'))}">&times;</button></div>
+    <h3 class="inst-title">${escHtml(t('inst_title'))}</h3>
+    <ol class="inst-steps">
+      <li><span class="inst-step-ic">${ios ? share : dots}</span><span>${escHtml(t(ios ? 'inst_ios_1' : 'inst_and_1'))}</span></li>
+      <li><span class="inst-step-ic">${plus}</span><span>${escHtml(t(ios ? 'inst_ios_2' : 'inst_and_2'))}</span></li>
+    </ol>
+    <p class="inst-note">${escHtml(t('inst_note'))}</p>
+    <button type="button" class="rec-btn rpt-cta" data-inst-close>${escHtml(t('inst_ok'))}</button>`;
+  const ov = _aurixRecSheet('installOverlay', html);
+  ov.querySelector('.rec-sheet').classList.add('inst-sheet');
+  ov.querySelectorAll('[data-inst-close]').forEach(b => b.addEventListener('click', () => _aurixRecClose('installOverlay')));
 }

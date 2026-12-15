@@ -99,6 +99,10 @@
   // fila: cuenta sin onboarding remoto), 'error' (la lectura falló: NO se sabe) o null
   // (sin cliente/usuario o aún sin leer). Un fallo de red no es "cuenta nueva".
   let _remoteStatus = null;
+  // v925 · la tabla no existe en producción (PGRST205/42P01): tras el primer «no existe» no se vuelve a
+  // pedir en esta carga. Era un 404 en consola en cada lectura y en cada cambio de idioma (informe 15-12, 4.7).
+  let _tableMissing = false;
+  const _isMissingTable = (e) => { const c = String((e && e.code) || ''); return c === 'PGRST205' || c === '42P01'; };
 
   // ONBOARDING-1B: visible sync diagnostics. UX stays silent if the
   // user_onboarding table is missing, but `__aurixOnboardingDebug()` must
@@ -223,6 +227,7 @@
         _sync.lastError = 'remote state unknown: incomplete state not written';
         return;
       }
+      if (_tableMissing) { _sync.success = false; _sync.lastError = 'user_onboarding table missing'; return; }
       const { error } = await supabaseClient
         .from('user_onboarding')
         .upsert({
@@ -236,6 +241,7 @@
           updated_at:             new Date().toISOString(),
         }, { onConflict: 'user_id' });
       if (error) {
+        if (_isMissingTable(error)) _tableMissing = true;
         _sync.success   = false;
         _sync.lastError = error.message || String(error);
       } else {
@@ -253,6 +259,7 @@
     try {
       if (typeof supabaseClient === 'undefined' || !supabaseClient) { _remoteStatus = null; return null; }
       if (typeof currentUser     === 'undefined' || !currentUser)   { _remoteStatus = null; return null; }
+      if (_tableMissing) { _remoteStatus = 'unavailable'; return null; }
       // `maybeSingle`: "no hay fila" llega como data=null SIN error, y un error es sólo
       // un error. Con `.single()` las dos cosas eran el mismo null.
       const { data, error } = await supabaseClient
@@ -268,6 +275,7 @@
       // lectura de la cartera sigue protegiendo a quien ya existe durante un corte.
       if (error) {
         const code = String((error && error.code) || '');
+        if (_isMissingTable(error)) _tableMissing = true;
         _remoteStatus = (code === 'PGRST205' || code === '42P01') ? 'unavailable' : 'error';
         return null;
       }
