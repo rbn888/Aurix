@@ -5291,6 +5291,55 @@ const T = {
     rpt_c_quiet_up:   w => 'Sin intervenir, tu cartera ganó terreno.',
     rpt_c_quiet_down: w => w ? 'Las semanas de retroceso forman parte de cualquier cartera de largo plazo.' : 'Los meses de retroceso forman parte de cualquier cartera de largo plazo.',
     rpt_c_quiet_flat: w => w ? 'Una semana sin sobresaltos.' : 'Un mes sin sobresaltos.',
+    // v927 · importar desde Excel o CSV
+    imp_eyebrow:      'Importar',
+    imp_title:        'Trae tu cartera desde Excel o desde tu bróker',
+    imp_lead:         'Sube el archivo que ya tienes. Aurix reconoce cada activo, su cantidad y su precio de compra, y te lo enseña para que lo revises antes de añadir nada.',
+    imp_choose:       'Elegir archivo',
+    imp_formats:      'CSV o Excel (.xlsx) · hasta 8 MB',
+    imp_p1:           'El archivo se lee en tu dispositivo: no se sube a ningún servidor.',
+    imp_p2:           'Vale el de tu bróker (Degiro, Interactive Brokers, eToro, Revolut, MyInvestor…) o tu propia hoja.',
+    imp_p3:           'Si trae compras y ventas, Aurix calcula lo que te queda y tu precio medio.',
+    imp_template:     'Descargar plantilla vacía',
+    imp_tpl_header:   'Nombre;ISIN;Ticker;Cantidad;Precio de compra;Moneda;Fecha de compra',
+    imp_reading:      'Leyendo tu archivo…',
+    imp_matching:     (a, b) => `Reconociendo tus activos… ${a} de ${b}`,
+    imp_err_big:      'El archivo pesa más de 8 MB. Prueba a exportar solo tus posiciones.',
+    imp_err_xls:      'Es un Excel antiguo (.xls). Ábrelo y guárdalo como .xlsx o .csv, y súbelo de nuevo.',
+    imp_err_read:     'No hemos podido leer este archivo. Prueba con un CSV o un .xlsx.',
+    imp_err_cols:     'No encontramos las columnas de activo y cantidad. Usa la plantilla o revisa que la primera fila tenga los nombres de las columnas.',
+    imp_err_empty:    'El archivo no tiene posiciones que importar.',
+    imp_review_title: 'Revisa antes de añadir',
+    imp_review_lead:  (f, a, b) => `Hemos leído «${f}»: ${a} de ${b} activos listos. Revisa cantidades y precios; solo se añade lo que dejes marcado.`,
+    imp_none_ok:      'No hemos podido reconocer ningún activo de este archivo.',
+    imp_qty:          'Cantidad',
+    imp_px:           c => `Precio de compra (${c})`,
+    imp_since:        d => `Primera compra: ${d}`,
+    imp_owned:        'Ya la tienes en tu cartera: márcala solo si es una compra nueva',
+    imp_warn_px:      'El precio de compra no encaja con el actual: revísalo (¿otra moneda o unidad?)',
+    imp_fx_pending:   'Convertiremos tu precio de compra a esta moneda con el tipo de cambio actual',
+    imp_fx_wait:      'Estamos cargando el tipo de cambio para convertir tus precios. Inténtalo en unos segundos.',
+    imp_no_px:        'Sin precio de compra en el archivo: se usará el de hoy',
+    imp_avg:          n => `Precio medio de ${n} operaciones`,
+    imp_rest:         n => n === 1 ? '1 fila no se añadirá' : `${n} filas no se añadirán`,
+    imp_why_nomatch:  'No la hemos reconocido: añádela a mano desde «Añadir».',
+    imp_why_noprice:  'No hay precio actual para este activo: añádela a mano.',
+    imp_why_unsupported: 'Oro físico, liquidez e inmuebles se añaden a mano.',
+    imp_why_pending:  'No se ha podido comprobar.',
+    imp_why_ccy:      'Cotiza en una moneda que Aurix aún no convierte: añádela a mano cuando esté disponible.',
+    imp_incomplete:   'El archivo no trae todo su historial (ventas de más, splits o traspasos): revisa la cantidad y el precio antes de marcarla',
+    imp_amb_qty:      'Cantidad ambigua («1.250» puede ser mil doscientos o uno coma veinticinco): revísala antes de marcarla',
+    imp_ccy_assumed:  (a, b) => `El archivo no dice la moneda: entendemos el precio en ${a}. Si lo escribiste en ${b}, corrígelo`,
+    imp_closed:       n => n === 1 ? '1 posición está cerrada (todo vendido) y no se importa.' : `${n} posiciones están cerradas (todo vendido) y no se importan.`,
+    imp_cut:          'Solo se muestran las primeras 250 posiciones.',
+    imp_review_note:  'Cada activo entra con su precio de compra (sin comisiones) para que veas tu rentabilidad real. La fecha del archivo se guarda como fecha de compra; las ganancias de ventas anteriores no se importan.',
+    imp_other:        'Otro archivo',
+    imp_add:          n => n === 1 ? 'Añadir 1 activo' : `Añadir ${n} activos`,
+    imp_busy:         'Tu cartera aún se está cargando. Inténtalo en unos segundos.',
+    imp_fix:          'Revisa las cantidades y precios marcados en rojo.',
+    imp_done:         n => n === 1 ? '1 activo añadido a tu cartera' : `${n} activos añadidos a tu cartera`,
+    imp_guide_cta:    'o importa tu Excel o CSV',
+    imp_add_link:     '¿Tienes muchos? Impórtalos desde Excel o CSV',
     // v925 · ten Aurix a un toque
     inst_banner:      'Ten Aurix a un toque en tu pantalla de inicio',
     inst_cta:         'Añadir',
@@ -8875,7 +8924,7 @@ const T = {
     settingsExport:           'Exportar datos',
     settingsExportSub:        'Descarga un JSON con toda tu cartera',
     settingsImport:           'Importar datos',
-    settingsImportSub:        'Próximamente',
+    settingsImportSub:        'Excel o CSV de tu bróker',   // v927 · Importar ya existe
     // M.06 · BLOQUE 12/13 — clave NEUTRA para «aún no disponible». «Exportar datos» pintaba
     // su subtítulo con `settingsImportSub`, la clave de OTRA acción: el texto renderizado era
     // correcto en los dos idiomas, así que no había defecto visible, pero el día que Importar
@@ -9352,6 +9401,55 @@ const T = {
     rpt_c_quiet_up:   w => 'Without stepping in, your portfolio gained ground.',
     rpt_c_quiet_down: w => w ? 'Down weeks are part of any long-term portfolio.' : 'Down months are part of any long-term portfolio.',
     rpt_c_quiet_flat: w => w ? 'A week without surprises.' : 'A month without surprises.',
+    // v927 · import from Excel or CSV
+    imp_eyebrow:      'Import',
+    imp_title:        'Bring your portfolio from Excel or your broker',
+    imp_lead:         'Upload the file you already have. Aurix recognises each asset, its quantity and purchase price, and shows it to you to review before anything is added.',
+    imp_choose:       'Choose file',
+    imp_formats:      'CSV or Excel (.xlsx) · up to 8 MB',
+    imp_p1:           'The file is read on your device: it is not uploaded to any server.',
+    imp_p2:           'Your broker’s export works (Degiro, Interactive Brokers, eToro, Revolut…) or your own sheet.',
+    imp_p3:           'If it has buys and sells, Aurix works out what you still hold and your average price.',
+    imp_template:     'Download empty template',
+    imp_tpl_header:   'Name,ISIN,Ticker,Quantity,Purchase price,Currency,Purchase date',
+    imp_reading:      'Reading your file…',
+    imp_matching:     (a, b) => `Recognising your assets… ${a} of ${b}`,
+    imp_err_big:      'The file is larger than 8 MB. Try exporting only your positions.',
+    imp_err_xls:      'This is an old Excel file (.xls). Open it, save it as .xlsx or .csv and upload it again.',
+    imp_err_read:     'We could not read this file. Try a CSV or an .xlsx.',
+    imp_err_cols:     'We could not find the asset and quantity columns. Use the template or check that the first row has the column names.',
+    imp_err_empty:    'The file has no positions to import.',
+    imp_review_title: 'Review before adding',
+    imp_review_lead:  (f, a, b) => `We read “${f}”: ${a} of ${b} assets ready. Check quantities and prices; only what you leave ticked is added.`,
+    imp_none_ok:      'We could not recognise any asset in this file.',
+    imp_qty:          'Quantity',
+    imp_px:           c => `Purchase price (${c})`,
+    imp_since:        d => `First purchase: ${d}`,
+    imp_owned:        'Already in your portfolio: tick it only if it is a new purchase',
+    imp_warn_px:      'The purchase price does not match today’s: check it (another currency or unit?)',
+    imp_fx_pending:   'We will convert your purchase price to this currency at the current exchange rate',
+    imp_fx_wait:      'We are loading the exchange rate to convert your prices. Try again in a few seconds.',
+    imp_no_px:        'No purchase price in the file: today’s price will be used',
+    imp_avg:          n => `Average price of ${n} trades`,
+    imp_rest:         n => n === 1 ? '1 row will not be added' : `${n} rows will not be added`,
+    imp_why_nomatch:  'We did not recognise it: add it by hand from “Add”.',
+    imp_why_noprice:  'There is no current price for this asset: add it by hand.',
+    imp_why_unsupported: 'Physical gold, cash and real estate are added by hand.',
+    imp_why_pending:  'Could not be checked.',
+    imp_why_ccy:      'It trades in a currency Aurix does not convert yet: add it by hand when available.',
+    imp_incomplete:   'The file does not hold its full history (extra sells, splits or transfers): check quantity and price before ticking it',
+    imp_amb_qty:      'Ambiguous quantity (“1.250” may be one thousand two hundred fifty or one point twenty-five): check it before ticking it',
+    imp_ccy_assumed:  (a, b) => `The file does not state the currency: we read the price in ${a}. If you wrote it in ${b}, correct it`,
+    imp_closed:       n => n === 1 ? '1 position is closed (fully sold) and is not imported.' : `${n} positions are closed (fully sold) and are not imported.`,
+    imp_cut:          'Only the first 250 positions are shown.',
+    imp_review_note:  'Each asset comes in with its purchase price (excluding fees) so you see your real return. The file’s date is kept as the purchase date; gains from earlier sales are not imported.',
+    imp_other:        'Another file',
+    imp_add:          n => n === 1 ? 'Add 1 asset' : `Add ${n} assets`,
+    imp_busy:         'Your portfolio is still loading. Try again in a few seconds.',
+    imp_fix:          'Check the quantities and prices marked in red.',
+    imp_done:         n => n === 1 ? '1 asset added to your portfolio' : `${n} assets added to your portfolio`,
+    imp_guide_cta:    'or import your Excel or CSV',
+    imp_add_link:     'Got many? Import them from Excel or CSV',
     // v925 · keep Aurix one tap away
     inst_banner:      'Keep Aurix one tap away on your home screen',
     inst_cta:         'Add',
@@ -12447,7 +12545,7 @@ const T = {
     settingsExport:           'Export data',
     settingsExportSub:        'Download a JSON file with your portfolio',
     settingsImport:           'Import data',
-    settingsImportSub:        'Coming soon',
+    settingsImportSub:        'Excel or CSV from your broker',   // v927 · Import is live
     settingsComingSoon:       'Coming soon',
     settingsReset:            'Reset portfolio',
     settingsResetSub:         'Erase assets, history, watchlist and Workspace',
@@ -95530,6 +95628,12 @@ function exportPortfolioBackup() {
       openResetConfirm();
       return;
     }
+    // v927 · Importar desde Excel o CSV.
+    if (e.target.closest && e.target.closest('#settingsImportBtn')) {
+      try { closeSettingsPanel(); } catch (_) {}
+      aurixOpenImport();
+      return;
+    }
     // SPEC PLATFORM-HARDENING.3 — open the user-safe technical diagnostics modal.
     if (e.target.closest && e.target.closest('#settingsDiagBtn')) {
       openDiagPanel();
@@ -98377,6 +98481,7 @@ function _aurixEmptyGuideSync() {
       g.className = 'aurix-empty-guide';
       area.appendChild(g);
       g.addEventListener('click', e => {
+        if (e.target.closest('[data-empty-import]')) { aurixOpenImport(); return; }
         if (!e.target.closest('[data-empty-add]')) return;
         const b = document.getElementById('btnAdd') || document.getElementById('portfolioFab');
         if (b) b.click();
@@ -98386,7 +98491,8 @@ function _aurixEmptyGuideSync() {
     const html = `<span class="aurix-empty-guide-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 17l5-5 3 3 7-7"/><path d="M15 8h4v4"/></svg></span>
       <h3 class="aurix-empty-guide-t">${escHtml(t('emptyGuideTitle'))}</h3>
       <p class="aurix-empty-guide-b">${escHtml(t('emptyGuideBody'))}</p>
-      <button type="button" class="aurix-empty-guide-cta" data-empty-add>${escHtml(t('emptyGuideCta'))}</button>`;
+      <button type="button" class="aurix-empty-guide-cta" data-empty-add>${escHtml(t('emptyGuideCta'))}</button>
+      <button type="button" class="aurix-empty-guide-alt" data-empty-import>${escHtml(t('imp_guide_cta'))}</button>`;
     if (g._html !== html) { g.innerHTML = html; g._html = html; }
   });
 }
@@ -99736,3 +99842,587 @@ async function _aurixInstOpen() {
   ov.querySelector('.rec-sheet').classList.add('inst-sheet');
   ov.querySelectorAll('[data-inst-close]').forEach(b => b.addEventListener('click', () => _aurixRecClose('installOverlay')));
 }
+
+// ════════════════════════════════════════════════════════════════════════════
+// v927 · IMPORTAR DESDE EXCEL O CSV (gratis, founder 15-12) — subes el archivo de tu bróker o tu propia hoja,
+// Aurix lo lee EN EL DISPOSITIVO (el archivo nunca sale de él), reconoce cada activo con el MISMO buscador del
+// alta manual, te enseña una lista para revisar y sólo añade lo que confirmas.
+//   · Lectura: CSV/TSV/TXT (separador, comillas, coma o punto decimal, UTF-8 o Windows-1252) y XLSX (zip +
+//     XML leídos aquí mismo, sin librerías). El .xls antiguo no: se pide guardarlo como .xlsx o .csv.
+//   · Columnas por SIGNIFICADO, no por posición: ISIN, ticker, nombre, cantidad, precio de compra, importe,
+//     moneda, fecha y compra/venta, en español y en inglés (Degiro, Interactive Brokers, eToro, Revolut,
+//     MyInvestor, una hoja propia…). Un «precio de cierre/actual» NO es un precio de compra y no se usa.
+//   · Compras y ventas ⇒ lo que te queda y su PRECIO MEDIO (método de coste medio, en orden de fecha); lo
+//     cerrado no se importa. Sin precio de compra ⇒ el del momento (misma regla que el alta manual).
+//   · El alta es la MISMA que la manual: mismo objeto de activo, misma transacción (`ts` = ahora, la fecha del
+//     archivo sólo como `execDate` que se ENSEÑA), mismo `_ledgerTrade` (el flujo de capital que la
+//     rentabilidad neutraliza) y la misma conversión de moneda UNA vez y sólo con tipo REAL y actual.
+//   · Lo que ya tienes en cartera sale DESMARCADO («ya la tienes»): sumarlo dos veces sería duplicar.
+//   · Fuera del alcance (se dice en la revisión): oro físico, liquidez e inmuebles (se añaden a mano).
+const _IMP_MAX_BYTES = 8 * 1024 * 1024, _IMP_MAX_ROWS = 5000, _IMP_MAX_POS = 250;
+let _aurixImp = null;   // { name, rows, items, aborted }
+
+function _impNorm(s) {
+  return String(s == null ? '' : s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
+    .replace(/[^a-z0-9]+/g, ' ').trim();
+}
+// ── Lectura de archivos ──
+function _impDecodeText(buf) {
+  const u8 = new Uint8Array(buf);
+  let txt = new TextDecoder('utf-8').decode(u8);
+  if (txt.indexOf('�') >= 0) { try { txt = new TextDecoder('windows-1252').decode(u8); } catch (_) {} }
+  return txt.replace(/^﻿/, '');
+}
+function _impParseCsv(txt) {
+  const lines = txt.split(/\r\n|\n|\r/).filter(l => l.trim()).slice(0, 30);
+  const score = d => { const c = lines.map(l => l.split(d).length - 1).filter(n => n > 0); return c.length ? c.length * 10 - (Math.max(...c) - Math.min(...c)) : -1; };
+  const delim = [';', ',', '\t', '|'].map(d => [d, score(d)]).sort((a, b) => b[1] - a[1])[0][0];
+  const rows = []; let row = [], cell = '', q = false;
+  for (let i = 0; i < txt.length; i++) {
+    const ch = txt[i];
+    if (q) {
+      if (ch === '"') { if (txt[i + 1] === '"') { cell += '"'; i++; } else q = false; }
+      else cell += ch;
+    } else if (ch === '"') q = true;
+    else if (ch === delim) { row.push(cell); cell = ''; }
+    else if (ch === '\n' || ch === '\r') {
+      if (ch === '\r' && txt[i + 1] === '\n') i++;
+      row.push(cell); cell = '';
+      if (row.some(c => String(c).trim() !== '')) rows.push(row);
+      row = [];
+      if (rows.length > _IMP_MAX_ROWS) break;
+    } else cell += ch;
+  }
+  if (cell !== '' || row.length) { row.push(cell); if (row.some(c => String(c).trim() !== '')) rows.push(row); }
+  return { rows, delim };
+}
+async function _impInflate(u8) {
+  const ds = new DecompressionStream('deflate-raw');
+  const out = new Response(new Blob([u8]).stream().pipeThrough(ds));
+  return new Uint8Array(await out.arrayBuffer());
+}
+async function _impUnzip(buf, want) {
+  const dv = new DataView(buf), u8 = new Uint8Array(buf), files = {};
+  let eocd = -1;
+  for (let i = buf.byteLength - 22; i >= Math.max(0, buf.byteLength - 70000); i--) { if (dv.getUint32(i, true) === 0x06054b50) { eocd = i; break; } }
+  if (eocd < 0) throw new Error('zip');
+  const n = dv.getUint16(eocd + 10, true);
+  let p = dv.getUint32(eocd + 16, true);
+  const dec = new TextDecoder('utf-8');
+  for (let k = 0; k < n; k++) {
+    if (dv.getUint32(p, true) !== 0x02014b50) break;
+    const method = dv.getUint16(p + 10, true), csize = dv.getUint32(p + 20, true);
+    const nl = dv.getUint16(p + 28, true), xl = dv.getUint16(p + 30, true), cl = dv.getUint16(p + 32, true), lo = dv.getUint32(p + 42, true);
+    const name = dec.decode(u8.subarray(p + 46, p + 46 + nl));
+    p += 46 + nl + xl + cl;
+    if (!want(name)) continue;
+    const ln = dv.getUint16(lo + 26, true), lx = dv.getUint16(lo + 28, true);
+    const data = u8.subarray(lo + 30 + ln + lx, lo + 30 + ln + lx + csize);
+    files[name] = dec.decode(method === 0 ? data : await _impInflate(data));
+  }
+  return files;
+}
+async function _impParseXlsx(buf) {
+  const f = await _impUnzip(buf, n => /^xl\/(workbook\.xml|_rels\/workbook\.xml\.rels|sharedStrings\.xml|worksheets\/sheet\d+\.xml)$/.test(n));
+  const xml = s => new DOMParser().parseFromString(s, 'application/xml');
+  let sheetPath = null;
+  try {
+    const wb = xml(f['xl/workbook.xml']), rels = xml(f['xl/_rels/workbook.xml.rels']);
+    const first = wb.getElementsByTagName('sheet')[0];
+    const rid = first && (first.getAttribute('r:id') || first.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships', 'id'));
+    const rel = [...rels.getElementsByTagName('Relationship')].find(r => r.getAttribute('Id') === rid);
+    if (rel) sheetPath = 'xl/' + rel.getAttribute('Target').replace(/^\/?xl\//, '').replace(/^\//, '');
+  } catch (_) {}
+  if (!sheetPath || !f[sheetPath]) sheetPath = Object.keys(f).filter(k => /worksheets\/sheet\d+\.xml$/.test(k)).sort()[0];
+  if (!sheetPath) throw new Error('sheet');
+  const ss = [];
+  if (f['xl/sharedStrings.xml']) {
+    const d = xml(f['xl/sharedStrings.xml']);
+    [...d.getElementsByTagName('si')].forEach(si => ss.push([...si.getElementsByTagName('t')].map(x => x.textContent).join('')));
+  }
+  const col = ref => { const m = /^([A-Z]+)/.exec(ref || ''); let n = 0; if (m) for (const ch of m[1]) n = n * 26 + ch.charCodeAt(0) - 64; return n - 1; };
+  const rows = [];
+  [...xml(f[sheetPath]).getElementsByTagName('row')].slice(0, _IMP_MAX_ROWS).forEach(r => {
+    const out = [];
+    [...r.getElementsByTagName('c')].forEach(c => {
+      const t = c.getAttribute('t'), v = c.getElementsByTagName('v')[0];
+      let val = '';
+      if (t === 's') val = ss[Number(v && v.textContent)] || '';
+      else if (t === 'inlineStr') val = [...c.getElementsByTagName('t')].map(x => x.textContent).join('');
+      else val = v ? v.textContent : '';
+      const i = col(c.getAttribute('r')); if (i >= 0) out[i] = val; else out.push(val);
+    });
+    for (let i = 0; i < out.length; i++) if (out[i] == null) out[i] = '';
+    if (out.some(x => String(x).trim() !== '')) rows.push(out);
+  });
+  return { rows, delim: null, xlsx: true };
+}
+async function _impReadFile(file) {
+  if (!file) throw new Error('nofile');
+  if (file.size > _IMP_MAX_BYTES) throw new Error('toobig');
+  const name = String(file.name || '').toLowerCase();
+  const buf = await file.arrayBuffer();
+  const u8 = new Uint8Array(buf.slice(0, 4));
+  if (u8[0] === 0x50 && u8[1] === 0x4b) return _impParseXlsx(buf);
+  if (u8[0] === 0xD0 && u8[1] === 0xCF) throw new Error('xls');
+  if (/\.(xlsx)$/.test(name)) return _impParseXlsx(buf);
+  return _impParseCsv(_impDecodeText(buf));
+}
+
+// ── Columnas por significado ──
+const _IMP_MKT_WORDS = /\b(cierre|closing|close|last|ultimo|actual|current|mercado|market|hoy|today|valoracion|valuation|now)\b/;
+function _impFieldOf(h) {
+  const n = _impNorm(h);
+  if (!n) return null;
+  if (/\bisin\b/.test(n)) return /simbolo|symbol|ticker/.test(n) ? 'isinOrTicker' : 'isin';
+  if (/^(ticker|simbolo|symbol|codigo|code|ticker symbol)$/.test(n)) return 'ticker';
+  if (/^(nombre|name|producto|product|activo|asset|instrumento|instrument|descripcion|description|empresa|company|security|titulo|asset name|nombre del activo|fondo|fund)$/.test(n)) return 'name';
+  if (/^(cantidad|quantity|qty|shares|acciones|participaciones|titulos|unidades|units|numero|n acciones|num|position|posicion|holdings|volumen|n titulos|numero de titulos|numero de acciones|numero de participaciones|cantidad de acciones)$/.test(n)) return 'qty';
+  if (/^amount$/.test(n)) return 'amountQty';
+  if (/^(moneda|currency|divisa|ccy|moneda local|local currency|currency code)$/.test(n)) return 'ccy';
+  if (/^(tipo|type|operacion|transaction type|side|movimiento|tipo de operacion|tipo operacion|buy sell|compra venta|action|accion|direction|direccion)$/.test(n)) return 'side';
+  if (/\b(fecha|date|dia|day)\b/.test(n) && !/valor|value/.test(n)) return 'date';
+  if (/\b(precio|price|coste|cost)\b/.test(n) && !/\b(total|basis|costes|costs|comision|commission|fee|fees|transaccion)\b/.test(n)) {
+    if (_IMP_MKT_WORDS.test(n)) return 'mktPrice';
+    return 'price';
+  }
+  if (/\b(total|importe|invertido|invested|cost basis|coste total|valor de compra|purchase value|book value)\b/.test(n) && !_IMP_MKT_WORDS.test(n)) return 'total';
+  return null;
+}
+function _impFindHeader(rows) {
+  let best = null;
+  rows.slice(0, 25).forEach((r, i) => {
+    const map = {};
+    r.forEach((h, j) => { const f = _impFieldOf(h); if (f && map[f] == null) map[f] = j; });
+    if (map.qty == null && map.amountQty != null) map.qty = map.amountQty;
+    const id = map.isin != null || map.ticker != null || map.name != null || map.isinOrTicker != null;
+    const sc = Object.keys(map).length + (id ? 2 : 0) + (map.qty != null ? 2 : 0);
+    if (id && map.qty != null && (!best || sc > best.sc)) best = { i, map, sc };
+  });
+  if (!best) return null;
+  const m = best.map, hdr = rows[best.i];
+  // Columna de moneda SIN nombre justo detrás del precio o del importe (Degiro): se acepta si sus valores
+  // son códigos de moneda.
+  if (m.ccy == null) {
+    for (const k of ['price', 'total']) {
+      const j = m[k]; if (j == null || _impNorm(hdr[j + 1])) continue;
+      const vals = rows.slice(best.i + 1, best.i + 30).map(r => String(r[j + 1] || '').trim()).filter(Boolean);
+      if (vals.length && vals.every(v => /^[A-Za-z]{3}$/.test(v))) { m.ccy = j + 1; break; }
+    }
+  }
+  return { headerIdx: best.i, map: m };
+}
+// Coma o punto decimal: se decide por COLUMNA mirando todos sus valores (un «1.234» suelto es ambiguo).
+function _impDecimalFor(vals, delim) {
+  let comma = 0, dot = 0;
+  vals.forEach(v => {
+    const s = String(v).replace(/[^\d.,-]/g, '');
+    const lc = s.lastIndexOf(','), ld = s.lastIndexOf('.');
+    if (lc >= 0 && ld >= 0) { if (lc > ld) comma++; else dot++; return; }
+    if (lc >= 0 && !/^-?\d{1,3}(,\d{3})+$/.test(s)) comma++;
+    if (ld >= 0 && !/^-?\d{1,3}(\.\d{3})+$/.test(s)) dot++;
+  });
+  if (comma > dot) return ',';
+  if (dot > comma) return '.';
+  return delim === ';' ? ',' : '.';
+}
+function _impAmbiguousCol(vals) {
+  let clue = false, amb = false;
+  vals.forEach(v => {
+    const s = String(v).replace(/[^\d.,-]/g, '');
+    if (/^-?\d{1,3}([.,]\d{3})+$/.test(s)) amb = true;
+    else if (/[.,]/.test(s)) clue = true;
+  });
+  return amb && !clue;
+}
+function _impNum(v, dec) {
+  if (typeof v === 'number') return v;
+  let s = String(v == null ? '' : v).trim();
+  if (!s) return NaN;
+  if (/^-?\d+(\.\d+)?e[+-]?\d+$/i.test(s)) return Number(s);   // Excel guarda 0,00005 como «5E-5»
+  const neg = /^\(.*\)$/.test(s) || /^-|-$/.test(s.replace(/[^\d,.\-()]/g, ''));
+  s = s.replace(/[^\d.,]/g, '');
+  if (dec === ',') s = s.replace(/\./g, '').replace(',', '.'); else s = s.replace(/,/g, '');
+  const n = parseFloat(s);
+  return Number.isFinite(n) ? (neg ? -n : n) : NaN;
+}
+function _impDateOrder(vals) {
+  let dmy = 0, mdy = 0;
+  vals.forEach(v => { const m = /^(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{2,4})/.exec(String(v).trim()); if (!m) return; if (+m[1] > 12) dmy++; else if (+m[2] > 12) mdy++; });
+  return mdy > dmy ? 'mdy' : 'dmy';
+}
+function _impDate(v, order, xlsx) {
+  const s = String(v == null ? '' : v).trim();
+  if (!s) return null;
+  let y, mo, d, m;
+  if (xlsx && /^\d{4,5}(\.\d+)?$/.test(s) && +s > 20000 && +s < 80000) {
+    const dt = new Date(Math.round((+s - 25569) * 864e5));
+    y = dt.getUTCFullYear(); mo = dt.getUTCMonth() + 1; d = dt.getUTCDate();
+  } else if ((m = /^(\d{4})[\/.\-](\d{1,2})[\/.\-](\d{1,2})/.exec(s))) { y = +m[1]; mo = +m[2]; d = +m[3]; }
+  else if ((m = /^(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{2,4})/.exec(s))) {
+    y = +m[3]; if (y < 100) y += 2000;
+    if (order === 'mdy') { mo = +m[1]; d = +m[2]; } else { d = +m[1]; mo = +m[2]; }
+  } else return null;
+  const iso = y + '-' + String(mo).padStart(2, '0') + '-' + String(d).padStart(2, '0');
+  try { return (typeof _aurixValidExecDate === 'function') ? (_aurixValidExecDate(iso) || null) : iso; } catch (_) { return null; }
+}
+function _impSide(v) {
+  const n = _impNorm(v);
+  if (!n) return null;
+  // Mueven CANTIDAD sin ser compra ni venta: el grupo queda incompleto (no se adivina el resultado).
+  if (/split|desdobl|contrasplit|reverse|traspaso|transfer|canje|exchange|spin|escision|fusion|merger|entrada de valores|salida de valores|corporate action|ampliacion|bonus|scrip/.test(n)) return 'move';
+  if (/^(venta|vender|sell|sold|sale|s|v|reembolso|redemption)\b/.test(n) || /\b(sell|venta|sold)\b/.test(n)) return 'sell';
+  if (/^(compra|comprar|buy|bought|purchase|b|c|suscripcion|subscription)\b/.test(n) || /\b(buy|compra|bought)\b/.test(n)) return 'buy';
+  return 'other';
+}
+// Filas → posiciones: lo que te QUEDA de cada activo y su precio medio de compra (coste medio, por fecha).
+function _impBuildPositions(parsed) {
+  const h = _impFindHeader(parsed.rows);
+  if (!h) return { error: 'columns' };
+  const { map } = h, body = parsed.rows.slice(h.headerIdx + 1);
+  const colVals = j => body.map(r => r[j]).filter(v => v != null && String(v).trim() !== '');
+  const dec = {}; ['qty', 'price', 'total'].forEach(k => { if (map[k] != null) dec[k] = _impDecimalFor(colVals(map[k]), parsed.delim); });
+  const dOrder = map.date != null ? _impDateOrder(colVals(map.date)) : 'dmy';
+  const qtyAmb = _impAmbiguousCol(colVals(map.qty));
+  const recs = [];
+  body.forEach((r, idx) => {
+    let isin = map.isin != null ? String(r[map.isin] || '').trim().toUpperCase() : '';
+    let ticker = map.ticker != null ? String(r[map.ticker] || '').trim() : '';
+    if (map.isinOrTicker != null) { const v = String(r[map.isinOrTicker] || '').trim(); if (_aurixIsIsin(v)) isin = isin || v.toUpperCase(); else ticker = ticker || v; }
+    if (isin && !_aurixIsIsin(isin)) { ticker = ticker || isin; isin = ''; }
+    const name = map.name != null ? String(r[map.name] || '').trim() : '';
+    if (!isin && !ticker && !name) return;
+    let qty = _impNum(r[map.qty], dec.qty);
+    if (!Number.isFinite(qty) || qty === 0) return;
+    const sideRaw = map.side != null ? _impSide(r[map.side]) : null;
+    if (sideRaw === 'other') return;                                   // dividendos, comisiones, ingresos…
+    const side = sideRaw || (qty < 0 ? 'sell' : 'buy');
+    const ambQty = qtyAmb && /^-?\d{1,3}([.,]\d{3})+$/.test(String(r[map.qty]).replace(/[^\d.,-]/g, ''));
+    qty = Math.abs(qty);
+    let price = map.price != null ? Math.abs(_impNum(r[map.price], dec.price)) : NaN;
+    if (!(price > 0) && map.total != null) { const tot = Math.abs(_impNum(r[map.total], dec.total)); if (tot > 0) price = tot / qty; }
+    const ccy = map.ccy != null ? String(r[map.ccy] || '').trim().toUpperCase() : '';
+    recs.push({ idx, isin, ticker, name, qty, side, ambQty, price: price > 0 ? price : null,
+      ccy: /^[A-Z]{3}$/.test(ccy) ? ccy : '', date: map.date != null ? _impDate(r[map.date], dOrder, parsed.xlsx) : null });
+  });
+  if (!recs.length) return { error: 'empty' };
+  const key = r => r.isin || _impNorm(r.ticker) || _impNorm(r.name);
+  const groups = new Map();
+  recs.forEach(r => { const k = key(r); if (!groups.has(k)) groups.set(k, []); groups.get(k).push(r); });
+  const items = []; let closed = 0;
+  groups.forEach(list => {
+    // Con TODAS las fechas, por fecha; si falta alguna, el orden del archivo (reordenar compras y ventas
+    // perdería el reinicio de coste tras un cierre). Si en ese orden se vende más de lo que hay, el
+    // historial está incompleto y no se adivina.
+    const dated = list.every(r => r.date);
+    const ord = dated ? list.slice().sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : a.idx - b.idx) : list.slice();
+    let q = 0, cost = 0, costKnown = true, ccy = '', mixed = false, firstDate = null, incomplete = false;
+    const amb = list.some(r => r.ambQty);
+    ord.forEach(r => {
+      if (r.side === 'move') { incomplete = true; return; }
+      if (r.ccy) { if (ccy && ccy !== r.ccy) mixed = true; ccy = ccy || r.ccy; }
+      if (r.side === 'buy') {
+        if (q <= 1e-12) { firstDate = r.date || null; cost = 0; costKnown = true; }
+        if (r.price > 0) cost += r.qty * r.price; else costKnown = false;
+        q += r.qty;
+      } else {
+        if (r.qty > q + 1e-9) incomplete = true;                    // vende más de lo que el archivo compró
+        const sell = Math.min(r.qty, q);
+        if (q > 0) cost -= cost * (sell / q);
+        q -= sell;
+      }
+    });
+    q = +q.toFixed(10);
+    if (!(q > 1e-9) && !incomplete) { closed++; return; }
+    if (!(q > 1e-9)) q = 0;
+    const f = list[0];
+    items.push({ isin: f.isin, ticker: f.ticker, name: list.map(r => r.name).find(Boolean) || f.ticker || f.isin,
+      qty: q, price: (costKnown && !mixed && cost > 0) ? cost / q : null, ccy: mixed ? '' : ccy, date: firstDate,
+      ops: list.length, status: 'pending', incomplete, ambQty: amb });
+  });
+  return { items: items.slice(0, _IMP_MAX_POS), closed, ops: recs.length, cut: items.length > _IMP_MAX_POS };
+}
+
+// ── Reconocer cada activo con el buscador del alta ──
+async function _impMatch(it) {
+  const q = it.isin || it.ticker || it.name;
+  let res = null;
+  try { res = await searchAllAssets(q, undefined, 'all'); } catch (_) { res = null; }
+  let list = Array.isArray(res) ? res : [];
+  if (!list.length && it.isin && (it.ticker || it.name)) { try { list = (await searchAllAssets(it.ticker || it.name, undefined, 'all')) || []; } catch (_) {} }
+  if (!list.length && it.ticker && it.name) { try { list = (await searchAllAssets(it.name, undefined, 'all')) || []; } catch (_) {} }
+  const tk = _aurixTickerKey(it.ticker || '');
+  const pick = (it.isin && list.find(r => r && String(r.isin || '').toUpperCase() === it.isin))
+    || (tk && list.find(r => r && (_aurixTickerKey(r.ticker) === tk || _aurixTickerKey(String(r.marketSymbol || '').split('.')[0]) === tk)))
+    || (!tk && list[0]) || (it.isin && list[0]) || null;
+  return pick ? Object.assign({}, pick) : null;
+}
+async function _impQuote(entry) {
+  if (entry.ticker === 'XAU' || entry.type === 'metal') return null;
+  if (entry.type === 'crypto' && entry.coinId) {
+    const d = await fetchLivePrices([entry.coinId]);
+    const p = d && d[entry.coinId] && d[entry.coinId].usd;
+    return (Number(p) > 0) ? { price: Number(p), currency: 'USD' } : null;
+  }
+  if (!entry.marketSymbol && entry.type === 'fund' && entry.isin) {
+    const sym = await _yahooFundSymbolByISIN(entry.isin);
+    if (sym) entry.marketSymbol = sym;
+  }
+  if (!entry.marketSymbol) return null;
+  const q = await resolveSymbolQuote(entry.marketSymbol, entry);
+  return (q && Number(q.price) > 0) ? { price: Number(q.price), currency: String(q.currency || 'USD').toUpperCase() } : null;
+}
+// Precio de compra del archivo → moneda del ACTIVO, una vez y sólo con tipo real y actual (como el alta manual).
+function _impPriceToNative(price, fileCcy, assetCcy) {
+  if (!(price > 0)) return { v: null };
+  const from = String(fileCcy || assetCcy).toUpperCase(), to = String(assetCcy || 'USD').toUpperCase();
+  if (from === to) return { v: price };
+  if (!_aurixFxLiveBetween(from, baseCurrency) || !_aurixFxLiveBetween(to, baseCurrency)) return { v: null, fxPending: true };
+  const k = toBase(1, to), b = toBase(price, from);
+  return (k > 0 && b > 0) ? { v: b / k } : { v: null };
+}
+async function _impResolveAll(st, onTick) {
+  const items = st.items; let i = 0;
+  const worker = async () => {
+    while (i < items.length && !st.aborted) {
+      const it = items[i++];
+      try {
+        const e = await _impMatch(it);
+        if (!e) { it.status = 'nomatch'; continue; }
+        const cls = _aurixAssetClass(e.type);
+        if (e.ticker === 'XAU' || cls === 'metal' || cls === 'cash' || cls === 'real_estate') { it.status = 'unsupported'; it.entry = e; continue; }
+        const q = await _impQuote(e);
+        if (!q) { it.status = 'noprice'; it.entry = e; continue; }
+        // Cierre de moneda (el MISMO del alta manual): sin par en el motor ⇒ no se importa; con par pero sin
+        // tipo aún ⇒ se espera al confirmar. Si no, la posición quedaría fuera del total sin decirlo.
+        const qc = String(q.currency || 'USD').toUpperCase();
+        if (qc !== 'USD' && qc !== 'EUR' && !(typeof _aurixFxRate === 'function' && Number(_aurixFxRate(qc)) > 0)) {
+          if (!(typeof _AURIX_FX_PAIRS !== 'undefined' && _AURIX_FX_PAIRS[qc])) { it.status = 'ccy'; it.entry = e; continue; }
+          it.ccyWait = true;
+        }
+        it.entry = e; it.live = q.price; it.ccyAsset = q.currency;
+        const conv = _impPriceToNative(it.price, it.ccy, q.currency);
+        it.fxPending = !!conv.fxPending;
+        it.buyPx = conv.v;                       // null ⇒ precio del momento (regla del alta manual)
+        // Un precio de compra a más de 20× (o menos de 1/20) del actual casi siempre es otra unidad o moneda.
+        it.warnPx = !!(it.buyPx && (it.buyPx / q.price > 20 || q.price / it.buyPx > 20));
+        const sel = Object.assign({}, e, { assetCurrency: q.currency });
+        it.owned = (Array.isArray(assets) ? assets : []).some(a => a && !(a.ticker === 'XAU' && a.karat != null) && _aurixSameAssetIdentity(a, sel));
+        it.ccyAssumed = !it.ccy && !!it.price && String(q.currency).toUpperCase() !== String(baseCurrency || 'EUR').toUpperCase();
+        it.on = !it.owned && !it.warnPx && !it.incomplete && !it.ambQty && it.qty > 0;
+        it.status = 'ok';
+      } catch (_) { it.status = 'nomatch'; }
+      finally { try { onTick(); } catch (_) {} }
+    }
+  };
+  await Promise.all([worker(), worker(), worker(), worker()]);
+}
+
+// ── La hoja: elegir archivo → leer → revisar → añadir ──
+document.addEventListener('click', e => {
+  if (!(e.target && e.target.closest && e.target.closest('#addImportLink'))) return;
+  e.preventDefault();
+  try { closeModal(); } catch (_) {}
+  aurixOpenImport();
+});
+function aurixOpenImport() {
+  try { _aurixRecordFunnelStep('import_open'); } catch (_) {}
+  if (_aurixImp) _aurixImp.aborted = true;
+  _aurixImp = null;
+  const html = `
+    <div class="manage-head"><div class="manage-id"><span class="rpt-eyebrow imp-eyebrow">${escHtml(t('imp_eyebrow'))}</span></div>
+      <button class="manage-x" type="button" data-imp-close aria-label="${escHtml(t('rec_cancel'))}">&times;</button></div>
+    <div class="imp-body" id="impBody"></div>`;
+  const ov = _aurixRecSheet('importOverlay', html);
+  ov.querySelector('.rec-sheet').classList.add('imp-sheet');
+  ov.querySelector('[data-imp-close]').addEventListener('click', _aurixImpClose);
+  _impRenderPick();
+}
+function _aurixImpClose() { if (_aurixImp) _aurixImp.aborted = true; _aurixRecClose('importOverlay'); }
+function _impBody() { return document.getElementById('impBody'); }
+function _impRenderPick(err) {
+  const b = _impBody(); if (!b) return;
+  b.innerHTML = `
+    <h3 class="imp-title">${escHtml(t('imp_title'))}</h3>
+    <p class="imp-lead">${escHtml(t('imp_lead'))}</p>
+    <label class="imp-drop" id="impDrop">
+      <input type="file" id="impFile" accept=".csv,.tsv,.txt,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden>
+      <span class="imp-drop-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 16V4"/><path d="M7.5 8.5 12 4l4.5 4.5"/><path d="M5 15v3a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-3"/></svg></span>
+      <span class="imp-drop-t">${escHtml(t('imp_choose'))}</span>
+      <span class="imp-drop-s">${escHtml(t('imp_formats'))}</span>
+    </label>
+    ${err ? `<p class="imp-err" role="alert">${escHtml(err)}</p>` : ''}
+    <ul class="imp-points">
+      <li>${escHtml(t('imp_p1'))}</li><li>${escHtml(t('imp_p2'))}</li><li>${escHtml(t('imp_p3'))}</li>
+    </ul>
+    <button type="button" class="imp-link" data-imp-tpl>${escHtml(t('imp_template'))}</button>`;
+  const inp = b.querySelector('#impFile'), drop = b.querySelector('#impDrop');
+  inp.addEventListener('change', () => { if (inp.files && inp.files[0]) _impHandleFile(inp.files[0]); });
+  ['dragenter', 'dragover'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add('is-over'); }));
+  ['dragleave', 'drop'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove('is-over'); }));
+  drop.addEventListener('drop', e => { const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]; if (f) _impHandleFile(f); });
+  b.querySelector('[data-imp-tpl]').addEventListener('click', _impDownloadTemplate);
+}
+function _impDownloadTemplate() {
+  const csv = '﻿' + t('imp_tpl_header') + '\r\n';
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+  a.download = lang === 'en' ? 'aurix-import-template.csv' : 'aurix-plantilla-importar.csv';
+  document.body.appendChild(a); a.click();
+  setTimeout(() => { try { URL.revokeObjectURL(a.href); a.remove(); } catch (_) {} }, 1000);
+  try { _aurixRecordFunnelStep('import_template'); } catch (_) {}
+}
+async function _impHandleFile(file) {
+  const b = _impBody(); if (!b) return;
+  b.innerHTML = `<div class="imp-wait"><span class="imp-spin" aria-hidden="true"></span><p>${escHtml(t('imp_reading'))}</p></div>`;
+  let parsed;
+  try { parsed = await _impReadFile(file); }
+  catch (e) {
+    const m = String(e && e.message);
+    return _impRenderPick(t(m === 'toobig' ? 'imp_err_big' : m === 'xls' ? 'imp_err_xls' : 'imp_err_read'));
+  }
+  const built = _impBuildPositions(parsed);
+  if (built.error) return _impRenderPick(t(built.error === 'columns' ? 'imp_err_cols' : 'imp_err_empty'));
+  const st = { name: file.name, items: built.items, closed: built.closed, ops: built.ops, cut: built.cut, aborted: false };
+  _aurixImp = st;
+  try { _aurixRecordFunnelStep('import_parsed'); } catch (_) {}
+  const tick = () => {
+    if (st.aborted || _aurixImp !== st) return;
+    const done = st.items.filter(x => x.status !== 'pending').length;
+    const el = document.getElementById('impProg'); if (el) el.textContent = t('imp_matching')(done, st.items.length);
+  };
+  b.innerHTML = `<div class="imp-wait"><span class="imp-spin" aria-hidden="true"></span><p id="impProg">${escHtml(t('imp_matching')(0, st.items.length))}</p></div>`;
+  await _impResolveAll(st, tick);
+  if (st.aborted || _aurixImp !== st) return;
+  _impRenderReview();
+}
+function _impRenderReview() {
+  const st = _aurixImp, b = _impBody(); if (!st || !b) return;
+  const ok = st.items.filter(x => x.status === 'ok'), rest = st.items.filter(x => x.status !== 'ok');
+  const pxStr = v => { try { return (typeof _intv4Num === 'function') ? _intv4Num(v, v >= 100 ? 2 : 4) : String(+v.toFixed(4)); } catch (_) { return String(v); } };
+  const row = (it, k) => {
+    const e = it.entry || {};
+    let icon = ''; try { icon = _assetIconHtml(Object.assign({}, e, { assetCurrency: it.ccyAsset })); } catch (_) {}
+    const dec = v => { const x = String(+(+v).toPrecision(10)); return lang === 'en' ? x : x.replace('.', ','); };
+    const pxVal = it.buyPx ? dec(it.buyPx) : '';
+    const notes = [];
+    if (it.incomplete) notes.push(t('imp_incomplete'));
+    if (it.ambQty) notes.push(t('imp_amb_qty'));
+    if (it.ccyAssumed) notes.push(t('imp_ccy_assumed')(it.ccyAsset, baseCurrency));
+    if (it.owned) notes.push(t('imp_owned'));
+    if (it.warnPx) notes.push(t('imp_warn_px'));
+    if (it.fxPending) notes.push(t('imp_fx_pending') + ' (' + pxStr(it.price) + ' ' + (it.ccy || '') + ')');
+    if (!it.buyPx && !it.fxPending) notes.push(t('imp_no_px'));
+    if (it.ops > 1) notes.push(t('imp_avg')(it.ops));
+    return `<li class="imp-row${it.on ? ' is-on' : ''}" data-k="${k}">
+      <label class="imp-check"><input type="checkbox" data-imp-on ${it.on ? 'checked' : ''} aria-label="${escHtml(getDisplayName(e) || it.name)}"></label>
+      <span class="imp-ic">${icon}</span>
+      <div class="imp-main">
+        <div class="imp-name">${escHtml(getDisplayName(e) || it.name)}<span class="imp-tk">${escHtml(e.ticker || '')}</span></div>
+        <div class="imp-fields">
+          <label><span>${escHtml(t('imp_qty'))}</span><input type="text" inputmode="decimal" data-imp-qty value="${escHtml(dec(+it.qty.toPrecision(12)))}"></label>
+          <label><span>${escHtml(t('imp_px')(it.ccyAsset || 'USD'))}</span><input type="text" inputmode="decimal" data-imp-px value="${escHtml(pxVal)}" placeholder="${escHtml(pxStr(it.live))}"></label>
+        </div>
+        ${it.date ? `<div class="imp-note">${escHtml(t('imp_since')(new Date(it.date + 'T12:00:00').toLocaleDateString(lang === 'en' ? 'en-GB' : 'es-ES', { day: 'numeric', month: 'short', year: 'numeric' })))}</div>` : ''}
+        ${notes.length ? `<div class="imp-note${it.warnPx || it.owned || it.incomplete || it.ambQty || it.ccyAssumed ? ' is-warn' : ''}">${escHtml(notes.join(' · '))}</div>` : ''}
+      </div></li>`;
+  };
+  const reason = s => t('imp_why_' + s);
+  b.innerHTML = `
+    <h3 class="imp-title">${escHtml(t('imp_review_title'))}</h3>
+    <p class="imp-lead">${escHtml(t('imp_review_lead')(st.name, ok.length, st.items.length))}</p>
+    ${ok.length ? `<ul class="imp-list">${ok.map(it => row(it, st.items.indexOf(it))).join('')}</ul>` : `<p class="imp-err">${escHtml(t('imp_none_ok'))}</p>`}
+    ${rest.length ? `<details class="imp-rest"><summary>${escHtml(t('imp_rest')(rest.length))}</summary><ul>${rest.map(it => `<li><b>${escHtml(it.name || it.ticker || it.isin)}</b><span>${escHtml(reason(it.status))}</span></li>`).join('')}</ul></details>` : ''}
+    ${st.closed ? `<p class="imp-note">${escHtml(t('imp_closed')(st.closed))}</p>` : ''}
+    ${st.cut ? `<p class="imp-note">${escHtml(t('imp_cut'))}</p>` : ''}
+    <p class="imp-note">${escHtml(t('imp_review_note'))}</p>
+    <div class="imp-actions">
+      <button type="button" class="imp-link" data-imp-again>${escHtml(t('imp_other'))}</button>
+      <button type="button" class="imp-cta" data-imp-go></button>
+    </div>`;
+  const sync = () => {
+    const n = st.items.filter(x => x.status === 'ok' && x.on).length;
+    const go = b.querySelector('[data-imp-go]');
+    go.textContent = t('imp_add')(n); go.disabled = n === 0;
+  };
+  b.querySelectorAll('.imp-row').forEach(li => {
+    const it = st.items[+li.dataset.k];
+    li.querySelector('[data-imp-on]').addEventListener('change', e => { it.on = e.target.checked; li.classList.toggle('is-on', it.on); sync(); });
+    li.querySelector('[data-imp-qty]').addEventListener('input', e => { const v = _aurixImpReadNum(e.target.value); it.qtyEdit = v; e.target.toggleAttribute('aria-invalid', !(v > 0)); });
+    li.querySelector('[data-imp-px]').addEventListener('input', e => { const s = String(e.target.value).trim(); const v = s ? _aurixImpReadNum(s) : null; it.pxEdit = s ? v : null; it.pxTouched = true; e.target.toggleAttribute('aria-invalid', !!s && !(v > 0)); });
+  });
+  b.querySelector('[data-imp-again]').addEventListener('click', () => { st.aborted = true; _aurixImp = null; _impRenderPick(); });
+  b.querySelector('[data-imp-go]').addEventListener('click', _impCommit);
+  sync();
+}
+function _aurixImpReadNum(s) { const x = String(s || '').trim(); return _impNum(x, /,\d{1,8}$/.test(x) && !/\.\d{1,8}$/.test(x) ? ',' : '.'); }
+// ── El alta: la MISMA que la manual, fila a fila ──
+function _impCommit() {
+  const st = _aurixImp; if (!st) return;
+  if (typeof _aurixPersistenceReady === 'function' && !_aurixPersistenceReady()) { try { _aurixShowToast(t('imp_busy'), { variant: 'info' }); } catch (_) {} return; }
+  const sel = st.items.filter(x => x.status === 'ok' && x.on);
+  const bad = sel.find(x => (x.qtyEdit != null && !(x.qtyEdit > 0)) || (x.pxTouched && x.pxEdit != null && !(x.pxEdit > 0)));
+  if (bad) { try { _aurixShowToast(t('imp_fix'), { variant: 'error' }); } catch (_) {} return; }
+  // Precio de compra en otra moneda: se convierte AHORA con el tipo real; si aún no ha llegado, se espera
+  // (como el alta manual) en vez de guardar el precio de hoy como si fuera el de compra.
+  let waitFx = false, newWarn = false;
+  sel.forEach(x => {
+    const qc = String(x.ccyAsset || 'USD').toUpperCase();
+    if (qc !== 'USD' && qc !== 'EUR' && !(Number(_aurixFxRate(qc)) > 0)) waitFx = true;
+    if (x.pxTouched || !x.fxPending) return;
+    const c = _impPriceToNative(x.price, x.ccy, x.ccyAsset);
+    if (c.fxPending) { waitFx = true; return; }
+    x.fxPending = false; x.buyPx = c.v;
+    if (x.buyPx && (x.buyPx / x.live > 20 || x.live / x.buyPx > 20)) { x.warnPx = true; x.on = false; newWarn = true; }
+  });
+  if (newWarn) { try { _aurixShowToast(t('imp_fix'), { variant: 'error' }); } catch (_) {} _impRenderReview(); return; }
+  if (waitFx) { try { _aurixFxRefresh(); } catch (_) {} try { _aurixShowToast(t('imp_fx_wait'), { variant: 'info' }); } catch (_) {} return; }
+  const t0 = Date.now(); let added = 0, lastId = null, lastType = null;
+  sel.forEach((it, i) => {
+    const e = it.entry, qty = it.qtyEdit != null ? it.qtyEdit : it.qty;
+    const live = it.live, ccy = it.ccyAsset || 'USD';
+    const buyPx = it.pxTouched ? (it.pxEdit > 0 ? it.pxEdit : live) : (it.buyPx > 0 ? it.buyPx : live);
+    const ts = t0 + i;                                   // un instante por fila: orden estable, todas «ahora»
+    const tx = { type: 'buy', qty, price: buyPx, ts, pv: _AURIX_TX_PRICE_CONTRACT, pvPrice: buyPx, mkt: live, src: 'import' };
+    if (it.date) tx.execDate = it.date;
+    const type = e.type, selId = Object.assign({}, e, { assetCurrency: ccy });
+    const existing = assets.find(a => a && !(a.ticker === 'XAU' && a.karat != null) && _aurixSameAssetIdentity(a, selId));
+    if (existing) {
+      _reactivatePosition(existing);
+      existing.costBasis = (existing.costBasis || assetNativeValue(existing)) + qty * buyPx;
+      existing.qty = +(existing.qty + qty).toFixed(8);
+      existing.price = live;
+      if (!existing.transactions) existing.transactions = [];
+      existing.transactions.push(tx);
+      _ledgerTrade(existing, 'buy', qty, buyPx, ts);
+      lastId = existing.id;
+    } else {
+      let ch = null;
+      if (e.marketSymbol && type !== 'crypto') { try { const fb = getFallbackData(e.marketSymbol); if (fb) ch = fb.change24h; } catch (_) {} }
+      const id = Date.now().toString(36) + Math.random().toString(36).slice(2);
+      assets.push({
+        id, name: e.name, ticker: e.ticker, type, qty, price: live,
+        coinId: e.coinId || null, marketSymbol: e.marketSymbol || null,
+        image: typeof e.image === 'string' ? e.image : null,
+        ...(e.isin ? { isin: e.isin } : {}),
+        assetCurrency: ccy, change24h: ch, prevPrice: null, costBasis: qty * buyPx, location: null,
+        transactions: [tx],
+      });
+      const na = assets.find(a => a.id === id);
+      _ledgerTrade(na, 'buy', qty, buyPx, ts);
+      try { _aurixWlAutoFollow(na); } catch (_) {}
+      lastId = id;
+    }
+    lastType = type; added++;
+  });
+  if (!added) return;
+  save();
+  render(true);
+  _aurixImpClose();
+  try { _flashAssetCard(lastId); _flashCategoryCard(lastType); } catch (_) {}
+  onPortfolioChange(true);
+  try { _aurixShowToast(t('imp_done')(added), { variant: 'success', duration: 3200 }); } catch (_) {}
+  try { _aurixRecordFunnelStep('import_done'); } catch (_) {}
+  _aurixImp = null;
+}
+

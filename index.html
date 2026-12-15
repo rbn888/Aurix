@@ -1153,6 +1153,8 @@
               <button type="button" class="search-clear" id="searchClear" style="display:none" tabindex="-1">✕</button>
             </div>
             <div class="asset-suggestions" id="assetSuggestions"></div>
+            <!-- v927 · ¿Muchos activos? Importar desde Excel o CSV (abre su propia hoja). -->
+            <button type="button" class="add-import-link" id="addImportLink" data-i18n="imp_add_link">¿Tienes muchos? Impórtalos desde Excel o CSV</button>
           </div>
           <div class="search-filters" id="searchFilters">
             <button type="button" class="filter-btn active" data-filter="all"         data-i18n="filterAll">Todos</button>
@@ -2241,11 +2243,12 @@
             </span>
             <span class="settings-action-chevron" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></span>
           </button>
-          <button type="button" class="settings-action" id="settingsImportBtn" disabled hidden>
+          <!-- v927 · Importar: Excel o CSV de tu bróker (gratis), leído en el dispositivo. -->
+          <button type="button" class="settings-action" id="settingsImportBtn">
             <span class="settings-action-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V4"/><path d="M8 8l4-4 4 4"/><path d="M5 20h14"/></svg></span>
             <span class="settings-action-text">
               <span class="settings-action-label" data-i18n="settingsImport">Importar datos</span>
-              <span class="settings-action-sub" data-i18n="settingsComingSoon">Próximamente</span>
+              <span class="settings-action-sub" data-i18n="settingsImportSub">Excel o CSV de tu bróker</span>
             </span>
             <span class="settings-action-chevron" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></span>
           </button>

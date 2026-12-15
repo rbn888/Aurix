@@ -220,8 +220,9 @@ section('E — Notificaciones / Exportar / Importar: verdad de producto:');
   ok('E.1 Notificaciones NO es un cartel: es una lista con estado vacío honesto',
      /id="acNotificationsList"/.test(idx) && /data-i18n="acNoNotifications"/.test(idx) &&
      /data-i18n="acSoon"/.test(idx));
-  ok('E.2 Exportar e Importar están DESHABILITADOS en el markup (no sólo en apariencia)',
-     /id="settingsExportBtn" disabled/.test(idx) && /id="settingsImportBtn" disabled/.test(idx));
+  // v927 · Importar YA EXISTE (founder 15-12): visible y activo con su propio subtítulo; Exportar sigue fuera.
+  ok('E.2 Exportar sigue DESHABILITADO en el markup; Importar está activo (v927)',
+     /id="settingsExportBtn" disabled/.test(idx) && /id="settingsImportBtn">/.test(idx));
   ok('E.3 y el handler es además un no-op explícito: ningún flujo puede correr',
      /#settingsExportBtn'\)\) \{[\s\S]{0,600}return;\s*\n\s*\}/.test(app) &&
      !/exportPortfolioBackup\(\);/.test(appB));
@@ -229,8 +230,8 @@ section('E — Notificaciones / Exportar / Importar: verdad de producto:');
      /\.settings-action\[disabled\] \.settings-action-chevron \{ display: none; \}/.test(R('styles.css')) &&
      /\.settings-action\[disabled\] \{ opacity: 0\.5; cursor: not-allowed; \}/.test(R('styles.css')));
   ok('E.5 [P1 CERRADO] cada subtítulo usa su PROPIA clave neutra, no la de otra acción',
-     (idx.match(/data-i18n="settingsComingSoon"/g) || []).length === 2 &&
-     !/settings-action-sub" data-i18n="settingsImportSub"/.test(idx));
+     (idx.match(/data-i18n="settingsComingSoon"/g) || []).length === 1 &&
+     (idx.match(/settings-action-sub" data-i18n="settingsImportSub"/g) || []).length === 1);
   ok('E.5b y la clave neutra existe en los DOS idiomas',
      (app.match(/settingsComingSoon:\s*'/g) || []).length === 2);
   ok('E.6 ninguno se presenta como capacidad Premium actual',
