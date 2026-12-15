@@ -17,16 +17,18 @@
 <header><div class="wrap top"><a class="brand" href="/" aria-label="AURIX, página principal">AURIX</a><a href="/herramientas/">Herramientas financieras</a></div></header>
 <main id="contenido" class="wrap"><div class="intro"><nav class="crumbs" aria-label="Ruta de navegación"><a href="/">AURIX</a><span aria-hidden="true">/</span><a href="/herramientas/">Herramientas</a><span aria-hidden="true">/</span><a href="/es/">España</a><span aria-hidden="true">/</span><a href="/es/#calculadoras">Calculadoras</a><span aria-hidden="true">/</span><span aria-current="page">Calculadora de préstamo personal y cuota mensual</span></nav><h1>Calculadora de préstamo personal y cuota mensual</h1><p class="lead">Calcula la mensualidad y el importe total que devolverás por un préstamo con cuota fija.</p></div>
 <section class="panel calc" id="calculadora" data-moneda="EUR" aria-labelledby="calc-titulo">
-<div><h2 id="calc-titulo">Haz tus cuentas</h2><p class="small">Cambia los datos del ejemplo para ver tu resultado.</p>
+<div class="calc-head"><h2 id="calc-titulo">Haz tus cuentas</h2><p class="small">Cambia los datos del ejemplo y el resultado se actualiza al momento.</p></div>
+<div class="datos"><p class="paso"><span>1</span>Tus datos</p>
 <fieldset disabled aria-labelledby="calc-titulo"><div class="fields"><div class="control"><label for="v0">Importe del préstamo (€)</label><input data-campo id="v0" type="number" value="12000" min="0.01" max="1000000000000" step="0.01" required></div>
 <div class="control"><label for="v1">TIN anual (%)</label><input data-campo id="v1" type="number" value="7" min="0" max="100" step="0.01" required></div>
 <div class="control"><label for="v2">Plazo (meses)</label><input data-campo id="v2" type="number" value="48" min="1" max="480" step="1" required></div></div></fieldset></div>
-<div class="res" aria-live="polite" aria-atomic="true"><h3>Resultado</h3><dl><div><dt>Cuota mensual</dt><dd>287,35 EUR</dd></div>
-<div><dt>Intereses totales</dt><dd>1793,04 EUR</dd></div>
-<div><dt>Total devuelto</dt><dd>13.793,04 EUR</dd></div></dl><p role="status"></p></div>
+<div class="salida" aria-live="polite" aria-atomic="true"><p class="paso"><span>2</span>Tu resultado</p>
+<div class="veredicto neutro" data-veredicto><span class="v-pre">Cuota mensual</span><strong class="v-titulo">287,35 EUR</strong><span class="v-detalle"></span></div>
+<div class="res"><dl><div><dt>Intereses totales</dt><dd>1793,04 EUR</dd></div>
+<div><dt>Total devuelto</dt><dd>13.793,04 EUR</dd></div></dl><p role="status"></p></div></div>
 <noscript>El resultado corresponde a los datos del ejemplo. Activa JavaScript para modificarlos.</noscript></section>
-<section class="jump"><p>Consulta cómo cambia tu patrimonio con el tiempo.</p><a data-cta href="https://app.aurixsystem.io/login.html?lang=es&amp;utm_source=herramientas&amp;utm_medium=referral&amp;utm_content=prestamo-personal&amp;from=prestamo-personal">Ver mi patrimonio en AURIX →</a></section>
-<section class="article"><h2>Cómo se calcula</h2><p>Dividimos el TIN entre doce y usamos cuotas mensuales constantes al final de cada mes. El coste mostrado recoge intereses, sin comisión de apertura ni seguros. Para ofertas con gastos obligatorios utiliza también la calculadora de TAE.</p></section>
+<section class="how"><h2>Cómo se calcula</h2><p>Dividimos el TIN entre doce y usamos cuotas mensuales constantes al final de cada mes. El coste mostrado recoge intereses, sin comisión de apertura ni seguros. Para ofertas con gastos obligatorios utiliza también la calculadora de TAE.</p></section>
+<section class="cta-aurix" aria-labelledby="cta-t"><div><p class="eyebrow">AURIX</p><h2 id="cta-t">Lleva este cálculo a tu patrimonio real</h2><p>Reúne tus inversiones, tu efectivo y tus objetivos en un solo panel, entiende qué está cambiando y planifica tus próximos pasos. Dentro de AURIX hay calculadoras y planes más completos que esta versión sencilla.</p></div><div class="cta-acc"><a data-cta class="cta-btn" href="https://app.aurixsystem.io/login.html?lang=es&amp;utm_source=herramientas&amp;utm_medium=referral&amp;utm_content=prestamo-personal&amp;from=prestamo-personal">Crear cuenta gratis <span aria-hidden="true">→</span></a><p class="small">Sin contraseñas: entras con un código que te enviamos por correo.</p></div></section>
 <section class="source"><h2>Fuentes y alcance</h2><p><a href="https://clientebancario.bde.es/pcb/es/menu-horizontal/podemosayudarte/simuladores/calculo_tae_prestamo_personal.html">Banco de España · TAE de un préstamo</a></p><p class="small">Equipo AURIX · Edición del 14 de diciembre de 2026. Información educativa. <a href="/herramientas/metodologia/">Consulta la metodología</a>.</p></section>
 <section><h2>Recursos relacionados</h2><ul class="cards"><li data-terminos="Préstamos y deudas Incluye la apertura y el seguro obligatorio para estimar la tasa anual equivalente de un préstamo de cuotas fijas."><a href="/es/calculadoras/tae-prestamo/"><small>España · Préstamos y deudas</small>Calcular la TAE de un préstamo con comisiones</a></li>
 <li data-terminos="Préstamos y deudas Calcula los meses y los intereses de una tarjeta con pago mensual fijo si dejas de hacer nuevas compras."><a href="/es/calculadoras/tarjeta-revolving-pago-minimo/"><small>España · Préstamos y deudas</small>Cuánto tardas en pagar una tarjeta revolving</a></li>
@@ -40,6 +42,6 @@ activar((capital,tin,n) => {
     const pago=cuota(capital,tin/1200,n);
     return [['Cuota mensual',pago,'dinero'],['Intereses totales',pago*n-capital,'dinero'],['Total devuelto',pago*n,'dinero']];
   });
-document.querySelector('[data-cta]').addEventListener('click', () => window.va?.('event', { name: 'cta_aurix', data: { recurso: location.pathname } }));
+document.querySelectorAll('[data-cta]').forEach(a => a.addEventListener('click', () => window.va?.('event', { name: 'cta_aurix', data: { recurso: location.pathname } })));
 </script>
 </body></html>

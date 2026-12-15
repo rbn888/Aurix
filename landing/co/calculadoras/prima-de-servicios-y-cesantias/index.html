@@ -17,17 +17,19 @@
 <header><div class="wrap top"><a class="brand" href="/" aria-label="AURIX, página principal">AURIX</a><a href="/herramientas/">Herramientas financieras</a></div></header>
 <main id="contenido" class="wrap"><div class="intro"><nav class="crumbs" aria-label="Ruta de navegación"><a href="/">AURIX</a><span aria-hidden="true">/</span><a href="/herramientas/">Herramientas</a><span aria-hidden="true">/</span><a href="/co/">Colombia</a><span aria-hidden="true">/</span><a href="/co/#calculadoras">Calculadoras</a><span aria-hidden="true">/</span><span aria-current="page">Calculadora de prima de servicios y cesantías en Colombia</span></nav><h1>Calculadora de prima de servicios y cesantías en Colombia</h1><p class="lead">Calcula por separado la prima del semestre, las cesantías causadas y los intereses sobre esas cesantías.</p></div>
 <section class="panel calc" id="calculadora" data-moneda="COP" aria-labelledby="calc-titulo">
-<div><h2 id="calc-titulo">Haz tus cuentas</h2><p class="small">Cambia los datos del ejemplo para ver tu resultado.</p>
+<div class="calc-head"><h2 id="calc-titulo">Haz tus cuentas</h2><p class="small">Cambia los datos del ejemplo y el resultado se actualiza al momento.</p></div>
+<div class="datos"><p class="paso"><span>1</span>Tus datos</p>
 <fieldset disabled aria-labelledby="calc-titulo"><div class="fields"><div class="control"><label for="v0">Base mensual de prima en COP</label><input data-campo id="v0" type="number" value="2200000" min="0" max="1000000000000" step="0.01" required></div>
 <div class="control"><label for="v1">Días computables para la prima</label><input data-campo id="v1" type="number" value="180" min="0" max="180" step="1" required></div>
 <div class="control"><label for="v2">Base mensual de cesantías en COP</label><input data-campo id="v2" type="number" value="2200000" min="0" max="1000000000000" step="0.01" required></div>
 <div class="control"><label for="v3">Días computables para cesantías en el año</label><input data-campo id="v3" type="number" value="360" min="0" max="360" step="1" required></div></div></fieldset></div>
-<div class="res" aria-live="polite" aria-atomic="true"><h3>Resultado</h3><dl><div><dt>Prima de servicios</dt><dd>COP 1.100.000,00</dd></div>
-<div><dt>Cesantías causadas</dt><dd>COP 2.200.000,00</dd></div>
-<div><dt>Intereses de cesantías del periodo</dt><dd>COP 264.000,00</dd></div></dl><p role="status"></p></div>
+<div class="salida" aria-live="polite" aria-atomic="true"><p class="paso"><span>2</span>Tu resultado</p>
+<div class="veredicto neutro" data-veredicto><span class="v-pre">Prima de servicios</span><strong class="v-titulo">COP 1.100.000,00</strong><span class="v-detalle"></span></div>
+<div class="res"><dl><div><dt>Cesantías causadas</dt><dd>COP 2.200.000,00</dd></div>
+<div><dt>Intereses de cesantías del periodo</dt><dd>COP 264.000,00</dd></div></dl><p role="status"></p></div></div>
 <noscript>El resultado corresponde a los datos del ejemplo. Activa JavaScript para modificarlos.</noscript></section>
-<section class="jump"><p>Consulta cómo cambia tu patrimonio con el tiempo.</p><a data-cta href="https://app.aurixsystem.io/login.html?lang=es&amp;utm_source=herramientas&amp;utm_medium=referral&amp;utm_content=prima-de-servicios-y-cesantias&amp;from=prima-de-servicios-y-cesantias">Ver mi patrimonio en AURIX →</a></section>
-<section class="article"><h2>Cómo se calcula</h2><p>Para un contrato laboral ordinario con derecho a ambas prestaciones, introduce cada base salarial computable, incluido el auxilio de transporte cuando corresponda. La prima usa los días del semestre y las cesantías los días del año pendientes de liquidar. El interés legal se prorratea sobre las cesantías causadas.</p></section>
+<section class="how"><h2>Cómo se calcula</h2><p>Para un contrato laboral ordinario con derecho a ambas prestaciones, introduce cada base salarial computable, incluido el auxilio de transporte cuando corresponda. La prima usa los días del semestre y las cesantías los días del año pendientes de liquidar. El interés legal se prorratea sobre las cesantías causadas.</p></section>
+<section class="cta-aurix" aria-labelledby="cta-t"><div><p class="eyebrow">AURIX</p><h2 id="cta-t">Lleva este cálculo a tu patrimonio real</h2><p>Reúne tus inversiones, tu efectivo y tus objetivos en un solo panel, entiende qué está cambiando y planifica tus próximos pasos. Dentro de AURIX hay calculadoras y planes más completos que esta versión sencilla.</p></div><div class="cta-acc"><a data-cta class="cta-btn" href="https://app.aurixsystem.io/login.html?lang=es&amp;utm_source=herramientas&amp;utm_medium=referral&amp;utm_content=prima-de-servicios-y-cesantias&amp;from=prima-de-servicios-y-cesantias">Crear cuenta gratis <span aria-hidden="true">→</span></a><p class="small">Sin contraseñas: entras con un código que te enviamos por correo.</p></div></section>
 <section class="source"><h2>Fuentes y alcance</h2><p><a href="https://www.minjusticia.gov.co/programas-co/LegalApp/Paginas/Como-liquidar-un-contrato-de-trabajo.aspx">Ministerio de Justicia de Colombia · Liquidación de un contrato de trabajo</a></p><p class="small">Equipo AURIX · Edición del 14 de diciembre de 2026. Información educativa. <a href="/herramientas/metodologia/">Consulta la metodología</a>.</p></section>
 </main>
 <footer><div class="wrap"><a class="brand" href="/">AURIX</a><a href="/herramientas/metodologia/">Metodología y fuentes</a><a href="https://app.aurixsystem.io/privacy.html?lang=es">Privacidad</a><a href="https://app.aurixsystem.io/support.html?lang=es">Contacto</a></div></footer>
@@ -38,6 +40,6 @@ activar((basePrima, diasPrima, baseCesantias, diasCesantias) => {
     const cesantias = baseCesantias * diasCesantias / 360;
     return [['Prima de servicios', basePrima * diasPrima / 360, 'dinero'], ['Cesantías causadas', cesantias, 'dinero'], ['Intereses de cesantías del periodo', cesantias * diasCesantias / 360 * 0.12, 'dinero']];
   });
-document.querySelector('[data-cta]').addEventListener('click', () => window.va?.('event', { name: 'cta_aurix', data: { recurso: location.pathname } }));
+document.querySelectorAll('[data-cta]').forEach(a => a.addEventListener('click', () => window.va?.('event', { name: 'cta_aurix', data: { recurso: location.pathname } })));
 </script>
 </body></html>

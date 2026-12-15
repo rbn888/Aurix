@@ -17,15 +17,17 @@
 <header><div class="wrap top"><a class="brand" href="/" aria-label="AURIX, página principal">AURIX</a><a href="/herramientas/">Herramientas financieras</a></div></header>
 <main id="contenido" class="wrap"><div class="intro"><nav class="crumbs" aria-label="Ruta de navegación"><a href="/">AURIX</a><span aria-hidden="true">/</span><a href="/herramientas/">Herramientas</a><span aria-hidden="true">/</span><a href="/es/">España</a><span aria-hidden="true">/</span><a href="/es/#conversores">Conversores y diagnósticos</a><span aria-hidden="true">/</span><span aria-current="page">Pesetas a euros con la inflación de España</span></nav><h1>Pesetas a euros con la inflación de España</h1><p class="lead">Convierte pesetas a euros nominales y calcula su poder adquisitivo en diciembre de 2025 según el año de origen.</p></div>
 <section class="panel calc" id="calculadora" data-moneda="EUR" aria-labelledby="calc-titulo">
-<div><h2 id="calc-titulo">Haz tus cuentas</h2><p class="small">Cambia los datos del ejemplo para ver tu resultado.</p>
+<div class="calc-head"><h2 id="calc-titulo">Haz tus cuentas</h2><p class="small">Cambia los datos del ejemplo y el resultado se actualiza al momento.</p></div>
+<div class="datos"><p class="paso"><span>1</span>Tus datos</p>
 <fieldset disabled aria-labelledby="calc-titulo"><div class="fields"><div class="control"><label for="v0">Importe en pesetas</label><input data-campo id="v0" type="number" value="100000" min="0" max="1000000000000000" step="1" required></div>
 <div class="control"><label for="v1">Diciembre del año de origen</label><input data-campo id="v1" type="number" value="1999" min="1961" max="2001" step="1" required></div></div></fieldset></div>
-<div class="res" aria-live="polite" aria-atomic="true"><h3>Resultado</h3><dl><div><dt>Equivalente en diciembre de 2025</dt><dd>1105,26 EUR</dd></div>
-<div><dt>Euros al cambio fijo</dt><dd>601,01 EUR</dd></div>
-<div><dt>Variación acumulada del IPC</dt><dd>83,9 %</dd></div></dl><p role="status"></p></div>
+<div class="salida" aria-live="polite" aria-atomic="true"><p class="paso"><span>2</span>Tu resultado</p>
+<div class="veredicto neutro" data-veredicto><span class="v-pre">Equivalente en diciembre de 2025</span><strong class="v-titulo">1105,26 EUR</strong><span class="v-detalle"></span></div>
+<div class="res"><dl><div><dt>Euros al cambio fijo</dt><dd>601,01 EUR</dd></div>
+<div><dt>Variación acumulada del IPC</dt><dd>83,9 %</dd></div></dl><p role="status"></p></div></div>
 <noscript>El resultado corresponde a los datos del ejemplo. Activa JavaScript para modificarlos.</noscript></section>
-<section class="jump"><p>Consulta cómo cambia tu patrimonio con el tiempo.</p><a data-cta href="https://app.aurixsystem.io/login.html?lang=es&amp;utm_source=herramientas&amp;utm_medium=referral&amp;utm_content=pesetas-a-euros-con-inflacion&amp;from=pesetas-a-euros-con-inflacion">Ver mi patrimonio en AURIX →</a></section>
-<section class="article"><h2>Cómo se calcula</h2><p>Dividimos las pesetas entre el cambio fijo de 166,386 por euro. Después aplicamos la variación del IPC general nacional publicada por el INE entre diciembre del año elegido y diciembre de 2025. El INE redondea esta variación a una décima. Los resultados son comparables entre diciembres.</p></section>
+<section class="how"><h2>Cómo se calcula</h2><p>Dividimos las pesetas entre el cambio fijo de 166,386 por euro. Después aplicamos la variación del IPC general nacional publicada por el INE entre diciembre del año elegido y diciembre de 2025. El INE redondea esta variación a una décima. Los resultados son comparables entre diciembres.</p></section>
+<section class="cta-aurix" aria-labelledby="cta-t"><div><p class="eyebrow">AURIX</p><h2 id="cta-t">Lleva este cálculo a tu patrimonio real</h2><p>Reúne tus inversiones, tu efectivo y tus objetivos en un solo panel, entiende qué está cambiando y planifica tus próximos pasos. Dentro de AURIX hay calculadoras y planes más completos que esta versión sencilla.</p></div><div class="cta-acc"><a data-cta class="cta-btn" href="https://app.aurixsystem.io/login.html?lang=es&amp;utm_source=herramientas&amp;utm_medium=referral&amp;utm_content=pesetas-a-euros-con-inflacion&amp;from=pesetas-a-euros-con-inflacion">Crear cuenta gratis <span aria-hidden="true">→</span></a><p class="small">Sin contraseñas: entras con un código que te enviamos por correo.</p></div></section>
 <section class="source"><h2>Fuentes y alcance</h2><p><a href="https://www.ine.es/varipc/index.do">INE · Variación del IPC general nacional desde 1961</a> · <a href="https://economy-finance.ec.europa.eu/euro/eu-countries-and-euro/spain-and-euro_en">Comisión Europea · Cambio fijo de la peseta</a></p><p class="small">Equipo AURIX · Edición del 14 de diciembre de 2026. Información educativa. <a href="/herramientas/metodologia/">Consulta la metodología</a>.</p></section>
 <section><h2>Recursos relacionados</h2><ul class="cards"><li data-terminos="Ahorro Actualiza un importe entre 2002 y 2025 con las medias anuales del IPC general nacional del INE."><a href="/es/calculadoras/inflacion-ipc-espana/"><small>España · Ahorro</small>Calculadora de inflación en España entre dos años</a></li>
 <li data-terminos="Ahorro Expresa el saldo futuro de una cuenta en dinero de hoy y compara lo que podrás comprar con lo que compras ahora."><a href="/herramientas/calculadoras/dinero-parado-inflacion/"><small>Todos los países · Ahorro</small>Cuánto poder adquisitivo pierde tu ahorro</a></li>
@@ -40,6 +42,6 @@ activar((pesetas,año) => {
     const euros=pesetas/166.386, ipc=variaciones[año-1961];
     return [['Equivalente en diciembre de 2025',euros*(1+ipc/100),'dinero'],['Euros al cambio fijo',euros,'dinero'],['Variación acumulada del IPC',ipc,'%']];
   });
-document.querySelector('[data-cta]').addEventListener('click', () => window.va?.('event', { name: 'cta_aurix', data: { recurso: location.pathname } }));
+document.querySelectorAll('[data-cta]').forEach(a => a.addEventListener('click', () => window.va?.('event', { name: 'cta_aurix', data: { recurso: location.pathname } })));
 </script>
 </body></html>

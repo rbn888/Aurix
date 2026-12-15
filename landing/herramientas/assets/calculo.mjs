@@ -35,3 +35,26 @@ export function mostrar(valor, unidad, moneda = 'EUR', idioma = 'es') {
   }
   return new Intl.NumberFormat(idioma, {maximumFractionDigits: 2}).format(valor) + (unidad ? ' ' + unidad : '');
 }
+
+// Veredicto de un comparador: reordena filas YA calculadas, no añade ninguna cifra nueva.
+// d = {filas:[índices], nombres:[...], mejor:'menor'|'mayor', complemento?, sufijo?}
+export function veredicto(filas, d, moneda = 'EUR', idioma = 'es') {
+  const valores = d.filas.map(i => filas[i][1]);
+  if (valores.some(v => !Number.isFinite(v))) return null;
+  const unidad = filas[d.filas[0]][2];
+  const coste = d.mejor === 'menor';
+  const orden = valores.map((_, i) => i).sort((a, b) => coste ? valores[a] - valores[b] : valores[b] - valores[a]);
+  const [gana, sigue] = orden;
+  const dif = Math.abs(valores[sigue] - valores[gana]);
+  const empate = mostrar(valores[gana], unidad, moneda, idioma) === mostrar(valores[sigue], unidad, moneda, idioma);
+  if (empate) return {ganador: -1, titulo: 'Salen prácticamente igual', detalle: 'Con estos datos no hay una diferencia que se note. Prueba a cambiar los supuestos.', etiqueta: ''};
+  const cantidad = mostrar(dif, unidad, moneda, idioma) + (d.complemento || '') + (d.sufijo || '');
+  const rival = valores.length > 2 ? 'la siguiente mejor opción (' + d.nombres[sigue] + ')' : d.nombres[sigue];
+  const nombre = d.nombres[gana];
+  return {
+    ganador: gana,
+    titulo: nombre.charAt(0).toUpperCase() + nombre.slice(1),
+    detalle: coste ? 'Ahorras ' + cantidad + ' frente a ' + rival + '.' : 'Obtienes ' + cantidad + ' más que con ' + rival + '.',
+    etiqueta: coste ? 'Más barato' : 'Más rentable'
+  };
+}

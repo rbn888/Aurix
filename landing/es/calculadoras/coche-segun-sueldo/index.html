@@ -17,7 +17,8 @@
 <header><div class="wrap top"><a class="brand" href="/" aria-label="AURIX, página principal">AURIX</a><a href="/herramientas/">Herramientas financieras</a></div></header>
 <main id="contenido" class="wrap"><div class="intro"><nav class="crumbs" aria-label="Ruta de navegación"><a href="/">AURIX</a><span aria-hidden="true">/</span><a href="/herramientas/">Herramientas</a><span aria-hidden="true">/</span><a href="/es/">España</a><span aria-hidden="true">/</span><a href="/es/#calculadoras">Calculadoras</a><span aria-hidden="true">/</span><span aria-current="page">Qué coche puedo permitirme según mi sueldo</span></nav><h1>Qué coche puedo permitirme según mi sueldo</h1><p class="lead">Convierte tu presupuesto mensual de transporte en un precio orientativo después de reservar dinero para usar el coche.</p></div>
 <section class="panel calc" id="calculadora" data-moneda="EUR" aria-labelledby="calc-titulo">
-<div><h2 id="calc-titulo">Haz tus cuentas</h2><p class="small">Cambia los datos del ejemplo para ver tu resultado.</p>
+<div class="calc-head"><h2 id="calc-titulo">Haz tus cuentas</h2><p class="small">Cambia los datos del ejemplo y el resultado se actualiza al momento.</p></div>
+<div class="datos"><p class="paso"><span>1</span>Tus datos</p>
 <fieldset disabled aria-labelledby="calc-titulo"><div class="fields"><div class="control"><label for="v0">Sueldo neto mensual (€)</label><input data-campo id="v0" type="number" value="2000" min="0" max="1000000000000" step="0.01" required></div>
 <div class="control"><label for="v1">Otros compromisos y gastos mensuales (€)</label><input data-campo id="v1" type="number" value="1400" min="0" max="1000000000000" step="0.01" required></div>
 <div class="control"><label for="v2">Presupuesto total mensual para el coche (€)</label><input data-campo id="v2" type="number" value="400" min="0" max="1000000000000" step="0.01" required></div>
@@ -25,12 +26,13 @@
 <div class="control"><label for="v4">Entrada disponible (€)</label><input data-campo id="v4" type="number" value="4000" min="0" max="1000000000000" step="0.01" required></div>
 <div class="control"><label for="v5">TIN del préstamo (%)</label><input data-campo id="v5" type="number" value="7" min="0" max="100" step="0.01" required></div>
 <div class="control"><label for="v6">Plazo (meses)</label><input data-campo id="v6" type="number" value="48" min="1" max="480" step="1" required></div></div></fieldset></div>
-<div class="res" aria-live="polite" aria-atomic="true"><h3>Resultado</h3><dl><div><dt>Precio máximo con esa entrada</dt><dd>14.440,05 EUR</dd></div>
-<div><dt>Cuota mensual disponible</dt><dd>250,00 EUR</dd></div>
-<div><dt>Capital financiable</dt><dd>10.440,05 EUR</dd></div></dl><p role="status"></p></div>
+<div class="salida" aria-live="polite" aria-atomic="true"><p class="paso"><span>2</span>Tu resultado</p>
+<div class="veredicto neutro" data-veredicto><span class="v-pre">Precio máximo con esa entrada</span><strong class="v-titulo">14.440,05 EUR</strong><span class="v-detalle"></span></div>
+<div class="res"><dl><div><dt>Cuota mensual disponible</dt><dd>250,00 EUR</dd></div>
+<div><dt>Capital financiable</dt><dd>10.440,05 EUR</dd></div></dl><p role="status"></p></div></div>
 <noscript>El resultado corresponde a los datos del ejemplo. Activa JavaScript para modificarlos.</noscript></section>
-<section class="jump"><p>Consulta cómo cambia tu patrimonio con el tiempo.</p><a data-cta href="https://app.aurixsystem.io/login.html?lang=es&amp;utm_source=herramientas&amp;utm_medium=referral&amp;utm_content=coche-segun-sueldo&amp;from=coche-segun-sueldo">Ver mi patrimonio en AURIX →</a></section>
-<section class="article"><h2>Cómo se calcula</h2><p>Se calcula el margen para la cuota como el menor entre el presupuesto para el coche después de gastos de uso y el ingreso que queda tras los demás compromisos. Ese pago se convierte en capital de préstamo y se suma a la entrada. Introduce importes que dejen margen para gastos imprevistos.</p></section>
+<section class="how"><h2>Cómo se calcula</h2><p>Se calcula el margen para la cuota como el menor entre el presupuesto para el coche después de gastos de uso y el ingreso que queda tras los demás compromisos. Ese pago se convierte en capital de préstamo y se suma a la entrada. Introduce importes que dejen margen para gastos imprevistos.</p></section>
+<section class="cta-aurix" aria-labelledby="cta-t"><div><p class="eyebrow">AURIX</p><h2 id="cta-t">Lleva este cálculo a tu patrimonio real</h2><p>Reúne tus inversiones, tu efectivo y tus objetivos en un solo panel, entiende qué está cambiando y planifica tus próximos pasos. Dentro de AURIX hay calculadoras y planes más completos que esta versión sencilla.</p></div><div class="cta-acc"><a data-cta class="cta-btn" href="https://app.aurixsystem.io/login.html?lang=es&amp;utm_source=herramientas&amp;utm_medium=referral&amp;utm_content=coche-segun-sueldo&amp;from=coche-segun-sueldo">Crear cuenta gratis <span aria-hidden="true">→</span></a><p class="small">Sin contraseñas: entras con un código que te enviamos por correo.</p></div></section>
 <section class="source"><h2>Fuentes y alcance</h2><p><a href="https://www.finanzasparatodos.es/herramientas">Finanzas para Todos · Mis herramientas</a></p><p class="small">Equipo AURIX · Edición del 14 de diciembre de 2026. Información educativa. <a href="/herramientas/metodologia/">Consulta la metodología</a>.</p></section>
 <section><h2>Recursos relacionados</h2><ul class="cards"><li data-terminos="Préstamos y deudas Calcula la mensualidad y el importe total que devolverás por un préstamo con cuota fija."><a href="/es/calculadoras/prestamo-personal/"><small>España · Préstamos y deudas</small>Calculadora de préstamo personal y cuota mensual</a></li>
 <li data-terminos="Préstamos y deudas Incluye la apertura y el seguro obligatorio para estimar la tasa anual equivalente de un préstamo de cuotas fijas."><a href="/es/calculadoras/tae-prestamo/"><small>España · Préstamos y deudas</small>Calcular la TAE de un préstamo con comisiones</a></li>
@@ -44,6 +46,6 @@ activar((sueldo,otros,presupuesto,uso,entrada,tin,n) => {
     const disponible=Math.max(0,Math.min(presupuesto,sueldo-otros)-uso), financiable=disponible/cuota(1,tin/1200,n);
     return [['Precio máximo con esa entrada',entrada+financiable,'dinero'],['Cuota mensual disponible',disponible,'dinero'],['Capital financiable',financiable,'dinero']];
   });
-document.querySelector('[data-cta]').addEventListener('click', () => window.va?.('event', { name: 'cta_aurix', data: { recurso: location.pathname } }));
+document.querySelectorAll('[data-cta]').forEach(a => a.addEventListener('click', () => window.va?.('event', { name: 'cta_aurix', data: { recurso: location.pathname } })));
 </script>
 </body></html>

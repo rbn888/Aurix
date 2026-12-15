@@ -1,27 +1,61 @@
-import {mostrar} from './calculo.mjs';
+import { mostrar, veredicto } from './calculo.mjs';
 
-export function activar(calcular) {
+export function activar(calcular, comparador) {
   const panel = document.querySelector('#calculadora');
   const campos = [...panel.querySelectorAll('[data-campo]')];
   const moneda = panel.querySelector('#moneda');
   const resultado = panel.querySelector('dl');
   const error = panel.querySelector('[role="status"]');
+  const veredictoEl = panel.querySelector('[data-veredicto]');
+  const opciones = panel.querySelector('[data-opciones]');
   let medido = false;
+
+  function elemento(etiqueta, clase, texto) {
+    const nodo = document.createElement(etiqueta);
+    if (clase) nodo.className = clase;
+    if (texto !== undefined) nodo.textContent = texto;
+    return nodo;
+  }
+
+  function pintarPrincipal(filas, divisa, idioma) {
+    let pre, titulo, detalle;
+    if (comparador) {
+      const v = veredicto(filas, comparador, divisa, idioma);
+      if (!v) return;
+      [pre, titulo, detalle] = ['Con estos datos sale mejor', v.titulo, v.detalle];
+      opciones.replaceChildren(...comparador.filas.map((indice, posicion) => {
+        const [etiqueta, valor, unidad] = filas[indice];
+        const tarjeta = elemento('div', 'opt' + (posicion === v.ganador ? ' gana' : ''));
+        tarjeta.append(elemento('span', 'opt-n', etiqueta), elemento('strong', 'opt-v', mostrar(valor, unidad, divisa, idioma)));
+        if (posicion === v.ganador) tarjeta.append(elemento('em', 'badge', v.etiqueta));
+        return tarjeta;
+      }));
+      opciones.hidden = false;
+    } else {
+      [pre, titulo, detalle] = [filas[0][0], mostrar(filas[0][1], filas[0][2], divisa, idioma), ''];
+    }
+    veredictoEl.replaceChildren(elemento('span', 'v-pre', pre), elemento('strong', 'v-titulo', titulo), elemento('span', 'v-detalle', detalle));
+    veredictoEl.hidden = false;
+  }
 
   function actualizar() {
     try {
       const invalido = campos.find(campo => !campo.validity.valid);
       if (invalido) throw new Error('Revisa «' + invalido.labels[0].textContent + '». ' + invalido.validationMessage);
       const filas = calcular(...campos.map(campo => Number(campo.value)));
-      const elementos = filas.map(([etiqueta, valor, unidad]) => {
+      const divisa = moneda?.value || panel.dataset.moneda;
+      const idioma = document.documentElement.lang;
+      const resto = comparador ? filas.filter((_, i) => !comparador.filas.includes(i)) : filas.slice(1);
+      const elementos = resto.map(([etiqueta, valor, unidad]) => {
         const fila = document.createElement('div');
         const nombre = document.createElement('dt');
         const importe = document.createElement('dd');
         nombre.textContent = etiqueta;
-        importe.textContent = mostrar(valor, unidad, moneda?.value || panel.dataset.moneda, document.documentElement.lang);
+        importe.textContent = mostrar(valor, unidad, divisa, idioma);
         fila.append(nombre, importe);
         return fila;
       });
+      pintarPrincipal(filas, divisa, idioma);
       resultado.replaceChildren(...elementos);
       resultado.hidden = false;
       error.textContent = '';
@@ -31,6 +65,8 @@ export function activar(calcular) {
       }
     } catch (e) {
       resultado.hidden = true;
+      veredictoEl.hidden = true;
+      if (opciones) opciones.hidden = true;
       error.textContent = e.message || 'Comprueba los datos introducidos.';
     }
   }

@@ -8,7 +8,7 @@ import adicionales from './adicionales.mjs';
 import espana from './espana.mjs';
 import regiones from './regiones.mjs';
 import plantillas from './plantillas.mjs';
-import {mostrar} from '../../landing/herramientas/assets/calculo.mjs';
+import {mostrar, veredicto} from '../../landing/herramientas/assets/calculo.mjs';
 
 const landing = fileURLToPath(new URL('../../landing/', import.meta.url));
 const dominio = 'https://aurixsystem.io';
@@ -91,6 +91,31 @@ ${script}
 `);
 }
 
+// Comparadores de dos o tres opciones: el veredicto sólo reordena filas ya calculadas.
+const comparadores = {
+  'alquilar-o-comprar': {filas:[0,1], nombres:['comprar','alquilar'], mejor:'menor'},
+  'coche-financiado-o-contado': {filas:[0,1], nombres:['financiar','pagar al contado'], mejor:'menor'},
+  'coche-electrico-o-gasolina': {filas:[0,1], nombres:['el coche eléctrico','el de combustión'], mejor:'menor'},
+  'renting-o-compra': {filas:[0,1], nombres:['comprar','el renting'], mejor:'menor', sufijo:' al mes de uso'},
+  'fondo-indexado-o-etf': {filas:[0,1], nombres:['el fondo','el ETF'], mejor:'menor', sufijo:' al año'},
+  'hipoteca-fija-o-variable': {filas:[0,1], nombres:['la hipoteca fija','la hipoteca variable'], mejor:'menor', sufijo:' al mes'},
+  'bola-de-nieve-o-avalancha': {filas:[0,1], nombres:['la avalancha','la bola de nieve'], mejor:'menor', complemento:' en intereses'},
+  'cuotas-sin-interes-o-contado': {filas:[0,1], nombres:['pagar en cuotas','pagar al contado'], mejor:'menor'},
+  'cetes-pagare-cuenta-rendimiento': {filas:[0,1,2], nombres:['los CETES','el pagaré','la cuenta'], mejor:'mayor'},
+  'letra-deposito-cuenta-remunerada': {filas:[0,1,2], nombres:['las Letras','el depósito','la cuenta'], mejor:'mayor'},
+  'cdt-o-cuenta-de-ahorros': {filas:[0,1], nombres:['el CDT','la cuenta de ahorros'], mejor:'mayor'},
+  'plazo-fijo-tradicional-o-uva': {filas:[0,1], nombres:['el plazo fijo tradicional','el plazo fijo UVA'], mejor:'mayor'},
+  'deposito-a-plazo-uf-o-pesos': {filas:[0,1], nombres:['el depósito en pesos','el depósito en UF'], mejor:'mayor'},
+  'deposito-o-fondo-mutuo': {filas:[0,1], nombres:['el depósito','el fondo mutuo'], mejor:'mayor'},
+  'ahorrar-en-soles-o-dolares': {filas:[0,1], nombres:['el depósito en soles','el depósito en dólares'], mejor:'mayor'}
+};
+for (const [slug, d] of Object.entries(comparadores)) {
+  const p = catalogo.find(q=>q.slug===slug);
+  if (!p?.calcular) throw Error('Comparador sin calculadora: '+slug);
+  const filas = p.calcular(...p.campos.map(c=>c[1]));
+  if (d.nombres.length !== d.filas.length || d.filas.some(i=>!filas[i]) || new Set(d.filas.map(i=>filas[i][2])).size !== 1) throw Error('Comparador incoherente: '+slug);
+}
+
 const dineroPorPais = ['EUR','MXN','COP','CLP','ARS','PEN','USD'];
 function calculadora(p) {
   const campos = p.campos.map(([nombre,valor,min,max,step,opciones],i) => {
@@ -104,11 +129,24 @@ function calculadora(p) {
   if (!filas.length) throw Error('Resultado vacío: ' + p.slug);
   const moneda = p.moneda || 'EUR';
   const cambioMoneda = !p.pais && !p.moneda && filas.some(f=>['dinero','precio-unitario','dinero-minimo'].includes(f[2])) ? '<div class="control"><label for="moneda">Moneda de los importes</label><select id="moneda">'+dineroPorPais.map(c=>'<option>'+c+'</option>').join('')+'</select></div>' : '';
-  const dl = filas.map(([etiqueta,valor,unidad])=>'<div><dt>'+esc(etiqueta)+'</dt><dd>'+esc(mostrar(valor,unidad,moneda,idiomaDe(p)))+'</dd></div>').join('\n');
-  return `<section class="panel calc" id="calculadora" data-moneda="${esc(moneda)}" aria-labelledby="calc-titulo">
-<div><h2 id="calc-titulo">Haz tus cuentas</h2><p class="small">Cambia los datos del ejemplo para ver tu resultado.</p>
+  const d = comparadores[p.slug];
+  const v = d && veredicto(filas, d, moneda, idiomaDe(p));
+  const principal = d
+    ? {pre:'Con estos datos sale mejor', titulo:v.titulo, detalle:v.detalle}
+    : {pre:filas[0][0], titulo:mostrar(filas[0][1],filas[0][2],moneda,idiomaDe(p)), detalle:''};
+  const resto = d ? filas.filter((_,i)=>!d.filas.includes(i)) : filas.slice(1);
+  const dl = resto.map(([etiqueta,valor,unidad])=>'<div><dt>'+esc(etiqueta)+'</dt><dd>'+esc(mostrar(valor,unidad,moneda,idiomaDe(p)))+'</dd></div>').join('\n');
+  const opciones = d ? '<div class="opts" data-opciones>'+d.filas.map((indice,pos)=>{
+      const [etiqueta,valor,unidad] = filas[indice];
+      return '<div class="opt'+(pos===v.ganador?' gana':'')+'"><span class="opt-n">'+esc(etiqueta)+'</span><strong class="opt-v">'+esc(mostrar(valor,unidad,moneda,idiomaDe(p)))+'</strong>'+(pos===v.ganador?'<em class="badge">'+esc(v.etiqueta)+'</em>':'')+'</div>';
+    }).join('')+'</div>' : '';
+  return `<section class="panel calc${d?' cmp':''}" id="calculadora" data-moneda="${esc(moneda)}" aria-labelledby="calc-titulo">
+<div class="calc-head"><h2 id="calc-titulo">Haz tus cuentas</h2><p class="small">Cambia los datos del ejemplo y el resultado se actualiza al momento.</p></div>
+<div class="datos"><p class="paso"><span>1</span>Tus datos</p>
 <fieldset disabled aria-labelledby="calc-titulo"><div class="fields">${campos}${cambioMoneda}</div></fieldset></div>
-<div class="res" aria-live="polite" aria-atomic="true"><h3>Resultado</h3><dl>${dl}</dl><p role="status"></p></div>
+<div class="salida" aria-live="polite" aria-atomic="true"><p class="paso"><span>2</span>${d?'Qué te conviene':'Tu resultado'}</p>
+<div class="veredicto${d?'':' neutro'}" data-veredicto><span class="v-pre">${esc(principal.pre)}</span><strong class="v-titulo">${esc(principal.titulo)}</strong><span class="v-detalle">${esc(principal.detalle)}</span></div>
+<div class="res">${opciones}<dl>${dl}</dl><p role="status"></p>${d?'<p class="small nota">Resultado orientativo con los supuestos de «Cómo se calcula».</p>':''}</div></div>
 <noscript>El resultado corresponde a los datos del ejemplo. Activa JavaScript para modificarlos.</noscript></section>`;
 }
 function tarjetas(lista) {
@@ -132,7 +170,7 @@ function relacionadas(p) {
 
 const editorial = (bloques=[]) => bloques.map(([h,t])=>'<h3>'+esc(h)+'</h3><p>'+esc(t)+'</p>').join('\n');
 function tabla(t) {
-  return '<div class="scroll"><table><thead><tr>'+t.cabeceras.map(h=>'<th scope="col">'+esc(h)+'</th>').join('')+'</tr></thead><tbody>'+t.filas.map(f=>'<tr>'+f.map(c=>'<td>'+esc(c)+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';
+  return '<div class="scroll"><table><thead><tr>'+t.cabeceras.map(h=>'<th scope="col">'+esc(h)+'</th>').join('')+'</tr></thead><tbody>'+t.filas.map(f=>'<tr>'+f.map((c,i)=>'<td data-label="'+esc(t.cabeceras[i]||'')+'">'+esc(c)+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';
 }
 const inicio = [['AURIX','/'],['Herramientas',hub]];
 function descargar(p) {
@@ -151,21 +189,29 @@ for (const p of catalogo) {
   const fuentes = fuenteLista.map(([texto,url])=>enlace(url,texto)).join(' · ');
   const afin = relacionadas(p);
   const ctaUrl = 'https://app.aurixsystem.io/login.html?lang=es&utm_source=herramientas&utm_medium=referral&utm_content='+p.slug+'&from='+p.slug;
-  const cta = '<section class="jump"><p>Consulta cómo cambia tu patrimonio con el tiempo.</p><a data-cta href="'+esc(ctaUrl)+'">Ver mi patrimonio en AURIX →</a></section>';
+  const cta = '<section class="cta-aurix" aria-labelledby="cta-t"><div><p class="eyebrow">AURIX</p><h2 id="cta-t">'+(p.calcular||p.descarga?'Lleva este cálculo a tu patrimonio real':'Pon tu patrimonio en orden')+'</h2>'+
+    '<p>Reúne tus inversiones, tu efectivo y tus objetivos en un solo panel, entiende qué está cambiando y planifica tus próximos pasos. Dentro de AURIX hay calculadoras y planes más completos que esta versión sencilla.</p></div>'+
+    '<div class="cta-acc"><a data-cta class="cta-btn" href="'+esc(ctaUrl)+'">Crear cuenta gratis <span aria-hidden="true">→</span></a><p class="small">Sin contraseñas: entras con un código que te enviamos por correo.</p></div></section>';
   const siguiente = p.calculadoraId && porId.get(p.calculadoraId);
   if (p.calculadoraId && !siguiente?.calcular) throw Error('Calculadora sin resolver: '+p.slug);
+  const titularMetodo = p.calcular?'Cómo se calcula':p.descarga?'Cómo funciona la plantilla':'Cómo interpretarlo';
+  const profundo = editorial(p.articulo)+editorial(p.preguntas);
+  const articulo = p.calcular||p.descarga
+    ? '<section class="how"><h2>'+titularMetodo+'</h2><p>'+esc(p.metodo)+'</p></section>'
+    : '<section class="article"><h2>'+titularMetodo+'</h2><p>'+esc(p.metodo)+'</p>'+profundo+'</section>';
   const cuerpo = [
     p.calcular ? calculadora(p) : p.descarga ? descargar(p) : '',
-    p.tabla ? tabla(p.tabla) : '',
-    p.calcular || p.descarga ? cta : '',
-    '<section class="article"><h2>'+(p.calcular?'Cómo se calcula':p.descarga?'Cómo funciona la plantilla':'Cómo interpretarlo')+'</h2><p>'+esc(p.metodo)+'</p>'+editorial(p.articulo)+editorial(p.preguntas)+'</section>',
+    p.calcular || p.descarga ? articulo : '',
+    p.tabla ? '<section class="compara"><h2>Qué comparar</h2>'+tabla(p.tabla)+'</section>' : '',
+    p.calcular || p.descarga ? cta : articulo,
+    (p.calcular||p.descarga) && profundo ? '<section class="article"><h2>Para entenderlo mejor</h2>'+profundo+'</section>' : '',
     siguiente ? '<section class="panel"><h2>Haz tus cuentas</h2><p>'+esc(siguiente.resumen)+'</p><div class="actions"><a class="action" href="'+rutaDe(siguiente)+'">'+esc(siguiente.titulo)+' →</a></div></section>' : '',
     !p.calcular && !p.descarga ? cta : '',
     '<section class="source"><h2>Fuentes y alcance</h2><p>'+fuentes+'</p><p class="small">Equipo AURIX · Edición del 14 de diciembre de 2026. Información educativa. '+enlace(metodologia,'Consulta la metodología')+'.</p></section>',
     afin.length?'<section><h2>Recursos relacionados</h2>'+tarjetas(afin)+'</section>':''
   ].filter(Boolean).join('\n');
-  const formula = p.calcular ? "import {cuota, futuro} from '"+assets+"calculo.mjs';\nimport {activar} from '"+assets+"interaccion.mjs';\nactivar("+p.calcular.toString()+");\n" : '';
-  const script = '<script type="module">\n'+formula+"document.querySelector('[data-cta]').addEventListener('click', () => window.va?.('event', { name: 'cta_aurix', data: { recurso: location.pathname } }));\n</script>";
+  const formula = p.calcular ? "import {cuota, futuro} from '"+assets+"calculo.mjs';\nimport {activar} from '"+assets+"interaccion.mjs';\nactivar("+p.calcular.toString()+(comparadores[p.slug]?", "+JSON.stringify(comparadores[p.slug]):"")+");\n" : '';
+  const script = '<script type="module">\n'+formula+"document.querySelectorAll('[data-cta]').forEach(a => a.addEventListener('click', () => window.va?.('event', { name: 'cta_aurix', data: { recurso: location.pathname } })));\n</script>";
   pagina({ruta,titulo:p.titulo,resumen:p.resumen,idioma:idiomaDe(p),migas,cuerpo,schema:p.calcular?'WebApplication':'Article',script});
 }
 
