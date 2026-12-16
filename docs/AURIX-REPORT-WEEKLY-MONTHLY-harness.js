@@ -161,5 +161,15 @@ ok('M9 · se dice que es PRECIO en su moneda, no tu ganancia', /rpt_mv_label:\s*
 ok('M10 · liquidez: con un precio sin cargar no se publica %; denominador = «Patrimonio hoy» certificado', /vals\.some\(x => !Number\.isFinite\(x\.v\)\)\) return null/.test(cs) && /r\.certified && r\.endValue > 0\) \? r\.endValue/.test(cs));
 ok('M11 · «Ninguna» aportación ni retirada sólo con cero flujos de cualquier tipo', /r\.flowAll === 0 \? 'rpt_m_l_none'/.test(fnSrc('_aurixOpenMonthlyReport')));
 ok('M12 · sin «colchón»: la liquidez se describe, no se le asigna un propósito', !/rpt_m_cash:[^\n]*colch/.test(app));
+// ── v930 · tu plan del mes: los MISMOS hechos que Intelligence, mes explícito, sin presupuesto nada ──
+vm.runInContext(fnSrc('_aurixReportPlanFacts'), cx);
+ok('P1 · sin resolver de Intelligence o sin presupuesto ⇒ sin sección', JSON.stringify(vm.runInContext('_aurixReportPlanFacts(Date.now(), 2)', cx)) === '[]');
+vm.runInContext(`var __mk = null; function aurixMainBudget(mk) { __mk = mk; return { status: 'ready' }; }
+  function _intvBudFacts(b) { return [{ text: 'A' }, { text: 'B' }, { text: 'C' }]; }`, cx);
+const pf = vm.runInContext(`_aurixReportPlanFacts(new Date(2026, 11, 20).getTime(), 2)`, cx);
+ok('P2 · pide el presupuesto con el MES explícito del informe y recorta a N hechos', JSON.stringify(pf) === '["A","B"]' && vm.runInContext('__mk', cx) === '2026-12');
+vm.runInContext(`aurixMainBudget = function () { return { status: 'loading' }; }`, cx);
+ok('P3 · presupuesto cargando ⇒ nada (no se adivina)', JSON.stringify(vm.runInContext('_aurixReportPlanFacts(Date.now(), 2)', cx)) === '[]');
+ok('P4 · el informe no calcula nada del plan: sólo coloca hechos de _intvBudFacts', !/totals\.|plannedSaving|saveRate/.test(fnSrc('_aurixReportPlanFacts')));
 console.log('\n' + pass + ' passed, ' + fail + ' failed');
 if (fail) process.exit(1);

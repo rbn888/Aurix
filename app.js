@@ -5294,6 +5294,7 @@ const T = {
     rpt_c_quiet_flat: w => w ? 'Una semana sin sobresaltos.' : 'Un mes sin sobresaltos.',
     // v928 · informe mensual con la plantilla aprobada
     rpt_m_intro:      'Te cuento cómo ha ido tu mes, con calma y con tus números.',
+    rpt_k_plan:       'Tu plan del mes',
     rpt_m_k_now:      'Patrimonio hoy',
     rpt_m_k_since:    (v, d) => `${v} desde el ${d}`,
     rpt_m_k_ret:      'Rentabilidad del mes',
@@ -9484,6 +9485,7 @@ const T = {
     rpt_c_quiet_flat: w => w ? 'A week without surprises.' : 'A month without surprises.',
     // v928 · monthly report with the approved template
     rpt_m_intro:      'Here is how your month went, calmly and with your numbers.',
+    rpt_k_plan:       'Your plan this month',
     rpt_m_k_now:      'Wealth today',
     rpt_m_k_since:    (v, d) => `${v} since ${d}`,
     rpt_m_k_ret:      'Return this month',
@@ -100216,6 +100218,21 @@ function _aurixReportHead(r, w) {
       ${(Number.isFinite(r.startAt) && Number.isFinite(r.endAt)) ? `<span class="manage-ticker">${escHtml(t('rpt_period')(_aurixReportDate(r.startAt), _aurixReportDate(r.endAt)))}</span>` : ''}</div>
       <button class="manage-x" type="button" data-rpt-close aria-label="${escHtml(t('rec_cancel'))}">&times;</button></div>`;
 }
+// v930 · TU PLAN DEL MES en los informes — los MISMOS hechos que Intelligence (`_intvBudFacts`, fuente única:
+// `aurixMainBudget(mes)` de Espacio, revisión financiera de Intelligence 16-12). El informe no lee el presupuesto
+// por su cuenta ni calcula nada: elige hasta N hechos ya hechos. Sin presupuesto (o cargando) no hay sección.
+// El mes SIEMPRE explícito (sin él, el motor usaría el mes guardado en el documento, que puede ser antiguo).
+function _aurixReportPlanFacts(ts, max) {
+  try {
+    if (typeof aurixMainBudget !== 'function' || typeof _intvBudFacts !== 'function') return [];
+    const d = new Date(Number.isFinite(ts) ? ts : Date.now());
+    const mk = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
+    const b = aurixMainBudget(mk);
+    if (!b || b.status !== 'ready') return [];
+    return (_intvBudFacts(b) || []).filter(f => f && f.text).slice(0, max).map(f => f.text);
+  } catch (_) { return []; }
+}
+
 // ════════════════════════════════════════════════════════════════════════════
 // v928 · EL INFORME MENSUAL DEL DÍA 27 (Premium) CON LA PLANTILLA APROBADA (founder 15-12) — el mismo diseño que
 // tendrá el correo: titular, tres cifras, «Cómo ha ido tu dinero», «Tus activos del mes», «Tu reparto», «Tus
@@ -100338,6 +100355,7 @@ function _aurixOpenMonthlyReport(period, r) {
     ${sec('rpt_moves', alloc)}
     ${sec('rpt_k_acts', para(s.acts))}
     ${cash ? sec('rpt_m_s_cash', para([t('rpt_m_cash')(fmt(cash.base), pct(cash.pct, false))])) : ''}
+    ${sec('rpt_k_plan', para(_aurixReportPlanFacts(r.endAt, 3)))}
     ${sec('rpt_m_s_note', para(note))}
     <p class="rpt-p rpt-m-sign">${escHtml(t('rpt_m_sign')(nextDate))}</p>
     <p class="rpt-m-legal">${escHtml(t('rpt_m_legal'))}</p>`;
@@ -100411,6 +100429,7 @@ function aurixOpenReport(period) {
     ${s.money.length ? sec('rpt_k_money', para(s.money)) : ''}
     ${s.acts.length ? sec('rpt_k_acts', para(s.acts)) : ''}
     ${moves ? sec('rpt_moves', moves) : ''}
+    ${(() => { const pf = _aurixReportPlanFacts(r.endAt, 2); return pf.length ? sec('rpt_k_plan', para(pf)) : ''; })()}
     ${s.close ? `<p class="rpt-close">${escHtml(s.close)}</p>` : ''}`;
   const ov = _aurixRecSheet('reportOverlay', html);
   ov.querySelector('.rec-sheet').classList.add('rpt-sheet');
