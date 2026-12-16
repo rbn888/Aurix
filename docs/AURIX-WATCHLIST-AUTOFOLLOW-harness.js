@@ -36,7 +36,8 @@ console.log('\n3 — sólo en el ALTA (si lo quitas, no vuelve):');
 { const src = app;
   const i = src.indexOf('_aurixWlAutoFollow(assets.find(a => a.id === normalFlashId));');
   const branch = src.slice(src.lastIndexOf('normalFlashId = Date.now()', i), i);
-  ok('se llama una vez', (src.match(/_aurixWlAutoFollow\(/g) || []).length === 2);
+  // definición + alta manual + importación desde Excel/CSV (v927, misma regla: sólo altas NUEVAS).
+  ok('se llama una vez por camino de alta (manual e importación)', (src.match(/_aurixWlAutoFollow\(/g) || []).length === 3);
   ok('dentro de la rama de posición NUEVA (tras su push y su asiento)', i > 0 && /assets\.push\(\{/.test(branch) && /_ledgerTrade\(assets\.find\(a => a\.id === normalFlashId\)/.test(branch));
   ok('la rama de posición existente NO lo llama', !/_aurixWlAutoFollow/.test(src.slice(src.indexOf('let normalFlashId = existing?.id;'), src.indexOf('normalFlashId = Date.now()', src.indexOf('let normalFlashId = existing?.id;'))))); }
 ok('pasa por el almacén único (sella y sincroniza como una estrella)', /watchlistStore\.add\(key\)/.test(fnSrc('_aurixWlAutoFollow')));

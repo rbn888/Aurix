@@ -100475,7 +100475,8 @@ async function _impParseXlsx(buf) {
   try {
     const wb = xml(f['xl/workbook.xml']), rels = xml(f['xl/_rels/workbook.xml.rels']);
     const first = wb.getElementsByTagName('sheet')[0];
-    const rid = first && (first.getAttribute('r:id') || first.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships', 'id'));
+    // El atributo de relación se busca por su nombre local («…:id»), sin escribir la URL de su espacio de nombres.
+    const rid = first && ([...first.attributes].find(a => /(^|:)id$/.test(a.name) && a.name !== 'sheetId') || {}).value;
     const rel = [...rels.getElementsByTagName('Relationship')].find(r => r.getAttribute('Id') === rid);
     if (rel) sheetPath = 'xl/' + rel.getAttribute('Target').replace(/^\/?xl\//, '').replace(/^\//, '');
   } catch (_) {}
