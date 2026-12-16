@@ -34958,3 +34958,112 @@ body.aurix-skeleton #totalValue.skeleton::after { display: none; }   /* una sola
   .imp-row { grid-template-columns: auto minmax(0, 1fr); }
   .imp-ic { display: none; }
 }
+
+/* v928 · INFORME MENSUAL CON LA PLANTILLA APROBADA — el mismo lenguaje que el correo del día 27: titular grande,
+   tres cifras en tarjetas, tablas con filete, rótulos dorados (Premium) y párrafos que respiran. Sin animaciones. */
+.rpt-sheet-m .rpt-m-title { margin: 4px 0 0; font-size: 24px; line-height: 1.25; font-weight: 800; letter-spacing: -0.015em; color: #fff; text-wrap: balance; }
+.rpt-sheet-m .rpt-m-intro { margin-top: 10px; color: var(--text-secondary, #b8bfcc); }
+.rpt-kpis { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 18px 0 6px; }
+.rpt-kpis > .rpt-kpi:first-child { grid-column: 1 / -1; }
+.rpt-kpis > .rpt-kpi:first-child .rpt-kpi-v { font-size: 26px; }
+.rpt-kpi { display: grid; align-content: start; gap: 6px; padding: 14px; border-radius: 14px; min-width: 0;
+  background: rgba(38,132,255,0.07); border: 1px solid rgba(38,132,255,0.20); }
+.rpt-kpi-l { font-size: 11px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--text-tertiary, #9097a6); }
+.rpt-kpi-v { font-size: 22px; line-height: 1.15; font-weight: 800; color: #fff; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.rpt-kpi-v.is-up { color: var(--status-positive-text, #6fd6a0); }
+.rpt-kpi-v.is-down { color: var(--status-negative-text, #ff9a85); }
+.rpt-kpi-v.is-none { font-size: 15px; font-weight: 650; white-space: normal; color: var(--text-secondary, #b8bfcc); }
+.rpt-kpi-s { font-size: 12.5px; line-height: 1.4; color: var(--text-tertiary, #9097a6); }
+.rpt-k-gold { color: rgb(230,196,128); letter-spacing: .2em; }
+.rpt-ledger { display: grid; margin: 0 0 6px; }
+.rpt-led-r { display: flex; align-items: baseline; justify-content: space-between; gap: 14px; padding: 11px 0; font-size: 15px; color: var(--text-primary, #e8ecf4); }
+.rpt-led-r + .rpt-led-r { border-top: 1px solid rgba(165,196,255,0.10); }
+.rpt-led-r b { font-weight: 700; color: #fff; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.rpt-led-r.is-strong span { font-weight: 700; color: #fff; }
+.rpt-led-r b.is-up { color: var(--status-positive-text, #6fd6a0); }
+.rpt-led-r b.is-down { color: var(--status-negative-text, #ff9a85); }
+.rpt-tk { font-style: normal; font-size: 12px; font-weight: 700; letter-spacing: .04em; color: var(--text-tertiary, #9097a6); }
+.rpt-sheet-m .rpt-m-sign { margin-top: 20px; color: var(--text-secondary, #b8bfcc); }
+.rpt-m-legal { margin: 14px 0 4px; padding-top: 14px; border-top: 1px solid rgba(165,196,255,0.09); font-size: 12.5px; line-height: 1.55; color: var(--text-tertiary, #9097a6); }
+@media (max-width: 360px) {
+  .rpt-kpis { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 560px) {
+  .rpt-sheet-m .rpt-m-title { font-size: 22px; }
+  .rpt-kpi-v { font-size: 19px; }
+}
+
+/* ══ PRESUPUESTO · TIPO DE LÍNEA, «SOLO ESTE MES» Y GASTOS PUNTUALES ═══════════════════════
+   El tipo va debajo del nombre, dentro de la altura que ya ocupa el importe: la fila NO crece.
+   «Siempre · Solo {mes}» sólo aparece tras cambiar un importe o si hay excepción ese mes. */
+.aurix-wsh .wsbud-row .wsbud-name, .aurix-wsh .wsbud-row .wsbud-name-in { align-self: end; }
+.aurix-wsh .wsbud-row > .ws4-field-input { grid-row: 1 / span 2; align-self: center; }
+.aurix-wsh .wsbud-row .wsbud-del { grid-row: 1 / span 2; align-self: center; }
+.aurix-wsh .wsbud-kind {
+  grid-column: 1; grid-row: 2; justify-self: start; align-self: start; position: relative;
+  display: inline-flex; align-items: center; gap: 3px; height: 22px; padding: 0 7px 0 8px; margin: 2px 0 0;
+  border-radius: 999px; font-size: 11.5px; font-weight: 600; letter-spacing: .01em;
+  color: var(--text-muted, #8b96ab); background: rgba(140,170,230,0.07); border: 1px solid rgba(140,170,230,0.14);
+  cursor: pointer; transition: background 140ms ease, color 140ms ease, border-color 140ms ease;
+}
+.aurix-wsh .wsbud-kind::after { content: ''; position: absolute; left: -4px; right: -4px; top: -11px; bottom: -11px; }
+.aurix-wsh .wsbud-kind select {
+  position: absolute; inset: -11px -4px; width: calc(100% + 8px); height: calc(100% + 22px); opacity: 0; cursor: pointer; font-size: 16px; z-index: 1;
+}
+.aurix-wsh .wsbud-kind svg { width: 9px; height: 9px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; opacity: .8; }
+.aurix-wsh .wsbud-kind:hover { color: #cfe0ff; border-color: rgba(140,180,255,0.32); }
+.aurix-wsh .wsbud-kind:focus-within { outline: 2px solid rgba(140,180,255,0.9); outline-offset: 2px; }
+.aurix-wsh .wsbud-kind.is-set { color: #d6e4ff; background: rgba(77,141,255,0.12); border-color: rgba(110,160,255,0.30); }
+.aurix-wsh .wsbud-kind.is-set[data-kind="variable"] { color: #f1d796; background: rgba(224,177,92,0.12); border-color: rgba(224,177,92,0.32); }
+.aurix-wsh .wsbud-kind.is-set[data-kind="owner"]    { color: #d9ccff; background: rgba(138,125,255,0.13); border-color: rgba(138,125,255,0.34); }
+.aurix-wsh .wsbud-kind.is-set[data-kind="saving"]   { color: #a9ecd0; background: rgba(46,189,133,0.12); border-color: rgba(46,189,133,0.32); }
+.aurix-wsh .wsbud-kind.is-set[data-kind="invest"]   { color: #a8e4f5; background: rgba(64,196,230,0.12); border-color: rgba(64,196,230,0.32); }
+
+.aurix-wsh .wsbud-scope-slot { grid-column: 1 / -1; grid-row: 3; min-width: 0; }
+.aurix-wsh .wsbud-scope-slot:empty { display: none; }
+.aurix-wsh .wsbud-scope { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 6px 0 4px; }
+.aurix-wsh .wsbud-scope-b {
+  min-height: 32px; padding: 0 12px; border-radius: 999px; font: inherit; font-size: 12.5px; font-weight: 600;
+  color: var(--text-secondary, #b4c0d6); background: transparent; border: 1px solid rgba(140,170,230,0.22); cursor: pointer; position: relative;
+}
+.aurix-wsh .wsbud-scope-b::after { content: ''; position: absolute; inset: -6px -2px; }
+.aurix-wsh .wsbud-scope-b + .wsbud-scope-b { margin-left: -4px; }
+.aurix-wsh .wsbud-scope-b.is-on { color: #fff; background: rgba(77,141,255,0.22); border-color: rgba(120,165,255,0.55); }
+.aurix-wsh .wsbud-scope-b:focus-visible { outline: 2px solid rgba(140,180,255,0.9); outline-offset: 2px; }
+.aurix-wsh .wsbud-scope-base { font-size: 12px; color: var(--text-muted, #8b96ab); }
+
+.aurix-wsh .wsbud-br-tag {
+  display: inline-block; margin-left: 6px; padding: 1px 6px; border-radius: 999px; vertical-align: 1px;
+  font-size: 10.5px; font-weight: 700; letter-spacing: .02em; color: #f1d796; background: rgba(224,177,92,0.14);
+}
+
+.aurix-wsh .wsbud-oos { margin: 14px 0 0; padding: 12px 0 0; border-top: 1px solid rgba(140,170,230,0.10); }
+.aurix-wsh .wsbud-oos-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0 0 6px; }
+.aurix-wsh .wsbud-oos-t { margin: 0; font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--text-secondary, #b4c0d6); }
+.aurix-wsh .wsbud-oos-hint { margin: 0; font-size: 12.5px; line-height: 1.45; color: var(--text-muted, #8b96ab); }
+.aurix-wsh .wsbud-oo-list { display: flex; flex-direction: column; gap: 8px; }
+.aurix-wsh .wsbud-oo {
+  display: grid; grid-template-columns: auto minmax(0, 1fr) minmax(104px, 30%) 44px; align-items: center; gap: 8px;
+}
+.aurix-wsh .wsbud-oo-m select {
+  height: 44px; padding: 0 10px; border-radius: 10px; font: inherit; font-size: 16px; color: #e6efff;
+  background: rgba(8,13,28,0.8); border: 1px solid rgba(140,170,230,0.2);
+}
+.aurix-wsh .wsbud-oo-n {
+  min-width: 0; height: 44px; padding: 0 12px; border-radius: 10px; font: inherit; font-size: 16px; color: #e6efff;
+  background: rgba(8,13,28,0.8); border: 1px solid rgba(140,170,230,0.2);
+}
+.aurix-wsh .wsbud-oo-n::placeholder { color: rgba(160,175,205,0.5); }
+.aurix-wsh .wsbud-oo-m select:focus-visible, .aurix-wsh .wsbud-oo-n:focus-visible { outline: 2px solid rgba(140,180,255,0.9); outline-offset: 1px; }
+.aurix-wsh .wsbud-oo .wsbud-del { margin: 0; }
+@media (max-width: 520px) {
+  .aurix-wsh .wsbud-oo { grid-template-columns: auto minmax(0, 1fr) 44px; grid-template-areas: "n n d" "m a a"; padding: 8px 0; border-bottom: 1px solid rgba(140,170,230,0.08); }
+  .aurix-wsh .wsbud-oo-n { grid-area: n; }
+  .aurix-wsh .wsbud-oo-m { grid-area: m; }
+  .aurix-wsh .wsbud-oo-a { grid-area: a; }
+  .aurix-wsh .wsbud-oo .wsbud-del { grid-area: d; }
+}
+@media (prefers-reduced-motion: reduce) { .aurix-wsh .wsbud-kind { transition: none; } }
+.aurix-wsh .wsbud-kind-t { white-space: nowrap; line-height: 1; }
+.aurix-wsh .wsbud-row { row-gap: 0; }
+.aurix-wsh .wsbud-row .wsbud-name { min-height: 0; padding-top: 2px; padding-bottom: 2px; }

@@ -661,7 +661,7 @@ try { if (typeof window !== 'undefined') _aurixInstallDiagnosticsShare(window); 
 // APPJS_V y que el `app.js?v=` que index solicita. Si se queda atrás, `executedVersion`
 // nunca iguala a `expected`, la coherencia es imposible y el aviso "nueva versión
 // disponible" se queda fijo para siempre por muchas recargas que haga el usuario.
-try { if (typeof window !== 'undefined') window.__AURIX_APPJS_VERSION__ = '887'; } catch (_) {}
+try { if (typeof window !== 'undefined') window.__AURIX_APPJS_VERSION__ = '889'; } catch (_) {}
 
 // ── OWNER ÚNICO DEL AVISO "NUEVA VERSIÓN DISPONIBLE" ────────────────────────────
 // Esta app NO tiene Service Worker: todas las referencias a `navigator.serviceWorker` sólo
@@ -5292,6 +5292,42 @@ const T = {
     rpt_c_quiet_up:   w => 'Sin intervenir, tu cartera ganó terreno.',
     rpt_c_quiet_down: w => w ? 'Las semanas de retroceso forman parte de cualquier cartera de largo plazo.' : 'Los meses de retroceso forman parte de cualquier cartera de largo plazo.',
     rpt_c_quiet_flat: w => w ? 'Una semana sin sobresaltos.' : 'Un mes sin sobresaltos.',
+    // v928 · informe mensual con la plantilla aprobada
+    rpt_m_intro:      'Te cuento cómo ha ido tu mes, con calma y con tus números.',
+    rpt_m_k_now:      'Patrimonio hoy',
+    rpt_m_k_since:    (v, d) => `${v} desde el ${d}`,
+    rpt_m_k_ret:      'Rentabilidad del mes',
+    rpt_m_k_ret_sub:  'Sin contar lo que aportas',
+    rpt_m_k_in:       'Aportado',
+    rpt_m_k_out:      'Retirado',
+    rpt_m_k_cash:     'Liquidez',
+    rpt_m_k_cash_sub: p => `El ${p} de tu patrimonio`,
+    rpt_m_s_money:    'Cómo ha ido tu dinero',
+    rpt_m_s_movers:   'Tus activos del mes',
+    rpt_m_s_cash:     'Tu liquidez',
+    rpt_m_s_note:     'La nota del mes',
+    rpt_m_l_start:    d => `Al empezar, el ${d}`,
+    rpt_m_l_end:      d => `Al acabar, el ${d}`,
+    rpt_m_l_in:       'Lo que aportaste',
+    rpt_m_l_out:      'Lo que retiraste',
+    rpt_m_l_flows:    'Aportaciones y retiradas',
+    rpt_m_l_none:     'Ninguna',
+    rpt_m_l_netzero:  'Se compensaron',
+    rpt_m_l_ret:      'Rentabilidad del mes, sin tus aportaciones',
+    rpt_mv_label:     'Variación del precio en el mes, en la moneda de cada activo; no mide tu rentabilidad.',
+    rpt_mv_mixed:     (a, b) => `El precio de ${a} fue el que más subió este mes y el de ${b}, el que más corrigió.`,
+    rpt_mv_allup:     (a, b) => `El precio de tus principales activos subió este mes; el de ${a}, más que ninguno.`,
+    rpt_mv_alldown:   (a, b) => `El precio de tus principales activos bajó este mes; el de ${b} fue el que más corrigió.`,
+    rpt_mv_nonerose:  (a, b) => `Ninguno de tus principales activos subió de precio este mes; el de ${b} fue el que más corrigió.`,
+    rpt_mv_flat:      'El precio de tus principales activos apenas se movió este mes.',
+    rpt_mv_context:   'Es lo habitual: unos activos se mueven más que otros, en los dos sentidos. Por eso un mes, bueno o malo, dice poco por sí solo.',
+    rpt_m_alloc_market: 'No hiciste ninguna operación: es el propio mercado el que ha movido tu reparto.',
+    rpt_m_cash:       (v, p) => `Tienes ${v} en liquidez, el ${p} de tu patrimonio: la parte que no está invertida.`,
+    rpt_m_l_signnote: 'La rentabilidad tiene en cuenta cuándo entró o salió cada euro; por eso no siempre coincide con restar las cifras de arriba.',
+    rpt_m_note_on:    'Seguimos el mes que viene.',
+    rpt_m_note_down:  'Aurix no te dice qué hacer: te cuenta lo que ha pasado para que decidas con calma.',
+    rpt_m_sign:       d => `Hasta el próximo informe, el ${d}.`,
+    rpt_m_legal:      'Este informe describe tu cartera con los datos que registras en Aurix. No es asesoramiento financiero ni una recomendación de inversión. La rentabilidad del mes se calcula sin contar tus aportaciones ni tus retiradas.',
     // v927 · importar desde Excel o CSV
     imp_eyebrow:      'Importar',
     imp_title:        'Trae tu cartera desde Excel o desde tu bróker',
@@ -7552,6 +7588,27 @@ const T = {
     wsbud_kpi_edit_all:   'Revisar ingresos y gastos',
     wsbud_add_in_s:       'Ingreso',
     wsbud_add_out_s:      'Gasto',
+    wsbud_kind_aria:      'Tipo',
+    wsbud_kind_fixed:     'Fijo',
+    wsbud_kind_variable:  'Variable',
+    wsbud_kind_owner:     'Mi empresa',
+    wsbud_kind_spend:     'Gasto',
+    wsbud_kind_saving:    'Ahorro',
+    wsbud_kind_invest:    'Inversión',
+    wsbud_scope_aria:     'Aplicar el cambio',
+    wsbud_scope_always:   'Siempre',
+    wsbud_scope_month:    'Solo {m}',
+    wsbud_scope_base:     'Normal: {a}',
+    wsbud_oneoff_title:   'Gastos puntuales',
+    wsbud_oneoff_add:     'Puntual',
+    wsbud_oneoff_hint:    'Un gasto de una sola vez, en su mes. Por ejemplo, el seguro de la casa.',
+    wsbud_oneoff_ph:      'Seguro de la casa',
+    wsbud_oneoff_new:     'Gasto puntual',
+    wsbud_oneoff_tag:     'Puntual',
+    wsbud_oneoff_month:   'Mes',
+    wsbud_oneoff_name:    'Concepto',
+    wsbud_oneoff_amt:     'Importe',
+    wsbud_oneoff_del:     'Quitar gasto puntual',
     wsbud_br_amt_aria:    '{n}: {a}. Editar importe',
     wsbud_row_edit_aria:  'Editar {n}',
     wsbud_ed_all:         'Ingresos y gastos',
@@ -7594,6 +7651,7 @@ const T = {
     wspl_share_reached:   'de la meta · objetivo alcanzado',
     wspl_m_surplus:       'Excedente',
     wspl_m_expenses:      'Gastos',
+    wspl_m_outflows:      'Salidas',
     wspl_m_pending:       'Pendiente',
     wspl_m_collected:     'Cobrado',
     wspl_m_units:         'Inmuebles',
@@ -7629,6 +7687,7 @@ const T = {
     wspl_sim:             'Proyección',
     wspl_m_overdue:       'Vencido',
     wspl_spend:           'Reparto de gastos',
+    wspl_spend_out:       'Reparto de salidas',
     wspl_share_contrib:   'aportado',
     wspl_share_invested:  'invertido',
     wspl_share_invested_help: 'Lo que pusiste tú (capital inicial y aportaciones) sobre el capital final. El resto es crecimiento.',
@@ -9402,6 +9461,42 @@ const T = {
     rpt_c_quiet_up:   w => 'Without stepping in, your portfolio gained ground.',
     rpt_c_quiet_down: w => w ? 'Down weeks are part of any long-term portfolio.' : 'Down months are part of any long-term portfolio.',
     rpt_c_quiet_flat: w => w ? 'A week without surprises.' : 'A month without surprises.',
+    // v928 · monthly report with the approved template
+    rpt_m_intro:      'Here is how your month went, calmly and with your numbers.',
+    rpt_m_k_now:      'Wealth today',
+    rpt_m_k_since:    (v, d) => `${v} since ${d}`,
+    rpt_m_k_ret:      'Return this month',
+    rpt_m_k_ret_sub:  'Excluding what you add',
+    rpt_m_k_in:       'Added',
+    rpt_m_k_out:      'Withdrawn',
+    rpt_m_k_cash:     'Cash',
+    rpt_m_k_cash_sub: p => `${p} of your wealth`,
+    rpt_m_s_money:    'How your money did',
+    rpt_m_s_movers:   'Your assets this month',
+    rpt_m_s_cash:     'Your cash',
+    rpt_m_s_note:     'This month’s note',
+    rpt_m_l_start:    d => `At the start, on ${d}`,
+    rpt_m_l_end:      d => `At the end, on ${d}`,
+    rpt_m_l_in:       'What you added',
+    rpt_m_l_out:      'What you withdrew',
+    rpt_m_l_flows:    'Contributions and withdrawals',
+    rpt_m_l_none:     'None',
+    rpt_m_l_netzero:  'They balanced out',
+    rpt_m_l_ret:      'Return this month, excluding contributions',
+    rpt_mv_label:     'Price change over the month, in each asset’s currency; it does not measure your return.',
+    rpt_mv_mixed:     (a, b) => `${a}’s price rose the most this month and ${b}’s fell the most.`,
+    rpt_mv_allup:     (a, b) => `The price of your main assets rose this month; ${a}’s the most.`,
+    rpt_mv_alldown:   (a, b) => `The price of your main assets fell this month; ${b}’s fell the most.`,
+    rpt_mv_nonerose:  (a, b) => `None of your main assets rose in price this month; ${b}’s fell the most.`,
+    rpt_mv_flat:      'The price of your main assets barely moved this month.',
+    rpt_mv_context:   'That is normal: some assets move more than others, both ways. That is why a single month, good or bad, says little on its own.',
+    rpt_m_alloc_market: 'You made no trades: the market itself moved your allocation.',
+    rpt_m_cash:       (v, p) => `You hold ${v} in cash, ${p} of your wealth: the part that is not invested.`,
+    rpt_m_l_signnote: 'The return accounts for when each euro came in or went out, so it does not always match subtracting the figures above.',
+    rpt_m_note_on:    'See you next month.',
+    rpt_m_note_down:  'Aurix does not tell you what to do: it tells you what happened so you can decide calmly.',
+    rpt_m_sign:       d => `Until the next report, on ${d}.`,
+    rpt_m_legal:      'This report describes your portfolio from the data you record in Aurix. It is not financial advice or an investment recommendation. The monthly return excludes your contributions and withdrawals.',
     // v927 · import from Excel or CSV
     imp_eyebrow:      'Import',
     imp_title:        'Bring your portfolio from Excel or your broker',
@@ -11267,6 +11362,27 @@ const T = {
     wsbud_kpi_edit_all:   'Review income and expenses',
     wsbud_add_in_s:       'Income',
     wsbud_add_out_s:      'Expense',
+    wsbud_kind_aria:      'Type',
+    wsbud_kind_fixed:     'Fixed',
+    wsbud_kind_variable:  'Variable',
+    wsbud_kind_owner:     'My company',
+    wsbud_kind_spend:     'Expense',
+    wsbud_kind_saving:    'Saving',
+    wsbud_kind_invest:    'Investment',
+    wsbud_scope_aria:     'Apply the change',
+    wsbud_scope_always:   'Always',
+    wsbud_scope_month:    'Only {m}',
+    wsbud_scope_base:     'Usual: {a}',
+    wsbud_oneoff_title:   'One-off expenses',
+    wsbud_oneoff_add:     'One-off',
+    wsbud_oneoff_hint:    'A one-time expense, in its month. For example, home insurance.',
+    wsbud_oneoff_ph:      'Home insurance',
+    wsbud_oneoff_new:     'One-off expense',
+    wsbud_oneoff_tag:     'One-off',
+    wsbud_oneoff_month:   'Month',
+    wsbud_oneoff_name:    'Item',
+    wsbud_oneoff_amt:     'Amount',
+    wsbud_oneoff_del:     'Remove one-off expense',
     wsbud_br_amt_aria:    '{n}: {a}. Edit amount',
     wsbud_row_edit_aria:  'Edit {n}',
     wsbud_ed_all:         'Income and expenses',
@@ -11309,6 +11425,7 @@ const T = {
     wspl_share_reached:   'of the goal · goal reached',
     wspl_m_surplus:       'Surplus',
     wspl_m_expenses:      'Expenses',
+    wspl_m_outflows:      'Outflows',
     wspl_m_pending:       'Pending',
     wspl_m_collected:     'Collected',
     wspl_m_units:         'Properties',
@@ -11343,6 +11460,7 @@ const T = {
     wspl_sim:             'Projection',
     wspl_m_overdue:       'Overdue',
     wspl_spend:           'Spending breakdown',
+    wspl_spend_out:       'Outflows breakdown',
     wspl_share_contrib:   'contributed',
     wspl_share_invested:  'invested',
     wspl_share_invested_help: 'What you put in (starting capital and contributions) out of the final amount. The rest is growth.',
@@ -27630,7 +27748,7 @@ function _wsPlanMetrics(p) {
       const fr = Number(r.income) - Number(r.expenses);
       const head = fr < 0 ? m('wspl_m_deficit', '−' + _wsMoneyIn(Math.abs(fr), _PCCY)) : m('wspl_m_avail', _wsMoneyIn(fr, _PCCY));
       head.tone = fr < 0 ? 'neg' : 'pos';
-      return [head, m('wspl_m_income', _wsMoneyIn(r.income, _PCCY)), m('wspl_m_expenses', _wsMoneyIn(r.expenses, _PCCY))];
+      return [head, m('wspl_m_income', (r.incomeEstimated ? '≈ ' : '') + _wsMoneyIn(r.income, _PCCY)), m(r.saved > 0 ? 'wspl_m_outflows' : 'wspl_m_expenses', _wsMoneyIn(r.expenses, _PCCY))];
     }
     if (p.type === 'receivables_app') {
       const r = calculateReceivables(inp.items);
@@ -27816,7 +27934,7 @@ function _wsPlanSpendHtml(p) {
   // visualización: «900 US$» sobre una tarjeta en euros). Un documento antiguo sin moneda declarada
   // se anuncia sin símbolo, igual que se pinta.
   const _sccy = _wsDocCurrencyOf(p);
-  const lbl = t('wspl_spend') + ': ' + top.map(x => x.name + ' ' + _wsMoneyIn(Number(x.value), _sccy)).join(', ');
+  const lbl = t(r.saved > 0 ? 'wspl_spend_out' : 'wspl_spend') + ': ' + top.map(x => x.name + ' ' + _wsMoneyIn(Number(x.value), _sccy)).join(', ');
   // §4 · MINIDONUT, el MISMO reparto que el anillo de la herramienta (mismas partidas, mismos
   // colores, mismo denominador: el total de gastos). Al lado, la partida que manda y su peso.
   // El color de un DATO viene del motor y va en el elemento, nunca como `style`.
@@ -27833,7 +27951,7 @@ function _wsPlanSpendHtml(p) {
     + '<svg class="wspl-spend wspl-ring" viewBox="0 0 40 40" role="img" aria-label="' + esc(lbl) + '">'
     +   '<circle cx="20" cy="20" r="' + R + '" fill="none" stroke="rgba(120,160,255,0.14)" stroke-width="6"/>'
     +   '<g transform="rotate(-90 20 20)">' + arcs + '</g></svg>'
-    + '<span class="wspl-share-t" aria-hidden="true">' + esc(t('wspl_spend')) + ' · <b>' + esc(lead.name) + ' ' + leadPct + '%</b></span>'
+    + '<span class="wspl-share-t" aria-hidden="true">' + esc(t(r.saved > 0 ? 'wspl_spend_out' : 'wspl_spend')) + ' · <b>' + esc(lead.name) + ' ' + leadPct + '%</b></span>'
     + '</span>';
 }
 // La barra es SVG-menos: dos cajas con su ancho en porcentaje. Sin librería, sin canvas y sin
@@ -32976,6 +33094,7 @@ function _wsBudgetRows(inp) {
       labelKey: typeof r.labelKey === 'string' ? r.labelKey : null,
       label: typeof r.label === 'string' ? r.label : null,
       amount: r.amount == null ? 0 : r.amount,
+      kind: _wsBudgetKindOk(r.type, r.kind) ? r.kind : null,
       color: r.type === 'expense' ? ((typeof r.color === 'string' && /^#[0-9a-fA-F]{6}$/.test(r.color)) ? r.color : _wsBudgetColorFor(id)) : null,
       order: Number.isFinite(Number(r.order)) ? Number(r.order) : i });
   });
@@ -32989,25 +33108,70 @@ function _wsBudgetRowName(r) {
   return (typeof d === 'string' && d) ? d : (r && r.type === 'income' ? t('wsbud_new_income') : t('wsbud_new_expense'));
 }
 
-function calculateMonthlyBudget(inp) {
+// ── TIPOS, EXCEPCIONES DE UN MES Y GASTOS PUNTUALES (todo opcional, dentro de `inputs`) ──────
+// · `row.kind` — ingreso: 'fixed' | 'variable' | 'owner' (lo que te pagas de tu empresa);
+//   gasto: 'spend' | 'saving' | 'invest'. Sin declarar se lee como fijo / gasto, y NO cambia
+//   ninguna cifra: sólo dice qué es cada línea. Un ingreso variable es su importe HABITUAL, una
+//   estimación (no hay meses reales guardados de los que sacar una media).
+// · `inputs.monthly['YYYY-MM'][rowId]` — «sólo este mes»: el importe de esa línea ESE mes. El
+//   importe de la fila sigue siendo el de todos los meses («a partir de ahora»).
+// · `inputs.oneoffs[] = { id, month, label, amount }` — un gasto que ocurre UNA vez, en su mes.
+// El mes que se calcula es el del documento (`periodKey`) o, sin él, el actual. Un presupuesto
+// sin excepciones ni puntuales da EXACTAMENTE el mismo resultado que antes.
+const _WSBUD_KINDS = Object.freeze({ income: ['fixed', 'variable', 'owner'], expense: ['spend', 'saving', 'invest'] });
+function _wsBudgetKindOk(type, kind) { return !!(_WSBUD_KINDS[type] && _WSBUD_KINDS[type].indexOf(kind) >= 0); }
+function _wsBudgetKindOf(r) { return (r && _wsBudgetKindOk(r.type, r.kind)) ? r.kind : (r && r.type === 'income' ? 'fixed' : 'spend'); }
+function _wsBudgetMonthKey(inp, monthKey) {
+  if (/^\d{4}-\d{2}$/.test(String(monthKey || ''))) return String(monthKey);
+  const pk = inp && inp.periodKey;
+  return /^\d{4}-\d{2}$/.test(String(pk || '')) ? String(pk) : _wsBudgetCurrentPeriod();
+}
+function _wsBudgetMonthMap(inp, mk) {
+  const all = inp && inp.monthly && typeof inp.monthly === 'object' ? inp.monthly : null;
+  const m = all && all[mk] && typeof all[mk] === 'object' ? all[mk] : null;
+  return m || {};
+}
+function _wsBudgetOneoffs(inp) {
+  const list = inp && Array.isArray(inp.oneoffs) ? inp.oneoffs : [];
+  return list.filter(o => o && typeof o.id === 'string' && /^\d{4}-\d{2}$/.test(String(o.month || '')));
+}
+// El importe de una fila EN un mes: el de la excepción si existe, si no el de siempre.
+function _wsBudgetAmountIn(inp, r, mk) {
+  const m = _wsBudgetMonthMap(inp, mk);
+  return Object.prototype.hasOwnProperty.call(m, r.id) ? m[r.id] : r.amount;
+}
+function calculateMonthlyBudget(inp, monthKey) {
   inp = inp || {};
   const num = v => Math.max(0, _wsNum(v));  // WS.15A tolerant parse
   // MISMA ARITMÉTICA sobre las filas: Σ ingresos − Σ gastos. Un documento antiguo
   // se lee como sus diez filas de siempre y da exactamente el mismo resultado.
+  const mk = _wsBudgetMonthKey(inp, monthKey);
   const rows = _wsBudgetRows(inp);
-  const income = rows.filter(r => r.type === 'income').reduce((s, r) => s + num(r.amount), 0);
+  const amt = r => num(_wsBudgetAmountIn(inp, r, mk));
+  const income = rows.filter(r => r.type === 'income').reduce((s, r) => s + amt(r), 0);
   const items = rows.filter(r => r.type === 'expense').map(r => ({ k: r.id, id: r.id, label: r.labelKey,
-    name: _wsBudgetRowName(r), color: r.color, value: num(r.amount) }));
+    name: _wsBudgetRowName(r), color: r.color, value: amt(r), kind: _wsBudgetKindOf(r) }));
+  // Los puntuales de ESTE mes son gastos de este mes, y entran en el reparto con su nombre.
+  _wsBudgetOneoffs(inp).filter(o => o.month === mk).forEach(o => {
+    items.push({ k: o.id, id: o.id, label: null, name: (typeof o.label === 'string' && o.label.trim()) ? o.label.trim() : t('wsbud_oneoff_new'),
+      color: _wsBudgetColorFor(o.id), value: num(o.amount), kind: 'spend', oneoff: true });
+  });
   const expenses = items.reduce((s, it) => s + it.value, 0);
+  const saved = items.filter(it => it.kind === 'saving' || it.kind === 'invest').reduce((s, it) => s + it.value, 0);
+  const incomeEstimated = rows.some(r => r.type === 'income' && _wsBudgetKindOf(r) === 'variable' && amt(r) > 0);
   const free = income - expenses;
   // ── §F · CON INGRESOS CERO LA TASA DE AHORRO NO EXISTE ────────────────────
   // Devolvía 0, y la superficie pintaba «0 %»: eso afirma que no ahorras nada,
   // cuando lo cierto es que la razón NO SE PUEDE CALCULAR —su denominador es cero—.
   // §F lo dice por su nombre: «Ingresos cero: no aplicable». `null` no es 0, y así
   // la superficie puede escribir «no aplicable» en vez de un cero falso.
-  const saveRate = income > 0 ? (free / income) * 100 : null;
+  // Presupuesto C — la TASA DE AHORRO es lo que no se consume: lo que sobra MÁS lo apartado a
+  // propósito (líneas de ahorro e inversión). «Te queda» (`freeRate`) sigue siendo sólo lo que
+  // sobra. Sin líneas de ahorro las dos coinciden y la cifra es la de siempre.
+  const saveRate = income > 0 ? ((free + saved) / income) * 100 : null;
+  const freeRate = income > 0 ? (free / income) * 100 : null;
   return {
-    income, expenses, free, saveRate, items,
+    income, expenses, free, saveRate, freeRate, items, month: mk, saved, incomeEstimated,
     // El DENOMINADOR, declarado: la tasa es sobre INGRESOS, no sobre gastos ni
     // sobre patrimonio, y §F exige explicarlo.
     saveRateBasis: income > 0 ? 'share_of_income' : null,
@@ -33082,7 +33246,8 @@ function _wsBudgetDonutHtml(res, sel) {
 // cero también aparecen —son partidas declaradas—, y su % sólo se publica si hay gasto que repartir.
 function _wsBudgetBreakHtml(inp, res) {
   const esc = _intccEsc;
-  const rows = _wsBudgetRows(inp).filter(r => r.type === 'expense');
+  const rows = _wsBudgetRows(inp).filter(r => r.type === 'expense')
+    .concat(res.items.filter(it => it.oneoff).map(it => ({ id: it.id, type: 'expense', labelKey: null, label: it.name, color: it.color, oneoff: true })));
   if (!rows.length) return '';
   const val = new Map(res.items.map(it => [it.id, it.value]));
   const list = rows.map((r, i) => [r, i]).sort((a, b) => ((val.get(b[0].id) || 0) - (val.get(a[0].id) || 0)) || (a[1] - b[1])).map(x => x[0]);
@@ -33092,7 +33257,7 @@ function _wsBudgetBreakHtml(inp, res) {
     const pct = res.expenses > 0 ? Math.round(v / res.expenses * 100) + '%' : '';
     return `<li class="wsbud-br${_wsBudSel === r.id ? ' is-sel' : ''}" data-wsbud-br="${esc(r.id)}">`
       + `<i class="wsbud-br-dot" style="background:${esc(r.color)}" aria-hidden="true"></i>`
-      + `<button type="button" class="wsbud-br-n" data-wsbud-edit="${esc(r.id)}" data-wsbud-focus="name" aria-label="${esc(String(t('wsbud_name_aria')).replace('{n}', name))}">${esc(name)}</button>`
+      + `<button type="button" class="wsbud-br-n" data-wsbud-edit="${esc(r.id)}" data-wsbud-focus="name" aria-label="${esc(String(t('wsbud_name_aria')).replace('{n}', name))}">${esc(name)}${r.oneoff ? `<span class="wsbud-br-tag">${esc(t('wsbud_oneoff_tag'))}</span>` : ''}</button>`
       + `<button type="button" class="wsbud-br-a" data-wsbud-edit="${esc(r.id)}" data-wsbud-focus="amt" aria-label="${esc(String(t('wsbud_br_amt_aria')).replace('{n}', name).replace('{a}', money))}">${esc(money)}</button>`
       + `<span class="wsbud-br-p">${pct}</span>`
       + `<button type="button" class="wsbud-br-ed" data-wsbud-edit="${esc(r.id)}" data-wsbud-focus="name" aria-label="${esc(String(t('wsbud_row_edit_aria')).replace('{n}', name))}">${pen}</button>`
@@ -33171,8 +33336,8 @@ function _wsPeriodOptions(current) {
 // El RESUMEN y el PERIODO, arriba del todo. Antes el usuario tenía que cruzar
 // diez campos para ver cuánto le queda, que es la única cifra por la que abre
 // esta plantilla.
-// §11 — EL PERIODO, COMPACTO Y EN LA CABECERA. No se elimina porque tiene función demostrada: no
-// entra en `calculateMonthlyBudget` (cero referencias) pero vive en `inputs`, así que viaja en el
+// §11 — EL PERIODO, COMPACTO Y EN LA CABECERA. No se elimina porque tiene función demostrada:
+// es el MES que calcula `calculateMonthlyBudget` (excepciones y puntuales; sin él, el actual) y vive en `inputs`, así que viaja en el
 // payload del documento con la sincronización, y `_wsSaveCandidates` lo usa para DISTINGUIR un
 // documento de otro en el selector. Un control con función no se retira; un control secundario
 // tampoco se queda con una franja entera del móvil.
@@ -33217,7 +33382,7 @@ function _wsBudgetTopHtml(inp) {
   return `
     <div class="wsbud-top">
       <div class="wsbud-kpis">
-        ${kpi('income', 'data-ws-accent="in"', t('wstool_bud_income_t'), _wsMoney(res.income), '', t('wsbud_kpi_edit_in'))}
+        ${kpi('income', 'data-ws-accent="in"', t('wstool_bud_income_t'), (res.incomeEstimated ? '≈ ' : '') + _wsMoney(res.income), '', t('wsbud_kpi_edit_in'))}
         ${kpi('expense', 'data-ws-accent="out"', t('wstool_bud_expenses_t'), _wsMoney(res.expenses), '', t('wsbud_kpi_edit_out'))}
         ${kpi('all', 'data-ws-accent="info"', t('wstool_bud_avail'), _wsMoney(res.free), res.free < 0 ? 'is-neg' : 'is-pos', t('wsbud_kpi_edit_all'))}
       </div>
@@ -33232,7 +33397,7 @@ function _wsBudgetReading(res) {
   if (res.deficit) return String(t('wstool_bud_read_deficit') || '').replace('{d}', _wsMoney(Math.abs(res.free)));
   if (!res.applicable) return t('wstool_bud_read_noincome');
   if (res.free === 0) return t('wsbud_read_zero');
-  return String(t('wstool_bud_read_neutral') || '').replace('{r}', String(Math.round(res.saveRate)));
+  return String(t('wstool_bud_read_neutral') || '').replace('{r}', String(Math.round(res.freeRate)));
 }
 // C6 — la conclusión, en una franja propia bajo el reparto. Mismo texto de siempre; el tono sólo
 // distingue queda / cero / falta, sin rojo de alarma (el déficit usa el ámbar del KPI).
@@ -33275,19 +33440,46 @@ function _wsBudgetHelpHtml(inp) {
 // El nombre se lee como TEXTO (un botón sin caja) y al pulsarlo pasa a campo con el
 // contenido seleccionado. Así no hay veinte cajas pesadas en pantalla y un nombre
 // largo se parte por palabras en vez de recortarse dentro de un `<input>`.
+// El TIPO de la línea, en una pastilla discreta con selector nativo (la mejor hoja de opciones
+// en móvil, y accesible sin más). Sin declarar se enseña el tipo por defecto, atenuado.
+function _wsBudgetKindHtml(r) {
+  const esc = _intccEsc, k = _wsBudgetKindOf(r), set = _wsBudgetKindOk(r.type, r.kind);
+  const opts = _WSBUD_KINDS[r.type] || [];
+  return `<label class="wsbud-kind${set ? ' is-set' : ''}" data-kind="${esc(k)}"><span class="intcc-sr-only">${esc(t('wsbud_kind_aria'))}</span>`
+    + `<span class="wsbud-kind-t">${esc(t('wsbud_kind_' + k))}</span><select data-wsbud-kind="${esc(r.id)}">${opts.map(o => `<option value="${o}"${o === k ? ' selected' : ''}>${esc(t('wsbud_kind_' + o))}</option>`).join('')}</select>`
+    + `<svg viewBox="0 0 10 10" aria-hidden="true"><path d="M2.5 4l2.5 2.5L7.5 4"/></svg></label>`;
+}
+// «¿Siempre o sólo este mes?» — aparece SÓLO tras cambiar un importe que ya tenía valor, o si la
+// línea ya tiene una excepción ese mes. El cambio ya está aplicado como «siempre»; un toque lo
+// convierte en una excepción del mes, y otro lo devuelve. Nunca bloquea ni pregunta antes.
+var _wsBudTouched = {};   // id → importe de siempre ANTES del cambio de esta edición
+function _wsBudgetScopeHtml(r) {
+  const esc = _intccEsc, inp = _wsToolInputs || {};
+  const mk = _wsBudgetMonthKey(inp), mm = _wsBudgetMonthMap(inp, mk);
+  const has = Object.prototype.hasOwnProperty.call(mm, r.id);
+  if (!has && !_wsBudTouched[r.id]) return '';
+  const b = (v, on, lbl) => `<button type="button" class="wsbud-scope-b${on ? ' is-on' : ''}" data-wsbud-scope="${esc(r.id)}" data-v="${v}" aria-pressed="${on}">${esc(lbl)}</button>`;
+  return `<div class="wsbud-scope" role="group" aria-label="${esc(t('wsbud_scope_aria'))}">`
+    + b('always', !has, t('wsbud_scope_always')) + b('month', has, String(t('wsbud_scope_month')).replace('{m}', _wsPeriodLabelShort(mk)))
+    + (has ? `<span class="wsbud-scope-base">${esc(String(t('wsbud_scope_base')).replace('{a}', _wsMoney(_wsNum(r.amount))))}</span>` : '')
+    + `</div>`;
+}
 function _wsBudgetRowHtml(r) {
   const esc = _intccEsc;
   const name = _wsBudgetRowName(r);
+  const v = _wsBudgetAmountIn(_wsToolInputs || {}, r, _wsBudgetMonthKey(_wsToolInputs || {}));
   return `
     <div class="wsbud-row${_wsBudSel === r.id ? ' is-sel' : ''}" data-wsbud-row="${esc(r.id)}">
       <div class="wsbud-row-head">
         <button type="button" class="wsbud-name" data-wsbud-rename="${esc(r.id)}" aria-label="${esc(String(t('wsbud_name_aria')).replace('{n}', name))}">${esc(name)}</button>
+        ${_wsBudgetKindHtml(r)}
         <button type="button" class="wsbud-del" data-wsbud-del="${esc(r.id)}" aria-label="${esc(String(t('wsbud_del_aria')).replace('{n}', name))}"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7"/></svg></button>
       </div>
       <span class="ws4-field-input">
-        <input class="ws4-num" type="text" inputmode="decimal" autocomplete="off" data-wsbud-amt="${esc(r.id)}" aria-label="${esc(String(t('wsbud_amt_aria')).replace('{n}', name))}" value="${esc(_wsFormatInputNumber(r.amount != null ? r.amount : 0))}">
+        <input class="ws4-num" type="text" inputmode="decimal" autocomplete="off" data-wsbud-amt="${esc(r.id)}" aria-label="${esc(String(t('wsbud_amt_aria')).replace('{n}', name))}" value="${esc(_wsFormatInputNumber(v != null ? v : 0))}">
         ${_wsFieldUnitHtml('€')}
       </span>
+      <div class="wsbud-scope-slot" data-wsbud-scopeslot="${esc(r.id)}">${_wsBudgetScopeHtml(r)}</div>
     </div>`;
 }
 // §7 — «AÑADIR» VA EN LA CABECERA DE SU BLOQUE. Al pie de la lista obligaba a recorrer todas
@@ -33353,6 +33545,14 @@ function _wsBudgetOnAmount(el) {
   const id = el.getAttribute('data-wsbud-amt');
   const rows = _wsBudgetRows(_wsToolInputs);
   const i = rows.findIndex(r => r.id === id); if (i < 0) return;
+  const mk = _wsBudgetMonthKey(_wsToolInputs), mm = _wsBudgetMonthMap(_wsToolInputs, mk);
+  if (Object.prototype.hasOwnProperty.call(mm, id)) {
+    // La línea tiene excepción este mes: lo que se escribe es la excepción, no el importe de siempre.
+    const same = _wsNum(mm[id]) === _wsNum(el.value) && String(el.value).trim() !== '';
+    _wsBudgetMonthSet(mk, id, el.value, same);
+    if (!same) _wsBudgetRepaint();
+    return;
+  }
   const prev = rows[i].amount, next = el.value;
   // EL MISMO NÚMERO NO ES UNA EDICIÓN. Al salir del campo el formateador reemite su forma
   // canónica («1.400» → «1400»): se guarda esa forma, pero sin ensuciar el borrador y sin
@@ -33362,8 +33562,126 @@ function _wsBudgetOnAmount(el) {
   const same = String(prev) === String(next)
     || (String(prev).trim() !== '' && String(next).trim() !== '' && _wsNum(prev) === _wsNum(next));
   rows[i] = Object.assign({}, rows[i], { amount: next });   // WS.15A: crudo durante la edición
+  // Primer cambio real de un importe que YA tenía valor: se recuerda el de antes para poder
+  // ofrecer «sólo este mes». Rellenar una línea vacía no es una excepción de nadie.
+  if (!same && !_wsBudTouched[id] && _wsNum(prev) > 0) _wsBudTouched[id] = { from: prev };
   _wsBudgetSetRows(rows, same);
   if (!same) _wsBudgetRepaint();
+}
+// Escribe (o borra con `undefined`) la excepción de una línea en un mes. Objetos NUEVOS: el
+// borrador nunca comparte referencias con el documento del que salió.
+function _wsBudgetMonthSet(mk, id, value, quiet) {
+  const inp = _wsToolInputs; if (!inp) return;
+  const all = Object.assign({}, (inp.monthly && typeof inp.monthly === 'object') ? inp.monthly : {});
+  const m = Object.assign({}, all[mk] || {});
+  if (value === undefined) delete m[id]; else m[id] = value;
+  if (Object.keys(m).length) all[mk] = m; else delete all[mk];
+  inp.monthly = all;
+  if (!quiet) _wsToolDirty = true;
+  try { _wsToolStateSet(_wsToolActive, inp); } catch (_) {}
+}
+function _wsBudgetScope(id, v) {
+  const rows = _wsBudgetRows(_wsToolInputs);
+  const i = rows.findIndex(r => r.id === id); if (i < 0) return;
+  const mk = _wsBudgetMonthKey(_wsToolInputs), mm = _wsBudgetMonthMap(_wsToolInputs, mk);
+  const has = Object.prototype.hasOwnProperty.call(mm, id);
+  if (v === 'month' && !has) {
+    // El cambio pasa a ser SÓLO de este mes: la excepción toma el importe nuevo y la línea
+    // recupera el de siempre.
+    const touched = _wsBudTouched[id];
+    _wsBudgetMonthSet(mk, id, rows[i].amount);
+    if (touched) { rows[i] = Object.assign({}, rows[i], { amount: touched.from }); _wsBudgetSetRows(rows); }
+  } else if (v === 'always' && has) {
+    // La excepción pasa a ser el importe de siempre.
+    if (!_wsBudTouched[id]) _wsBudTouched[id] = { from: rows[i].amount };
+    rows[i] = Object.assign({}, rows[i], { amount: mm[id] });
+    _wsBudgetSetRows(rows);
+    _wsBudgetMonthSet(mk, id, undefined);
+  } else return;
+  const root = _wsBudgetRoot();
+  const slot = root && root.querySelector('[data-wsbud-scopeslot="' + id + '"]');
+  const r = _wsBudgetRows(_wsToolInputs).find(x => x.id === id);
+  if (slot && r) { slot.innerHTML = _wsBudgetScopeHtml(r); const b = slot.querySelector('[data-v="' + v + '"]'); if (b) b.focus(); }
+  _wsBudgetRepaint();
+}
+function _wsBudgetScopeSlotSync(id) {
+  const root = _wsBudgetRoot();
+  const slot = root && root.querySelector('[data-wsbud-scopeslot="' + id + '"]');
+  const r = _wsBudgetRows(_wsToolInputs).find(x => x.id === id);
+  if (slot && r) slot.innerHTML = _wsBudgetScopeHtml(r);
+}
+function _wsBudgetSetKind(id, kind) {
+  const rows = _wsBudgetRows(_wsToolInputs);
+  const i = rows.findIndex(r => r.id === id); if (i < 0 || !_wsBudgetKindOk(rows[i].type, kind)) return;
+  rows[i] = Object.assign({}, rows[i], { kind: kind });
+  _wsBudgetSetRows(rows);
+  const root = _wsBudgetRoot(); const lab = root && root.querySelector('[data-wsbud-kind="' + id + '"]');
+  if (lab && lab.parentNode) {
+    lab.parentNode.classList.add('is-set'); lab.parentNode.setAttribute('data-kind', kind);
+    const tx = lab.parentNode.querySelector('.wsbud-kind-t'); if (tx) tx.textContent = t('wsbud_kind_' + kind);
+  }
+  _wsBudgetRepaint();
+}
+// ── GASTOS PUNTUALES ──────────────────────────────────────────────────────────────────────
+// Un gasto que ocurre una vez («el seguro de la casa, en marzo»). Se ven los de este mes en
+// adelante y el del mes del documento; los pasados siguen guardados, sólo no estorban.
+function _wsBudgetOneoffMonths(cur, docMonth) {
+  const out = []; const now = new Date();
+  for (let i = 0; i <= 12; i++) { const d = new Date(now.getFullYear(), now.getMonth() + i, 1); out.push(String(d.getFullYear()) + '-' + String(d.getMonth() + 1).padStart(2, '0')); }
+  [docMonth, cur].forEach(k => { if (k && out.indexOf(k) < 0) out.push(k); });
+  return out.sort();
+}
+function _wsBudgetOneoffsHtml(inp) {
+  const esc = _intccEsc;
+  const mk = _wsBudgetMonthKey(inp), now = _wsBudgetCurrentPeriod();
+  const list = _wsBudgetOneoffs(inp).filter(o => o.month >= now || o.month === mk)
+    .sort((a, b) => (a.month < b.month ? -1 : a.month > b.month ? 1 : 0));
+  const row = o => `<div class="wsbud-oo" data-wsbud-oo="${esc(o.id)}">
+      <label class="wsbud-oo-m"><span class="intcc-sr-only">${esc(t('wsbud_oneoff_month'))}</span><select data-wsbud-oo-month="${esc(o.id)}">${_wsBudgetOneoffMonths(o.month, mk).map(k => `<option value="${k}"${k === o.month ? ' selected' : ''}>${esc(_wsPeriodLabelShort(k))}</option>`).join('')}</select></label>
+      <input class="wsbud-oo-n" type="text" maxlength="${_WSBUD_LABEL_MAX}" autocomplete="off" data-wsbud-oo-name="${esc(o.id)}" placeholder="${esc(t('wsbud_oneoff_ph'))}" aria-label="${esc(t('wsbud_oneoff_name'))}" value="${esc(typeof o.label === 'string' ? o.label : '')}">
+      <span class="ws4-field-input wsbud-oo-a"><input class="ws4-num" type="text" inputmode="decimal" autocomplete="off" data-wsbud-oo-amt="${esc(o.id)}" aria-label="${esc(t('wsbud_oneoff_amt'))}" value="${esc(_wsFormatInputNumber(o.amount != null ? o.amount : ''))}">${_wsFieldUnitHtml('€')}</span>
+      <button type="button" class="wsbud-del" data-wsbud-oo-del="${esc(o.id)}" aria-label="${esc(t('wsbud_oneoff_del'))}"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7"/></svg></button>
+    </div>`;
+  return `<section class="wsbud-oos">
+      <header class="wsbud-oos-head"><h4 class="wsbud-oos-t">${esc(t('wsbud_oneoff_title'))}</h4>
+        <button type="button" class="wsbud-add is-compact" data-wsbud-oo-add><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3.5v9M3.5 8h9"/></svg>${esc(t('wsbud_oneoff_add'))}</button></header>
+      ${list.length ? `<div class="wsbud-oo-list">${list.map(row).join('')}</div>` : `<p class="wsbud-oos-hint">${esc(t('wsbud_oneoff_hint'))}</p>`}
+    </section>`;
+}
+function _wsBudgetOneoffsSet(list, quiet) {
+  const inp = _wsToolInputs; if (!inp) return;
+  inp.oneoffs = list.map(o => Object.assign({}, o));
+  if (!quiet) _wsToolDirty = true;
+  try { _wsToolStateSet(_wsToolActive, inp); } catch (_) {}
+}
+function _wsBudgetOneoffsRepaint(focusSel) {
+  const root = _wsBudgetRoot(); const host = root && root.querySelector('[data-wsbud-oohost]'); if (!host) return;
+  host.innerHTML = _wsBudgetOneoffsHtml(_wsToolInputs);
+  if (focusSel) { const f = host.querySelector(focusSel); if (f) { try { f.focus({ preventScroll: true }); } catch (_) { f.focus(); } try { f.scrollIntoView({ block: 'nearest' }); } catch (_) {} } }
+}
+function _wsBudgetOneoffAdd() {
+  const list = _wsBudgetOneoffs(_wsToolInputs);
+  if (list.length >= _WSBUD_ROW_MAX) return;
+  const d = new Date(); const nx = new Date(d.getFullYear(), d.getMonth() + 1, 1);
+  const id = 'o' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  list.push({ id: id, month: String(nx.getFullYear()) + '-' + String(nx.getMonth() + 1).padStart(2, '0'), label: '', amount: '' });
+  _wsBudgetOneoffsSet(list);
+  _wsBudgetOneoffsRepaint('[data-wsbud-oo-name="' + id + '"]');
+}
+function _wsBudgetOneoffEdit(id, field, value) {
+  const list = _wsBudgetOneoffs(_wsToolInputs);
+  const i = list.findIndex(o => o.id === id); if (i < 0) return;
+  if (field === 'month' && !/^\d{4}-\d{2}$/.test(String(value))) return;
+  const same = field === 'amount' ? (_wsNum(list[i].amount) === _wsNum(value) && String(value).trim() !== '') : list[i][field] === value;
+  list[i] = Object.assign({}, list[i], { [field]: field === 'label' ? String(value).slice(0, _WSBUD_LABEL_MAX) : value });
+  _wsBudgetOneoffsSet(list, same);
+  if (!same) _wsBudgetRepaint();
+}
+function _wsBudgetOneoffDel(id) {
+  const list = _wsBudgetOneoffs(_wsToolInputs).filter(o => o.id !== id);
+  _wsBudgetOneoffsSet(list);
+  _wsBudgetOneoffsRepaint('[data-wsbud-oo-add]');
+  _wsBudgetRepaint();
 }
 function _wsBudgetSelect(id) {
   _wsBudSel = (id && _wsBudSel !== id) ? id : null;
@@ -33402,6 +33720,8 @@ function _wsBudgetDelete(id) {
     const next = _wsBudgetRows(_wsToolInputs).filter(x => x.id !== id);
     if (_wsBudSel === id) _wsBudSel = null;
     _wsBudgetSetRows(next);
+    const mo = (_wsToolInputs && _wsToolInputs.monthly) || {};
+    Object.keys(mo).forEach(k => { if (mo[k] && Object.prototype.hasOwnProperty.call(mo[k], id)) _wsBudgetMonthSet(k, id, undefined); });
     _wsBudgetRepaintList(r.type);
     _wsBudgetRepaint();
     const root = _wsBudgetRoot(); const add = root && root.querySelector('[data-wsbud-add="' + r.type + '"]');
@@ -33494,6 +33814,7 @@ function _wsBudgetEditorHtml(inp, mode) {
       <section class="wsbud-ed-sec" data-wsbud-block="${type}">
         ${one ? '' : `<header class="wsbud-blockhead"><h4 class="wsh-title">${esc(secT(type))}</h4>${slot(type)}</header>`}
         <div class="wsbud-list" data-wsbud-list="${type}">${_wsBudgetListHtml(inp, type)}</div>
+        ${type === 'expense' ? `<div data-wsbud-oohost>${_wsBudgetOneoffsHtml(inp)}</div>` : ''}
       </section>`).join('');
   return `<div class="wsbud-ed" data-wsbud-ed="${esc(mode)}">
       <div class="wsbud-ed-scrim" data-wsbud-ed-close aria-hidden="true"></div>
@@ -33522,11 +33843,12 @@ function _wsBudgetEditorOpen(mode, opener, focus) {
   const root = _wsBudgetRoot(); if (!root || !_wsToolInputs) return false;
   const host = root.querySelector('[data-wsbud-edhost]'); if (!host) return false;
   _wsBudEd = { mode: mode, opener: opener || null, back: _wsBudgetEdBack(opener) };
+  _wsBudTouched = {};
   host.innerHTML = _wsBudgetEditorHtml(_wsToolInputs, mode);
   const layer = host.querySelector('.wsbud-ed');
   requestAnimationFrame(() => { if (layer && layer.isConnected) layer.classList.add('is-open'); });
   if (focus && focus.id && focus.what === 'name') { _wsBudgetRenameStart(focus.id); return true; }
-  const f = (focus && focus.id && host.querySelector('[data-wsbud-amt="' + focus.id + '"]'))
+  const f = (focus && focus.id && (host.querySelector('[data-wsbud-amt="' + focus.id + '"]') || host.querySelector('[data-wsbud-oo-amt="' + focus.id + '"]')))
     || host.querySelector('[data-wsbud-amt]') || host.querySelector('[data-wsbud-add]');
   if (f) { try { f.focus({ preventScroll: true }); } catch (_) { f.focus(); } try { if (f.select) f.select(); } catch (_) {} try { f.scrollIntoView({ block: 'nearest' }); } catch (_) {} }
   return true;
@@ -33585,6 +33907,15 @@ function _wsBudgetWire() {
     const el = e.target; if (!el || !el.getAttribute || !_wsBudgetRoot()) return;
     if (el.hasAttribute('data-wsbud-amt')) _wsBudgetOnAmount(el);
     else if (el.hasAttribute('data-wsbud-name-in')) _wsBudgetOnNameInput(el);
+    else if (el.hasAttribute('data-wsbud-oo-amt')) _wsBudgetOneoffEdit(el.getAttribute('data-wsbud-oo-amt'), 'amount', el.value);
+    else if (el.hasAttribute('data-wsbud-oo-name')) _wsBudgetOneoffEdit(el.getAttribute('data-wsbud-oo-name'), 'label', el.value);
+  });
+  document.addEventListener('change', e => {
+    const el = e.target; if (!el || !el.getAttribute || !_wsBudgetRoot()) return;
+    if (el.hasAttribute('data-wsbud-kind')) _wsBudgetSetKind(el.getAttribute('data-wsbud-kind'), el.value);
+    else if (el.hasAttribute('data-wsbud-oo-month')) { _wsBudgetOneoffEdit(el.getAttribute('data-wsbud-oo-month'), 'month', el.value); }
+    // Al terminar de escribir un importe aparece (si toca) «Siempre · Sólo este mes».
+    else if (el.hasAttribute('data-wsbud-amt')) _wsBudgetScopeSlotSync(el.getAttribute('data-wsbud-amt'));
   });
   document.addEventListener('click', e => {
     const root = _wsBudgetRoot(); if (!root || !e.target || !e.target.closest) return;
@@ -33598,6 +33929,9 @@ function _wsBudgetWire() {
     if ((b = q('[data-wsbud-seg]'))) { _wsBudgetSelect(b.getAttribute('data-wsbud-seg')); return; }
     if ((b = q('[data-wsbud-rename]'))) { _wsBudgetRenameStart(b.getAttribute('data-wsbud-rename')); return; }
     if ((b = q('[data-wsbud-del]'))) { _wsBudgetDelete(b.getAttribute('data-wsbud-del')); return; }
+    if ((b = q('[data-wsbud-scope]'))) { _wsBudgetScope(b.getAttribute('data-wsbud-scope'), b.getAttribute('data-v')); return; }
+    if ((b = q('[data-wsbud-oo-add]'))) { _wsBudgetOneoffAdd(); return; }
+    if ((b = q('[data-wsbud-oo-del]'))) { _wsBudgetOneoffDel(b.getAttribute('data-wsbud-oo-del')); return; }
     if ((b = q('[data-wsbud-add]'))) { _wsBudgetAdd(b.getAttribute('data-wsbud-add')); return; }
     if ((b = q('[data-wsbud-goto]'))) { _wsBudgetEditorOpen('expense', b); return; }
     // Pulsar FUERA del gráfico devuelve el estado general.
@@ -33621,6 +33955,70 @@ function _wsBudgetWire() {
     if (el && el.hasAttribute && el.hasAttribute('data-wsbud-name-in')) _wsBudgetRenameEnd(el, 'blur');
   });
 }
+
+// ── EL PRESUPUESTO DE LA CUENTA, PARA QUIEN LO LEA (Inteligencia, informe semanal) ────────────
+// SÓLO LECTURA y sin efectos. «El presupuesto» es el que el usuario tiene en su Panel (si hay
+// varios, el primero en SU orden) o, si no hay ninguno en el Panel, el único que exista. Los demás
+// son escenarios. Devuelve `null` si no hay (o la cuenta no tiene acceso), y `{status:'loading'}`
+// mientras los documentos de la cuenta aún están llegando: «cargando» no es «no hay».
+// Las cifras salen de `calculateMonthlyBudget`, el mismo motor que pinta la herramienta. Es un
+// PLAN: no hay importes reales del mes (`actuals: null`) y nunca suma al patrimonio.
+function aurixMainBudget(monthKey) {
+  try {
+    if (!(_wsToolAccess('budget') || {}).ok) return null;
+    // No se responde sobre datos parciales: mientras los documentos de ESTA cuenta no se han leído
+    // del servidor, «cargando»; si la lectura falló, «no disponible». Sólo con la tabla confirmada
+    // ausente (o sin sesión) manda lo local.
+    const uid = _wsDocsSession();
+    if (uid && _wsDocTableState !== 'no' && _wsCanPersist()) {
+      if (_wsDocsPullFailed) return { status: 'unavailable' };
+      if (_wsDocsPullInFlight || _wsDocsPulledFor !== uid) return { status: 'loading' };
+    }
+    const budgets = _ws4Projects().filter(p => p && p.id && p.type === 'monthly_budget');
+    if (!budgets.length) return null;
+    const ids = new Set(budgets.map(p => p.id));
+    const onDash = _wsPlansAll().filter(it => it.kind === 'workspace' && ids.has(it.id) && _wsPlanOnDash(it.doc)).map(it => it.doc);
+    const doc = onDash[0] || (budgets.length === 1 ? budgets[0] : null);
+    if (!doc) return null;
+    const inp = doc.inputs || {};
+    const res = calculateMonthlyBudget(inp, monthKey);
+    const mk = res.month, rows = _wsBudgetRows(inp), mm = _wsBudgetMonthMap(inp, mk);
+    const own = id => Object.prototype.hasOwnProperty.call(mm, id);
+    const num = v => Math.max(0, _wsNum(v));
+    const incomes = rows.filter(r => r.type === 'income').map(r => {
+      const type = _wsBudgetKindOf(r), amount = num(_wsBudgetAmountIn(inp, r, mk));
+      return { id: r.id, name: _wsBudgetRowName(r), type: type, declared: _wsBudgetKindOk('income', r.kind), amount: amount, estimated: type === 'variable', exception: own(r.id) };
+    });
+    const types = Array.from(new Set(incomes.filter(x => x.amount > 0).map(x => x.type)));
+    const KIND = { spend: 'expense', saving: 'saving', invest: 'investment' };
+    const lines = res.items.filter(it => !it.oneoff).map(it => {
+      const r = rows.find(x => x.id === it.id);
+      return { id: it.id, name: it.name, kind: KIND[it.kind] || 'expense', amount: it.value, base: r ? num(r.amount) : it.value, exception: own(it.id) };
+    });
+    const now = _wsBudgetCurrentPeriod();
+    const sum = k => lines.filter(l => l.kind === k).reduce((a, l) => a + l.amount, 0);
+    const oneoffThis = res.items.filter(it => it.oneoff).reduce((a, it) => a + it.value, 0);
+    return {
+      status: 'ready',
+      accountId: _wsDocsSession() || null,
+      docId: doc.id, name: doc.customName || doc.name || null,
+      currency: _wsDocCurrencyOf(doc) || null,
+      monthKey: mk, updatedAt: doc.updatedAt || doc.createdAt || null,
+      incomeType: types.length === 1 ? types[0] : (types.length ? 'mixed' : null),
+      // Sin meses reales guardados no hay media ni suelo: `null`, nunca el total declarado.
+      income: { amount: res.income, estimated: res.incomeEstimated, avg: null, floor: null },
+      incomes: incomes, lines: lines,
+      oneoffs: _wsBudgetOneoffs(inp).filter(o => o.month >= now).map(o => ({ date: o.month, amount: num(o.amount), label: (typeof o.label === 'string' && o.label.trim()) ? o.label.trim() : null })),
+      totals: { income: res.income, expense: sum('expense') + oneoffThis, saving: sum('saving'), investment: sum('investment'), outflows: res.expenses, free: res.free },
+      // Lo apartado a propósito (líneas de ahorro e inversión) y lo que sobra, por separado: no se
+      // suman en una sola cifra porque lo que sobra puede ser negativo.
+      plannedSaving: { lines: res.saved, leftover: res.free },
+      actuals: null,
+      isPlan: true,
+    };
+  } catch (_) { return null; }
+}
+if (typeof window !== 'undefined') window.aurixMainBudget = aurixMainBudget;
 
 function _renderBudgetTool() {
   const esc = _intccEsc;
@@ -99486,7 +99884,7 @@ function _aurixReportMarkSeen(id) {
 function aurixBuildReport(kind) {
   const range = kind === 'month' ? '30d' : '7d';
   const out = { kind, range, certified: false, waiting: false, returnPct: null, startAt: null, endAt: null,
-                startValue: null, endValue: null, netFlow: null, changes: [], moves: [], quiet: false, acts: null, flowCount: null };
+                startValue: null, endValue: null, netFlow: null, changes: [], moves: [], quiet: false, acts: null, flowCount: null, flowAll: null };
   let perf = null;
   try { perf = _aurixInvestablePerformance(range); } catch (_) { perf = null; }
   let core = null;
@@ -99508,6 +99906,9 @@ function aurixBuildReport(kind) {
       out.returnPct = perf.returnPct; out.startValue = perf.startValue; out.endValue = perf.endValue;
       out.netFlow = Number.isFinite(perf.netFlow) ? perf.netFlow : null;
       out.flowCount = Number.isFinite(perf.externalFlowCount) ? perf.externalFlowCount : null;
+      // v928 · revisión: TODOS los flujos de la ventana (también altas, bajas y borrados de posiciones), para
+      // poder afirmar «no hubo ningún movimiento» o «ninguna aportación ni retirada».
+      out.flowAll = Number.isFinite(perf.flowCount) ? perf.flowCount : null;
     }
   }
   try {
@@ -99698,6 +100099,150 @@ function _aurixReportHead(r, w) {
       ${(Number.isFinite(r.startAt) && Number.isFinite(r.endAt)) ? `<span class="manage-ticker">${escHtml(t('rpt_period')(_aurixReportDate(r.startAt), _aurixReportDate(r.endAt)))}</span>` : ''}</div>
       <button class="manage-x" type="button" data-rpt-close aria-label="${escHtml(t('rec_cancel'))}">&times;</button></div>`;
 }
+// ════════════════════════════════════════════════════════════════════════════
+// v928 · EL INFORME MENSUAL DEL DÍA 27 (Premium) CON LA PLANTILLA APROBADA (founder 15-12) — el mismo diseño que
+// tendrá el correo: titular, tres cifras, «Cómo ha ido tu dinero», «Tus activos del mes», «Tu reparto», «Tus
+// decisiones», «Tu liquidez» y «La nota del mes». Cifras: las MISMAS certificadas del informe (`aurixBuildReport`,
+// revisión v883/v925); las frases, los MISMOS patrones por signos de `_aurixReportStory`. Tono de amigo que sabe
+// de finanzas: cuenta, da contexto y nunca dice qué comprar, vender o promediar.
+//   · «Tus activos del mes» = variación del PRECIO de tus principales activos en la ventana (en su moneda, sin
+//     tipo de cambio y sin tus compras), de las mismas series diarias que ya usa la app. Si no llegan, la
+//     sección no se pinta.
+//   · «No hiciste ninguna operación: es el propio mercado el que ha movido tu reparto» sólo con cero operaciones
+//     y cero flujos externos (lo único que entonces mueve los pesos son los precios).
+let _aurixMonthMovers = null;   // { key, rows } — memoria por periodo
+function _aurixMonthCash(r) {
+  try {
+    const act = activeAssets().filter(a => a && a.type !== 'real_estate');
+    const vals = act.map(a => ({ a, v: assetValueUSD(a) }));
+    if (vals.some(x => !Number.isFinite(x.v))) return null;            // valoración parcial: no se publica un %
+    const inv = vals.reduce((s, x) => s + x.v, 0);
+    const cash = vals.filter(x => x.a.type === 'cash').reduce((s, x) => s + x.v, 0);
+    if (!(cash > 0) || !(inv > 0) || cash / inv < 0.005) return null;   // menos del 0,5 %: nada que contar
+    const cashBase = toBase(cash, 'USD');
+    // Mismo denominador que «Patrimonio hoy» cuando está certificado: las dos cifras cuadran entre sí.
+    const den = (r && r.certified && r.endValue > 0) ? r.endValue : toBase(inv, 'USD');
+    return { base: cashBase, pct: cashBase / den * 100 };
+  } catch (_) { return null; }
+}
+async function _aurixMonthMoversLoad(r) {
+  const from = Number.isFinite(r.startAt) ? r.startAt : Date.now() - 2592e6;
+  const to = Number.isFinite(r.endAt) ? r.endAt : Date.now();
+  const d0 = _aurixReconDay(from), d1 = _aurixReconDay(to);
+  // Una fila por activo de mercado (varias carteras con el mismo activo cuentan una vez).
+  const seenK = new Set();
+  const cands = activeAssets().filter(a => a && a.type !== 'cash' && a.type !== 'real_estate' && !(a.ticker === 'XAU' && a.karat != null))
+    .map(a => ({ a, v: assetValueUSD(a) })).filter(x => Number.isFinite(x.v) && x.v > 0)
+    .sort((x, y) => y.v - x.v)
+    .filter(x => { const k = (x.a.type === 'crypto' && x.a.coinId) ? 'cg:' + x.a.coinId : 'y:' + (x.a.marketSymbol || x.a.id); if (seenK.has(k)) return false; seenK.add(k); return true; })
+    .slice(0, 8);
+  const rows = [];
+  await Promise.all(cands.map(async ({ a }) => {
+    try {
+      const p = (a.type === 'crypto' && a.coinId) ? { kind: 'cg', key: a.coinId }
+        : a.marketSymbol ? { kind: 'y', key: a.marketSymbol, ccy: String(a.assetCurrency || 'USD').toUpperCase() } : null;
+      if (!p) return;
+      const map = await _aurixReconFetchCloses(p);
+      if (!map) return;
+      const days = Object.keys(map).sort();
+      const gap = (a, b) => Math.abs(_aurixReconDayMs(a) - _aurixReconDayMs(b)) / 864e5;
+      // Los dos extremos tienen que estar en los bordes del mes (± fines de semana y festivos): si no, sería la
+      // variación de unos días, no la del mes.
+      const start = days.filter(d => d <= d0).pop();
+      const end = days.filter(d => d <= d1).pop();
+      if (!start || !end || end <= start || gap(start, d0) > _AURIX_RECON_MAX_GAP_DAYS || gap(end, d1) > _AURIX_RECON_MAX_GAP_DAYS) return;
+      const a0 = map[start], a1 = map[end];
+      if (!(a0 > 0) || !(a1 > 0)) return;
+      rows.push({ key: p.kind + ':' + p.key, name: getDisplayName(a), ticker: String(a.ticker || '').toUpperCase(), pct: (a1 / a0 - 1) * 100 });
+    } catch (_) {}
+  }));
+  // Sólo si TODOS los candidatos tienen su variación: con huecos, «tus principales activos» sería falso.
+  return rows.length === cands.length ? rows.sort((x, y) => y.pct - x.pct) : [];
+}
+function _aurixMonthMoversPick(rows) {
+  if (!rows || rows.length < 2) return null;
+  const best = rows.slice(0, rows.length >= 3 ? 2 : 1), worst = rows[rows.length - 1];
+  const list = best.concat(best.indexOf(worst) < 0 ? [worst] : []);
+  const top = rows[0], low = worst;
+  let k;
+  if (top.pct > 0 && low.pct < 0) k = 'rpt_mv_mixed';
+  else if (top.pct > 0 && low.pct >= 0) k = 'rpt_mv_allup';
+  else if (top.pct < 0) k = 'rpt_mv_alldown';
+  else if (low.pct < 0) k = 'rpt_mv_nonerose';
+  else return { list, text: t('rpt_mv_flat') };
+  return { list, text: t(k)(top.name, low.name) + ' ' + t('rpt_mv_context') };
+}
+function _aurixOpenMonthlyReport(period, r) {
+  const s = _aurixReportStory(r);
+  const fmt = v => { try { return formatBase(v); } catch (_) { return String(v); } };
+  const pct = (v, sg) => { try { return _intv21Pct(v, 1, sg); } catch (_) { return String(v); } };
+  const dLong = ts => { try { return new Date(ts).toLocaleDateString(lang === 'en' ? 'en-GB' : 'es-ES', { day: 'numeric', month: 'long' }); } catch (_) { return ''; } };
+  const c = r.certified, F = (c && Number.isFinite(r.netFlow) && Math.abs(r.netFlow) >= 0.5) ? r.netFlow : 0;
+  const dir = c ? (r.returnPct > 0 ? 'up' : r.returnPct < 0 ? 'down' : 'flat') : null;
+  const cash = _aurixMonthCash(r);
+  const acts = r.acts || { added: [], raised: [], trimmed: [], closed: [] };
+  const nActs = acts.added.length + acts.raised.length + acts.trimmed.length + acts.closed.length;
+  const k = (label, value, sub, cls) => `<div class="rpt-kpi"><span class="rpt-kpi-l">${escHtml(label)}</span><b class="rpt-kpi-v ${cls || ''}">${escHtml(value)}</b>${sub ? `<span class="rpt-kpi-s">${escHtml(sub)}</span>` : ''}</div>`;
+  const kpis = [];
+  if (c) {
+    const dv = r.endValue - r.startValue;
+    kpis.push(k(t('rpt_m_k_now'), fmt(r.endValue), Number.isFinite(r.startAt) ? t('rpt_m_k_since')((dv >= 0 ? '+' : '−') + fmt(Math.abs(dv)), dLong(r.startAt)) : ''));
+    kpis.push(k(t('rpt_ret_m'), _intv21Pct(r.returnPct, 2, true), t('rpt_m_k_ret_sub'), r.returnPct > 0 ? 'is-up' : r.returnPct < 0 ? 'is-down' : ''));
+  } else {
+    kpis.push(k(t('rpt_m_k_ret'), t('rpt_ret_none'), '', 'is-none'));
+  }
+  if (F > 0) kpis.push(k(t('rpt_m_k_in'), fmt(F), ''));
+  else if (F < 0) kpis.push(k(t('rpt_m_k_out'), fmt(-F), ''));
+  else if (cash) kpis.push(k(t('rpt_m_k_cash'), fmt(cash.base), t('rpt_m_k_cash_sub')(pct(cash.pct, false))));
+  const row = (l, v, cls, strong) => `<div class="rpt-led-r${strong ? ' is-strong' : ''}"><span>${escHtml(l)}</span><b class="${cls || ''}">${escHtml(v)}</b></div>`;
+  let ledger = '';
+  if (c) {
+    const flowRow = F > 0 ? row(t('rpt_m_l_in'), '+' + fmt(F)) : F < 0 ? row(t('rpt_m_l_out'), '−' + fmt(-F))
+      : row(t('rpt_m_l_flows'), t(r.flowAll === 0 ? 'rpt_m_l_none' : 'rpt_m_l_netzero'));
+    const g = r.endValue - r.startValue - F;
+    const signNote = (F && Math.abs(g) >= 0.5 && Math.sign(g) !== Math.sign(r.returnPct)) ? `<p class="rpt-note rpt-m-signnote">${escHtml(t('rpt_m_l_signnote'))}</p>` : '';
+    ledger = `<div class="rpt-ledger">${row(t('rpt_m_l_start')(dLong(r.startAt)), fmt(r.startValue))}${flowRow}${row(t('rpt_m_l_end')(dLong(r.endAt)), fmt(r.endValue))}${row(t('rpt_m_l_ret'), _intv21Pct(r.returnPct, 2, true), r.returnPct > 0 ? 'is-up' : r.returnPct < 0 ? 'is-down' : '', true)}</div>` + signNote;
+  }
+  const sec = (key, body, id) => body ? `<section class="rpt-sec"${id ? ` id="${id}"` : ''}><h3 class="rpt-k rpt-k-gold">${escHtml(t(key))}</h3>${body}</section>` : '';
+  const para = a => a.length ? a.map(x => `<p class="rpt-p">${escHtml(x)}</p>`).join('') : '';
+  const bars = r.moves.length ? `<ul class="rpt-moves">${r.moves.map(m => `<li class="rpt-move">
+        <div class="rpt-move-h"><span class="rpt-move-n">${escHtml(m.label)}</span><span class="rpt-move-v"><span class="rpt-move-a">${escHtml(m.a)}</span><span class="rpt-move-arrow" aria-hidden="true">→</span><b>${escHtml(m.b)}</b></span></div>
+        <div class="rpt-move-bar" aria-hidden="true"><span class="rpt-move-was" style="width:${m.an.toFixed(1)}%"></span><span class="rpt-move-now" style="width:${m.bn.toFixed(1)}%"></span></div></li>`).join('')}</ul>` : '';
+  const allocText = (r.moves.length && !nActs && !F && r.flowAll === 0) ? [t('rpt_m_alloc_market')] : [];
+  const alloc = bars ? bars + para(allocText) : (s.alloc === 'quiet' ? para([t('rpt_m_quiet')]) : '');
+  const note = s.close ? [s.close, t(dir === 'down' ? 'rpt_m_note_down' : 'rpt_m_note_on')] : [t('rpt_m_note_down')];
+  const nextDate = (() => { const n = new Date(); const m = new Date(n.getFullYear(), n.getMonth() + (n.getDate() >= 27 ? 1 : 0), 27); return dLong(m.getTime()); })();
+  const html = `${_aurixReportHead(r, false)}
+    <h2 class="rpt-m-title">${escHtml(s.lead)}</h2>
+    <p class="rpt-p rpt-m-intro">${escHtml(t('rpt_m_intro'))}</p>
+    <div class="rpt-kpis">${kpis.join('')}</div>
+    ${sec('rpt_m_s_money', ledger + para(s.money.slice(1)))}
+    <section class="rpt-sec" id="rptMovers" hidden><h3 class="rpt-k rpt-k-gold">${escHtml(t('rpt_m_s_movers'))}</h3><div class="rpt-movers-b"></div></section>
+    ${sec('rpt_moves', alloc)}
+    ${sec('rpt_k_acts', para(s.acts))}
+    ${cash ? sec('rpt_m_s_cash', para([t('rpt_m_cash')(fmt(cash.base), pct(cash.pct, false))])) : ''}
+    ${sec('rpt_m_s_note', para(note))}
+    <p class="rpt-p rpt-m-sign">${escHtml(t('rpt_m_sign')(nextDate))}</p>
+    <p class="rpt-m-legal">${escHtml(t('rpt_m_legal'))}</p>`;
+  const ov = _aurixRecSheet('reportOverlay', html);
+  ov.querySelector('.rec-sheet').classList.add('rpt-sheet', 'rpt-sheet-m');
+  ov.querySelector('[data-rpt-close]').addEventListener('click', () => _aurixRecClose('reportOverlay'));
+  if (!r.waiting && (r.certified || r.changes.length)) _aurixReportMarkSeen(period.id);
+  _aurixReportHasMemo = null;
+  try { _aurixRecordFunnelStep('report_open_' + r.kind); } catch (_) {}
+  try { _aurixReportRenderBanner(); } catch (_) {}
+  // Tus activos del mes: llegan después (series diarias) y sólo se pintan si son ciertos.
+  const mk = period.id + ':' + (r.endAt || '');
+  const paint = rows => {
+    const pick = _aurixMonthMoversPick(rows);
+    const sec = document.getElementById('rptMovers'); if (!sec || !pick) return;
+    sec.querySelector('.rpt-movers-b').innerHTML = `<p class="rpt-note">${escHtml(t('rpt_mv_label'))}</p><div class="rpt-ledger">${pick.list.map(m => `<div class="rpt-led-r"><span>${escHtml(m.name)} <i class="rpt-tk">${escHtml(m.ticker)}</i></span><b class="${m.pct > 0 ? 'is-up' : m.pct < 0 ? 'is-down' : ''}">${escHtml(pct(m.pct, true))}</b></div>`).join('')}</div><p class="rpt-p">${escHtml(pick.text)}</p>`;
+    sec.hidden = false;
+  };
+  if (_aurixMonthMovers && _aurixMonthMovers.key === mk) paint(_aurixMonthMovers.rows);
+  else _aurixMonthMoversLoad(r).then(rows => { _aurixMonthMovers = { key: mk, rows }; paint(rows); }).catch(() => {});
+}
+
 // v924 · LA MUESTRA FREE: dice QUÉ trae el informe, nunca una cifra de él (ni la rentabilidad ni el reparto),
 // y lleva al paywall canónico. Abrirla cuenta como vista: el aviso no persigue toda la semana.
 function _aurixOpenReportTeaser(period, r) {
@@ -99727,6 +100272,7 @@ function _aurixOpenReportTeaser(period, r) {
 function aurixOpenReport(period) {
   const r = aurixBuildReport(period.kind);
   if (period && period.tier === 'free') return _aurixOpenReportTeaser(period, r);
+  if (r.kind === 'month') return _aurixOpenMonthlyReport(period, r);
   const w = r.kind === 'week';
   // v925 · UNA NOTA, NO UNA FICHA: titular, rentabilidad, y luego el relato en párrafos — de dónde salió el
   // cambio, tus decisiones, tu reparto — con un cierre. Es un informe: se lee y se cierra; no remite a
@@ -99980,7 +100526,8 @@ async function _impParseXlsx(buf) {
   try {
     const wb = xml(f['xl/workbook.xml']), rels = xml(f['xl/_rels/workbook.xml.rels']);
     const first = wb.getElementsByTagName('sheet')[0];
-    const rid = first && (first.getAttribute('r:id') || first.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships', 'id'));
+    // El atributo de relación se busca por su nombre local («…:id»), sin escribir la URL de su espacio de nombres.
+    const rid = first && ([...first.attributes].find(a => /(^|:)id$/.test(a.name) && a.name !== 'sheetId') || {}).value;
     const rel = [...rels.getElementsByTagName('Relationship')].find(r => r.getAttribute('Id') === rid);
     if (rel) sheetPath = 'xl/' + rel.getAttribute('Target').replace(/^\/?xl\//, '').replace(/^\//, '');
   } catch (_) {}

@@ -40,10 +40,10 @@ function ctx(lang) {
                console: { warn(){}, log(){} } };
   vm.createContext(sb);
   sb.lang = lang || 'es';
-  ['_WSBUD_INCOME','_WSBUD_EXPENSES','_WSBUD_PALETTE','_WSBUD_LEGACY_KEYS','_WS_NON_NUMERIC_INPUT_KEYS'].forEach(n => { try { vm.runInContext(konstSrc(n), sb); } catch (_) {} });
+  ['_WSBUD_INCOME','_WSBUD_EXPENSES','_WSBUD_PALETTE','_WSBUD_LEGACY_KEYS','_WSBUD_KINDS','_WS_NON_NUMERIC_INPUT_KEYS'].forEach(n => { try { vm.runInContext(konstSrc(n), sb); } catch (_) {} });
   try { vm.runInContext('t', sb); } catch (_) { vm.runInContext('function t(k){ return k; }', sb); }
   ['_wsBudgetColorFor','_wsBudgetLegacyRows','_wsBudgetRows','_wsBudgetRowName','_wsNum','_wsCanonicalNumStr','_wsNumInLang','_wsCanonicalizeInputs','_wsNumOrNull','_wsJrnPct','calculateLoan',
-   'calculateRealEstatePortfolio','calculateMonthlyBudget','calculateAssetPrices','calculateTradeJournal']
+   'calculateRealEstatePortfolio','_wsBudgetKindOk','_wsBudgetKindOf','_wsBudgetMonthKey','_wsBudgetMonthMap','_wsBudgetOneoffs','_wsBudgetAmountIn','_wsBudgetCurrentPeriod','calculateMonthlyBudget','calculateAssetPrices','calculateTradeJournal']
     .forEach(n => vm.runInContext(fnSrc(n), sb));
   return sb;
 }

@@ -67,7 +67,8 @@ console.log('\nR3 — Salud del Panel sin estado provisional:');
 {
   const src = fnSrc('renderAurixSignal');
   ok('usa la misma espera que la Salud de Inteligencia', /_intccHealthPending\(\)/.test(src));
-  ok('mientras espera, la cápsula guarda su sitio sin texto de estado', /if \(_sigWait\) \{[\s\S]*?msgEl\.textContent = '\\u00a0'/.test(src) && /sec\.classList\.toggle\('is-wait', !!_sigWait\)/.test(src));
+  ok('mientras espera, la cápsula guarda su sitio sin texto de estado', /if \(_sigWait\) \{[\s\S]*?msgEl\.textContent = '\\u00a0'/.test(src) && /sec\.classList\.toggle\('is-wait', !!_sigWait( && !_lkg)?\)/.test(src));
+// v924 · con la última Salud conocida de ESTA cuenta (mismas posiciones, < 24 h) la cápsula la enseña al instante.
   ok('la espera está acotada: se repinta al vencer el tope', /setTimeout\(\(\) => \{ try \{ renderAurixSignal\(\); \} catch \(_\) \{\} \}, _INTCC_HEALTH_WAIT_MS \+ 100\)/.test(src));
   ok('al llegar los precios el arranque repinta el Panel (render tras _aurixPricesReady)', /_aurixPricesReady = true;[\s\S]{0,600}?render\(\);/.test(app));
   ok('cartera vacía y vista de categoría siguen ocultando la cápsula antes de esperar',

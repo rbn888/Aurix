@@ -64,9 +64,9 @@ function ctx() {
   vm.runInContext('function _wsNum(v){ if (v == null || v === "") return 0; var n = Number(String(v).replace(/\\./g, "").replace(",", ".")); return Number.isFinite(n) ? n : 0; }', sb);
   // Presupuesto con categorías del usuario: el motor lee FILAS, así que sus helpers
   // de lectura entran al sandbox (no cambian ninguna aritmética).
-  ['_WSBUD_INCOME', '_WSBUD_EXPENSES', '_WSBUD_DONUT_R', '_WSBUD_PALETTE', '_WSBUD_LEGACY_KEYS'].forEach(n => vm.runInContext(constSrc(n), sb));
+  ['_WSBUD_INCOME', '_WSBUD_EXPENSES', '_WSBUD_DONUT_R', '_WSBUD_PALETTE', '_WSBUD_LEGACY_KEYS', '_WSBUD_KINDS'].forEach(n => vm.runInContext(constSrc(n), sb));
   vm.runInContext('var _wsBudSel = null;', sb);
-  ['_wsBudgetColorFor', '_wsBudgetLegacyRows', '_wsBudgetRows', '_wsBudgetRowName', 'calculateMonthlyBudget', '_wsBudgetDonutHtml', '_wsBudgetBreakHtml', 'calculateLoan', '_wsLoanSharePct', '_wsLoanDonutHtml'].forEach(n => vm.runInContext(fnSrc(n), sb));
+  ['_wsBudgetColorFor', '_wsBudgetLegacyRows', '_wsBudgetRows', '_wsBudgetRowName', '_wsBudgetKindOk', '_wsBudgetKindOf', '_wsBudgetMonthKey', '_wsBudgetMonthMap', '_wsBudgetOneoffs', '_wsBudgetAmountIn', '_wsBudgetCurrentPeriod', 'calculateMonthlyBudget', '_wsBudgetDonutHtml', '_wsBudgetBreakHtml', 'calculateLoan', '_wsLoanSharePct', '_wsLoanDonutHtml'].forEach(n => vm.runInContext(fnSrc(n), sb));
   return sb;
 }
 const C = ctx();
