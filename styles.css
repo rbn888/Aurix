@@ -35067,3 +35067,83 @@ body.aurix-skeleton #totalValue.skeleton::after { display: none; }   /* una sola
 .aurix-wsh .wsbud-kind-t { white-space: nowrap; line-height: 1; }
 .aurix-wsh .wsbud-row { row-gap: 0; }
 .aurix-wsh .wsbud-row .wsbud-name { min-height: 0; padding-top: 2px; padding-bottom: 2px; }
+
+/* ══ ESPACIO · TARJETAS DE PLANTILLAS Y HERRAMIENTAS (dirección A) ══════════════════════════
+   Sin «Abrir»: toda la tarjeta abre y una flecha en círculo lo invita. Etiqueta de familia,
+   título con peso, promesa de una línea y el dato de lo que te llevas. Cada plantilla con su
+   color (--cv); las herramientas, el azul de la casa. La estrella, sobre la portada. */
+.aurix-wsh .wsx-cv {
+  --cv: 96,150,255;
+  position: relative; display: flex !important; flex-direction: column; gap: 0 !important; padding: 0 !important;
+  overflow: hidden; border-radius: 16px !important; cursor: pointer; min-width: 0;
+  background: linear-gradient(180deg, rgba(14,21,38,0.96), rgba(8,12,24,0.98)) !important;
+  border: 1px solid rgba(var(--cv), 0.20) !important; box-shadow: inset 0 1px 0 rgba(255,255,255,0.04);
+  transition: transform 180ms ease, box-shadow 180ms ease, border-color 180ms ease;
+}
+.aurix-wsh .wsx-cv > .wsh-pv-wrap, .aurix-wsh .wsx-cv > .wsx-cv-cover {
+  position: relative; width: 100%; aspect-ratio: 16 / 9; height: auto !important; margin: 0 !important; overflow: hidden;
+  border-radius: 0 !important; border: 0 !important; flex: 0 0 auto;
+}
+.aurix-wsh .wsx-cv > .wsx-cv-cover > .wsh-toolcover, .aurix-wsh .wsx-cv > .wsx-cv-cover > .wsh-toolcard-ic {
+  position: absolute; inset: 0; width: 100% !important; height: 100% !important; margin: 0 !important; border-radius: 0 !important;
+}
+.aurix-wsh .wsx-cv > .wsh-pv-wrap img, .aurix-wsh .wsx-cv > .wsx-cv-cover img { transition: transform 400ms ease; }
+.aurix-wsh .wsx-cv-pin { position: absolute; top: 6px; right: 6px; z-index: 3; }
+.aurix-wsh .wsx-cv-pin .wsh-pin { margin: 0 !important; }
+.aurix-wsh .wsx-cv-pin .wsh-pin svg { background: rgba(5,8,16,0.62); border: 1px solid rgba(255,255,255,0.16); border-radius: 50%; padding: 6px; width: 30px; height: 30px; box-sizing: border-box; fill: none; color: #e6eeff; }
+.aurix-wsh .wsx-cv-pin .wsh-pin.is-on svg { color: #f3d58a; fill: rgba(243,213,138,0.9); }
+.aurix-wsh .wsx-cv-body { display: flex; flex-direction: column; flex: 1 1 auto; padding: 14px 16px 16px; min-width: 0; }
+.aurix-wsh .wsx-cv-eye { margin: 0 0 6px; font-size: 10.5px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: rgb(var(--cv)); }
+.aurix-wsh .wsx-cv .wsx-cv-name { margin: 0 0 5px !important; font-size: 17px !important; font-weight: 700 !important; line-height: 1.25 !important; letter-spacing: -.01em; color: #f1f5ff !important; white-space: normal !important; }
+.aurix-wsh .wsx-cv-pr { margin: 0 0 14px; font-size: 13px; line-height: 1.45; color: var(--text-secondary, #a9b6cf); flex: 1 1 auto; }
+.aurix-wsh .wsx-cv-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: auto; min-width: 0; }
+.aurix-wsh .wsx-cv-meta { display: inline-flex; align-items: center; gap: 7px; min-width: 0; font-size: 11.5px; color: var(--text-secondary, #a9b6cf); }
+.aurix-wsh .wsx-cv-meta i { width: 6px; height: 6px; border-radius: 50%; flex: 0 0 auto; background: rgb(var(--cv)); }
+.aurix-wsh .wsx-cv .wsh-tool-go {
+  flex: 0 0 auto; width: 38px; height: 38px; min-width: 0 !important; min-height: 0 !important; padding: 0 !important; margin: 0 !important;
+  display: inline-grid; place-items: center; border-radius: 50% !important; color: #fff !important; font-size: 0;
+  background: rgba(var(--cv), 0.22) !important; border: 1px solid rgba(var(--cv), 0.55) !important; box-shadow: 0 6px 14px -8px rgba(var(--cv), 0.7) !important;
+  transition: background 160ms ease, transform 160ms ease;
+}
+.aurix-wsh .wsx-cv .wsh-tool-go svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; transition: transform 160ms ease; }
+@media (hover: hover) {
+  .aurix-wsh .wsx-cv.is-open:hover { transform: translateY(-3px); border-color: rgba(var(--cv), 0.55) !important;
+    box-shadow: 0 24px 40px -22px rgba(0,0,0,0.9), 0 0 32px -12px rgba(var(--cv), 0.6); }
+  .aurix-wsh .wsx-cv.is-open:hover .wsh-tool-go { background: rgba(var(--cv), 0.4) !important; }
+  .aurix-wsh .wsx-cv.is-open:hover .wsh-tool-go svg { transform: translateX(2px); }
+  .aurix-wsh .wsx-cv.is-open:hover > .wsh-pv-wrap img, .aurix-wsh .wsx-cv.is-open:hover > .wsx-cv-cover img { transform: scale(1.03); }
+}
+.aurix-wsh .wsx-cv:focus-visible { outline: 2px solid rgba(var(--cv), 0.95); outline-offset: 3px; }
+.aurix-wsh .wsx-cv:active { transform: scale(0.99); }
+@media (max-width: 639px) {
+  .aurix-wsh .wsx-cv-body { padding: 12px 14px 14px; }
+  .aurix-wsh .wsx-cv .wsx-cv-name { font-size: 16px !important; }
+  .aurix-wsh .wsx-cv-pr { font-size: 12.5px; margin-bottom: 12px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .aurix-wsh .wsx-cv, .aurix-wsh .wsx-cv .wsh-tool-go, .aurix-wsh .wsx-cv .wsh-tool-go svg, .aurix-wsh .wsx-cv img { transition: none; }
+  .aurix-wsh .wsx-cv.is-open:hover, .aurix-wsh .wsx-cv:active { transform: none; }
+}
+.aurix-wsh .wsx-cv .wsx-cv-name { padding: 0 !important; text-indent: 0 !important; }
+.aurix-wsh .wsx-cv > .wsx-cv-cover .wsh-toolcover { border: 0 !important; padding: 0 !important; background: #060a14 !important; box-shadow: none !important; }
+@media (min-width: 900px) {
+  .wsh-tpl-grid[data-wsgrid-n="5"], .wsh-tpl-grid[data-wsgrid-n="6"] { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
+}
+/* Móvil: lista de tarjetas horizontales — portada a la izquierda, texto a la derecha. */
+@media (max-width: 639px) {
+  .aurix-wsh .wsh-tpl-grid[data-wsgrid-n], .aurix-wsh .wsh-tool-grid[data-wsgrid-n] { grid-template-columns: minmax(0, 1fr) !important; gap: 10px !important; }
+  .aurix-wsh .wsx-cv { display: grid !important; grid-template-columns: 112px minmax(0, 1fr); align-items: stretch; }
+  .aurix-wsh .wsx-cv > .wsh-pv-wrap, .aurix-wsh .wsx-cv > .wsx-cv-cover { aspect-ratio: auto; height: 100% !important; min-height: 132px; }
+  .aurix-wsh .wsx-cv-body { padding: 12px 12px 12px 14px; }
+  .aurix-wsh .wsx-cv-eye { margin-bottom: 4px; font-size: 10px; }
+  .aurix-wsh .wsx-cv .wsx-cv-name { font-size: 15.5px !important; margin-bottom: 3px !important; }
+  .aurix-wsh .wsx-cv-pr { font-size: 12.5px; line-height: 1.4; margin-bottom: 8px; }
+  .aurix-wsh .wsx-cv-meta { font-size: 11px; }
+  .aurix-wsh .wsx-cv .wsh-tool-go { width: 34px; height: 34px; }
+  .aurix-wsh .wsx-cv-pin { top: 4px; right: auto; left: 4px; }
+}
+@media (max-width: 639px) {
+  .aurix-wsh .wsx-cv > .wsh-pv-wrap > *, .aurix-wsh .wsx-cv > .wsx-cv-cover > .wsh-toolcover { position: absolute !important; inset: 0 !important; width: 100% !important; height: 100% !important; aspect-ratio: auto !important; margin: 0 !important; }
+  .aurix-wsh .wsx-cv > .wsh-pv-wrap img, .aurix-wsh .wsx-cv > .wsx-cv-cover img { position: absolute !important; inset: 0 !important; width: 100% !important; height: 100% !important; object-fit: cover !important; object-position: 50% 50% !important; }
+  .aurix-wsh .wsx-cv > .wsh-pv-wrap > .wsx-cv-pin { inset: auto !important; top: 4px !important; left: 4px !important; width: auto !important; height: auto !important; }
+}

@@ -694,7 +694,8 @@ console.log('\nB · FAIL-CLOSED — ejecutado');
   ok('G.5d una plantilla interna no se puede FIJAR (el guard que sí tenían las tools)',
     // Ahora es UNA regla para los dos mapas: sólo se fija lo publicado Y abrible.
     /pinRef: \(entry\.published === true && acc\.ok\) \? _wsCanonRef\(openKind, openArg\) : '',/.test(app) &&
-    /\$\{m\.pinRef \? pinBtn\(m\.pinRef\) : ''\}/.test(app));
+    // La estrella vive ahora sobre la portada (tarjetas dirección A); el guard es el mismo.
+    /\$\{m\.pinRef \? `<span class="wsx-cv-pin">\$\{pinBtn\(m\.pinRef\)\}<\/span>` : ''\}/.test(app));
   ok('G.5e la rejilla nunca pinta columnas fijas que dejen una fila a medias',
     // `is-sparse` era un caso especial para «menos de 3». Con 5 y 8 tarjetas el
     // problema es el mismo, así que el recuento viaja en `data-wsgrid-n` y el
@@ -874,9 +875,12 @@ console.log('\nB · FAIL-CLOSED — ejecutado');
       /const colItems = \(map, kind\) => _wsCatalogFor\(kind\)/.test(app) &&
       /const tplList = colItems\(_WS_TPL_RENDER, 'template'\);/.test(app) &&
       !/const TPL_CAT = \[\];/.test(app));
-    ok('M3.8 el cover reutiliza un asset YA existente de esa plantilla (no se añade ninguno)',
-      /realestate:\s+'realestate_apartment'/.test(app) &&
-      fs.existsSync(path.join(root, 'assets/workspace/realestate_apartment.webp')));
+    // RE-DECIDIDO (Plantillas dirección A, 2026-12-16): el founder retiró las fotografías de escena
+    // de las Plantillas. Lo que se protege sigue siendo lo mismo: la plantilla tiene portada y el
+    // fichero existe (nunca una referencia rota).
+    ok('M3.8 la plantilla inmobiliaria tiene portada y el fichero existe',
+      /realestate:\s+'template_realestate_v3'/.test(app) &&
+      fs.existsSync(path.join(root, 'assets/workspace/template_realestate_v3.webp')));
     // RE-DECIDIDO (WORKSPACE OPERATIVO §1). Esto exigía que las cabeceras de
     // Préstamos y Portfolio inmobiliario pintaran el chip del CATÁLOGO, y era la
     // forma correcta de cerrar el "Pro" decorativo que el founder reportó. §1

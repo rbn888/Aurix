@@ -110,7 +110,7 @@ function ctx(persona, langCode) {
   vm.runInContext('function _intccEsc(x){ return String(x == null ? "" : x).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;","\\"":"&quot;"}[c])); }', sb);
   vm.runInContext('function _escapeWorkspaceText(x){ return _intccEsc(x); }', sb);
   ['_WS_CATALOG','_WS_TOOLKEY_TO_ID','_WS_VIEW_SURFACES','_WS_TOOL_RENDER','_WS_TPL_RENDER',
-   '_WS4TYPE_TO_ID','_WS_TABS','_WS_TOOL_ASSET','_WS_TPL_ASSET','_WS_APP_IDENTITY','_WS_ARCH',
+   '_WS4TYPE_TO_ID','_WS_TABS','_WS_TOOL_ASSET','_WS_TPL_ASSET','_WS_CARD_PITCH','_WS_APP_IDENTITY','_WS_ARCH',
    '_WS_ASSET_BASE','_WSH_PINNED_KEY','_WSH_DASH_TOOLS_KEY','_WS_TOOL_PHOTO','_WSH_SPACE_HIDDEN_KEY','_WSH_RECENT_KEY','_WSH_GOALS_KEY','_WSH_PROJECTS_KEY',
    // `_WS_TOOL_ACCENT` lo consume la portada Free para que sus nueve celdas no sean nueve
    // azules. Este harness ejercita ese render en un sandbox, así que la dependencia se declara
@@ -187,7 +187,7 @@ function cards(html) {
   return out;
 }
 function names(html) {
-  return (html.match(/<p class="wsh-(?:tool|tpl|mse2)-name">([^<]*)<\/p>/g) || [])
+  return (html.match(/<p class="wsh-(?:tool|tpl|mse2)-name(?: [^"]*)?">([^<]*)<\/p>/g) || [])
     .map(x => x.replace(/<[^>]*>/g, ''));
 }
 // El destino REAL de una tarjeta: se ejecuta la rama del despachador que le

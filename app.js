@@ -7706,6 +7706,19 @@ const T = {
     wsx_title:            'Tu espacio',
     wsx_pinned_title:     'Herramientas fijadas',
     wsx_sub:              'Tus planes y herramientas del Espacio, de un vistazo.',
+    wsx_cv_eye_tpl:       'Plantilla',
+    wsx_cv_eye_tool:      'Herramienta · al instante',
+    wsx_cv_meta_tpl:      'Se guarda · En tu Panel',
+    wsx_cv_meta_tool:     'Resultado al instante',
+    wsx_cv_p_re:          'Tus inmuebles, su valor y su rentabilidad, en un solo sitio.',
+    wsx_cv_p_budget:      'Qué entra, qué sale y cuánto te queda cada mes.',
+    wsx_cv_p_recv:        'Quién te debe, cuánto y qué ya has cobrado.',
+    wsx_cv_p_goals:       'Pon cifra y fecha a tu meta y sabrás cuánto apartar al mes.',
+    wsx_cv_p_journal:     'Cada compra y venta con su resultado, para decidir mejor.',
+    wsx_cv_p_compound:    'Mira cuánto crece tu dinero con aportaciones y tiempo.',
+    wsx_cv_p_loan:        'Cuota, intereses y coste total antes de firmar.',
+    wsx_cv_p_scenario:    'Compara caminos antes de decidir.',
+    wsx_cv_p_cmp:         'Tu rentabilidad frente a una referencia.',
     wsx_manage:           'Personalizar',
     wsx_m_title:          'Personaliza tu espacio',
     wsx_m_lead:           'Elige qué ves en tu Panel. Ocultar algo no lo borra: sigue en tu Espacio.',
@@ -11487,6 +11500,19 @@ const T = {
     wsx_title:            'Your space',
     wsx_pinned_title:     'Pinned tools',
     wsx_sub:              'Your Workspace plans and tools, at a glance.',
+    wsx_cv_eye_tpl:       'Template',
+    wsx_cv_eye_tool:      'Tool · instant',
+    wsx_cv_meta_tpl:      'Saved · On your Dashboard',
+    wsx_cv_meta_tool:     'Instant result',
+    wsx_cv_p_re:          'Your properties, their value and their yield, in one place.',
+    wsx_cv_p_budget:      'What comes in, what goes out and what is left each month.',
+    wsx_cv_p_recv:        'Who owes you, how much and what you have collected.',
+    wsx_cv_p_goals:       'Give your goal an amount and a date, and see how much to set aside each month.',
+    wsx_cv_p_journal:     'Every buy and sell with its result, to decide better.',
+    wsx_cv_p_compound:    'See how your money grows with contributions and time.',
+    wsx_cv_p_loan:        'Payment, interest and total cost before you sign.',
+    wsx_cv_p_scenario:    'Compare paths before you decide.',
+    wsx_cv_p_cmp:         'Your return against a benchmark.',
     wsx_manage:           'Customize',
     wsx_m_title:          'Customize your space',
     wsx_m_lead:           'Choose what you see on your Dashboard. Hiding something does not delete it: it stays in Workspace.',
@@ -26581,20 +26607,37 @@ const _WSRE_ASSET = {
   garage:    'realestate_garage',
 };
 // Template-card category → realistic cover (keys match _wsCatPreviewHtml cats).
+// Promesa y color de cada capacidad publicada en su tarjeta. Cada promesa dice SÓLO lo que la
+// capacidad hace de verdad (revisado contra su motor). Sin entrada, la tarjeta no inventa nada.
+const _WS_CARD_PITCH = Object.freeze({
+  tpl_realestate:    { p: 'wsx_cv_p_re',      c: '214,150,92' },
+  tpl_mbudget:       { p: 'wsx_cv_p_budget',  c: '52,199,140' },
+  tpl_receivables:   { p: 'wsx_cv_p_recv',    c: '232,180,72' },
+  tpl_goals:         { p: 'wsx_cv_p_goals',   c: '150,124,255' },
+  tpl_journal:       { p: 'wsx_cv_p_journal', c: '64,196,230' },
+  compound_growth:   { p: 'wsx_cv_p_compound' },
+  loan_simulation:   { p: 'wsx_cv_p_loan' },
+  scenario:          { p: 'wsx_cv_p_scenario' },
+  return_comparator: { p: 'wsx_cv_p_cmp' },
+});
+// Plantillas v3 (dirección A, aprobada por el founder): cada plantilla tiene SU color y una
+// ilustración de línea fina, tipo plano técnico, sin texto ni cifras. Así se distinguen entre sí y
+// de las Herramientas (render 3D azul y plata). `_WSRE_ASSET` (tipo de inmueble dentro de la
+// herramienta) sigue con sus fotografías.
 const _WS_TPL_ASSET = {
-  budget:           'template_budget',
+  budget:           'template_budget_v3',
   assets:           'template_assets',
-  receivables:      'template_receivables',
-  goals:            'template_goals',
+  receivables:      'template_receivables_v3',
+  goals:            'template_goals_v3',
   scenario:         'template_scenarios',
   projection:       'template_projection',   // WS.F1 — own cover (was sharing template_scenarios)
-  journal:          'template_trading_journal',
-  'realestate-pro': 'realestate_apartment',
+  journal:          'template_trading_journal_v3',
+  'realestate-pro': 'template_realestate_v3',
   // M.03 A — Real Estate Portfolio pasa a ser la plantilla gratuita, y su tarjeta
   // usaba el glyph genérico de `_WS_ARCH`. Reutiliza la MISMA imagen que ya usa esa
   // plantilla por dentro (`_WSRE_ASSET.flat` / la variante 'realestate-pro'): no se
   // añade ningún asset nuevo.
-  realestate:       'realestate_apartment',
+  realestate:       'template_realestate_v3',
   // WS.F1 — unique cover names so each template auto-upgrades the moment its WebP
   // is dropped into assets/workspace/; until then the distinct CSS scene is the identity.
   networth:         'template_networth',
@@ -29114,7 +29157,7 @@ function _renderWorkspaceHome(metrics) {
   // El pie: UNA acción, y la etiqueta sólo cuando aporta información comercial.
   const _wsCardFoot = m => {
     const action = m.state === 'open'
-      ? `<span class="wsh-tool-go">${esc(t('wsh_proj_open'))} ›</span>`
+      ? `<span class="wsh-tool-go"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></span>`
       : m.state === 'locked'
         ? `<span class="wsh-tool-go is-lock">${esc(t('wstier_premium'))}</span>`
         : `<span class="wsh-pill">${esc(t(m.hasRoute ? 'wsh_internal_tag' : 'wsh_soon'))}</span>`;
@@ -29278,33 +29321,32 @@ function _renderWorkspaceHome(metrics) {
     const kind = tab === 'templates' ? 'template' : 'tool';
     const map = kind === 'template' ? _WS_TPL_RENDER : _WS_TOOL_RENDER;
     const items = _wsCatalogFor(kind).map(e => _wsCardModel(e, map[e.id] || {}));
+    // ── EL «PACKAGING» DE CADA CAPACIDAD (dirección A, aprobada) ─────────────────────────────
+    // Sin botón «Abrir»: la tarjeta ENTERA abre (ya lo hacía) y una flecha en círculo lo invita.
+    // Etiqueta de familia, título con peso, UNA promesa verificada contra lo que hace la capacidad
+    // y un dato de lo que te llevas. Cada plantilla tiene su color; las herramientas, el azul.
+    // La estrella de favorito sube a la esquina de la portada.
+    const _pitch = id => _WS_CARD_PITCH[id] || {};
+    const cvBody = (m, fam) => {
+      const pi = _pitch(m.id), nameCls = fam === 'tpl' ? 'wsh-tpl-name' : 'wsh-tool-name';
+      return `<div class="wsx-cv-body">
+          <p class="wsx-cv-eye">${esc(t(fam === 'tpl' ? 'wsx_cv_eye_tpl' : 'wsx_cv_eye_tool'))}</p>
+          <p class="${nameCls} wsx-cv-name">${esc(m.name)}</p>
+          ${pi.p ? `<p class="wsx-cv-pr">${esc(t(pi.p))}</p>` : ''}
+          <div class="wsx-cv-foot"><span class="wsx-cv-meta"><i aria-hidden="true"></i>${esc(t(fam === 'tpl' ? 'wsx_cv_meta_tpl' : 'wsx_cv_meta_tool'))}</span>${_wsCardFoot(m)}</div>
+        </div>`;
+    };
+    const cvStyle = m => { const c = _pitch(m.id).c; return c ? ` style="--cv:${c}"` : ''; };
     const tplCard = m => `
-      <div class="wsh-tpl wsh-cardv is-${m.state}"${_wsCardAttrs(m)}${_wsAria(m)}>
-        <div class="wsh-pv-wrap">${_wsCatPreviewHtml(m.cat)}</div>
-        <div class="wsh-cardv-foot">
-          <p class="wsh-tpl-name">${esc(m.name)}</p>
-          ${_wsCardFoot(m)}
-          ${m.pinRef ? pinBtn(m.pinRef) : ''}
-        </div>
+      <div class="wsh-tpl wsh-cardv wsx-cv is-${m.state}" data-fam="tpl"${cvStyle(m)}${_wsCardAttrs(m)}${_wsAria(m)}>
+        <div class="wsh-pv-wrap">${_wsCatPreviewHtml(m.cat)}${m.pinRef ? `<span class="wsx-cv-pin">${pinBtn(m.pinRef)}</span>` : ''}</div>
+        ${cvBody(m, 'tpl')}
       </div>`;
     const accent = id => 'is-' + (_wsAppIdentity(id).accentColor || 'blue');
     const toolCard = m => `
-      ${/* §7 — EL FAVORITO SALE DE ENCIMA DE LA PREVIEW. Estaba posicionado en absoluto sobre
-            la esquina de la tarjeta, o sea sobre el gráfico: medido, su caja INTERSECTA la de la
-            preview en las plantillas. Una animación premium con un botón encima deja de ser
-            premium, y el favorito deja de tener sitio propio. Pasa a la fila de acciones, al
-            lado de «Abrir», donde ya hay un `space-between` que lo coloca a la derecha sin
-            inventar nada. Conserva sus 44 px de zona pulsable y su cuadro visible de 28. */''}
-      <div class="wsh-tool wsh-toolcard ${accent(m.id)} is-${m.state}"${_wsCardAttrs(m)}${_wsAria(m)}>
-        ${/* §8 — HERRAMIENTAS: iconos coherentes, no una mezcla. Aquí convivían
-              una fotografía minúscula superpuesta (`_wsAssetImg`) y un glifo de
-              64×40 con áreas rellenas (`_wsTplViz`), así que la rejilla tenía dos
-              lenguajes a la vez. Se usa la MISMA familia que el resto de
-              Workspace. Las PLANTILLAS conservan sus fotografías: son su
-              identidad y §8 pide preservarlas. */''}
-        ${_wsToolCoverHtml(m.cat) || `<div class="wsh-toolcard-ic is-glyph">${_wsCapIconHtml(_wsSurfaceIcon(m.cat))}</div>`}
-        <p class="wsh-tool-name">${esc(m.name)}</p>
-        <div class="wsh-toolcard-foot">${_wsCardFoot(m)}${m.pinRef ? pinBtn(m.pinRef) : ''}</div>
+      <div class="wsh-tool wsh-toolcard wsx-cv ${accent(m.id)} is-${m.state}" data-fam="tool"${cvStyle(m)}${_wsCardAttrs(m)}${_wsAria(m)}>
+        <div class="wsx-cv-cover">${_wsToolCoverHtml(m.cat) || `<div class="wsh-toolcard-ic is-glyph">${_wsCapIconHtml(_wsSurfaceIcon(m.cat))}</div>`}${m.pinRef ? `<span class="wsx-cv-pin">${pinBtn(m.pinRef)}</span>` : ''}</div>
+        ${cvBody(m, 'tool')}
       </div>`;
     // La rejilla declara CUÁNTAS tarjetas lleva, y el CSS decide columnas con eso:
     // una rejilla de tres columnas fijas con cinco tarjetas deja una fila a medias y

@@ -749,9 +749,10 @@ function catalog() {
               // en el render, sólo puede derivarse de `m.state`.
               !/'is-locked'|"is-locked"|lock-icon/i.test(home) &&
               /is-\$\{m\.state\}/.test(home); })());
-  OK('M14 el chip vive en el MISMO pie que "Abrir ›": la tarjeta no cambia de altura',
-     /<div class="wsh-toolcard-foot">\$\{_wsCardFoot\(m\)\}<\/div>/.test(home) &&
-     /<div class="wsh-cardv-foot">[\s\S]{0,220}\$\{_wsCardFoot\(m\)\}/.test(home) &&
+  OK('M14 el chip vive en el MISMO pie que la acción: la tarjeta no cambia de altura',
+     // RE-DECIDIDO (tarjetas dirección A, 2026-12-16): plantillas y herramientas comparten UN pie
+     // (`wsx-cv-foot`), y la acción y el chip siguen saliendo juntos de `_wsCardFoot`.
+     /<div class="wsx-cv-foot">[\s\S]{0,260}\$\{_wsCardFoot\(m\)\}<\/div>/.test(home) &&
      // Y `_wsCardFoot` devuelve LOS DOS juntos —acción y chip—, así que no pueden
      // separarse en dos sitios del pie. Vive dentro del render, no es una función
      // suelta, así que se busca ahí.

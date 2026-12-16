@@ -70,7 +70,13 @@ const MEASURE = `(function(){
       .filter(function(e){ return !(pin && pin.contains(e)); });
     if (pin) {
       var pb = R(pin);
-      pvs.forEach(function(pv){ var vb = R(pv); if (!vb.w || !vb.h) return; if (inter(pb, vb)) solape.push(i + ':' + (typeof pv.className === 'string' ? pv.className.split(' ')[0] : pv.tagName)); });
+      // RE-DECIDIDO (tarjetas dirección A, aprobada por el founder 2026-12-16): la estrella vive
+      // A PROPÓSITO en la esquina de la portada, con fondo propio. Lo que NO puede pisar es lo que
+      // se lee y se pulsa: etiqueta, nombre, promesa y la flecha. Tarjetas antiguas: la regla de §7.
+      var guard = card.classList.contains('wsx-cv')
+        ? [].slice.call(card.querySelectorAll('.wsx-cv-eye, .wsx-cv-name, .wsx-cv-pr, .wsh-tool-go'))
+        : pvs;
+      guard.forEach(function(pv){ var vb = R(pv); if (!vb.w || !vb.h) return; if (inter(pb, vb)) solape.push(i + ':' + (typeof pv.className === 'string' ? pv.className.split(' ')[0] : pv.tagName)); });
       if (Math.min(pb.w, pb.h) < 44) toqueCorto.push(i + ':' + Math.round(Math.min(pb.w, pb.h)));
       if (pb.l < cb.l - 0.5 || pb.r > cb.r + 0.5 || pb.t < cb.t - 0.5 || pb.b > cb.b + 0.5) fueraDeCaja.push('pin' + i);
     }
@@ -160,7 +166,7 @@ for (const [ENG, launcher] of [['CR', chromium], ['WK', webkit]]) {
         const tag = `${ENG}.${w}×${h} ${L.toUpperCase()} ${tab}`;
         ok(`${tag} el catálogo se monta con sus entradas`, g.mounted === true && g.n > 0, JSON.stringify(g.n));
         // §7 — EL FAVORITO NO PISA LA PREVIEW. La invariante de esta sonda.
-        ok(`${tag} el favorito NO se pinta encima de la preview`, g.solape.length === 0, JSON.stringify(g.solape));
+        ok(`${tag} el favorito no pisa lo que se lee ni la flecha`, g.solape.length === 0, JSON.stringify(g.solape));
         ok(`${tag} …y conserva 44 px de zona pulsable`, g.toqueCorto.length === 0, JSON.stringify(g.toqueCorto));
         ok(`${tag} …y no se sale de su tarjeta`, g.fueraDeCaja.length === 0, JSON.stringify(g.fueraDeCaja));
         // Se reconoce sin leer: cada entrada tiene preview, nombre y una acción.
