@@ -35163,3 +35163,19 @@ body.aurix-skeleton #totalValue.skeleton::after { display: none; }   /* una sola
   .aurix-wsh .wsx-cv > .wsh-pv-wrap img, .aurix-wsh .wsx-cv > .wsx-cv-cover img { position: absolute !important; inset: 0 !important; width: 100% !important; height: 100% !important; object-fit: cover !important; object-position: 50% 50% !important; }
   .aurix-wsh .wsx-cv > .wsh-pv-wrap > .wsx-cv-pin { inset: auto !important; top: 4px !important; left: 4px !important; width: auto !important; height: auto !important; }
 }
+
+/* ══ PANEL FREE · TARJETA AURIX WORKSPACE: LA REJILLA ENTRA COMO LA ESFERA ═══════════════════
+   En web la rejilla iba centrada y pequeña (74–94 px de alto en un pozo de 172–195) y dejaba
+   76–113 px vacíos a la izquierda, desnivelada frente a la esfera de Intelligence (19 px). Ahora
+   las teselas crecen con el ANCHO REAL del pozo (no con el de la ventana, que en 701–1023 da
+   tarjetas de 300 a 420 px) y rejilla + verbos forman UNA composición centrada, con el mismo
+   margen a izquierda y derecha (founder, 2026-12-16). Misma animación de encendido: sólo cambia el tamaño. Por debajo de 860 px
+   (tablet estrecha, tarjeta de ~300 px) y en móvil la composición centrada de siempre ya encaja. */
+@media (min-width: 860px) {
+  .pgw-card.is-ws .pgw-viz {
+    container-type: inline-size;
+    justify-content: center; padding-left: 18px; padding-right: 18px;
+    --t: clamp(32px, 11cqw, 48px); --g: clamp(9px, 2.7cqw, 14px); --v: clamp(18px, 9cqw, 64px);
+  }
+  .pgw-card.is-ws .pgw-row.is-verb { font-size: clamp(14px, 3.3cqw, 18px); }
+}

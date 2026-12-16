@@ -102,9 +102,11 @@ async function run(ENG, browser, w, lang) {
   ok(`${T} esfera viva mientras se ve: halo y anillo de Intelligence en marcha`, am.on && am.light.n === 'intccOrbPulse' && am.halo.n === 'intccOrbSpin' && am.light.d >= 4 && am.light.d <= 5 && [am.light, am.halo].every(x => x.ps === 'running'), JSON.stringify(am));
   ok(`${T} herramientas: ciclo secuencial lento (7–9 s) en marcha`, am.tile.n === 'pgwCycle' && am.tile.d >= 7 && am.tile.d <= 9 && am.tile.ps === 'running', JSON.stringify(am.tile));
   const wc = JSON.parse(await P.ev(WSCOMP));
+  // Una composición centrada (mismo margen a izquierda y derecha), verbos a la altura de la rejilla.
   ok(`${T} Workspace: una composición centrada, verbos a la altura de la rejilla`, Math.abs(wc.dl - wc.dr) <= 2 && Math.abs(wc.dt - wc.db) <= 2 && Math.abs(wc.gh - wc.rh) <= 1, JSON.stringify(wc));
-  // v849: teselas algo MENORES que en v848 (46 px) y con más aire; la composición sigue centrada y sin desbordar.
-  if (w >= 1280) ok(`${T} Workspace escritorio: teselas menores que v848 (36–44 px)`, wc.tile >= 36 && wc.tile <= 44, JSON.stringify(wc));
+  // Teselas: 40 px se quedaban cortas en el pozo y 58 resultaban toscas; el founder pidió «un poco» más
+  // que el original. Tope 48 px.
+  if (w >= 1280) ok(`${T} Workspace escritorio: teselas de 40–48 px`, wc.tile >= 40 && wc.tile <= 48, JSON.stringify(wc));
   ok(`${T} Workspace: la composición cabe en el pozo con aire a ambos lados`, wc.dl >= 16 && wc.dr >= 16 && wc.pct <= 100, JSON.stringify(wc));
   ok(`${T} Workspace: aire alrededor de la composición (sin tocar el pozo)`, Math.min(wc.dl, wc.dr, wc.dt, wc.db) >= 6, JSON.stringify(wc));
   // v849 · el hecho y las capas bloqueadas, desplazados: separación REAL desde el borde visible del halo
