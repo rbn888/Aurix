@@ -1676,7 +1676,8 @@ group('U · superficies finales · Explora, prioridad, Memoria, cambios, descubr
         // CHECKPOINT J — las dos reciben además la limitación que les toca.
         // + los hechos de 24 h que la card antepone (INTELLIGENCE V2).
         // RE-DECIDIDO (V5): cabecera certificada; cotizaciones y reserva al final.
-        && /_intv5MattersHtml\(core, esc, depth, skipRoots, intel, _ackMap, _gaps\.today, \{ head: _todayHead21, tail: _todayMovers21\.concat\(_struct21\) \}\)/.test(r)
+        // RE-DECIDIDO (presupuesto A2, 16-12): el hecho del plan va el ÚLTIMO de la cola, tras la reserva.
+        && /_intv5MattersHtml\(core, esc, depth, skipRoots, intel, _ackMap, _gaps\.today, \{ head: _todayHead21, tail: _todayMovers21\.concat\(_struct21, _todayPlan21\) \}\)/.test(r)
         // + lo que titula Hoy (SPEC MEMORIA ÚTIL §5: Tu evolución no repite a Hoy).
         && /_intv4MemoryHtml\(core, esc, publishedKeys, intel, discFields, _gaps\.evolution,\s*mattersSel\.map\(st => st\.semanticKey\)\)/.test(r)
         && /_intv9DiscoveriesHtml\(intel, esc, mattersRoots\.concat\(skipRoots\), heroDiscId\)/.test(r); })());

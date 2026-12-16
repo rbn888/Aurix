@@ -429,7 +429,7 @@ for (const E of ENGINES) {
             est: T(b({est:true})), inv: T(b({inv:450, free:250})),
             over: T(b({free:-100})), flt: T(b({free:-5.5e-17})),
             oneNext: T(b({oneoffs:[{a:450,next:true}]})), oneThis: T(b({oneoffs:[{a:120,l:null}]})), oneZero: T(b({oneoffs:[{a:0}]})),
-            noCcy: T(b({ccy:null, oneoffs:[{a:450}]})), big: T(b({free:5000})) }); })`));
+            noCcy: T(b({ccy:null, oneoffs:[{a:450}]})), big: T(b({free:5000})), order: T(b({oneoffs:[{a:300,next:true,l:'Viaje'},{a:120,l:'IBI'}]})) }); })`));
         ok(`${T} PRESUPUESTO: null / cargando / sin lectura → ningún hecho`, u.none.every(n => n === 0), JSON.stringify(u.none));
         ok(`${T} PRESUPUESTO: tasa = fórmula de la herramienta ((700+300)/3000 = 33 %)`, u.fixed.length === 1 && /33\s?%/.test(u.fixed[0]), JSON.stringify(u.fixed));
         ok(`${T} PRESUPUESTO: los mismos porcentajes con ×100 y ×⅓`, JSON.stringify(u.scaled) === JSON.stringify(u.fixed) && JSON.stringify(u.small) === JSON.stringify(u.fixed), JSON.stringify([u.scaled, u.small]));
@@ -439,6 +439,7 @@ for (const E of ENGINES) {
         ok(`${T} PRESUPUESTO: −5,5e-17 no es exceso`, !u.flt.some(x => /más de lo que|more than/.test(x)), JSON.stringify(u.flt));
         ok(`${T} PRESUPUESTO: puntual del mes que viene, con su importe y nombre`, u.oneNext.some(x => /(mes que viene|Next month).*Seguro de la casa.*450/.test(x)), JSON.stringify(u.oneNext));
         ok(`${T} PRESUPUESTO: puntual sin nombre → texto genérico, sin inventar`, u.oneThis.some(x => /(gasto puntual|one-off expense planned) \(/.test(x)), JSON.stringify(u.oneThis));
+        ok(`${T} PRESUPUESTO: el puntual de este mes va antes que el del siguiente`, /IBI/.test(u.order[0] || '') && /Viaje/.test(u.order[1] || ''), JSON.stringify(u.order));
         ok(`${T} PRESUPUESTO: puntual de 0 no se publica`, !u.oneZero.some(x => /puntual|one-off/.test(x)), JSON.stringify(u.oneZero));
         ok(`${T} PRESUPUESTO: sin moneda, el puntual va sin importe`, u.noCcy.some(x => /(puntual|one-off)[^(]*\.$/.test(x)), JSON.stringify(u.noCcy));
         ok(`${T} PRESUPUESTO: ningún ratio fuera de [0,100] %`, !u.big.some(x => /tasa|rate/i.test(x)), JSON.stringify(u.big));

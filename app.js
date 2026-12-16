@@ -77437,14 +77437,17 @@ function _intv5MattersHtml(core, esc, depth, skipRoots, intel, acks, limitLine, 
     : ((_claimsNoChange && _nObs < 2) ? 'intv20_brief_no_ref'
     : ((_cededToChanged > 0 || _activeFindings > 0) ? 'intv19_brief_quiet'
     : (hasRead ? 'intv15_brief_settled' : 'intv4_brief_empty')));
+  // El hecho del plan (presupuesto) no es un hecho de la cartera: con sólo él, la card conserva su
+  // estado de cartera («nada material hoy», «sin referencia todavía») y el plan va debajo.
+  const _portfolioCards = cards.filter(c => String(c).indexOf('data-family="plan"') === -1).length;
   return `
     <section class="intcc-card intcc-watch intv4-brief intv5-matters"
              data-ranked-by="${esc(sel.rankedBy)}" data-items="${cards.length}"
              data-stale="${sel.stale ? '1' : '0'}"
-             data-empty-state="${cards.length ? '' : esc(emptyKey)}">
+             data-empty-state="${_portfolioCards ? '' : esc(emptyKey)}">
       <h3 class="intcc-card-title">${esc(_intv4T('intv4_brief_title'))}</h3>
-      ${cards.length ? `<div class="intv4-story-list">${cards.join('')}</div>`
-                     : `<p class="intcc-empty-body">${esc(_intv4T(emptyKey))}</p>`}
+      ${_portfolioCards ? '' : `<p class="intcc-empty-body">${esc(_intv4T(emptyKey))}</p>`}
+      ${cards.length ? `<div class="intv4-story-list">${cards.join('')}</div>` : ''}
       ${/* Y si el dato está rancio pero SÍ hay algo fechado hoy, se publica lo
             que hay y se declara el estado del dato: ni se oculta un hecho
             cierto ni se deja creer que el resto está al día. */''}
@@ -79053,9 +79056,11 @@ function _intvBudFacts(b) {
   const over = Number.isFinite(free) && Math.round(free * 100) < 0;
   if (over) add('over', _intv4T(est ? 'intvb_over_est' : 'intvb_over'), null, 'none');
   const next = _intvBudMonthAdd(mk, 1);
-  (Array.isArray(b.oneoffs) ? b.oneoffs : []).filter(o => o && (o.date === mk || o.date === next) && Number(o.amount) > 0).forEach(o => {
+  // Este mes antes que el siguiente (el orden guardado no manda); un factId por puntual.
+  (Array.isArray(b.oneoffs) ? b.oneoffs : []).filter(o => o && (o.date === mk || o.date === next) && Number(o.amount) > 0)
+    .map((o, i) => ({ o, i })).sort((x, y) => (x.o.date === mk ? 0 : 1) - (y.o.date === mk ? 0 : 1) || x.i - y.i).forEach(({ o, i }) => {
     const v = b.currency ? _wsMoneyIn(Number(o.amount), b.currency) : '';
-    add('oneoff_' + o.date, _intv4T(o.date === mk ? 'intvb_oneoff_this' : 'intvb_oneoff_next', o.label || '', v), Number(o.amount), 'money_doc');
+    add('oneoff_' + o.date + '_' + i, _intv4T(o.date === mk ? 'intvb_oneoff_this' : 'intvb_oneoff_next', o.label || '', v), Number(o.amount), 'money_doc');
   });
   if (inc > 0 && !over) {
     const rate = (free + saved) / inc * 100;
