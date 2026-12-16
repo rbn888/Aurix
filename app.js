@@ -6667,6 +6667,14 @@ const T = {
     intv22_scn_bar_aria: 'Peso de tu cartera afectado por el escenario',
     // ── INTELLIGENCE V2 (intv21) ──
     intv21_today_ret: p => `Rentabilidad de las últimas 24 h: ${p}, sin contar aportaciones ni retiradas.`,
+    intvb_rate: p => `Tasa de ahorro de tu plan este mes: ${p}.`,
+    intvb_rate_est: p => `Tasa de ahorro de tu plan este mes: ${p} aprox., con los ingresos que estimas.`,
+    intvb_invest: p => `Tu plan de este mes destina a invertir el ${p} de tus ingresos.`,
+    intvb_invest_est: p => `Tu plan de este mes destina a invertir el ${p} aprox. de lo que estimas ingresar.`,
+    intvb_over: 'Tu plan de este mes asigna más de lo que ingresas.',
+    intvb_over_est: 'Tu plan de este mes asigna más de lo que estimas ingresar.',
+    intvb_oneoff_this: (l, v) => `Este mes tienes previsto un gasto puntual${l ? ': ' + l : ''}${v ? ' (' + v + ')' : ''}.`,
+    intvb_oneoff_next: (l, v) => `El mes que viene tienes previsto un gasto puntual${l ? ': ' + l : ''}${v ? ' (' + v + ')' : ''}.`,
     intv11_today_flows_in: (i) => `En las últimas 24 h registraste aportaciones por ${i}.`,
     intv11_today_flows_out: (i, o) => `En las últimas 24 h registraste retiradas por ${o}.`,
     intv11_today_flows_both: (i, o, n) => `En las últimas 24 h registraste aportaciones por ${i} y retiradas por ${o} (neto ${n}).`,
@@ -10683,6 +10691,14 @@ const T = {
     intv22_scn_bar_aria: 'Share of your portfolio affected by the scenario',
     // ── INTELLIGENCE V2 (intv21) ──
     intv21_today_ret: p => `Return over the last 24 h: ${p}, excluding contributions and withdrawals.`,
+    intvb_rate: p => `Your plan's savings rate this month: ${p}.`,
+    intvb_rate_est: p => `Your plan's savings rate this month: about ${p}, with the income you estimate.`,
+    intvb_invest: p => `This month your plan puts ${p} of your income into investing.`,
+    intvb_invest_est: p => `This month your plan puts about ${p} of what you expect to earn into investing.`,
+    intvb_over: 'This month your plan allocates more than you earn.',
+    intvb_over_est: 'This month your plan allocates more than you expect to earn.',
+    intvb_oneoff_this: (l, v) => `This month you have a one-off expense planned${l ? ': ' + l : ''}${v ? ' (' + v + ')' : ''}.`,
+    intvb_oneoff_next: (l, v) => `Next month you have a one-off expense planned${l ? ': ' + l : ''}${v ? ' (' + v + ')' : ''}.`,
     intv11_today_flows_in: (i) => `Over the last 24 h you recorded contributions of ${i}.`,
     intv11_today_flows_out: (i, o) => `Over the last 24 h you recorded withdrawals of ${o}.`,
     intv11_today_flows_both: (i, o, n) => `Over the last 24 h you recorded contributions of ${i} and withdrawals of ${o} (net ${n}).`,
@@ -79011,6 +79027,57 @@ function _intv12RetReady() {
   try { const p = _aurixInvestablePerformance('24h'); _intv12RetReadyMemo = !!(p && p.valid); } catch (_) { _intv12RetReadyMemo = false; }
   return _intv12RetReadyMemo;
 }
+// ── EL PRESUPUESTO EN «LO QUE IMPORTA HOY» (A2 · B2 · C, founder 15-12) ─────────────────────────
+// Fuente ÚNICA: `aurixMainBudget(mes)` (Espacio). Es un PLAN: sólo comenta y da ratios; ninguna cifra
+// de patrimonio entra ni sale de aquí. Sin presupuesto (o cargando, o sin lectura) no se dice nada.
+// Revisión financiera PRE (16-12): la tasa es la MISMA fórmula que la herramienta (`saveRate`:
+// (sobrante + ahorro/inversión) / ingreso), ningún ratio fuera de [0, 100] %, el exceso se mide al
+// céntimo, los puntuales sólo de este mes y el siguiente y su importe en la moneda del documento.
+function _intvBudMonthAdd(mk, n) {
+  const m = /^(\d{4})-(\d{2})$/.exec(String(mk || ''));
+  if (!m) return null;
+  const d = new Date(Number(m[1]), Number(m[2]) - 1 + n, 1);
+  return String(d.getFullYear()) + '-' + String(d.getMonth() + 1).padStart(2, '0');
+}
+// Pura: presupuesto `ready` → hechos candidatos, en orden de prioridad.
+function _intvBudFacts(b) {
+  const out = [];
+  if (!b || b.status !== 'ready' || !b.totals) return out;
+  const mk = b.monthKey, inc = Number(b.totals.income), est = !!(b.income && b.income.estimated);
+  const fin = v => Number.isFinite(Number(v)) ? Number(v) : NaN;
+  const free = fin(b.totals.free), saved = fin(b.plannedSaving && b.plannedSaving.lines), invest = fin(b.totals.investment);
+  const ok = v => Number.isFinite(v) && v >= 0 && v <= 100;
+  const pct = v => _intv21Pct(v, 0);
+  const add = (id, text, value, unit) => out.push({ factId: 'plan_' + id + ':' + mk, family: 'plan', period: 'month', kind: 'plan', priority: 4,
+    value: value, unit: unit, dir: 'flat', evidence: 'main_budget', freshness: b.updatedAt || null, text: text });
+  const over = Number.isFinite(free) && Math.round(free * 100) < 0;
+  if (over) add('over', _intv4T(est ? 'intvb_over_est' : 'intvb_over'), null, 'none');
+  const next = _intvBudMonthAdd(mk, 1);
+  (Array.isArray(b.oneoffs) ? b.oneoffs : []).filter(o => o && (o.date === mk || o.date === next) && Number(o.amount) > 0).forEach(o => {
+    const v = b.currency ? _wsMoneyIn(Number(o.amount), b.currency) : '';
+    add('oneoff_' + o.date, _intv4T(o.date === mk ? 'intvb_oneoff_this' : 'intvb_oneoff_next', o.label || '', v), Number(o.amount), 'money_doc');
+  });
+  if (inc > 0 && !over) {
+    const rate = (free + saved) / inc * 100;
+    if (ok(rate)) add('rate', _intv4T(est ? 'intvb_rate_est' : 'intvb_rate', pct(rate)), rate, 'pct');
+    const inv = invest / inc * 100;
+    if (invest > 0 && ok(inv)) add('invest', _intv4T(est ? 'intvb_invest_est' : 'intvb_invest', pct(inv)), inv, 'pct');
+  }
+  return out;
+}
+// UN hecho del plan al día: lo que no cuadra o se acerca manda; si no, la tasa y la parte invertida
+// rotan por día (el mismo día, el mismo hecho).
+function _intvBudTodayItem(now) {
+  try {
+    if (typeof aurixMainBudget !== 'function') return null;
+    const d = new Date(now), mk = String(d.getFullYear()) + '-' + String(d.getMonth() + 1).padStart(2, '0');
+    const f = _intvBudFacts(aurixMainBudget(mk));
+    if (!f.length) return null;
+    const lead = f.find(x => !/^plan_(rate|invest):/.test(x.factId));
+    if (lead) return lead;
+    return f[Math.floor(now / 864e5) % f.length];
+  } catch (_) { return null; }
+}
 function _intv21TodayItems(core, stories, W) {
   const items = [];
   const now = _intv21Now();
@@ -79110,6 +79177,7 @@ function _intv21TodayItems(core, stories, W) {
         text: _intv4T((h24 ? 'intv21_today_mover' : 'intv21_today_mover_session') + (chg > 0 ? '_up' : '_down'), mover.name, _intv21Pct(Math.abs(chg), 1)) });
     });
   }
+  { const bi = _intvBudTodayItem(now); if (bi) items.push(bi); }
   return items;
 }
 // Lectura estructural de reserva: sólo si Hoy quedaría con menos de dos hechos.
@@ -81367,13 +81435,15 @@ function _renderIntelligenceCommandCenter() {
   // estructurales materiales del Core → 3 · movimientos de cotización, que sólo
   // completan hasta tres. Lo que no se publica no entra en el registro ni en etiquetas.
   const _todayAll21 = (typeof _intv21TodayItems === 'function') ? _intv21TodayItems(core, _storiesFull21, _W21) : [];
-  const _todayHead21 = _todayAll21.filter(x => x.kind !== 'mover');
+  const _todayHead21 = _todayAll21.filter(x => x.kind !== 'mover' && x.kind !== 'plan');
   const mattersSel = (typeof _intv21TrimStories === 'function') ? _intv21TrimStories(_storiesFull21, _todayHead21) : _storiesFull21;
   const _todayMovers21 = _todayAll21.filter(x => x.kind === 'mover').slice(0, Math.max(0, 3 - _todayHead21.length - mattersSel.length));
-  const _today21 = _todayHead21.concat(_todayMovers21);
-  // V2.1 — sin relleno estático: sólo con CERO hechos actuales, una lectura estructural.
+  // V2.1 — sin relleno estático: sólo con CERO hechos actuales, una lectura estructural. El plan
+  // (presupuesto) no cuenta aquí: nunca desplaza un hecho de la cartera, sólo ocupa el hueco que quede.
   const _struct21 = (typeof _intv22TodayFallback === 'function')
-    ? _intv22TodayFallback(_W21, _today21.length + mattersSel.length) : [];
+    ? _intv22TodayFallback(_W21, _todayHead21.length + _todayMovers21.length + mattersSel.length) : [];
+  const _todayPlan21 = _todayAll21.filter(x => x.kind === 'plan').slice(0, Math.max(0, 3 - _todayHead21.length - mattersSel.length - _todayMovers21.length - _struct21.length));
+  const _today21 = _todayHead21.concat(_todayMovers21, _todayPlan21);
 
   // NOTA DE ORDEN — este bloque se resuelve aquí, antes del recuento, porque
   // «Lo que importa hoy» necesita saber qué publica «Qué ha cambiado» para no
@@ -81642,7 +81712,7 @@ function _renderIntelligenceCommandCenter() {
   // nada y el resto de cards recupera su fila base, que es la que tenían antes
   // de que el comparador existiera.
 
-  const mattersHtml = _intv5MattersHtml(core, esc, depth, skipRoots, intel, _ackMap, _gaps.today, { head: _todayHead21, tail: _todayMovers21.concat(_struct21) });
+  const mattersHtml = _intv5MattersHtml(core, esc, depth, skipRoots, intel, _ackMap, _gaps.today, { head: _todayHead21, tail: _todayMovers21.concat(_struct21, _todayPlan21) });
   const publishedKeys = [];
   mattersSel.forEach(st => {
     publishedKeys.push(st.semanticKey);

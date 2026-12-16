@@ -411,6 +411,57 @@ for (const E of ENGINES) {
         ok(`${T} F1 equivalencia S&P 500: cuadra con el total y sin ticker`, u.spy && u.spy.big && Math.abs(n(u.spy.big) * u.spy.px - u.spy.tot) / u.spy.tot < 0.005 && !/SPY/.test(u.spy.unit), JSON.stringify(u.spy));
         if (w >= 1024) ok(`${T} F1 escritorio sin Explora: Radar y Factores llenan la fila`, u.noex && u.noex.left < 2 && u.noex.right < 2, JSON.stringify(u.noex));
       }
+      // ═══ PRESUPUESTO (A2·B2·C) · el plan sólo comenta: nunca cambia una cifra ni desplaza un hecho ═══
+      if (kind === 'lucia' || kind === 'calm') {
+        const BUD = `(function(f){ var mk=(function(){ var d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0'); })();
+          var nx=(function(){ var d=new Date(); d=new Date(d.getFullYear(), d.getMonth()+1, 1); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0'); })();
+          var b=function(o){ var k=o.k||1; return { status:'ready', accountId:'u', docId:'d', name:'P', currency:o.ccy===undefined?'EUR':o.ccy, monthKey:mk, updatedAt:1,
+            incomeType:o.est?'variable':'fixed', income:{ amount:3000*k, estimated:!!o.est, avg:null, floor:null }, incomes:[], lines:[],
+            oneoffs:(o.oneoffs||[]).map(function(x){ return { date: x.next?nx:mk, amount:x.a*k, label:x.l===undefined?'Seguro de la casa':x.l }; }),
+            totals:{ income:3000*k, expense:(o.exp||2000)*k, saving:300*k, investment:(o.inv||0)*k, outflows:0, free:(o.free!==undefined?o.free:700)*k },
+            plannedSaving:{ lines:(300+(o.inv||0))*k, leftover:(o.free!==undefined?o.free:700)*k }, actuals:null, isPlan:true }; };
+          return f(b, mk, nx); })`;
+        const u = JSON.parse(await page.evaluate(BUD + `(function(b){
+          var T=function(x){ return _intvBudFacts(x).map(function(f){ return f.text; }); };
+          return JSON.stringify({
+            none: [null, {status:'loading'}, {status:'unavailable'}].map(function(x){ return _intvBudFacts(x).length; }),
+            fixed: T(b({})), scaled: T(b({k:100})), small: T(b({k:1/3})),
+            est: T(b({est:true})), inv: T(b({inv:450, free:250})),
+            over: T(b({free:-100})), flt: T(b({free:-5.5e-17})),
+            oneNext: T(b({oneoffs:[{a:450,next:true}]})), oneThis: T(b({oneoffs:[{a:120,l:null}]})), oneZero: T(b({oneoffs:[{a:0}]})),
+            noCcy: T(b({ccy:null, oneoffs:[{a:450}]})), big: T(b({free:5000})) }); })`));
+        ok(`${T} PRESUPUESTO: null / cargando / sin lectura → ningún hecho`, u.none.every(n => n === 0), JSON.stringify(u.none));
+        ok(`${T} PRESUPUESTO: tasa = fórmula de la herramienta ((700+300)/3000 = 33 %)`, u.fixed.length === 1 && /33\s?%/.test(u.fixed[0]), JSON.stringify(u.fixed));
+        ok(`${T} PRESUPUESTO: los mismos porcentajes con ×100 y ×⅓`, JSON.stringify(u.scaled) === JSON.stringify(u.fixed) && JSON.stringify(u.small) === JSON.stringify(u.fixed), JSON.stringify([u.scaled, u.small]));
+        ok(`${T} PRESUPUESTO: ingresos estimados → «aprox.»/«about»`, u.est.length && u.est.every(x => /aprox\.|about/.test(x)), JSON.stringify(u.est));
+        ok(`${T} PRESUPUESTO: parte invertida sólo si hay inversión`, u.inv.some(x => /15\s?%/.test(x)) && !u.fixed.some(x => /invertir|investing/.test(x)), JSON.stringify(u.inv));
+        ok(`${T} PRESUPUESTO: exceso → hecho sin tasa`, u.over.length === 1 && /más de lo que|more than/.test(u.over[0]), JSON.stringify(u.over));
+        ok(`${T} PRESUPUESTO: −5,5e-17 no es exceso`, !u.flt.some(x => /más de lo que|more than/.test(x)), JSON.stringify(u.flt));
+        ok(`${T} PRESUPUESTO: puntual del mes que viene, con su importe y nombre`, u.oneNext.some(x => /(mes que viene|Next month).*Seguro de la casa.*450/.test(x)), JSON.stringify(u.oneNext));
+        ok(`${T} PRESUPUESTO: puntual sin nombre → texto genérico, sin inventar`, u.oneThis.some(x => /(gasto puntual|one-off expense planned) \(/.test(x)), JSON.stringify(u.oneThis));
+        ok(`${T} PRESUPUESTO: puntual de 0 no se publica`, !u.oneZero.some(x => /puntual|one-off/.test(x)), JSON.stringify(u.oneZero));
+        ok(`${T} PRESUPUESTO: sin moneda, el puntual va sin importe`, u.noCcy.some(x => /(puntual|one-off)[^(]*\.$/.test(x)), JSON.stringify(u.noCcy));
+        ok(`${T} PRESUPUESTO: ningún ratio fuera de [0,100] %`, !u.big.some(x => /tasa|rate/i.test(x)), JSON.stringify(u.big));
+        ok(`${T} PRESUPUESTO: sin lenguaje de consejo`, ![].concat(u.fixed, u.est, u.inv, u.over, u.oneNext).some(x => /deberías|te conviene|compra|vende|should|recommend/i.test(x)));
+        // CONEXIÓN. (1) Invariancia exacta: con y sin presupuesto, en el MISMO estado, los hechos de la
+        // cartera son idénticos (repintar no sirve de control: Core y Salud evolucionan entre pintados).
+        const inv = JSON.parse(await page.evaluate(BUD + `(function(b){ var S=window.aurixMainBudget, W=_intv21Weights(), strip=function(a){ return JSON.stringify(a.filter(function(x){ return x.kind !== 'plan'; }).map(function(x){ var y=Object.assign({}, x); if (x.kind === 'mover') delete y.freshness; return y; })); };
+          window.aurixMainBudget=function(){ return null; }; var x0=_intv21TodayItems(null, [], W);
+          window.aurixMainBudget=function(){ return b({ oneoffs:[{a:450,next:true}] }); }; var x1=_intv21TodayItems(null, [], W);
+          window.aurixMainBudget=S; return JSON.stringify({ same: strip(x0)===strip(x1), p0: x0.filter(function(x){ return x.kind==='plan'; }).length, p1: x1.filter(function(x){ return x.kind==='plan'; }).length }); })`));
+        ok(`${T} PRESUPUESTO: los hechos de la cartera son idénticos con y sin presupuesto`, inv.same && inv.p0 === 0 && inv.p1 === 1, JSON.stringify(inv));
+        // (2) En pantalla, dentro de UN pintado: el plan sólo ocupa un hueco libre (máx. 3 hechos, ≤1 del plan).
+        const repaint = async () => { await page.evaluate(`switchTab('home')`); await page.waitForTimeout(300); await page.evaluate(`switchTab('intelligence')`); await page.waitForTimeout(900); };
+        await page.evaluate(`window.__budSave = window.aurixMainBudget`);
+        await page.evaluate(BUD + `(function(b){ window.aurixMainBudget = function(){ return b({ oneoffs:[{a:450,next:true}] }); }; })`); await repaint();
+        const h = JSON.parse(await page.evaluate(`JSON.stringify([].slice.call(document.querySelectorAll('.aurix-intcc .intv4-story')).filter(function(e){ return e.getBoundingClientRect().width>0 && e.closest('.intv5-matters'); }).map(function(e){ return e.getAttribute('data-family')||''; }))`));
+        await page.evaluate(`window.aurixMainBudget = function(){ return null; }`); await repaint();
+        const h0 = JSON.parse(await page.evaluate(`JSON.stringify([].slice.call(document.querySelectorAll('.aurix-intcc [data-family="plan"]')).length)`));
+        await page.evaluate(`window.aurixMainBudget = window.__budSave`); await repaint();
+        const np = h.filter(f => f !== 'plan').length, pl = h.filter(f => f === 'plan').length;
+        ok(`${T} PRESUPUESTO: el plan sólo ocupa un hueco libre (máx. 3 hechos, ≤1 del plan)`, h.length > 0 && pl <= 1 && np + pl <= 3 && (np < 3 ? pl === 1 : pl === 0), JSON.stringify(h));
+        ok(`${T} PRESUPUESTO: sin presupuesto, nada del plan en pantalla`, h0 === 0, String(h0));
+      }
       if (process.env.SHOTS_ALL) await page.screenshot({ path: join(OUT, `${E}-${kind}-${lng}-${w}.png`), fullPage: true });
       await ctx.close();
     }
