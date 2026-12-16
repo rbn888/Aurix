@@ -7707,6 +7707,8 @@ const T = {
     wsx_title:            'Tu espacio',
     wsx_pinned_title:     'Herramientas fijadas',
     wsx_sub:              'Tus planes y herramientas del Espacio, de un vistazo.',
+    wsx_info_aria:        'Qué es Tu espacio',
+    wsx_info:             'Aquí ves, con sus cifras, los planes que guardas en el Espacio y las herramientas que fijas. Con el icono de ajustes eliges qué aparece; con «Nuevo plan» creas uno desde una plantilla.',
     wsx_cv_eye_tpl:       'Plantilla',
     wsx_cv_eye_tool:      'Herramienta · al instante',
     wsx_cv_meta_tpl:      'Se guarda · En tu Panel',
@@ -11502,6 +11504,8 @@ const T = {
     wsx_title:            'Your space',
     wsx_pinned_title:     'Pinned tools',
     wsx_sub:              'Your Workspace plans and tools, at a glance.',
+    wsx_info_aria:        'What Your space is',
+    wsx_info:             'Here you see, with their figures, the plans you save in Workspace and the tools you pin. The settings icon chooses what appears; “New plan” creates one from a template.',
     wsx_cv_eye_tpl:       'Template',
     wsx_cv_eye_tool:      'Tool · instant',
     wsx_cv_meta_tpl:      'Saved · On your Dashboard',
@@ -28312,6 +28316,7 @@ function _wsPlansRepaint() {
   try { updateDashboardPlans(); } catch (_) {}
   try { if (typeof _wshRepaintHome === 'function' && _wshView === 'home') _wshRepaintHome(); } catch (_) {}
 }
+let _wsxInfoOpen = false;   // la nota de la «?» sobrevive a los repintados del Panel mientras está abierta
 function _renderDashboardPlans() {
   const esc = _intccEsc;
   const _wsplSigs = (_renderDashboardPlans._sigs = _renderDashboardPlans._sigs || Object.create(null));
@@ -28324,11 +28329,15 @@ function _renderDashboardPlans() {
   const pinnedHtml = pins.length ? _renderDashboardPinned(pins) : '';
   // CABECERA CON INTENCIÓN: qué es este bloque, en una frase, y la única puerta para decidir qué se
   // ve aquí («Personalizar»). Antes publicar algo exigía saber que vivía en un ⋯ dentro de Workspace.
+  // v934 · UNA SOLA LÍNEA (founder 16-12): título + «?» que despliega qué es esto, y a la derecha el icono de
+  // «Personalizar» (sin texto: su nombre va en aria-label y title) y «+ Nuevo plan». La frase de antes pasa a la
+  // nota de la «?», que se abre debajo sin capas ni modales.
   const head = `<header class="wspl-head wsx-head"><div class="wsx-head-txt"><h2 class="wspl-title">${esc(t('wsx_title'))}</h2>`
-    + `<p class="wsx-sub">${esc(t('wsx_sub'))}</p></div>`
-    + `<button type="button" class="wsx-manage" data-wsx-manage aria-haspopup="dialog">`
+    + `<button type="button" class="wsx-info" data-wsx-info aria-expanded="false" aria-controls="wsxInfoNote" aria-label="${esc(t('wsx_info_aria'))}">?</button></div>`
+    + `<button type="button" class="wsx-manage is-icon" data-wsx-manage aria-haspopup="dialog" aria-label="${esc(t('wsx_manage'))}" title="${esc(t('wsx_manage'))}">`
     + `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>`
-    + `<span>${esc(t('wsx_manage'))}</span></button></header>`;
+    + `</button>`
+    + `<p class="wsx-note" id="wsxInfoNote"${_wsxInfoOpen ? '' : ' hidden'}>${esc(t('wsx_info'))}</p></header>`;
   if (!docs.length) {
     const st = _wsPlansEmptyState();
     const body = st === 'loading'
@@ -28400,7 +28409,7 @@ function _renderDashboardPlans() {
     ? `<p class="wspl-note is-warn">${esc(t('wspl_recover_note')(_wsDocsPullSkippedAbsent))} <button type="button" class="wspl-link" data-ws-recover>${esc(t('wspl_recover_btn'))}</button></p>` : '';
   // v876 · P1-21 — con planes guardados también se puede empezar uno nuevo desde aquí (antes sólo desde
   // Espacio › herramienta › Guardar). Lleva a las plantillas, como el botón del estado vacío.
-  const headNew = head.replace('</header>', `<button type="button" class="wspl-new" data-wspl-templates>${esc(t('wspl_new'))}</button></header>`);
+  const headNew = head.replace('<p class="wsx-note"', `<button type="button" class="wspl-new" data-wspl-templates>${esc(t('wspl_new'))}</button><p class="wsx-note"`);
   return `${headNew}<section class="wsx-grp" data-wsx-grp="plans"><h3 class="wsx-gtitle" data-n="${docs.length}">${esc(t('wspl_title'))}</h3>${_rec}
     <div class="wspl-grid" id="wsPlansGrid" data-wspl-n="${docs.length}">${cards}</div></section>${pinnedHtml}
     <span id="dashReorderHintPlans" class="intcc-sr-only">${esc(t('dash_reorder_hint_plans'))}</span>`;
@@ -28827,6 +28836,13 @@ function _wsPlansWireOnce() {
     }
     const mg = e.target && e.target.closest ? e.target.closest('#wsPlansSection [data-wsx-manage]') : null;
     if (mg) { _wsxManageOpen(); return; }
+    const qi = e.target && e.target.closest ? e.target.closest('#wsPlansSection [data-wsx-info]') : null;
+    if (qi) {
+      _wsxInfoOpen = !_wsxInfoOpen;
+      qi.setAttribute('aria-expanded', _wsxInfoOpen ? 'true' : 'false');
+      const note = document.getElementById('wsxInfoNote'); if (note) note.hidden = !_wsxInfoOpen;
+      return;
+    }
     const el = e.target && e.target.closest ? e.target.closest('[data-wspl-open],[data-wspl-menu],[data-wspl-templates],[data-ws-sync-retry],[data-ws-recover]') : null;
     // Pulsar la tarjeta abre el documento igual que «Continuar» (salvo sus propios controles, y
     // salvo el clic que sigue a un arrastre).
