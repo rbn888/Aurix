@@ -8809,7 +8809,7 @@ const T = {
     pw_open:           'Ver Aurix Premium',
     pw_eyebrow:        'AURIX PREMIUM',
     pw_title: 'Tu patrimonio, entendido de verdad',
-    pw_sub: 'Aurix analiza tu cartera cada día y te dice qué cambia, qué la mueve y qué te conviene vigilar.',
+    pw_sub: 'Aurix analiza tu cartera cada día y te dice qué cambia, qué la mueve y qué merece tu atención.',
     pw_annual:         'Anual',
     pw_monthly:        'Mensual',
     pw_per_year:       'al año',
@@ -8829,7 +8829,7 @@ const T = {
     pw_reco:           'Recomendado',
     wo_eyebrow:        'Tu regalo de bienvenida',
     wo_title:          () => 'Esto es solo el principio',
-    wo_offer:          d => `Hemos reservado para ti ${d} días de Aurix Premium, sin coste.`,
+    wo_offer:          d => `Hemos reservado para ti ${d} días de Aurix Premium. Hoy no pagas nada.`,
     wo_gift_unit:      'días gratis',
     wo_fact_lead:      'Aurix ya ha detectado',
     wo_more:           'Ver todo lo que incluye Premium',
@@ -8842,11 +8842,11 @@ const T = {
     wo_pk4:            'Comparador de rentabilidad',   wo_p4: '¿Lo haces mejor que el mercado? Compara tu cartera con el S&P 500, el Nasdaq 100, el oro o el bitcoin.',
     wo_pk5:            'Espacio Premium',              wo_p5: 'Planifica como un profesional: presupuesto, objetivos, préstamos, interés compuesto, inmuebles y más, guardados en tu cuenta.',
     wo_pk6:            'Tus planes en el Panel',       wo_p6: 'Sigue tus objetivos de un vistazo, junto a tu patrimonio, sin abrir nada.',
-    wo_sub:            () => 'Aurix ya ha encontrado algo en tu cartera. Con Premium verás el resto: qué cambia, qué lo mueve y qué te conviene vigilar.',
+    wo_sub:            () => 'Aurix ya ha encontrado algo en tu cartera. Con Premium verás el resto: qué cambia, qué lo mueve y qué merece tu atención.',
     wo_bk1:            'Qué ha cambiado y por qué,',
     wo_b1:             'cada vez que abres Aurix, sin revisar posición a posición.',
     wo_bk2:            'Diagnóstico completo de tu cartera:',
-    wo_b2:             'qué la refuerza, qué la debilita y qué vigilar.',
+    wo_b2:             'qué la refuerza, qué la debilita y qué merece tu atención.',
     wo_bk3:            'Escenarios con tus cifras:',
     wo_b3:             'cuánto perderías si caen tus mayores posiciones.',
     wo_b4:             'Planes, presupuesto y aportaciones periódicas, todo en un mismo sitio.',
@@ -8857,7 +8857,7 @@ const T = {
     wo_t_end:          d => `Día ${d}`,
     wo_t_end_b:        p => `Continúa por ${p}, salvo que canceles`,
     wo_cta:            d => `Activar mis ${d} días gratis`,
-    wo_reassure:       'Cancela cuando quieras, sin compromiso',
+    wo_reassure:       'Te pediremos la tarjeta para no cortar tu acceso al acabar. Te avisamos antes y cancelas cuando quieras.',
     wo_later:          'Ahora no',
     wo_legal:          (d, pm, py) => `${d} días gratis. Después, ${py} al año (equivale a ${pm} al mes), renovación automática. Te avisamos antes.`,
     pw_checking:       'Comprobando disponibilidad…',
@@ -12529,7 +12529,7 @@ const T = {
     pw_open:           'See Aurix Premium',
     pw_eyebrow:        'AURIX PREMIUM',
     pw_title: 'Your wealth, truly understood',
-    pw_sub: 'Aurix analyses your portfolio every day and tells you what changes, what drives it and what to watch.',
+    pw_sub: 'Aurix analyses your portfolio every day and tells you what changes, what drives it and what deserves your attention.',
     pw_annual:         'Annual',
     pw_monthly:        'Monthly',
     pw_per_year:       'per year',
@@ -12547,7 +12547,7 @@ const T = {
     pw_reco:           'Recommended',
     wo_eyebrow:        'Your welcome gift',
     wo_title:          () => 'This is just the beginning',
-    wo_offer:          d => `We have reserved ${d} days of Aurix Premium for you, at no cost.`,
+    wo_offer:          d => `We have reserved ${d} days of Aurix Premium for you. You pay nothing today.`,
     wo_gift_unit:      'free days',
     wo_fact_lead:      'Aurix has already spotted',
     wo_more:           'See everything Premium includes',
@@ -12560,11 +12560,11 @@ const T = {
     wo_pk4:            'Return comparator',            wo_p4: 'Are you beating the market? Compare your portfolio with the S&P 500, the Nasdaq 100, gold or bitcoin.',
     wo_pk5:            'Premium Workspace',            wo_p5: 'Plan like a professional: budget, goals, loans, compound interest, property and more, saved to your account.',
     wo_pk6:            'Your plans on the Dashboard',  wo_p6: 'Follow your goals at a glance, next to your wealth, without opening anything.',
-    wo_sub:            () => 'Aurix has already found something in your portfolio. With Premium you see the rest: what changes, what drives it and what to watch.',
+    wo_sub:            () => 'Aurix has already found something in your portfolio. With Premium you see the rest: what changes, what drives it and what deserves your attention.',
     wo_bk1:            'What changed and why,',
     wo_b1:             'every time you open Aurix, without checking position by position.',
     wo_bk2:            'Full diagnosis of your portfolio:',
-    wo_b2:             'what strengthens it, what weakens it and what to watch.',
+    wo_b2:             'what strengthens it, what weakens it and what deserves your attention.',
     wo_bk3:            'Scenarios with your numbers:',
     wo_b3:             'how much you would lose if your largest positions fall.',
     wo_b4:             'Plans, budget and recurring contributions, all in one place.',
@@ -12575,7 +12575,7 @@ const T = {
     wo_t_end:          d => `Day ${d}`,
     wo_t_end_b:        p => `Continues at ${p} unless you cancel`,
     wo_cta:            d => `Activate my ${d} free days`,
-    wo_reassure:       'Cancel anytime, no commitment',
+    wo_reassure:       'We will ask for your card so your access isn\'t cut off when it ends. We remind you first and you can cancel anytime.',
     wo_later:          'Not now',
     wo_legal:          (d, pm, py) => `${d} days free. Then ${py} a year (${pm} a month equivalent), renewing automatically. We remind you first.`,
     pw_checking:       'Checking availability…',
@@ -96898,13 +96898,16 @@ try {
 
         ${plans}
 
+        ${/* AUR-003 · la tarjeta se dice JUNTO a los botones de la prueba, no al pie (antes quedaba bajo el pliegue). */''}
+        ${(!managed && !grantedOnly && _pwTrialDays()) ? `<p class="aurix-premium-microcopy is-near-plans">${esc(t('pw_trial_micro'))}</p>` : ''}
+
         ${managed ? '' : _valueBlocks()}
 
         <footer class="aurix-premium-footer">
           ${(!managed && (year || month)) ? `<p class="aurix-premium-terms is-after-benefits">${esc(t('pw_terms'))}</p>` : ''}
           ${/* PREMIUM v871 · F — sin suscripción no hay pago: el pie de pago no aplica. */''}
           ${grantedOnly ? '' : `<p class="aurix-premium-trust-1">${esc(t('pw_trust'))}</p>
-          <p class="aurix-premium-microcopy">${esc((!managed && _pwTrialDays()) ? t('pw_trial_micro') : t('pw_micro'))}</p>`}
+          ${(!managed && _pwTrialDays()) ? '' : `<p class="aurix-premium-microcopy">${esc(t('pw_micro'))}</p>`}`}
           ${managed ? '' : `<button type="button" class="aurix-premium-stayfree">${esc(t('pw_stay_free'))}</button>`}
         </footer>
       </div>`;
@@ -97373,6 +97376,17 @@ try {
         awaitingAsset = false;
         _openOnboardingOverlay();
       }
+      return;
+    }
+
+    // AUR-003 · «o importa tu Excel o CSV» en el paso de activación: aplaza el onboarding igual que
+    // «Lo haré más tarde» (el progreso se conserva) y abre la importación existente.
+    if (e.target.closest && e.target.closest('#onbImportBtn') && _ov()?.classList.contains('open')) {
+      if (typeof Eng.deferOnboarding === 'function') Eng.deferOnboarding();
+      else Eng.skipOnboarding();
+      _hideOnboardingOverlay();
+      _aurixOnbSettled = true;
+      try { aurixOpenImport(); } catch (_) {}
       return;
     }
 
