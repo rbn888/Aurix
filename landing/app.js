@@ -9,206 +9,44 @@
   var I18N = {
     es: {
 
-      'hero.eyebrow': 'Sistema operativo del patrimonio',
-      'hero.h1a': 'Todo tu patrimonio.',
-      'hero.h1b': 'Un solo sistema operativo.',
-      'hero.sub': 'Aurix reúne acciones, fondos, cripto, metales, inmuebles y liquidez en una interfaz clara y privada.',
-      'preview.label': 'Vista previa del producto',
-      'mock.total': 'Patrimonio total', 'mock.value': '4,82 M€', 'mock.delta': '+8,4% YTD',
-      'mock.health': 'Salud de cartera', 'mock.health.v': 'Sólida',
-      'mock.risk': 'Riesgo', 'mock.risk.v': 'Equilibrado',
 
-      'problem.title': 'Tu patrimonio está fragmentado.',
-      'problem.lead': 'Repartido entre bancos, brókers y aplicaciones que no se hablan entre sí.',
-      'frag.banks.t': 'Bancos', 'frag.banks.d': 'efectivo y depósitos',
-      'frag.brokers.t': 'Brókers', 'frag.brokers.d': 'acciones, ETFs y fondos',
-      'frag.crypto.t': 'Cripto', 'frag.crypto.d': 'activos digitales',
-      'frag.realestate.t': 'Inmuebles', 'frag.realestate.d': 'asignación inmobiliaria',
-      'frag.metals.t': 'Metales', 'frag.metals.d': 'oro y metales preciosos',
-      'frag.cash.t': 'Liquidez', 'frag.cash.d': 'posición disponible',
-      'pain.1.t': 'Sin visibilidad', 'pain.1.d': 'Nunca ves tu situación financiera completa.',
-      'pain.2.t': 'Sin claridad', 'pain.2.d': 'No sabes cómo está distribuido todo.',
-      'pain.3.t': 'Sin contexto', 'pain.3.d': 'Tus números no explican lo que significan.',
 
-      'solution.title': 'Diseñado para ver todo tu patrimonio como un solo sistema.',
-      'solution.lead': 'Aurix centraliza cada clase de activo en una interfaz clara, dándote control, contexto y claridad sobre tu vida financiera.',
-      'solution.assets': 'Acciones · ETFs · Fondos · Cripto · Inmuebles · Metales · Liquidez',
-      'asset.stocks': 'Acciones', 'asset.etfs': 'ETFs', 'asset.funds': 'Fondos', 'asset.crypto': 'Cripto',
-      'asset.metals': 'Metales', 'asset.realestate': 'Inmuebles', 'asset.cash': 'Liquidez',
-      'feat.value.t': 'Valor total', 'feat.value.d': 'Unificado entre todas tus clases de activo.',
-      'feat.alloc.t': 'Asignación', 'feat.alloc.d': 'Cómo está repartido entre clases de activo.',
-      'feat.evo.t': 'Evolución', 'feat.evo.d': 'El recorrido de tu patrimonio en el tiempo.',
-      'feat.health.t': 'Salud de cartera', 'feat.health.d': 'Concentración, liquidez y riesgo, interpretados.',
-      'feat.insights.t': 'Insights', 'feat.insights.d': 'Observaciones claras sobre tu estructura.',
-      'feat.intel.t': 'Inteligencia', 'feat.intel.d': 'Contexto, no solo cifras.',
 
-      'trust.label': 'Unificado en',
-      'show.title': 'Diseñado para ver todo tu patrimonio como un único sistema.',
-      'show.lead': 'Control, contexto y claridad en una sola interfaz.',
 
-      'ws.eyebrow': 'Inteligencia',
-      'ws.title': 'Plataforma de Inteligencia Patrimonial',
-      'ws.lead': 'Centralizar tu patrimonio es solo el comienzo.',
-      'ws.lead2': 'Aurix transforma datos dispersos en comprensión accionable para ayudarte a entender qué está cambiando, qué importa y qué requiere tu atención.',
-      'ws.b1': 'Cambios relevantes detectados automáticamente',
-      'ws.b2': 'Salud de cartera en tiempo real',
-      'ws.b3': 'Contexto de mercado aplicado a tu patrimonio',
-      'ws.b4': 'Recomendaciones accionables impulsadas por IA',
 
-      'market.eyebrow': 'Mercado',
-      'market.title': 'Consulta los mercados desde un único lugar.',
-      'market.lead': 'Sigue cualquier activo relevante desde una interfaz profesional: el contexto de mercado que necesitas para entender qué ocurre con tus inversiones, no solo tu patrimonio.',
-      'market.1': 'Acciones', 'market.2': 'ETFs y Fondos', 'market.3': 'Cripto',
-      'market.4': 'Materias primas', 'market.5': 'Índices', 'market.6': 'Mercados globales',
 
-      'roadmap.title': 'Hacia dónde va Aurix.',
-      'roadmap.now': 'Ahora', 'roadmap.next': 'Próximo', 'roadmap.later': 'Después',
-      'rm.now.1': 'Dashboard patrimonial', 'rm.now.2': 'Seguimiento de mercado', 'rm.now.3': 'Centro financiero personal', 'rm.now.4': 'Cartera inmobiliaria',
-      'rm.next.1': 'Centro de inteligencia', 'rm.next.2': 'Salud de cartera', 'rm.next.3': 'Acceso Fundador', 'rm.next.4': 'Herramientas inteligentes',
-      'rm.later.1': 'Automatización avanzada', 'rm.later.2': 'Insights asistidos por IA', 'rm.later.3': 'Integraciones ampliadas', 'rm.later.4': 'Planificación patrimonial avanzada',
 
-      'updates.title': 'Centro financiero personal.',
-      'updates.sub': 'Planifica, simula y organiza las áreas más importantes de tu patrimonio desde una única zona de trabajo.',
-      'updates.1': 'Planificación financiera', 'updates.2': 'Cartera inmobiliaria', 'updates.3': 'Objetivos financieros',
-      'updates.4': 'Herramientas de crecimiento patrimonial', 'updates.5': 'Análisis de escenarios', 'updates.6': 'Análisis de financiación',
-      'updates.7': 'Diario de inversiones', 'updates.8': 'Gestión de flujo de caja', 'updates.9': 'Seguimiento de mercado',
-      'updates.10': 'Calculadora de interés compuesto',
 
-      'early.eyebrow': 'Beta privada',
-      'early.title': 'Solo por invitación.',
-      'early.sub': 'Aurix está abriendo acceso a usuarios seleccionados antes del lanzamiento público.',
-      'early.founder': 'El Acceso Fundador estará disponible para los primeros miembros, con beneficios exclusivos, acceso prioritario y reconocimiento permanente de fundador.',
-      'early.name': 'Nombre', 'early.email': 'Email', 'early.button': 'Solicitar acceso',
-      'early.note': 'No compartiremos tu información. Beta privada · plazas limitadas.',
-      'early.invalid': 'Revisa tu nombre y un email válido.',
-      'early.sending': 'Enviando…',
-      'early.dup': 'Ya estás en la lista de espera de Aurix.',
-      'early.rate': 'Demasiados intentos. Inténtalo de nuevo más tarde.',
-      'early.error': 'Algo salió mal. Inténtalo de nuevo.',
-      'early.success': 'Solicitud recibida. Te contactaremos pronto.',
-      'early.trust': 'Primeras plazas disponibles por invitación',
-      'modal.title': 'Solicita acceso privado.',
-      'modal.sub': 'Déjanos tus datos y contactaremos con usuarios seleccionados.',
       'footer.tag': 'Plataforma de inteligencia patrimonial',
       'footer.tools': 'Herramientas financieras',
       'footer.product': 'Plataforma', 'footer.legal': 'Legal', 'footer.privacy': 'Privacidad', 'footer.terms': 'Condiciones', 'footer.legalNotice': 'Aviso legal', 'footer.support': 'Soporte', 'footer.social': 'Social',
       'footer.desc': 'Aurix es una plataforma de inteligencia patrimonial diseñada para ayudar a las personas a centralizar su patrimonio, entender su evolución y ganar claridad sobre su futuro financiero.',
 
-      'pos.eyebrow': 'Plataforma de inteligencia patrimonial',
-      'pos.title1': 'Centraliza tu patrimonio.',
-      'pos.title2': 'Entiende su evolución.',
-      'pos.title3': 'Descubre qué impulsa tu futuro financiero.',
-      'pos.lead': 'Aurix transforma datos financieros fragmentados en claridad, contexto y comprensión accionable.',
-      'pos.lead2': 'Porque construir patrimonio no consiste solo en seguir activos. Consiste en entender las decisiones, tendencias y fuerzas que moldean tu futuro financiero.',
 
-      'community.title': 'Únete a la comunidad de Aurix',
-      'community.text': 'Sigue el desarrollo del producto, recibe novedades y conecta con los primeros usuarios que están construyendo el futuro de la inteligencia patrimonial.',
       'community.tg.sub': 'Comunidad oficial',
 
-      'cred.1': 'Una sola plataforma.', 'cred.2': 'Todo tu patrimonio.', 'cred.3': 'Visibilidad completa.',
 
       'meta.title': 'Aurix — Inteligencia patrimonial para entender y planificar tu patrimonio',
       'meta.desc': 'Aurix es una plataforma de inteligencia patrimonial para quienes invierten: reúne acciones, ETFs, fondos, cripto y más, entiende qué está cambiando en tu cartera y planifica con tus propios números.'
     },
     en: {
 
-      'hero.eyebrow': 'Wealth Operating System',
-      'hero.h1a': 'Your entire wealth.',
-      'hero.h1b': 'One operating system.',
-      'hero.sub': 'Aurix brings stocks, funds, crypto, metals, real estate and cash into one clear, private interface.',
-      'preview.label': 'Product preview',
-      'mock.total': 'Total Wealth', 'mock.value': '$4.82M', 'mock.delta': '+8.4% YTD',
-      'mock.health': 'Health Score', 'mock.health.v': 'Strong',
-      'mock.risk': 'Risk', 'mock.risk.v': 'Balanced',
 
-      'problem.title': 'Your wealth is fragmented.',
-      'problem.lead': 'Spread across banks, brokers and apps that never talk to each other.',
-      'frag.banks.t': 'Banks', 'frag.banks.d': 'Cash and deposits',
-      'frag.brokers.t': 'Brokers', 'frag.brokers.d': 'Stocks, ETFs and funds',
-      'frag.crypto.t': 'Crypto', 'frag.crypto.d': 'Digital assets',
-      'frag.realestate.t': 'Real Estate', 'frag.realestate.d': 'Property allocation',
-      'frag.metals.t': 'Metals', 'frag.metals.d': 'Gold and precious metals',
-      'frag.cash.t': 'Cash', 'frag.cash.d': 'Liquidity position',
-      'pain.1.t': 'No visibility', 'pain.1.d': 'You never see your full financial picture.',
-      'pain.2.t': 'No clarity', 'pain.2.d': 'You don’t know how everything is distributed.',
-      'pain.3.t': 'No context', 'pain.3.d': 'Your numbers don’t explain what they mean.',
 
-      'solution.title': 'Built to see your entire wealth as one system.',
-      'solution.lead': 'Aurix centralizes every asset class into one clear interface, giving you control, context and clarity over your financial life.',
-      'solution.assets': 'Stocks · ETFs · Funds · Crypto · Real Estate · Metals · Cash',
-      'asset.stocks': 'Stocks', 'asset.etfs': 'ETFs', 'asset.funds': 'Funds', 'asset.crypto': 'Crypto',
-      'asset.metals': 'Metals', 'asset.realestate': 'Real Estate', 'asset.cash': 'Cash',
-      'feat.value.t': 'Total value', 'feat.value.d': 'Unified across asset classes.',
-      'feat.alloc.t': 'Allocation', 'feat.alloc.d': 'How it is split across asset classes.',
-      'feat.evo.t': 'Evolution', 'feat.evo.d': 'Your wealth’s journey over time.',
-      'feat.health.t': 'Portfolio health', 'feat.health.d': 'Concentration, liquidity and risk, interpreted.',
-      'feat.insights.t': 'Insights', 'feat.insights.d': 'Clear observations about your structure.',
-      'feat.intel.t': 'Intelligence', 'feat.intel.d': 'Context, not just figures.',
 
-      'trust.label': 'Unified across',
-      'show.title': 'Built to see your entire wealth as one system.',
-      'show.lead': 'Control, context and clarity in a single interface.',
 
-      'ws.eyebrow': 'Intelligence',
-      'ws.title': 'Wealth Intelligence Platform',
-      'ws.lead': 'Centralizing your wealth is only the beginning.',
-      'ws.lead2': 'Aurix turns scattered data into actionable understanding — helping you see what is changing, what matters and what needs your attention.',
-      'ws.b1': 'Relevant changes detected automatically',
-      'ws.b2': 'Real-time portfolio health',
-      'ws.b3': 'Market context applied to your wealth',
-      'ws.b4': 'AI-driven actionable insights',
 
-      'market.eyebrow': 'Market',
-      'market.title': 'Follow the markets from one place.',
-      'market.lead': 'Track any relevant asset from a professional interface — the market context you need to understand what is happening with your investments, not just your wealth.',
-      'market.1': 'Stocks', 'market.2': 'ETFs & Funds', 'market.3': 'Crypto',
-      'market.4': 'Commodities', 'market.5': 'Indices', 'market.6': 'Global markets',
 
-      'roadmap.title': 'Where Aurix is heading.',
-      'roadmap.now': 'Now', 'roadmap.next': 'Next', 'roadmap.later': 'Later',
-      'rm.now.1': 'Portfolio Dashboard', 'rm.now.2': 'Market Tracking', 'rm.now.3': 'Personal Financial Center', 'rm.now.4': 'Real Estate Portfolio',
-      'rm.next.1': 'Intelligence Center', 'rm.next.2': 'Portfolio Health', 'rm.next.3': 'Founder Access', 'rm.next.4': 'Smart Tools',
-      'rm.later.1': 'Advanced Automation', 'rm.later.2': 'AI-Assisted Insights', 'rm.later.3': 'Expanded Integrations', 'rm.later.4': 'Advanced Wealth Planning',
 
-      'updates.title': 'Personal financial center.',
-      'updates.sub': 'Plan, simulate and organize the most important areas of your wealth from a single workspace.',
-      'updates.1': 'Financial Planning', 'updates.2': 'Real Estate Portfolio', 'updates.3': 'Financial Goals',
-      'updates.4': 'Wealth Growth Tools', 'updates.5': 'Scenario Analysis', 'updates.6': 'Financing Analysis',
-      'updates.7': 'Investment Journal', 'updates.8': 'Cash Flow Management', 'updates.9': 'Market Monitoring',
-      'updates.10': 'Compound Interest Calculator',
 
-      'early.eyebrow': 'Private Beta',
-      'early.title': 'Invitation only.',
-      'early.sub': 'Aurix is currently opening access to selected early users before public launch.',
-      'early.founder': 'Founder Access will be available for early members with exclusive benefits, priority access and permanent founder recognition.',
-      'early.name': 'Name', 'early.email': 'Email', 'early.button': 'Request Access',
-      'early.note': 'We will not share your information. Private beta · limited spots.',
-      'early.invalid': 'Please check your name and a valid email.',
-      'early.sending': 'Sending…',
-      'early.dup': 'You’re already on the Aurix waitlist.',
-      'early.rate': 'Too many attempts. Please try again later.',
-      'early.error': 'Something went wrong. Please try again.',
-      'early.success': 'Request received. We’ll be in touch.',
-      'early.trust': 'Limited early invitations available',
-      'modal.title': 'Request private access.',
-      'modal.sub': 'Leave your details and we’ll contact selected users.',
       'footer.tag': 'Wealth Intelligence Platform',
       'footer.tools': 'Financial tools (ES)',
       'footer.product': 'Platform', 'footer.legal': 'Legal', 'footer.privacy': 'Privacy', 'footer.terms': 'Terms', 'footer.legalNotice': 'Legal notice', 'footer.support': 'Support', 'footer.social': 'Social',
       'footer.desc': 'Aurix is a Wealth Intelligence Platform designed to help people centralize their wealth, understand its evolution and gain clarity over their financial future.',
 
-      'pos.eyebrow': 'Wealth Intelligence Platform',
-      'pos.title1': 'Centralize your wealth.',
-      'pos.title2': 'Understand its evolution.',
-      'pos.title3': 'Discover what drives your financial future.',
-      'pos.lead': 'Aurix transforms fragmented financial data into clarity, context and actionable understanding.',
-      'pos.lead2': 'Because building wealth is not only about tracking assets. It is about understanding the decisions, trends and forces shaping your financial future.',
 
-      'community.title': 'Join the Aurix Community',
-      'community.text': 'Follow product development, receive updates and connect with early users building the future of wealth intelligence.',
       'community.tg.sub': 'Official Community',
 
-      'cred.1': 'One platform.', 'cred.2': 'All your wealth.', 'cred.3': 'Complete visibility.',
 
       'meta.title': 'Aurix — Wealth intelligence to understand and plan your wealth',
       'meta.desc': 'Aurix is a wealth intelligence platform for people who invest: bring stocks, ETFs, funds, crypto and more together, understand what is changing in your portfolio and plan with your own numbers.'
@@ -219,175 +57,63 @@
   // Se aplican DESPUÉS del diccionario: varias claves (hero.*, cta.*) ya existían con el copy
   // anterior y en un literal de objeto ganaría la última aparición.
   Object.assign(I18N.es, {
-      'nav.how': "Producto",
       'nav.plans': "Planes",
       'nav.faq': "Preguntas",
-      'hero.h1a': "Todo tu patrimonio.",
-      'hero.h1b': "Una visión más inteligente.",
-      'hero.sub': "Reúne tus inversiones, entiende qué está cambiando y planifica tus próximos pasos. Acciones, ETFs, fondos, cripto y más, en un solo lugar.",
       'cta.start': "Crear cuenta gratis",
-      'cta.see': "Explorar Aurix",
-      'cta.premium': "Crear cuenta y descubrir Premium",
-      'alt.dashboard': "Dashboard de Aurix (interfaz en inglés): patrimonio invertible, evolución de la cartera y categorías de acciones, ETF y fondos, cripto, metales, inmuebles y liquidez",
-      'alt.positions': "Posiciones de una categoría en Aurix, con datos de ejemplo",
-      'alt.intelligence': "Intelligence de Aurix (interfaz en inglés): salud de la cartera, lectura de concentración, radar, principales posiciones y preguntas para explorar el patrimonio",
       'alt.workspace': "Presupuesto mensual de Aurix con datos de ejemplo",
-      'bridge': "Tus inversiones están repartidas. Tu visión no tiene por qué estarlo.",
-      'how.eyebrow': "Cómo funciona",
-      'how.lead': "Tú registras tus posiciones: Aurix no se conecta a tu banco ni te pide credenciales bancarias.",
-      'how.1.t': "Reúne todo tu patrimonio",
-      'how.1.d': "Consulta cuánto tienes, cómo se distribuye y cómo evoluciona. Organiza acciones, ETFs, fondos, cripto, metales, inmuebles y liquidez en una sola visión.",
       'how.mkt.t': "Sigue los mercados que te interesan.",
       'how.mkt.d': "Explora acciones, ETFs, criptomonedas, índices y materias primas. Consulta precios y variaciones, busca los activos que te interesan y guárdalos en tu lista de seguimiento.",
       'alt.market': "Market de Aurix: lista de cripto, acciones y ETFs con precio, variación en 24 horas, tendencia y activos guardados",
-      'alt.market.open': "Abrir la captura de Market a tamaño completo",
-      'how.2.t': "Descubre qué merece tu atención",
-      'how.2.d': "Intelligence pone tu patrimonio en contexto: dónde se concentra, qué ha cambiado y cómo evoluciona su estructura. Una lectura de tus datos para entender mejor tu cartera.",
-      'how.3.t': "Convierte tus números en planes",
-      'how.3.d': "Planifica con tus propios números: organiza tu presupuesto, fija objetivos y comprueba cómo les afectaría un préstamo o el interés compuesto.",
-      'how.3.ex': "Por ejemplo: Presupuesto mensual, Objetivos financieros, Simulador de préstamos e Interés compuesto.",
-      'plans.title': "Empieza gratis. Pasa a Premium cuando quieras más.",
       'free.price': "0 €",
       'free.per': "sin coste",
       'free.intro': "Incluye:",
       'free.1': "Todas tus posiciones, sin límite de activos",
       'free.2': "Dashboard con total, reparto y evolución",
-      'free.3': "Mercado: sigue índices y activos",
-      'free.4': "Una primera lectura de Intelligence sobre tu cartera",
-      'price.month': "7,99 €",
-      'price.month.per': "al mes",
-      'price.year.note': "O 69,99 € al año, cobrados anualmente: 5,83 € al mes, ahorras un 27 %.",
       'prem.intro': "Todo lo incluido en Free, más:",
-      'prem.1': "Intelligence completa: entiende dónde se concentra tu patrimonio, qué ha cambiado y cómo evoluciona su estructura",
-      'prem.2': "Todas las herramientas de planificación de Workspace: presupuesto, objetivos, préstamos, interés compuesto y más",
       'prem.3': "Guarda tus planes para retomarlos más tarde",
-      'price.terms': "Suscripción renovable. Cancela desde Gestionar mi plan.",
       'faq.title': "Preguntas frecuentes",
       'faq.1.q': "¿Qué puedo hacer gratis?",
-      'faq.1.a': "Registrar todas tus posiciones, ver tu patrimonio, su reparto y evolución, seguir el mercado y recibir una primera lectura de Intelligence. Premium añade Intelligence completa, todas las herramientas y plantillas de Workspace y el guardado de tus planes.",
-      'faq.2.q': "¿Aurix se conecta con mi banco o mi bróker?",
-      'faq.2.a': "No. Registras tus posiciones a mano y Aurix actualiza los precios de los activos cotizados. No necesita tus credenciales bancarias y no puede mover tu dinero.",
       'faq.3.q': "¿Cómo se cobra Premium y cómo lo cancelo?",
-      'faq.3.a': "Mensual (7,99 € al mes) o anual (69,99 €, en un único cobro al año). La suscripción se renueva automáticamente al final de cada periodo hasta que la canceles desde «Gestionar mi plan» en la app. El pago lo procesa Stripe; Aurix no guarda tu tarjeta.",
-      'faq.4.q': "¿Aurix me dice qué comprar o vender?",
-      'faq.4.a': "No. Aurix organiza y explica tu patrimonio; no ofrece asesoramiento financiero ni recomendaciones de inversión.",
       'faq.5.q': "¿Dónde puedo usarlo?",
       'faq.5.a': "En el navegador del ordenador o del móvil, y puedes añadirlo a la pantalla de inicio. Tus datos se guardan en tu cuenta.",
-      'final.title': "Tu patrimonio, con más claridad.",
-      'final.note': "Empieza con Free. Descubre Premium desde la aplicación.",
-      'nav.product': 'Plataforma', 'nav.market': 'Mercado', 'nav.workspace': 'Inteligencia', 'nav.roadmap': 'Roadmap', 'nav.early': 'Acceso anticipado',
-      'cta.enter': 'Comenzar', 'cta.request': 'Solicitar acceso',
+      'nav.workspace': 'Inteligencia',
   });
   Object.assign(I18N.en, {
-      'nav.how': "Product",
       'nav.plans': "Plans",
       'nav.faq': "FAQ",
-      'hero.h1a': "All your wealth.",
-      'hero.h1b': "A smarter view.",
-      'hero.sub': "Bring your investments together, understand what is changing and plan your next steps. Stocks, ETFs, funds, crypto and more, in one place.",
       'cta.start': "Create a free account",
-      'cta.see': "Explore Aurix",
-      'cta.premium': "Create an account and explore Premium",
-      'alt.dashboard': "Aurix Dashboard: investable wealth, portfolio evolution and categories for stocks, ETFs and funds, crypto, metals, real estate and liquidity",
-      'alt.positions': "Positions in a category in Aurix, with sample data",
-      'alt.intelligence': "Aurix Intelligence: portfolio health, concentration reading, radar, key drivers and questions to explore your wealth",
       'alt.workspace': "Aurix monthly budget with sample data",
-      'bridge': "Your investments are spread out. Your view doesn’t have to be.",
-      'how.eyebrow': "How it works",
-      'how.lead': "You record your positions yourself: Aurix does not connect to your bank or ask for your banking credentials.",
-      'how.1.t': "Bring all your wealth together",
-      'how.1.d': "See how much you have, how it is distributed and how it evolves. Organise stocks, ETFs, funds, crypto, metals, real estate and cash in a single view.",
       'how.mkt.t': "Follow the markets that interest you.",
       'how.mkt.d': "Explore stocks, ETFs, crypto, indices and commodities. Check prices and changes, find the assets that interest you and save them to your watchlist.",
       'alt.market': "Aurix Market (interface in Spanish): list of crypto, stocks and ETFs with price, 24-hour change, trend and saved assets",
-      'alt.market.open': "Open the Market screenshot at full size",
-      'how.2.t': "Find out what deserves your attention",
-      'how.2.d': "Intelligence puts your wealth in context: where it is concentrated, what has changed and how its structure evolves. A reading of your data to better understand your portfolio.",
-      'how.3.t': "Turn your numbers into plans",
-      'how.3.d': "Plan with your own numbers: organise your budget, set goals and see how a loan or compound interest would affect them.",
-      'how.3.ex': "For example: Monthly budget, Financial goals, Loan simulator and Compound interest.",
-      'plans.title': "Start free. Go Premium when you want more.",
       'free.price': "€0",
       'free.per': "no cost",
       'free.intro': "Includes:",
       'free.1': "All your positions, with no asset limit",
       'free.2': "Dashboard with total, split and evolution",
-      'free.3': "Market: follow indices and assets",
-      'free.4': "A first Intelligence reading of your portfolio",
-      'price.month': "€7.99",
-      'price.month.per': "per month",
-      'price.year.note': "Or €69.99 a year, billed annually: €5.83 a month, you save 27%.",
       'prem.intro': "Everything in Free, plus:",
-      'prem.1': "Full Intelligence: understand where your wealth is concentrated, what has changed and how its structure evolves",
-      'prem.2': "Every Workspace planning tool: budget, goals, loans, compound interest and more",
       'prem.3': "Save your plans to pick them up later",
-      'price.terms': "Renewing subscription. Cancel from Manage my plan.",
       'faq.title': "Frequently asked questions",
       'faq.1.q': "What can I do for free?",
-      'faq.1.a': "Record all your positions, see your wealth, its split and evolution, follow the market and get a first Intelligence reading. Premium adds full Intelligence, all Workspace tools and templates, and saving your plans.",
-      'faq.2.q': "Does Aurix connect to my bank or broker?",
-      'faq.2.a': "No. You record your positions by hand and Aurix updates the prices of listed assets. It does not need your banking credentials and cannot move your money.",
       'faq.3.q': "How is Premium charged and how do I cancel?",
-      'faq.3.a': "Monthly (€7.99 a month) or annual (€69.99, in a single yearly charge). The subscription renews automatically at the end of each period until you cancel it from “Manage my plan” in the app. Payments are processed by Stripe; Aurix does not store your card.",
-      'faq.4.q': "Does Aurix tell me what to buy or sell?",
-      'faq.4.a': "No. Aurix organises and explains your wealth; it does not give financial advice or investment recommendations.",
       'faq.5.q': "Where can I use it?",
       'faq.5.a': "In the browser on your computer or phone, and you can add it to your home screen. Your data is kept in your account.",
-      'final.title': "Your wealth, with more clarity.",
-      'final.note': "Start with Free. Discover Premium from the app.",
-      'nav.product': 'Platform', 'nav.market': 'Market', 'nav.workspace': 'Intelligence', 'nav.roadmap': 'Roadmap', 'nav.early': 'Early Access',
-      'cta.enter': 'Get Started', 'cta.request': 'Request Access',
+      'nav.workspace': 'Intelligence',
   });
 
   // LANDING MASTER · Intelligence con sección propia, Workspace completo y FAQ ampliada.
   // Mismo patrón que SPEC 2: se aplica después, así que `how.3.d` sustituye al copy anterior.
   Object.assign(I18N.es, {
-      'intel.eyebrow': 'Aurix Intelligence',
-      'intel.title': 'Tu patrimonio tiene una historia. Aurix te ayuda a leerla.',
-      'intel.lead': 'Hacer seguimiento te dice qué tienes. Intelligence te ayuda a entender qué significa.',
-      'intel.c1.t': 'Concentración',
-      'intel.c1.d': 'Descubre qué posiciones y categorías pesan más en tu patrimonio y cuánto depende de ellas.',
-      'intel.c2.t': 'Evolución',
-      'intel.c2.d': 'Sigue cómo cambia la estructura de tu patrimonio con el tiempo, no solo su total.',
-      'intel.c3.t': 'Cambios clave',
-      'intel.c3.d': 'Detecta qué ha cambiado de forma relevante en tu cartera, sin ruido por movimientos menores.',
-      'intel.note': 'Intelligence lee tus propios datos y te los explica. No te dice qué comprar ni qué vender.',
-      'how.3.d': 'Workspace reúne herramientas para planificar con tus propios números. Guarda cada plan como un documento, retómalo más tarde y elige cuáles mostrar en tu Dashboard.',
-      'ws.c.budget': 'Presupuestos', 'ws.c.goals': 'Objetivos', 'ws.c.re': 'Inmuebles', 'ws.c.recv': 'Cobros',
-      'ws.c.compound': 'Interés compuesto', 'ws.c.loan': 'Préstamos', 'ws.c.scen': 'Escenarios',
-      'ws.c.cmp': 'Comparador de rentabilidad', 'ws.c.jrn': 'Diario de inversiones',
-      'faq.0.q': '¿Qué es Aurix?',
-      'faq.0.a': 'Una plataforma de inteligencia patrimonial para quienes invierten. Reúnes tus posiciones en un solo lugar, Intelligence te ayuda a entender qué está cambiando y Workspace te permite planificar con tus propios números.',
       'faq.6.q': '¿Qué activos puedo registrar?',
-      'faq.6.a': 'Acciones, ETFs, fondos, cripto, metales, inmuebles y liquidez. Aurix actualiza los precios de los activos cotizados; el valor del resto lo introduces tú.',
       'faq.7.q': '¿Qué hace Intelligence?',
-      'faq.7.a': 'Lee tu cartera y te la explica: dónde se concentra tu patrimonio, cómo evoluciona su estructura y qué ha cambiado de forma relevante. Free incluye una primera lectura; Premium desbloquea el análisis completo.',
       'faq.8.q': '¿Qué es Workspace?',
       'faq.8.a': 'El espacio para planificar: presupuestos, objetivos, inmuebles, cobros, interés compuesto, préstamos, escenarios, comparador de rentabilidad y diario de inversiones. Forma parte de Premium.',
       'faq.9.q': '¿Se guardan mis planes?',
       'faq.9.a': 'Con Premium, cada plan se guarda como un documento en tu cuenta para que puedas retomarlo más tarde. En tu Dashboard no aparece nada que no hayas elegido mostrar.',
   });
   Object.assign(I18N.en, {
-      'intel.eyebrow': 'Aurix Intelligence',
-      'intel.title': 'Your wealth has a story. Aurix helps you read it.',
-      'intel.lead': 'Tracking tells you what you own. Intelligence helps you understand what it means.',
-      'intel.c1.t': 'Concentration',
-      'intel.c1.d': 'See which positions and categories carry the most weight in your wealth, and how much of it depends on them.',
-      'intel.c2.t': 'Evolution',
-      'intel.c2.d': 'Follow how the structure of your wealth changes over time, not just its total.',
-      'intel.c3.t': 'Key changes',
-      'intel.c3.d': 'Spot what has changed in a meaningful way in your portfolio, without noise from minor moves.',
-      'intel.note': 'Intelligence reads your own data and explains it. It does not tell you what to buy or sell.',
-      'how.3.d': 'Workspace brings together tools to plan with your own numbers. Save each plan as a document, pick it up later and choose which ones to show on your Dashboard.',
-      'ws.c.budget': 'Budgets', 'ws.c.goals': 'Goals', 'ws.c.re': 'Real estate', 'ws.c.recv': 'Receivables',
-      'ws.c.compound': 'Compound interest', 'ws.c.loan': 'Loans', 'ws.c.scen': 'Scenarios',
-      'ws.c.cmp': 'Return comparison', 'ws.c.jrn': 'Investment journal',
-      'faq.0.q': 'What is Aurix?',
-      'faq.0.a': 'A wealth intelligence platform for people who invest. You bring your positions together in one place, Intelligence helps you understand what is changing, and Workspace lets you plan with your own numbers.',
       'faq.6.q': 'Which assets can I add?',
-      'faq.6.a': 'Stocks, ETFs, funds, crypto, metals, real estate and cash. Aurix updates the prices of listed assets; you enter the value of the rest yourself.',
       'faq.7.q': 'What does Intelligence do?',
-      'faq.7.a': 'It reads your portfolio and explains it: where your wealth is concentrated, how its structure evolves and what has changed in a meaningful way. Free includes a first reading; Premium unlocks the full analysis.',
       'faq.8.q': 'What is Workspace?',
       'faq.8.a': 'The space to plan: budgets, goals, real estate, receivables, compound interest, loans, scenarios, return comparison and an investment journal. It is part of Premium.',
       'faq.9.q': 'Are my plans saved?',
@@ -401,29 +127,18 @@
   Object.assign(I18N.es, {
       'meta.title': 'AURIX — Comprende mejor tu patrimonio',
       'meta.desc': 'Inteligencia patrimonial para inversores: reúne tus inversiones en un solo lugar y descubre de qué depende tu patrimonio y qué está cambiando. Empieza gratis.',
-      'nav.how': 'Cómo empezar',
-      'lp.cta.compact': 'Crear cuenta',
       'lp.hero.eyebrow': 'Inteligencia patrimonial para inversores',
       'lp.hero.h1a': 'Comprende mejor tu patrimonio.',
       'lp.hero.h1b': 'Decide con más información.',
       'lp.hero.sub': 'Trae en pocos minutos las inversiones de todos tus brókers y descubre qué está pasando con tu dinero.',
       'lp.cta.intel': 'Descubrir Intelligence',
-      'lp.demo': 'Cartera de demostración',
       'lp.alt.hero': 'Dashboard de AURIX con una cartera de demostración: patrimonio invertible, evolución y reparto por categorías',
-      'lp.if.label': 'Tu primera lectura con Free',
-      'lp.if.quote': '«El 29 % de tu cartera financiera depende de Microsoft.»',
       'lp.b1.t': 'Comprende de qué depende tu dinero.',
       'lp.b1.d': 'Reconoce qué posiciones tienen más peso y cómo se distribuye tu patrimonio.',
       'lp.b2.t': 'Distingue los cambios importantes.',
       'lp.b2.d': 'Entiende qué ha cambiado en tu cartera y qué merece una revisión más detenida.',
-      'lp.b2.note': 'Se apoya en el historial que AURIX registra desde que añades tus inversiones.',
       'lp.b3.t': 'Encuentra respuestas en tus propios datos.',
       'lp.b3.d': 'Explora preguntas sobre tus inversiones y descubre qué hay detrás de cada conclusión.',
-      'lp.how.title': 'Empieza con las inversiones que ya tienes.',
-      'lp.s1.t': 'Accede con tu correo.', 'lp.s1.d': 'Crea tu cuenta gratuita.',
-      'lp.s2.t': 'Añade tus inversiones.', 'lp.s2.d': 'Reúne tus posiciones en un solo lugar.',
-      'lp.s3.t': 'Descubre qué merece tu atención.', 'lp.s3.d': 'Consulta tu patrimonio y obtén tu primera lectura de Intelligence.',
-      'lp.how.note': 'Tú registras tus posiciones. Sin facilitar credenciales bancarias.',
       'lp.trk.eyebrow': 'DASHBOARD Y SEGUIMIENTO',
       'lp.trk.title': 'Tu patrimonio cambia. Mantén la perspectiva.',
       'lp.trk.text': 'Consulta cuánto tienes, cómo se distribuye y cómo evoluciona.',
@@ -463,29 +178,18 @@
   Object.assign(I18N.en, {
       'meta.title': 'AURIX — Understand your wealth better',
       'meta.desc': 'Wealth intelligence for investors: bring your investments together in one place and discover what your wealth depends on and what is changing. Start free.',
-      'nav.how': 'Get started',
-      'lp.cta.compact': 'Sign up',
       'lp.hero.eyebrow': 'Wealth intelligence for investors',
       'lp.hero.h1a': 'Understand your wealth better.',
       'lp.hero.h1b': 'Make better\u2011informed decisions.',
       'lp.hero.sub': 'Bring in the investments from all your brokers in minutes and see what’s happening with your money.',
       'lp.cta.intel': 'Explore Intelligence',
-      'lp.demo': 'Demo portfolio',
       'lp.alt.hero': 'AURIX Dashboard with a demo portfolio: investable wealth, evolution and split by category',
-      'lp.if.label': 'Your first reading on Free',
-      'lp.if.quote': '“29% of your financial portfolio depends on Microsoft.”',
       'lp.b1.t': 'Understand what your money depends on.',
       'lp.b1.d': 'See which positions carry the most weight and how your wealth is distributed.',
       'lp.b2.t': 'Spot the changes that matter.',
       'lp.b2.d': 'Understand what has changed in your portfolio and what deserves a closer review.',
-      'lp.b2.note': 'Builds on the history AURIX records from the day you add your investments.',
       'lp.b3.t': 'Find answers in your own data.',
       'lp.b3.d': 'Ask questions about your investments and see what’s behind each conclusion.',
-      'lp.how.title': 'Start with the investments you already have.',
-      'lp.s1.t': 'Sign up with your email.', 'lp.s1.d': 'Create your free account.',
-      'lp.s2.t': 'Add your investments.', 'lp.s2.d': 'Bring your positions together in one place.',
-      'lp.s3.t': 'See what deserves your attention.', 'lp.s3.d': 'Check your wealth and get your first Intelligence reading.',
-      'lp.how.note': 'You record your positions yourself. No banking credentials needed.',
       'lp.trk.eyebrow': 'DASHBOARD AND TRACKING',
       'lp.trk.title': 'Your wealth changes. Keep the bigger picture.',
       'lp.trk.text': 'See how much you have, how it is distributed and how it evolves.',
@@ -627,7 +331,54 @@
   var lang = 'en';
   var langExplicit = false;
 
+  // AUR-001 · cada idioma tiene su URL con el HTML ya escrito (/ en español, /en/ en inglés;
+  // scripts/landing-lang-build.mjs). `data-page-lang` dice cuál es esta página. Sin él (una página
+  // antigua en caché) se mantiene el comportamiento anterior de traducir en el sitio.
+  var PAGE_LANG = document.documentElement.getAttribute('data-page-lang');
+  var LANG_URL = { es: '/', en: '/en/' };
+  var IS_BOT = (function () {
+    try { return !!navigator.webdriver || /bot|crawl|spider|slurp|bingpreview|mediapartners|lighthouse|headless|preview/i.test(navigator.userAgent || ''); } catch (_) { return true; }
+  })();
+  function goToLang(target) {
+    var params = new URLSearchParams(location.search); params.delete('lang');
+    var qs = params.toString();
+    location.replace(LANG_URL[target] + (qs ? '?' + qs : '') + location.hash);
+  }
+  // Devuelve true si la página va a cambiar de URL (y entonces no hay que pintar nada más).
+  function routeLang() {
+    if (!PAGE_LANG) return false;
+    var q = null;
+    try { q = new URLSearchParams(location.search).get('lang'); } catch (_) {}
+    if (q === 'es' || q === 'en') {
+      try { localStorage.setItem(LS_CHOICE_KEY, q); } catch (_) {}
+      if (q !== PAGE_LANG) { goToLang(q); return true; }
+      return false;
+    }
+    // Idioma del navegador (decisión del founder del 15-12): sólo desde la portada en español, sólo para
+    // personas (nunca robots, que deben ver cada URL tal cual) y nunca contra una elección explícita.
+    if (PAGE_LANG !== 'es' || IS_BOT) return false;
+    var choice = null;
+    try { choice = localStorage.getItem(LS_CHOICE_KEY); } catch (_) {}
+    if (choice === 'es') return false;
+    if (choice === 'en') { goToLang('en'); return true; }
+    try {
+      var nl = (navigator.languages && navigator.languages.length) ? navigator.languages : [navigator.language || ''];
+      for (var i = 0; i < nl.length; i++) {
+        var c = String(nl[i] || '').toLowerCase().slice(0, 2);
+        if (c === 'es') return false;
+        if (c === 'en') { goToLang('en'); return true; }
+      }
+    } catch (_) {}
+    return false;
+  }
+
   function detectLang() {
+    if (PAGE_LANG === 'es' || PAGE_LANG === 'en') {
+      var ch = null;
+      try { ch = localStorage.getItem(LS_CHOICE_KEY); } catch (_) {}
+      if (ch === PAGE_LANG) langExplicit = true;
+      return PAGE_LANG;
+    }
     // Orden: enlace con ?lang= · elección explícita en el interruptor · IDIOMA DEL NAVEGADOR (v926+, founder
     // 15-12: «que se abra en el idioma que el usuario tenga configurado») · lo último pintado · inglés.
     // El idioma del navegador NO es una elección explícita: el CTA lo pasa como `langhint`, así que nunca
@@ -670,7 +421,7 @@
     var imgs = document.querySelectorAll('img[data-i18n-alt]');
     for (var m = 0; m < imgs.length; m++) {
       var sk = imgs[m].getAttribute('data-i18n-src');
-      if (sk) imgs[m].setAttribute('src', 'assets/' + sk + '-' + lang + '.jpg');
+      if (sk) imgs[m].setAttribute('src', '/assets/' + sk + '-' + lang + '.jpg');
       var ak = imgs[m].getAttribute('data-i18n-alt'); if (ak && dict[ak] != null) imgs[m].setAttribute('alt', dict[ak]);
     }
     // LANDING COMERCIAL V1 · plantillas con `{lang}`: srcset del hero (<img> y <source> móvil) y el
@@ -835,9 +586,6 @@
   // HTML ya traía. Debe coincidir con el `href` del markup (mismo destino con y
   // sin JS).
   var APP_URL = 'https://app.aurixsystem.io/';
-
-  // AURIX-WAITLIST-1: lead-capture endpoint (Vercel, same backend as the app API).
-  var WAITLIST_ENDPOINT = 'https://isa-portfolio-ten.vercel.app/api/waitlist';
 
   // Cross-origin language handoff: localStorage is NOT shared between
   // aurixsystem.io and the app origin, so we pass the active language on every
@@ -1393,6 +1141,7 @@
 
 
   function init() {
+    if (routeLang()) return;   // AUR-001 — esta visita va a la URL de su idioma
     initReferral();   // AURIX-AFFILIATES-V1 — antes de pintar los CTA
     applyLang(detectLang());
 
@@ -1402,7 +1151,15 @@
     // Language toggle
     document.addEventListener('click', function (e) {
       var b = e.target.closest && e.target.closest('.lang-btn');
-      if (b) { applyLang(b.getAttribute('data-lang'), true); }   // M.03 B — click = elección explícita
+      if (!b) return;
+      var target = b.getAttribute('data-lang') === 'en' ? 'en' : 'es';
+      // AUR-001 — con una URL por idioma, elegir idioma es ir a su página (y recordarlo).
+      if (PAGE_LANG && target !== PAGE_LANG) {
+        try { localStorage.setItem(LS_CHOICE_KEY, target); } catch (_) {}
+        goToLang(target);
+        return;
+      }
+      applyLang(target, true);   // M.03 B — click = elección explícita
     });
 
     // Header scroll state (rAF-throttled)
