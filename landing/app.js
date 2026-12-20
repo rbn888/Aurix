@@ -349,8 +349,9 @@
     if (!PAGE_LANG) return false;
     var q = null;
     try { q = new URLSearchParams(location.search).get('lang'); } catch (_) {}
+    // `?lang=` lleva a la URL de ese idioma, pero NO se guarda como elección (contrato M.03: sólo el
+    // interruptor la persiste).
     if (q === 'es' || q === 'en') {
-      try { localStorage.setItem(LS_CHOICE_KEY, q); } catch (_) {}
       if (q !== PAGE_LANG) { goToLang(q); return true; }
       return false;
     }
@@ -373,11 +374,12 @@
   }
 
   function detectLang() {
-    if (PAGE_LANG === 'es' || PAGE_LANG === 'en') {
+    var pl = (typeof PAGE_LANG !== 'undefined') ? PAGE_LANG : null;
+    if (pl === 'es' || pl === 'en') {
       var ch = null;
       try { ch = localStorage.getItem(LS_CHOICE_KEY); } catch (_) {}
-      if (ch === PAGE_LANG) langExplicit = true;
-      return PAGE_LANG;
+      if (ch === pl) langExplicit = true;
+      return pl;
     }
     // Orden: enlace con ?lang= · elección explícita en el interruptor · IDIOMA DEL NAVEGADOR (v926+, founder
     // 15-12: «que se abra en el idioma que el usuario tenga configurado») · lo último pintado · inglés.
@@ -1152,14 +1154,9 @@
     document.addEventListener('click', function (e) {
       var b = e.target.closest && e.target.closest('.lang-btn');
       if (!b) return;
-      var target = b.getAttribute('data-lang') === 'en' ? 'en' : 'es';
-      // AUR-001 — con una URL por idioma, elegir idioma es ir a su página (y recordarlo).
-      if (PAGE_LANG && target !== PAGE_LANG) {
-        try { localStorage.setItem(LS_CHOICE_KEY, target); } catch (_) {}
-        goToLang(target);
-        return;
-      }
-      applyLang(target, true);   // M.03 B — click = elección explícita
+      applyLang(b.getAttribute('data-lang'), true);   // M.03 B — click = elección explícita (y la persiste)
+      // AUR-001 — con una URL por idioma, elegir idioma es además ir a su página.
+      if (PAGE_LANG && lang !== PAGE_LANG) goToLang(lang);
     });
 
     // Header scroll state (rAF-throttled)
