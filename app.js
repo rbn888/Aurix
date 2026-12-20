@@ -89532,6 +89532,12 @@ function _aurixPreloadBootIcons() {
     // P0-RELIABILITY-GATE — set identity + purge any foreign cache as EARLY as auth resolves, so
     // even a load() before initPortfolioData can't surface another user's portfolio.
     try { _aurixActiveUserId = currentUser && currentUser.id; _aurixEnforceCacheOwner(_aurixActiveUserId); } catch (_) {}
+    // AUR-002 · vuelta a la app: un evento por cuenta y día (UTC) en este dispositivo. El día del alta se
+    // descuenta en la consulta del servidor comparando con auth.users.created_at.
+    try {
+      const day = new Date().toISOString().slice(0, 10), K = 'aurix_app_return_' + (_aurixActiveUserId || '');
+      if (_aurixActiveUserId && localStorage.getItem(K) !== day) { localStorage.setItem(K, day); setTimeout(() => { try { _aurixRecordFunnelStep('app_return'); } catch (_) {} }, 3000); }
+    } catch (_) {}
     try { setTimeout(_aurixAdoptLocalDisplayName, 4000); } catch (_) {}   // v888 · nombre local → cuenta (una vez)
     // MONETIZATION V1 · M.02 B3 — resolver los entitlements en cuanto hay identidad.
     // Fire-and-forget A PROPÓSITO: el boot no debe esperar por comercio, y hasta que
@@ -96415,7 +96421,10 @@ const _AURIX_FUNNEL_KEY = 'aurix_funnel_v1';
 // v882 · EMBUDO EN EL SERVIDOR — los pasos del recorrido de compra se envían también a `funnel_events`
 // (db/funnel_events_1.sql: cada usuario sólo inserta los suyos, nadie lee desde el cliente). Sólo una lista
 // cerrada de pasos; sin sesión o sin tabla (aún no aplicada) se calla para el resto de la sesión.
-const _AURIX_FUNNEL_REMOTE = /^(onboarding_completed|first_intel_(available|shown|cta|entered|dismiss_[a-z]+)|welcome_offer_[a-z_]+)$/;
+// AUR-002 · se añaden la importación (abrir, plantilla, leída, añadida y errores por tipo), el paywall, el plan
+// elegido y la vuelta diaria a la app. Lo que el servidor ya sabe por sí mismo NO se duplica aquí: registro
+// (auth.users), primera posición (portfolio_snapshots), Checkout (billing_customers), prueba y pago (webhook).
+const _AURIX_FUNNEL_REMOTE = /^(onboarding_completed|first_intel_(available|shown|cta|entered|dismiss_[a-z]+)|welcome_offer_[a-z_]+|import_(open|template|parsed|done|err_[a-z]+)|paywall_open|plan_(month|year)|app_return)$/;
 let _aurixFunnelRemoteOff = false;
 function _aurixFunnelRemote(step) {
   if (_aurixFunnelRemoteOff || !_AURIX_FUNNEL_REMOTE.test(step)) return;
@@ -96946,6 +96955,7 @@ try {
       if (buy) {
         const iv = buy.getAttribute('data-premium-buy');
         log('checkout_click', { interval: iv });
+        try { _aurixRecordFunnelStep(iv === 'month' ? 'plan_month' : 'plan_year'); } catch (_) {}   // AUR-002
         if (!_ctaBusy(buy)) return;
         _aurixBillingCheckout(iv, 'paywall:' + (_lastSource || 'unknown'))
           .then(() => { setTimeout(() => _ctaRelease(buy), 1200); })
@@ -96977,6 +96987,7 @@ try {
     _lastSource = options.source || 'unknown';
     _chosenPlan = (options.plan === 'year' || options.plan === 'month') ? options.plan : null;
     log('open');
+    try { _aurixRecordFunnelStep('paywall_open'); } catch (_) {}   // AUR-002
     // M.05 — la apertura del paywall es el eslabón que faltaba del embudo: sin él no
     // se puede saber qué superficie trae gente aquí ni cuánta se queda en la puerta.
     try { if (typeof _aurixRecordUpgradeIntent === 'function') _aurixRecordUpgradeIntent('paywall:open', _lastSource); } catch (_) {}
@@ -101029,10 +101040,14 @@ async function _impHandleFile(file) {
   try { parsed = await _impReadFile(file); }
   catch (e) {
     const m = String(e && e.message);
+    try { _aurixRecordFunnelStep(m === 'toobig' ? 'import_err_big' : m === 'xls' ? 'import_err_xls' : 'import_err_read'); } catch (_) {}   // AUR-002
     return _impRenderPick(t(m === 'toobig' ? 'imp_err_big' : m === 'xls' ? 'imp_err_xls' : 'imp_err_read'));
   }
   const built = _impBuildPositions(parsed);
-  if (built.error) return _impRenderPick(t(built.error === 'columns' ? 'imp_err_cols' : 'imp_err_empty'));
+  if (built.error) {
+    try { _aurixRecordFunnelStep(built.error === 'columns' ? 'import_err_columns' : 'import_err_empty'); } catch (_) {}   // AUR-002
+    return _impRenderPick(t(built.error === 'columns' ? 'imp_err_cols' : 'imp_err_empty'));
+  }
   const st = { name: file.name, items: built.items, closed: built.closed, ops: built.ops, cut: built.cut, aborted: false };
   _aurixImp = st;
   try { _aurixRecordFunnelStep('import_parsed'); } catch (_) {}
