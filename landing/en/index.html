@@ -4,7 +4,7 @@
   <meta name="google-site-verification" content="yUDQp-Y8OyAaZARJl-RJUHFU0RFGnTc6f-awE0csf-Y">
   <meta charset="UTF-8">
   <!-- SECURITY-HARDENING-V1 · marketing site. Self-hosted assets + Google Fonts only;
-       the single network call is the waitlist POST to the Aurix API. No frame guard
+       the only network calls are to the Aurix API and to Supabase (referral check). No frame guard
        here on purpose: unlike the app, a public marketing page carries no session and
        is legitimately previewed/embedded by social and messaging platforms. -->
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; frame-src 'none'; form-action 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: https://aurixsystem.io; connect-src 'self' https://isa-portfolio-ten.vercel.app https://ozcasyufbknnuemllwso.supabase.co">
@@ -401,8 +401,7 @@
     </div>
   </footer>
 
-  <!-- HOTFIX LANDING — the "Request Access" modal was removed with the Private Beta section
-       (Aurix is now open to the public; the CTA is "Enter Aurix"). -->
+  <!-- Sin modales en la portada: los botones llevan a la página de acceso de la app. -->
 
   <script src="/app.js?v=lp-resources-1"></script>
   <script defer src="/_vercel/insights/script.js"></script>
