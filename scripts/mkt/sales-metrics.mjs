@@ -1,100 +1,86 @@
-// AUR-007 · Motor de referencia de las métricas de venta de Aurix.
+// AUR-007 · Motor de referencia de las métricas de venta de Aurix · versión 2 (AUR-013).
 //
-// Es la definición EJECUTABLE de cada métrica. db/aur007_sales_report_readonly.sql aplica las mismas reglas
-// en la base de datos, y docs/AURIX-AUR007-SALES-harness.js las fija con los casos sintéticos del encargo.
-// Función pura: no lee red ni base de datos.
+// Definición EJECUTABLE de cada métrica, gemela de db/aur007_sales_report_readonly.sql: recibe las MISMAS
+// tablas y devuelve las MISMAS filas (metrica, moneda, valor, denominador). scripts/mkt/pg/aur013-sales-pg-test.mjs
+// ejecuta las dos sobre una base PostgreSQL real escrita por la función real del webhook y exige que coincidan.
+// Función pura: no lee red ni base de datos. Las reglas (R1–R13) están descritas en el SQL.
 //
-// Entradas (arrays de objetos planos; cualquiera puede faltar):
-//   accounts       { id, created_at, email_confirmed_at, override: 'founder'|'qa'|'comp'|null, technical_test }
-//   customers      { user_id, created_at }                               (billing_customers)
-//   sessions       { id, user_id, created, status: 'open'|'complete'|'expired', livemode }   (Stripe API)
-//   subscriptions  { user_id, status, trial_start, livemode }           (subscriptions)
+// Entradas (filas de cada tabla, con los nombres de columna de la base):
+//   users          { id }                                                (auth.users)
+//   overrides      { user_id, reason }                                   (entitlement_overrides)
+//   customers      { user_id, provider }                                 (billing_customers)
+//   subscriptions  { user_id, provider, plan, status, trial_start, trial_end, created_at }
 //   payments       { invoice_id, user_id, subscription_id, payment_intent_id, amount_paid_cents, currency,
-//                    billing_reason, paid_at, livemode, plan }          (billing_payments; puede venir duplicado)
-//   refunds        { payment_intent_id, amount_refunded_cents, currency, livemode }  (billing_refunds, acumulado)
-//   disputes       { dispute_id, payment_intent_id, status, amount_cents, currency, livemode }
-//
-// REGLAS (cada una es una decisión explícita, no una suposición):
-//   R1  Cuentas excluidas de TODO: override 'founder' o 'qa', y pruebas técnicas marcadas.
-//   R2  Cortesía ('comp') nunca es venta: se cuenta aparte.
-//   R3  Solo producción (livemode = true). Lo de modo prueba se informa aparte y nunca se mezcla.
-//   R4  Cobro confirmado = factura con importe pagado > 0, plan premium y payment_intent del procesador.
-//       Importe > 0 SIN payment_intent ⇒ «pendiente de conciliación» (puede ser saldo o pago externo).
-//       Importe 0 (prueba, descuento total, saldo a favor) ⇒ no es cobro.
-//   R5  Estado «active» o «trialing» sin cobro confirmado ⇒ cero cobros.
-//   R6  Deduplicación por factura (invoice_id): un evento repetido no suma dos veces.
-//   R7  Primer pagador = la primera factura confirmada de la persona; las demás son renovaciones.
-//   R8  Importes por moneda, nunca sumados entre divisas. Neto = bruto − reembolsado (antes de comisiones),
-//       con el reembolso limitado al importe de su cobro. El histórico bruto se conserva.
-//   R9  Disputas aparte (no restan hasta que se resuelven en contra; se listan con su estado).
-//   R10 Sesiones de Checkout: «intento» = sesión creada; «completa» = sesión con estado complete. Una persona
-//       que completa cuenta una vez aunque tenga varios intentos. Sin dato de Stripe ⇒ desconocido (null).
-export function salesMetrics(input = {}) {
-  const A = input.accounts || [], P = input.payments || [], R = input.refunds || [], D = input.disputes || [];
-  const S = input.sessions, SUB = input.subscriptions || [], C = input.customers || [];
-  const acc = new Map(A.map(a => [a.id, a]));
-  const excluded = id => { const a = acc.get(id); return !!a && (a.override === 'founder' || a.override === 'qa' || a.technical_test === true); };
-  const comp = id => { const a = acc.get(id); return !!a && a.override === 'comp'; };
-  const commercial = id => id != null && !excluded(id) && !comp(id);
+//                    billing_reason, paid_at, livemode, plan, provider, recorded_at }
+//   refunds        { payment_intent_id, amount_refunded_cents, livemode, provider }
+//   disputes       { payment_intent_id, status, currency, livemode, provider }
+// Sesiones de Checkout: no viven en la base (R10) → checkoutSessions().
+const DAY = 86400000;
+const t = v => (v == null ? null : Date.parse(v));
 
-  // R6 · una fila por factura (si llega repetida, la primera gana: la tabla real ya es primera-escritura-gana).
-  const byInvoice = new Map();
-  for (const p of P) if (p && p.invoice_id && !byInvoice.has(p.invoice_id)) byInvoice.set(p.invoice_id, p);
-  const invoices = [...byInvoice.values()];
-
-  const live = x => x && x.livemode === true;
-  const confirmed = [], pending = [], zero = [], testMode = [];
-  for (const p of invoices) {
-    if (!live(p)) { testMode.push(p); continue; }                       // R3
-    if (!commercial(p.user_id)) continue;                                // R1 / R2
-    if (p.plan !== 'premium') continue;
-    if (!(p.amount_paid_cents > 0)) { zero.push(p); continue; }          // R4 · 0 € no es cobro
-    if (!p.payment_intent_id) { pending.push(p); continue; }             // R4 · sin evidencia del procesador
-    confirmed.push(p);
+export function salesMetrics({ now, users = [], overrides = [], customers = [], subscriptions = [], payments = [], refunds = [], disputes = [] }) {
+  const nowMs = t(now);
+  // UNIVERSO COMERCIAL v1
+  const interna = new Set(overrides.filter(o => o.reason === 'founder' || o.reason === 'qa').map(o => o.user_id));
+  const cortesia = new Set(overrides.filter(o => o.reason === 'comp' && !interna.has(o.user_id)).map(o => o.user_id));
+  const comerciales = new Set(users.map(u => u.id).filter(id => !interna.has(id) && !cortesia.has(id)));
+  const stripePay = payments.filter(p => p.provider === 'stripe');
+  const desde = stripePay.length ? Math.min(...stripePay.map(p => t(p.recorded_at))) : null;
+  const clase = p => p.livemode !== true ? 'prueba' : p.user_id == null ? 'sin_usuario' : interna.has(p.user_id) ? 'interna'
+    : cortesia.has(p.user_id) ? 'cortesia' : (p.plan || '') !== 'premium' ? 'otro_plan' : p.amount_paid_cents <= 0 ? 'importe_cero'
+    : p.payment_intent_id == null ? 'pendiente_conciliacion' : 'confirmado';
+  const pay = stripePay.map(p => ({ ...p, clase: clase(p) }));
+  const ord = (a, b) => t(a.paid_at) - t(b.paid_at) || (a.invoice_id < b.invoice_id ? -1 : a.invoice_id > b.invoice_id ? 1 : 0);
+  const conf = pay.filter(p => p.clase === 'confirmado').sort(ord);
+  const seenUser = new Map(), seenSub = new Map();
+  for (const c of conf) {
+    c.n_persona = (seenUser.get(c.user_id) || 0) + 1; seenUser.set(c.user_id, c.n_persona);
+    c.n_sub = (seenSub.get(c.subscription_id) || 0) + 1; seenSub.set(c.subscription_id, c.n_sub);
+    c.tipo = c.n_persona === 1 ? 'primer_cobro' : c.billing_reason === 'subscription_cycle' && c.subscription_id != null && c.n_sub > 1 ? 'renovacion'
+      : c.billing_reason === 'subscription_update' ? 'cambio_de_plan' : 'otro_revisar';
   }
-  confirmed.sort((a, b) => String(a.paid_at).localeCompare(String(b.paid_at)) || String(a.invoice_id).localeCompare(String(b.invoice_id)));
+  const ref = new Map();
+  for (const r of refunds) if (r.provider === 'stripe' && r.livemode === true) ref.set(r.payment_intent_id, Math.max(ref.get(r.payment_intent_id) || 0, r.amount_refunded_cents));
+  const confPI = new Set(conf.map(c => c.payment_intent_id)), anyPI = new Set(pay.map(p => p.payment_intent_id).filter(x => x != null));
+  const clientes = new Set(customers.filter(c => c.provider === 'stripe' && comerciales.has(c.user_id)).map(c => c.user_id));
+  const trials = subscriptions.filter(s => s.provider === 'stripe' && s.trial_start && s.trial_end && comerciales.has(s.user_id));
+  const madura = s => t(s.trial_end) + 3 * DAY <= nowMs;
+  const conv = s => conf.some(c => c.user_id === s.user_id && t(c.paid_at) >= t(s.trial_start) && t(c.paid_at) <= t(s.trial_end) + 3 * DAY);
 
-  const firstByUser = new Map();
-  for (const p of confirmed) if (!firstByUser.has(p.user_id)) firstByUser.set(p.user_id, p);   // R7
-  const renewals = confirmed.filter(p => firstByUser.get(p.user_id) !== p);
-
-  // R8 · por moneda.
-  const refundByPi = new Map();
-  for (const r of R) if (live(r) && r.payment_intent_id) refundByPi.set(r.payment_intent_id, Math.max(refundByPi.get(r.payment_intent_id) || 0, r.amount_refunded_cents || 0));
-  const money = {};
-  for (const p of confirmed) {
-    const m = money[p.currency] || (money[p.currency] = { gross_cents: 0, refunded_cents: 0, net_cents: 0 });
-    const ref = Math.min(refundByPi.get(p.payment_intent_id) || 0, p.amount_paid_cents);
-    m.gross_cents += p.amount_paid_cents; m.refunded_cents += ref; m.net_cents += p.amount_paid_cents - ref;
-  }
-
-  // R10 · sesiones (solo producción, solo comerciales).
-  let sessions = null;
-  if (Array.isArray(S)) {
-    const ss = S.filter(s => live(s) && commercial(s.user_id));
-    sessions = {
-      attempts: ss.length,
-      persons_with_session: new Set(ss.map(s => s.user_id)).size,
-      persons_completed: new Set(ss.filter(s => s.status === 'complete').map(s => s.user_id)).size,
-      expired: ss.filter(s => s.status === 'expired').length,
-      open: ss.filter(s => s.status === 'open').length,
-    };
-  }
-
-  const trials = new Set(SUB.filter(s => s && s.livemode !== false && s.trial_start && commercial(s.user_id)).map(s => s.user_id));
-  return {
-    customers_created: new Set(C.filter(c => commercial(c.user_id)).map(c => c.user_id)).size,
-    sessions,                                                            // null = desconocido (sin dato de Stripe)
-    trials_started: trials.size,
-    first_payers: firstByUser.size,
-    confirmed_charges: confirmed.length,
-    renewals: renewals.length,
-    pending_reconciliation: pending.length,
-    zero_amount_invoices: zero.length,
-    money,                                                               // { EUR: { gross_cents, refunded_cents, net_cents } }
-    disputes: D.filter(d => live(d) && commercial(d.user_id ?? null) !== false).map(d => ({ status: d.status, amount_cents: d.amount_cents, currency: d.currency })),
-    courtesy_accounts: A.filter(a => a.override === 'comp').length,
-    excluded_accounts: A.filter(a => excluded(a.id)).length,
-    test_mode_invoices: testMode.length,
-  };
+  const rows = [];
+  const add = (metrica, valor, denominador = null, moneda = null) => rows.push({ metrica, moneda, valor, denominador });
+  const countBy = (arr, key) => arr.reduce((m, x) => m.set(key(x), (m.get(key(x)) || 0) + 1), new Map());
+  add('personas_cliente_stripe', clientes.size);
+  add('personas_cortesia', cortesia.size);
+  add('personas_prueba_iniciada', trials.length);
+  add('conversion_prueba_3d', trials.filter(s => madura(s) && conv(s)).length, trials.filter(madura).length);
+  add('pruebas_en_curso_o_margen', trials.filter(s => !madura(s)).length);
+  add('personas_con_cobro_confirmado', new Set(conf.map(c => c.user_id)).size, clientes.size);
+  add('suscripciones_con_cobro_confirmado', new Set(conf.map(c => c.subscription_id).filter(x => x != null)).size);
+  add('cobros_confirmados', conf.length);
+  for (const [k, n] of countBy(conf, c => c.tipo)) add('cobros_' + k, n);
+  for (const [k, n] of countBy(pay.filter(p => p.clase !== 'confirmado'), p => p.clase)) add('facturas_' + k, n);
+  const byCur = new Map();
+  for (const c of conf) { const m = byCur.get(c.currency) || { b: 0, r: 0 }; m.b += c.amount_paid_cents; m.r += Math.min(ref.get(c.payment_intent_id) || 0, c.amount_paid_cents); byCur.set(c.currency, m); }
+  for (const [cur, m] of byCur) { add('bruto_cents', m.b, null, cur); add('reembolsado_cents', m.r, null, cur); add('neto_antes_comisiones_cents', m.b - m.r, null, cur); }
+  const dis = disputes.filter(d => d.provider === 'stripe' && d.livemode === true)
+    .map(d => ({ ...d, ambito: confPI.has(d.payment_intent_id) ? 'comercial' : anyPI.has(d.payment_intent_id) ? 'excluida' : 'sin_vinculo' }));
+  for (const [k, n] of countBy(dis.filter(d => d.ambito === 'comercial'), d => d.status + '\u0000' + d.currency)) { const [st, cur] = k.split('\u0000'); add('disputas_' + st, n, null, cur); }
+  for (const [cur, n] of countBy(dis.filter(d => d.ambito === 'sin_vinculo'), d => d.currency)) add('disputas_sin_vinculo', n, null, cur);
+  const subs = subscriptions.filter(s => s.provider === 'stripe' && s.plan === 'premium' && ['active', 'trialing', 'past_due'].includes(s.status));
+  const cat = s => interna.has(s.user_id) ? 'interna' : cortesia.has(s.user_id) ? 'cortesia' : s.status === 'trialing' ? 'en_prueba'
+    : conf.some(c => c.user_id === s.user_id) ? 'con_evidencia' : desde == null || t(s.created_at) < desde ? 'historica_sin_evidencia' : 'comercial_pendiente';
+  for (const [k, n] of countBy(subs, cat)) add('suscripciones_' + k, n);
+  return rows.sort((a, b) => (a.metrica < b.metrica ? -1 : a.metrica > b.metrica ? 1 : 0) || (a.moneda == null ? -1 : b.moneda == null ? 1 : a.moneda < b.moneda ? -1 : 1));
 }
+
+// R10 · Sesiones de Checkout (leídas de Stripe, no de la base). Sin datos → null, nunca cero.
+export function checkoutSessions(sessions) {
+  if (!Array.isArray(sessions)) return null;
+  const live = sessions.filter(s => s.livemode !== false);
+  return { intentos: live.length, completadas: live.filter(s => s.status === 'complete').length, caducadas: live.filter(s => s.status === 'expired').length,
+    personas_que_completan: new Set(live.filter(s => s.status === 'complete').map(s => s.user_id)).size };
+}
+
+// Atajo para leer una métrica de la lista de filas.
+export const metric = (rows, m, moneda = null) => rows.find(r => r.metrica === m && r.moneda === moneda) || null;
