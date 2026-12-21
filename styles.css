@@ -35181,6 +35181,6 @@ body.aurix-skeleton #totalValue.skeleton::after { display: none; }   /* una sola
 }
 
 /* AUR-003 · aviso de la tarjeta junto a los planes y enlace de importación en el onboarding */
-.aurix-premium-microcopy.is-near-plans{ margin:12px auto 4px !important; max-width:620px; text-align:center; font-size:12px !important; line-height:1.5; }
+.aurix-premium-microcopy.is-near-plans{ margin:8px auto 0 !important; max-width:560px; text-align:center; font-size:11px !important; line-height:1.45; opacity:.85; }
 .onb-import-alt{ display:block; margin:14px auto 0; padding:8px 12px; background:none; border:0; color:var(--text-secondary, #9aa6bd); font:inherit; font-size:14px; text-decoration:underline; text-underline-offset:3px; cursor:pointer; }
 .onb-import-alt:hover{ color:var(--text-primary, #e6ebf5); }
