@@ -44,7 +44,7 @@ const reglas = [
   [/^Ingreso gravable/, 'Tu ingreso del mes sobre el que se calcula el ISR. Aparece en tu recibo de nómina.'],
   [/^Capital sujeto a retención/, 'El capital que tienes invertido y que genera los intereses.'],
   [/^Retención previa/, 'Lo que ya te retuvieron de esa misma distribución, en pesos. Si no hubo, déjalo en 0.'],
-  [/^Porción exenta/, 'La parte del movimiento que tu entidad te ha confirmado como exenta. Si no tienes, déjalo en 0.'],
+  [/^(Porción exenta|Parte exenta)/, 'La parte del movimiento que tu entidad te aplica como exenta (lo ves en tu extracto o se lo puedes preguntar). Si no lo sabes, déjalo en 0: verás el importe máximo.'],
   [/^Gastos adicionales a tu cargo/, 'Otros pagos de la compra que corren por tu cuenta, como escrituración o avalúo.'],
   [/^Tipo de venta inicial/, 'Los soles que te cuesta cada dólar hoy, al comprarlo en tu casa de cambio (el «tipo de venta»).'],
   [/^Tipo de compra final/, 'Los soles que esperas que te den por cada dólar cuando lo vendas (el «tipo de compra»). Es un supuesto.'],

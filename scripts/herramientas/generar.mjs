@@ -184,9 +184,12 @@ const PILOTOS = {
     tituloSeo: 'Calculadora del 4x1000 en Colombia | Aurix',
     titulo: 'Calculadora del 4x1000 en Colombia',
     resumen: '¿Cuánto representa el 4x1000 sobre tu operación? Calcula el gravamen (GMF) sobre la parte no exenta de un movimiento en pesos y el débito total si tu entidad lo cobra aparte.',
-    // Fuente: DIAN (GMF). Tarifa 4 x 1.000; la exención es para UNA cuenta por titular, la que este elige y comunica a su
-    // entidad. La página oficial está desactualizada (anuncia la eliminación en 2022): revisar el Estatuto Tributario antes de publicar.
-    supuestos: 'Supuestos del cálculo: tarifa del 4 por mil (0,4 %) sobre la parte del movimiento que no esté exenta. La exención solo se aplica a la cuenta que hayas marcado como exenta ante tu entidad; si no lo sabes, deja 0 y verás el importe máximo.',
+    // AUR-029 · Revisión normativa (21-12-2026): ET arts. 871, 872, 879 num. 1 y 881-1; Concepto DIAN 6727 de 2026 (24-04): el
+    // sistema del 881-1 no está implementado y «en la práctica» sigue la marcación de una cuenta; Consejo de Estado, Sección
+    // Cuarta, Auto 29421 de 06-04-2026: suspensión provisional del criterio DIAN que prescindía de la marcación (sin decisión
+    // de fondo conocida a esta fecha). Hay incertidumbre ⇒ simulador NEUTRAL: no decide quién está exento; calcula sobre la
+    // parte no exenta que indique el usuario. Retirada la página de la DIAN que anunciaba la eliminación del GMF en 2022.
+    supuestos: 'Supuestos del cálculo: tarifa del 4 por mil (0,4 %) sobre la parte del movimiento que tú indiques como no exenta. Este simulador no decide si te corresponde la exención. El Estatuto Tributario (art. 879, num. 1) prevé una exención de hasta 350 UVT al mes en cuentas de ahorro, pero cómo se aplica (una cuenta marcada o el cómputo entre tus cuentas del art. 881-1) está en discusión: en abril de 2026 el Consejo de Estado suspendió provisionalmente el criterio de la DIAN que prescindía de la marcación. Pregunta a tu entidad qué parte te aplica; si no lo sabes, deja 0 y verás el importe máximo. Revisado el 21-12-2026.',
     cta: 'Ver cómo organizar mis inversiones',
   },
 };

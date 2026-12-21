@@ -334,9 +334,9 @@ agregar('MX', ['T6'], 'aguinaldo-proporcional-mexico', 'Calculadora de aguinaldo
 
 agregar('CO', ['T7'], 'calcular-cuatro-por-mil', 'Calculadora del 4 por mil en Colombia', 'Fiscalidad',
   'Calcula el GMF sobre la parte gravada de un movimiento en pesos y el débito total si la entidad lo cobra aparte.',
-  'Introduce el movimiento y la parte que tu entidad ha determinado exenta. Multiplica la base restante por 0,004. La exención depende de las condiciones de la cuenta y de tus movimientos acumulados.',
-  ['DIAN · Gravamen a los movimientos financieros','https://www.dian.gov.co/impuestos/personas/Paginas/gravamen_movimientos_financieros.aspx'],
-  [dinero('Monto del movimiento en COP', 1000000), dinero('Porción exenta confirmada en COP', 0)],
+  'Introduce el movimiento y la parte que tu entidad te aplica como exenta. La base restante se multiplica por 0,004 (tarifa del art. 872 del Estatuto Tributario). El simulador no determina el derecho a la exención: depende de tu entidad y de tus movimientos del mes, y su forma de aplicarse está en revisión judicial (revisado el 21-12-2026).',
+  ['DIAN · Concepto 6727 de 2026 sobre la exención del GMF (arts. 879 y 881-1 del Estatuto Tributario)','https://normograma.dian.gov.co/dian/compilacion/docs/oficio_dian_6727_2026.htm'],
+  [dinero('Monto del movimiento en COP', 1000000), dinero('Parte exenta que te aplica tu entidad en COP', 0)],
   (monto, exento) => {
     if (exento > monto) throw new Error('La porción exenta no puede superar el movimiento.');
     const base = monto - exento;
