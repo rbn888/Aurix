@@ -15,7 +15,8 @@ const UA = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (
 const b = await chromium.launch();
 async function ctx(vp, mobile) { const c = await b.newContext({ viewport: vp, isMobile: mobile, hasTouch: mobile, deviceScaleFactor: 2, locale: 'es-ES', userAgent: UA });
   await c.addInitScript(() => Object.defineProperty(navigator, 'webdriver', { get: () => false }));
-  await c.route('https://aurixsystem.io/**', serve(path.join(ROOT, 'landing'))); await c.route('https://app.aurixsystem.io/**', serve(ROOT));
+  // PILOTOS_PRODUCCION=1: la web se lee de producción (la app y Supabase siguen interceptados: no se crea ninguna cuenta).
+  if (!process.env.PILOTOS_PRODUCCION) await c.route('https://aurixsystem.io/**', serve(path.join(ROOT, 'landing'))); await c.route('https://app.aurixsystem.io/**', serve(ROOT));
   await c.route('https://*.supabase.co/**', r => r.fulfill({ status: 200, contentType: 'application/json', body: '{}' })); return c; }
 const P = [
   { slug: 'interes-deposito-a-plazo', url: 'https://aurixsystem.io/pe/calculadoras/interes-deposito-a-plazo/', title: 'Calculadora de depósito a plazo fijo en Perú | Aurix', h1: 'Calculadora de depósito a plazo fijo en Perú',
