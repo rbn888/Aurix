@@ -1051,7 +1051,7 @@
              appears AFTER a category is chosen (Step 2), never on this selector. -->
         <div class="add-v2-grid">
           <button type="button" class="add-v2-card" data-pick="stocks" aria-label="Acciones">
-            <span class="add-v2-icon" aria-hidden="true">▤</span>
+            <span class="add-v2-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4v16h16"/><path d="M7.5 15l3.5-4 3 2.5L20 7"/><path d="M16 7h4v4"/></svg></span>
             <span class="add-v2-text">
               <span class="add-v2-title" data-i18n="addV2_pick_stocks_title">Acciones</span>
               <span class="add-v2-sub" data-i18n="addV2_pick_stocks_sub">Apple, Microsoft, Nvidia…</span>
@@ -1059,7 +1059,7 @@
             <span class="add-v2-chevron" aria-hidden="true">›</span>
           </button>
           <button type="button" class="add-v2-card" data-pick="crypto" aria-label="Criptomonedas">
-            <span class="add-v2-icon" aria-hidden="true">◈</span>
+            <span class="add-v2-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7.8 4.5v9L12 21l-7.8-4.5v-9z"/><path d="M12 8l3.5 4-3.5 4-3.5-4z"/></svg></span>
             <span class="add-v2-text">
               <span class="add-v2-title" data-i18n="addV2_pick_crypto_title">Criptomonedas</span>
               <span class="add-v2-sub" data-i18n="addV2_pick_crypto_sub">Bitcoin, Ethereum, Solana…</span>
@@ -1067,7 +1067,7 @@
             <span class="add-v2-chevron" aria-hidden="true">›</span>
           </button>
           <button type="button" class="add-v2-card" data-pick="fund" aria-label="Fondos / ETF">
-            <span class="add-v2-icon" aria-hidden="true">▦</span>
+            <span class="add-v2-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5V12l6 6"/><path d="M12 12H3.5"/></svg></span>
             <span class="add-v2-text">
               <span class="add-v2-title" data-i18n="addV2_pick_fund_title">Fondos / ETF</span>
               <span class="add-v2-sub" data-i18n="addV2_pick_fund_sub">Vanguard, iShares, SPDR…</span>
@@ -1075,7 +1075,7 @@
             <span class="add-v2-chevron" aria-hidden="true">›</span>
           </button>
           <button type="button" class="add-v2-card" data-pick="metal" aria-label="Metales">
-            <span class="add-v2-icon" aria-hidden="true">◉</span>
+            <span class="add-v2-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18l2.6-7h12.8L21 18z"/><path d="M7.5 11l1.6-4h5.8l1.6 4"/></svg></span>
             <span class="add-v2-text">
               <span class="add-v2-title" data-i18n="addV2_pick_metal_title">Metales</span>
               <span class="add-v2-sub" data-i18n="addV2_pick_metal_sub">Oro, plata, lingotes, monedas y joyería</span>
@@ -1085,7 +1085,7 @@
           <!-- data-pick="liquidity" routes through openLiquidityModal (a FORM — importe/divisa/tipo),
                never straight to the success screen. -->
           <button type="button" class="add-v2-card" data-pick="liquidity" aria-label="Liquidez">
-            <span class="add-v2-icon" aria-hidden="true">$</span>
+            <span class="add-v2-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="13" rx="2.6"/><path d="M3 10h18"/><path d="M15.5 14.5h2.5"/></svg></span>
             <span class="add-v2-text">
               <span class="add-v2-title" data-i18n="addV2_pick_liquidity_title">Liquidez</span>
               <span class="add-v2-sub" data-i18n="addV2_pick_liquidity_sub">Efectivo, cuentas y capital disponible</span>
@@ -1093,7 +1093,7 @@
             <span class="add-v2-chevron" aria-hidden="true">›</span>
           </button>
           <button type="button" class="add-v2-card" data-pick="real_estate" aria-label="Inmuebles">
-            <span class="add-v2-icon" aria-hidden="true">⌂</span>
+            <span class="add-v2-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11l8-6.5 8 6.5v9H4z"/><path d="M10 20v-5.5h4V20"/></svg></span>
             <span class="add-v2-text">
               <span class="add-v2-title" data-i18n="addV2_pick_re_title">Inmuebles</span>
               <span class="add-v2-sub" data-i18n="addV2_pick_re_sub">Vivienda, propiedad o renta mensual</span>
@@ -1102,7 +1102,7 @@
           </button>
           <!-- v876 · P1-12 (D-10) — sin fecha, no se anuncia: oculta, intacta para cuando exista. -->
           <button type="button" class="add-v2-card is-disabled" data-pick="other" disabled aria-disabled="true" aria-label="Otros activos (próximamente)" hidden>
-            <span class="add-v2-icon" aria-hidden="true">⋯</span>
+            <span class="add-v2-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="18" cy="12" r="1.3"/></svg></span>
             <span class="add-v2-text">
               <span class="add-v2-title" data-i18n="addV2_pick_other_title">Otros activos</span>
               <span class="add-v2-sub add-v2-soon" data-i18n="addV2_pick_other_sub">Próximamente</span>
