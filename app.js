@@ -8809,7 +8809,7 @@ const T = {
     // Precios: no están aquí. Vienen de `billing_prices`, que es lo que se cobra.
     pw_open:           'Ver Aurix Premium',
     pw_eyebrow:        'AURIX PREMIUM',
-    pw_title: 'Tu patrimonio, entendido de verdad',
+    pw_title: 'Ve tu patrimonio con claridad',
     pw_sub: 'Aurix analiza tu cartera cada día y te dice qué cambia, qué la mueve y qué merece tu atención.',
     pw_annual:         'Anual',
     pw_monthly:        'Mensual',
@@ -12530,7 +12530,7 @@ const T = {
     // WN.P1 refinement — Aurix Premium modal (fully localized)
     pw_open:           'See Aurix Premium',
     pw_eyebrow:        'AURIX PREMIUM',
-    pw_title: 'Your wealth, truly understood',
+    pw_title: 'See your wealth clearly',
     pw_sub: 'Aurix analyses your portfolio every day and tells you what changes, what drives it and what deserves your attention.',
     pw_annual:         'Annual',
     pw_monthly:        'Monthly',
