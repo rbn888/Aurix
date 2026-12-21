@@ -52,4 +52,5 @@ activar((años,km,precioE,ventaE,consumoE,kwh,fijoE,precioG,ventaG,consumoG,litr
   }, {"filas":[0,1],"nombres":["el coche eléctrico","el de combustión"],"mejor":"menor"});
 document.querySelectorAll('[data-cta]').forEach(a => a.addEventListener('click', () => window.va?.('event', { name: 'cta_aurix', data: { recurso: location.pathname, lugar: a.dataset.cta } })));
 </script>
+<script>/* AUR-008 · la campaña de origen (utm_*) acompaña a los enlaces internos sin guardarse en el dispositivo */(function(){try{var q=new URLSearchParams(location.search),p=[];['utm_source','utm_medium','utm_campaign','utm_content'].forEach(function(n){var r=String(q.get(n)||'');if(/[@:/]/.test(r))return;var v=r.toLowerCase().replace(/[^a-z0-9_-]/g,'').slice(0,40);if(v)p.push(n+'='+v)});if(!p.length)return;document.querySelectorAll('a[href^="/"]').forEach(function(a){var h=a.getAttribute('href');a.setAttribute('href',h+(h.indexOf('?')<0?'?':'&')+p.join('&'))})}catch(e){}})();</script>
 </body></html>

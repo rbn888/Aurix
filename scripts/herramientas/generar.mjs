@@ -90,7 +90,7 @@ function redireccion(slug) {
 <style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#080e19;color:#cbd5e1;font:16px/1.5 system-ui,sans-serif}a{color:#93c5fd}</style>
 <script defer src="/_vercel/insights/script.js"></script></head>
 <body><p>Abriendo AURIX… <a href="${esc(destino)}">Continuar</a></p>
-<script>setTimeout(function(){location.replace(${JSON.stringify(destino)})},450)</script></body></html>
+<script>(function(){var d=${JSON.stringify(destino)};try{var q=new URLSearchParams(location.search),c=function(v){if(/[@:\/]/.test(String(v||'')))return null;v=String(v||'').toLowerCase().replace(/[^a-z0-9_-]/g,'').slice(0,40);return v||null},s=c(q.get('utm_source'));if(s&&s!=='herramientas'){var u=new URL(d);u.searchParams.set('utm_source',s);['medium','campaign','content'].forEach(function(k){var v=c(q.get('utm_'+k));if(v)u.searchParams.set('utm_'+k,v);else u.searchParams.delete('utm_'+k)});u.searchParams.set('via','herramientas');d=u.toString()}}catch(e){}setTimeout(function(){location.replace(d)},450)})();</script></body></html>
 `);
 }
 
@@ -139,6 +139,7 @@ ${cuerpo}
 </main>
 <footer><div class="wrap"><a class="brand" href="/">AURIX</a>${enlace(metodologia,'Metodología y fuentes')}${enlace('https://app.aurixsystem.io/privacy.html?lang=es','Privacidad')}${enlace('https://app.aurixsystem.io/support.html?lang=es','Contacto')}</div></footer>
 ${script}
+<script>/* AUR-008 · la campaña de origen (utm_*) acompaña a los enlaces internos sin guardarse en el dispositivo */(function(){try{var q=new URLSearchParams(location.search),p=[];['utm_source','utm_medium','utm_campaign','utm_content'].forEach(function(n){var r=String(q.get(n)||'');if(/[@:\/]/.test(r))return;var v=r.toLowerCase().replace(/[^a-z0-9_-]/g,'').slice(0,40);if(v)p.push(n+'='+v)});if(!p.length)return;document.querySelectorAll('a[href^="/"]').forEach(function(a){var h=a.getAttribute('href');a.setAttribute('href',h+(h.indexOf('?')<0?'?':'&')+p.join('&'))})}catch(e){}})();</script>
 </body></html>
 `);
 }

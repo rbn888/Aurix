@@ -1,0 +1,326 @@
+{
+ "label": "antes-produccion",
+ "landing": "https://aurixsystem.io/",
+ "fecha": "2026-12-21T10:12:38.527Z",
+ "red": "sin limitar (conexión real del equipo)",
+ "runs": {
+  "escritorio": [
+   {
+    "total_ms": 5274,
+    "saltos": [
+     "/",
+     "/login.html"
+    ],
+    "login_doc": {
+     "red": 0,
+     "servidor": 164,
+     "descarga": 2,
+     "cliente_dcl": 509,
+     "redirecciones_http": 0
+    }
+   },
+   {
+    "total_ms": 2670,
+    "saltos": [
+     "/",
+     "/login.html"
+    ],
+    "login_doc": {
+     "red": 0,
+     "servidor": 6,
+     "descarga": 2,
+     "cliente_dcl": 136,
+     "redirecciones_http": 0
+    }
+   },
+   {
+    "total_ms": 2643,
+    "saltos": [
+     "/",
+     "/login.html"
+    ],
+    "login_doc": {
+     "red": 0,
+     "servidor": 6,
+     "descarga": 2,
+     "cliente_dcl": 136,
+     "redirecciones_http": 0
+    }
+   },
+   {
+    "total_ms": 5359,
+    "saltos": [
+     "/",
+     "/login.html"
+    ],
+    "login_doc": {
+     "red": 0,
+     "servidor": 514,
+     "descarga": 37,
+     "cliente_dcl": 845,
+     "redirecciones_http": 0
+    }
+   },
+   {
+    "total_ms": 2791,
+    "saltos": [
+     "/",
+     "/login.html"
+    ],
+    "login_doc": {
+     "red": 0,
+     "servidor": 6,
+     "descarga": 2,
+     "cliente_dcl": 104,
+     "redirecciones_http": 0
+    }
+   },
+   {
+    "total_ms": 2693,
+    "saltos": [
+     "/",
+     "/login.html"
+    ],
+    "login_doc": {
+     "red": 0,
+     "servidor": 8,
+     "descarga": 2,
+     "cliente_dcl": 94,
+     "redirecciones_http": 0
+    }
+   },
+   {
+    "total_ms": 2688,
+    "saltos": [
+     "/",
+     "/login.html"
+    ],
+    "login_doc": {
+     "red": 0,
+     "servidor": 9,
+     "descarga": 1,
+     "cliente_dcl": 144,
+     "redirecciones_http": 0
+    }
+   },
+   {
+    "total_ms": 2741,
+    "saltos": [
+     "/",
+     "/login.html"
+    ],
+    "login_doc": {
+     "red": 0,
+     "servidor": 6,
+     "descarga": 4,
+     "cliente_dcl": 68,
+     "redirecciones_http": 0
+    }
+   },
+   {
+    "total_ms": 2662,
+    "saltos": [
+     "/",
+     "/login.html"
+    ],
+    "login_doc": {
+     "red": 0,
+     "servidor": 13,
+     "descarga": 1,
+     "cliente_dcl": 64,
+     "redirecciones_http": 0
+    }
+   },
+   {
+    "total_ms": 4902,
+    "saltos": [
+     "/",
+     "/login.html"
+    ],
+    "login_doc": {
+     "red": 0,
+     "servidor": 352,
+     "descarga": 1,
+     "cliente_dcl": 350,
+     "redirecciones_http": 0
+    }
+   }
+  ],
+  "escritorio_resumen": {
+   "mediana_ms": 2741,
+   "minimo_ms": 2643,
+   "maximo_ms": 5359,
+   "individuales_ms": [
+    5274,
+    2670,
+    2643,
+    5359,
+    2791,
+    2693,
+    2688,
+    2741,
+    2662,
+    4902
+   ]
+  },
+  "movil": [
+   {
+    "total_ms": 3158,
+    "saltos": [
+     "/",
+     "/login.html"
+    ],
+    "login_doc": {
+     "red": 0,
+     "servidor": 172,
+     "descarga": 2,
+     "cliente_dcl": 371,
+     "redirecciones_http": 0
+    }
+   },
+   {
+    "total_ms": 2690,
+    "saltos": [
+     "/",
+     "/login.html"
+    ],
+    "login_doc": {
+     "red": 0,
+     "servidor": 8,
+     "descarga": 2,
+     "cliente_dcl": 61,
+     "redirecciones_http": 0
+    }
+   },
+   {
+    "total_ms": 2720,
+    "saltos": [
+     "/",
+     "/login.html"
+    ],
+    "login_doc": {
+     "red": 0,
+     "servidor": 7,
+     "descarga": 2,
+     "cliente_dcl": 67,
+     "redirecciones_http": 0
+    }
+   },
+   {
+    "total_ms": 2686,
+    "saltos": [
+     "/",
+     "/login.html"
+    ],
+    "login_doc": {
+     "red": 0,
+     "servidor": 8,
+     "descarga": 1,
+     "cliente_dcl": 59,
+     "redirecciones_http": 0
+    }
+   },
+   {
+    "total_ms": 3276,
+    "saltos": [
+     "/",
+     "/login.html"
+    ],
+    "login_doc": {
+     "red": 0,
+     "servidor": 8,
+     "descarga": 1,
+     "cliente_dcl": 67,
+     "redirecciones_http": 0
+    }
+   },
+   {
+    "total_ms": 3118,
+    "saltos": [
+     "/",
+     "/login.html"
+    ],
+    "login_doc": {
+     "red": 0,
+     "servidor": 6,
+     "descarga": 6,
+     "cliente_dcl": 60,
+     "redirecciones_http": 0
+    }
+   },
+   {
+    "total_ms": 2567,
+    "saltos": [
+     "/",
+     "/login.html"
+    ],
+    "login_doc": {
+     "red": 0,
+     "servidor": 6,
+     "descarga": 2,
+     "cliente_dcl": 62,
+     "redirecciones_http": 0
+    }
+   },
+   {
+    "total_ms": 2657,
+    "saltos": [
+     "/",
+     "/login.html"
+    ],
+    "login_doc": {
+     "red": 0,
+     "servidor": 8,
+     "descarga": 2,
+     "cliente_dcl": 153,
+     "redirecciones_http": 0
+    }
+   },
+   {
+    "total_ms": 2535,
+    "saltos": [
+     "/",
+     "/login.html"
+    ],
+    "login_doc": {
+     "red": 0,
+     "servidor": 5,
+     "descarga": 2,
+     "cliente_dcl": 58,
+     "redirecciones_http": 0
+    }
+   },
+   {
+    "total_ms": 2628,
+    "saltos": [
+     "/",
+     "/login.html"
+    ],
+    "login_doc": {
+     "red": 0,
+     "servidor": 7,
+     "descarga": 2,
+     "cliente_dcl": 150,
+     "redirecciones_http": 0
+    }
+   }
+  ],
+  "movil_resumen": {
+   "mediana_ms": 2690,
+   "minimo_ms": 2535,
+   "maximo_ms": 3276,
+   "individuales_ms": [
+    3158,
+    2690,
+    2720,
+    2686,
+    3276,
+    3118,
+    2567,
+    2657,
+    2535,
+    2628
+   ]
+  }
+ }
+}

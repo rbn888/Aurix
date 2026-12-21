@@ -610,7 +610,7 @@
   function updateAppLinks() {
     var links = document.querySelectorAll('[data-app-link]');
     for (var i = 0; i < links.length; i++) {
-      links[i].setAttribute('href', appUrlWithRef());
+      links[i].setAttribute('href', appUrlWithRef() + attributionQuery(links[i].getAttribute('data-cta')));
       if (links[i].getAttribute('data-app-intent') === 'premium') {
         // `plan` = la modalidad que el visitante eligió (annual|monthly). La app sólo la RESALTA en sus
         // planes: no inicia el cobro. Sin `data-app-plan`, Premium sin modalidad, como antes.
@@ -749,12 +749,28 @@
       updateAppLinks();
     });
   }
+  // AUR-008 · los botones de REGISTRO van directos al acceso (login.html), igual que ya hacían los enlaces con
+  // código de afiliado: antes pasaban por el arranque completo de la app (≈6 MB) solo para ser redirigidos.
+  // login.html conserva idioma e intención Premium, y si ya hay sesión manda a la cuenta. «Entrar» no cambia.
   function appUrlWithRef() {
     var base = appUrlForLang();
+    var url = APP_URL + 'login.html' + base.slice(APP_URL.length);
     var all = REF_UNVERIFIED.length ? refMerge(REF_TOUCHES.concat(REF_UNVERIFIED), null, Date.now()) : REF_TOUCHES;
-    if (!all.length) return base;
-    return APP_URL + 'login.html' + base.slice(APP_URL.length)
-      + '&aref=' + refEncode(all) + (REF_CONSENT ? '&aconsent=1' : '');
+    if (!all.length) return url;
+    return url + '&aref=' + refEncode(all) + (REF_CONSENT ? '&aconsent=1' : '');
+  }
+  // AUR-008 · ATRIBUCIÓN SIN GUARDAR NADA EN EL DISPOSITIVO: la campaña de origen (utm_*) que trajo a la
+  // persona viaja en el enlace junto al botón pulsado (cta). Lista cerrada de claves, valores en minúsculas
+  // [a-z0-9_-] de hasta 40 caracteres; nada de URL completas, correos ni cifras. Una campaña externa (p. ej.
+  // utm_source=x) nunca se sustituye por «landing»: el botón va en su propio parámetro.
+  var UTM_KEYS = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content'];
+  function cleanAttr(v) { if (/[@:\/]/.test(String(v || ''))) return null; v = String(v || '').toLowerCase().replace(/[^a-z0-9_-]/g, '').slice(0, 40); return v || null; }
+  function attributionQuery(cta) {
+    var out = [], q;
+    try { q = new URLSearchParams(location.search); } catch (_) { q = null; }
+    for (var i = 0; q && i < UTM_KEYS.length; i++) { var v = cleanAttr(q.get(UTM_KEYS[i])); if (v) out.push(UTM_KEYS[i] + '=' + v); }
+    var c = cleanAttr(cta); if (c) out.push('cta=' + c);
+    return out.length ? '&' + out.join('&') : '';
   }
   // Cuenta la visita Y pregunta si el código vale. true / false / null (sin respuesta).
   var AURIX_SUPABASE_URL = 'https://ozcasyufbknnuemllwso.supabase.co';
