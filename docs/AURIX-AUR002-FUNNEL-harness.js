@@ -22,7 +22,8 @@ ok('5 · el plan elegido se registra junto al clic de compra', /log\('checkout_c
 const hf = fnSrc('_impHandleFile');
 ok('6 · errores de importación por tipo (tamaño, xls, lectura, columnas, vacío)', ['import_err_big', 'import_err_xls', 'import_err_read', 'import_err_columns', 'import_err_empty'].every(s => hf.includes("'" + s + "'")));
 ok('7 · la vuelta a la app es un evento por cuenta y día', /aurix_app_return_[\s\S]{0,200}localStorage\.getItem\(K\) !== day[\s\S]{0,160}'app_return'/.test(app));
-ok('8 · no se duplica lo que el servidor ya sabe', !/_aurixRecordFunnelStep\('(first_position|checkout_[a-z]+|trial_[a-z]+|signup_[a-z]+)'\)/.test(app));
+ok('8 · no se duplica lo que el servidor ya sabe (la única señal de Checkout del cliente es la redirección)', !/_aurixRecordFunnelStep\('(first_position|checkout_(?!redirect')[a-z]+|trial_[a-z]+|signup_[a-z]+)'\)/.test(app) && re.test('checkout_redirect') && !re.test('checkout_completed'));
+ok('8b · checkout_redirect se registra justo antes de salir a Stripe, con margen para enviarse', /_aurixRecordFunnelStep\('checkout_redirect'\); await new Promise\(res => setTimeout\(res, 300\)\);[^\n]*\n\s*window\.location\.assign\(j\.url\);/.test(app));
 ok('9 · SQL del embudo: sólo SELECT, sin correos ni ids en la salida y sin cuentas internas',
   !/\b(insert|update|delete|drop|alter|create|grant|truncate)\b/i.test(sql.replace(/--.*$/gm, '')) && !/select[^;]*\bemail\b/i.test(sql.replace(/--.*$/gm, '')) && /reason in \('founder', ?'qa'\)/.test(sql));
 console.log('\n' + pass + ' passed, ' + fail + ' failed');

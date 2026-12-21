@@ -13,9 +13,10 @@
 --   intelligence_vista    funnel_events (first_intel_shown)
 --   paywall_visto         funnel_events (paywall_open)
 --   plan_elegido          funnel_events (plan_month / plan_year)
---   checkout_abierto      billing_customers (lo crea /api/billing/checkout)
---   prueba_iniciada       subscriptions trialing o billing_events customer.subscription.created aplicado
---   pago_confirmado       subscriptions active o billing_events invoice.paid aplicado
+--   cliente_stripe        billing_customers: se creó el cliente en Stripe. NO prueba que se abriera Checkout
+--   redireccion_checkout  funnel_events (checkout_redirect): la app mandó a Stripe; no prueba que la página cargara
+--   prueba_iniciada       subscriptions.trial_start (la prueba empezó en Stripe)
+--   pago_confirmado       billing_payments: livemode, plan premium, importe > 0 y payment_intent (reglas AUR-007)
 --   volvio_otro_dia       funnel_events (app_return en un día distinto al del alta)
 -- El CTA de la landing se mide en Vercel Analytics (visitas a /ir/…); no vive en esta base.
 -- ============================================================================
@@ -42,18 +43,13 @@ co as (
   select distinct c.user_id from public.billing_customers c join u on u.user_id = c.user_id where c.provider = 'stripe'
 ),
 tr as (
-  select s.user_id from public.subscriptions s join u on u.user_id = s.user_id where s.provider = 'stripe' and s.status = 'trialing'
-  union
-  select e.user_id from public.billing_events e join u on u.user_id = e.user_id
-  -- Todos los precios activos llevan 30 días de prueba: una suscripción creada y aplicada empieza en prueba.
-  where e.provider = 'stripe' and e.applied and e.event_type = 'customer.subscription.created'
+  select s.user_id from public.subscriptions s join u on u.user_id = s.user_id
+  where s.provider = 'stripe' and s.trial_start is not null
 ),
 pa as (
-  select s.user_id from public.subscriptions s join u on u.user_id = s.user_id
-  where s.provider = 'stripe' and s.plan = 'premium' and s.status = 'active'
-  union
-  select e.user_id from public.billing_events e join u on u.user_id = e.user_id
-  where e.provider = 'stripe' and e.applied and e.event_type = 'invoice.paid'
+  select distinct p.user_id from public.billing_payments p join u on u.user_id = p.user_id
+  where p.provider = 'stripe' and p.livemode = true and p.plan = 'premium'
+    and p.amount_paid_cents > 0 and p.payment_intent_id is not null
 )
 select
   date_trunc('week', u.created_at)::date                                                     as semana_alta,
@@ -66,7 +62,8 @@ select
   count(*) filter (where u.user_id in (select user_id from fe where step = 'first_intel_shown')) as intelligence_vista,
   count(*) filter (where u.user_id in (select user_id from fe where step = 'paywall_open'))  as paywall_visto,
   count(*) filter (where u.user_id in (select user_id from fe where step in ('plan_month', 'plan_year'))) as plan_elegido,
-  count(*) filter (where u.user_id in (select user_id from co))                              as checkout_abierto,
+  count(*) filter (where u.user_id in (select user_id from co))                              as cliente_stripe,
+  count(*) filter (where u.user_id in (select user_id from fe where step = 'checkout_redirect')) as redireccion_checkout,
   count(*) filter (where u.user_id in (select user_id from tr))                              as prueba_iniciada,
   count(*) filter (where u.user_id in (select user_id from pa))                              as pago_confirmado,
   count(*) filter (where u.user_id in (select f.user_id from fe f where f.step = 'app_return'

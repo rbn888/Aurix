@@ -94809,6 +94809,9 @@ async function _aurixBillingCheckout(interval, source) {
     // Último punto fiable antes de salir del dominio: el intervalo ya está elegido y
     // la sesión de checkout existe. Lo que pase en Stripe no lo mide el cliente.
     try { if (typeof _aurixRecordUpgradeIntent === 'function') _aurixRecordUpgradeIntent('checkout:' + iv, source || 'paywall'); } catch (_) {}
+    // AUR-007 · «redirección iniciada»: la sesión existe y la app manda a la persona a Stripe. NO prueba que
+    // la página alojada se abriera (eso lo dice Stripe, no el cliente). Se deja ~300 ms para que el envío salga.
+    try { _aurixRecordFunnelStep('checkout_redirect'); await new Promise(res => setTimeout(res, 300)); } catch (_) {}
     window.location.assign(j.url);
   } catch (_) {
     _aurixBillingToast(t('pw_err_generic'), 'error');
@@ -96424,7 +96427,7 @@ const _AURIX_FUNNEL_KEY = 'aurix_funnel_v1';
 // AUR-002 · se añaden la importación (abrir, plantilla, leída, añadida y errores por tipo), el paywall, el plan
 // elegido y la vuelta diaria a la app. Lo que el servidor ya sabe por sí mismo NO se duplica aquí: registro
 // (auth.users), primera posición (portfolio_snapshots), Checkout (billing_customers), prueba y pago (webhook).
-const _AURIX_FUNNEL_REMOTE = /^(onboarding_completed|first_intel_(available|shown|cta|entered|dismiss_[a-z]+)|welcome_offer_[a-z_]+|import_(open|template|parsed|done|err_[a-z]+)|paywall_open|plan_(month|year)|app_return)$/;
+const _AURIX_FUNNEL_REMOTE = /^(onboarding_completed|first_intel_(available|shown|cta|entered|dismiss_[a-z]+)|welcome_offer_[a-z_]+|import_(open|template|parsed|done|err_[a-z]+)|paywall_open|plan_(month|year)|checkout_redirect|app_return)$/;
 let _aurixFunnelRemoteOff = false;
 function _aurixFunnelRemote(step) {
   if (_aurixFunnelRemoteOff || !_AURIX_FUNNEL_REMOTE.test(step)) return;
