@@ -13,6 +13,9 @@ interna  as (select distinct user_id from public.entitlement_overrides where rea
 cortesia as (select distinct user_id from public.entitlement_overrides where reason = 'comp'
              and user_id not in (select user_id from interna)),
 -- UNIVERSO:END
+-- AUR-023 · cobertura fiable de la activación (v882) e interrupción conocida (v936 → corrección AUR-024).
+cob_act as (select timestamptz '2026-12-04 17:52:27+00' as desde),
+interrupciones(desde, hasta) as (values (timestamptz '2026-12-21 13:23:36+00', null::timestamptz)),
 periodos(periodo, dias, orden) as (values ('historico', 100000, 1), ('90d', 90, 2), ('30d', 30, 3), ('7d', 7, 4)),
 u as (
   select au.id as user_id, au.created_at, au.email_confirmed_at,
@@ -81,6 +84,28 @@ filas(seccion, metrica, periodo, orden, numerador, denominador, fuente, cobertur
          (select count(distinct fe.user_id) from fe join u using (user_id) where not u.es_cortesia and fe.created_at >= now() - make_interval(days => least(pe.dias, 100000))),
          (select count(*) from u where not es_cortesia and email_confirmed_at is not null), 'funnel_events (cualquier paso)', (select min(desde) from cob)
   from pe
+  union all
+  -- AUR-023 · SERIE COMPARABLE (la histórica de arriba mezcla periodos sin la señal). Cuatro filas por periodo.
+  select 'activacion_comparable', x.estado, cu.periodo, cu.orden, count(*) filter (where x.estado is not null), null, 'auth.users + snapshots + funnel_events (v882→)', (select desde::date from cob_act)
+  from cu cross join lateral (select case
+      when cu.email_confirmed_at is null or cu.es_cortesia then null
+      when cu.created_at < (select desde from cob_act)
+        or exists (select 1 from interrupciones i where cu.created_at >= i.desde and (i.hasta is null or cu.created_at < i.hasta)) then '1_sin_cobertura'
+      when now() < cu.created_at + interval '168 hours' then '2_inmaduras'
+      when exists (select 1 from fp where fp.user_id = cu.user_id and fp.t >= cu.created_at and fp.t <= cu.created_at + interval '168 hours')
+       and exists (select 1 from fi where fi.user_id = cu.user_id and fi.t >= cu.created_at and fi.t <= cu.created_at + interval '168 hours') then '4_activadas'
+      else '3_elegibles_no_activadas' end as estado) x
+  group by x.estado, cu.periodo, cu.orden having x.estado is not null
+  union all
+  -- Exposición ≠ lectura: análisis disponible / mostrado / abierto (personas comerciales confirmadas, histórico)
+  select 'analisis', e.etiqueta, 'historico', 1,
+         (select count(distinct fe.user_id) from fe join u using (user_id) where not u.es_cortesia and u.email_confirmed_at is not null and fe.step = any(e.steps)),
+         (select count(*) from u where not es_cortesia and email_confirmed_at is not null), 'funnel_events', (select desde::date from cob_act)
+  from (values ('disponible', array['first_intel_available']), ('mostrado', array['first_intel_shown']), ('abierto', array['first_intel_cta', 'first_intel_entered'])) e(etiqueta, steps)
+  union all
+  -- Conciliación con Crecimiento: la función solo mira 26 semanas; las altas anteriores explican la diferencia.
+  select 'conciliacion', 'confirmadas_fuera_de_26_semanas', 'historico', 1,
+         (select count(*) from u where not es_cortesia and email_confirmed_at is not null and created_at < now() - interval '26 weeks'), null, 'auth.users', null
   union all
   select 'activacion', 'mediana_horas_hasta_primer_analisis', 'historico', 1,
          (select round(percentile_cont(0.5) within group (order by extract(epoch from fi.t - u.created_at) / 3600))::bigint

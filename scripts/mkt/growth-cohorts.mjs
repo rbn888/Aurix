@@ -1,4 +1,5 @@
-// AUR-011 / AUR-013 · Referencia en JS de public.founder_read_growth() v2 (db/aur011_founder_read_growth_1.sql).
+// AUR-011 / AUR-013 / AUR-023 · Referencia en JS de public.founder_read_growth(). version 2 = db/aur011 (aplicada);
+// version 3 = db/aur023 (preparada): añade la activación comparable y las tres señales del análisis.
 // Misma definición, para probarla con datos FICTICIOS y compararla con la función ejecutada en PostgreSQL
 // (scripts/mkt/pg/aur013-growth-pg-test.mjs). Fechas locales Europe/Madrid.
 const DAY = 86400000, H168 = 168 * 3600000, MIN = 5;
@@ -7,8 +8,11 @@ const dnum = s => Math.round(Date.parse(s + 'T00:00:00Z') / DAY);
 const dstr = n => new Date(n * DAY).toISOString().slice(0, 10);
 const monday = s => { const n = dnum(s); return dstr(n - (new Date(n * DAY).getUTCDay() + 6) % 7); };
 const frac = () => ({ num: 0, den: 0 });
+// AUR-023 · mismas constantes que la v3 en SQL.
+export const COBERTURA_ACTIVACION = '2026-12-04T17:52:27.000Z';
+export const INTERRUPCIONES = [{ desde: '2026-12-21T13:23:36.000Z', hasta: null }];
 
-export function growthCohorts({ now, users = [], overrides = [], snapshots = [], events = [], subscriptions = [], payments = [] }) {
+export function growthCohorts({ now, users = [], overrides = [], snapshots = [], events = [], subscriptions = [], payments = [], version = 2 }) {
   const nowMs = Date.parse(now);
   // UNIVERSO COMERCIAL v1
   const interna = new Set(overrides.filter(o => o.reason === 'founder' || o.reason === 'qa').map(o => o.user_id));
@@ -35,7 +39,7 @@ export function growthCohorts({ now, users = [], overrides = [], snapshots = [],
     const fuente = (nf.get(r.fuente0) || 0) >= MIN ? r.fuente0 : 'otras';
     const semana = monday(dstr(r.alta)), key = [semana, r.canal, fuente].join('|');
     if (!groups.has(key)) groups.set(key, { semana, canal: r.canal, fuente, registrosConfirmados: 0, cortesia: 0, primeraPosicion: 0, analisisVisto: 0,
-      activacion7d: frac(), prueba: 0, primerCobro: 0, retornoD1: frac(), retornoD7: frac(), retornoD30: frac(), volvioPrimeros7: frac(), volvioPrimeros30: frac() });
+      activacion7d: frac(), ...(version >= 3 ? { activacionComparable: { sinCobertura: 0, inmaduras: 0, elegibles: 0, activadas: 0 }, analisis: { disponible: 0, mostrado: 0, abierto: 0 } } : {}), prueba: 0, primerCobro: 0, retornoD1: frac(), retornoD7: frac(), retornoD30: frac(), volvioPrimeros7: frac(), volvioPrimeros30: frac() });
     const g = groups.get(key);
     if (r.cortesia) { g.cortesia++; continue; }
     g.registrosConfirmados++;
@@ -43,6 +47,18 @@ export function growthCohorts({ now, users = [], overrides = [], snapshots = [],
     if (fp != null) g.primeraPosicion++;
     if (fi != null) g.analisisVisto++;
     if (nowMs >= created + H168) { g.activacion7d.den++; if (fp != null && fi != null && fp <= created + H168 && fi <= created + H168) g.activacion7d.num++; }
+    if (version >= 3) {
+      const cub = created >= Date.parse(COBERTURA_ACTIVACION) && !INTERRUPCIONES.some(i => created >= Date.parse(i.desde) && (i.hasta == null || created < Date.parse(i.hasta)));
+      const madura = nowMs >= created + H168;
+      const tp = fp, ti = fi; // primeras marcas
+      const estricto = tp != null && ti != null && tp >= created && ti >= created && tp <= created + H168 && ti <= created + H168;
+      const ac = g.activacionComparable;
+      if (!cub) ac.sinCobertura++; else if (!madura) ac.inmaduras++; else { ac.elegibles++; if (estricto) ac.activadas++; }
+      const has = st => events.some(e => e.user_id === r.u.id && st.includes(e.step));
+      if (has(['first_intel_available'])) g.analisis.disponible++;
+      if (fi != null) g.analisis.mostrado++;
+      if (has(['first_intel_cta', 'first_intel_entered'])) g.analisis.abierto++;
+    }
     if (trial.has(r.u.id)) g.prueba++;
     if (paid.has(r.u.id)) g.primerCobro++;
     const days = new Set(retEv.filter(e => e.user_id === r.u.id).map(e => dnum(madridDate(Date.parse(e.created_at)))));
@@ -63,5 +79,6 @@ export function growthCohorts({ now, users = [], overrides = [], snapshots = [],
   }
   const campanas = [...camp].map(([k, registros]) => { const [fuente, campana] = k.split('\u0000'); return { fuente, campana, registros }; })
     .sort((a, b) => b.registros - a.registros || cmpStr(a.fuente, b.fuente) || cmpStr(a.campana, b.campana));
+  if (version >= 3) return { version: 3, activacionCoberturaDesde: COBERTURA_ACTIVACION, interrupciones: INTERRUPCIONES, zonaHoraria: 'Europe/Madrid', retornoMedidoDesde: desde == null ? null : dstr(desde), umbralMuestra: MIN, cohortes, campanas };
   return { version: 2, zonaHoraria: 'Europe/Madrid', retornoMedidoDesde: desde == null ? null : dstr(desde), umbralMuestra: MIN, cohortes, campanas };
 }
