@@ -7712,6 +7712,8 @@ const T = {
     wsx_info:             'Aquí ves, con sus cifras, los planes que guardas en el Espacio y las herramientas que fijas. Con el icono de ajustes eliges qué aparece; con «Nuevo plan» creas uno desde una plantilla.',
     wsx_cv_eye_tpl:       'Plantilla',
     wsx_more:             'Más detalles',
+    wscmp_empty:          'Añade tus inversiones y Aurix comparará tu rentabilidad con el S&P 500, el Nasdaq 100, el oro o Bitcoin.',
+    wscmp_empty_cta:      'Añadir mi primer activo',
     wsx_mine:             'Usar mi patrimonio · {v}',
     wsx_intro_re:         'Añade tu primer inmueble: Aurix calcula su rentabilidad, lo que te deja cada mes y lo que vale tu parte.',
     wsx_intro_recv:       'Apunta quién te debe y cuánto: Aurix suma lo pendiente y te avisa de lo vencido.',
@@ -11518,6 +11520,8 @@ const T = {
     wsx_info:             'Here you see, with their figures, the plans you save in Workspace and the tools you pin. The settings icon chooses what appears; “New plan” creates one from a template.',
     wsx_cv_eye_tpl:       'Template',
     wsx_more:             'More details',
+    wscmp_empty:          'Add your investments and Aurix will compare your return with the S&P 500, the Nasdaq 100, gold or Bitcoin.',
+    wscmp_empty_cta:      'Add my first asset',
     wsx_mine:             'Use my wealth · {v}',
     wsx_intro_re:         'Add your first property: Aurix works out its yield, what it leaves you each month and what your share is worth.',
     wsx_intro_recv:       'Note who owes you and how much: Aurix adds up what is pending and flags what is overdue.',
@@ -36068,8 +36072,22 @@ function _renderComparatorTool() {
   return `
     <div class="aurix-wsh wsh-tool-view wsh-cmp-view is-revealed" data-wsh-view="tool">
       ${_wsSurfaceHeadHtml({ title: t('wscmp_n'), help: [t('wscmp_sub')] })}
-      ${card || `<section class="wsh-card"><p class="wsh-empty">${esc(t('wscmp_off'))}</p></section>`}
+      ${/* Sin ningún activo no hay rentabilidad que comparar, y el motivo no es «falta historial»:
+            es que todavía no hay cartera. Se dice eso y se lleva a añadir el primero. La tarjeta
+            compartida con Intelligence no se toca. */''}
+      ${_wsCmpNoAssets() ? `<section class="wsh-card wscmp-empty"><p class="wsx-intro">${esc(t('wscmp_empty'))}</p><button type="button" class="wsh-cta is-primary" data-wscmp-add>${esc(t('wscmp_empty_cta'))}</button></section>`
+        : (card || `<section class="wsh-card"><p class="wsh-empty">${esc(t('wscmp_off'))}</p></section>`)}
     </div>`;
+}
+function _wsCmpNoAssets() {
+  try { return (typeof activeAssets === 'function') && activeAssets().length === 0; } catch (_) { return false; }
+}
+if (typeof document !== 'undefined' && document.addEventListener) {
+  document.addEventListener('click', e => {
+    const b = e.target && e.target.closest ? e.target.closest('[data-wscmp-add]') : null; if (!b) return;
+    try { switchTab('home'); } catch (_) {}
+    try { if (typeof openModal === 'function') openModal(); } catch (_) {}
+  });
 }
 function _renderLoanTool() {
   const esc = _intccEsc;
