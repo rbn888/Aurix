@@ -35241,3 +35241,47 @@ body.aurix-skeleton #totalValue.skeleton::after { display: none; }   /* una sola
 .aurix-wsh .wsx-mine svg { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .aurix-wsh .wsx-mine:hover { background: rgba(77,141,255,0.18); border-style: solid; }
 .aurix-wsh .wsx-mine:focus-visible { outline: 2px solid rgba(140,180,255,0.9); outline-offset: 2px; }
+
+/* ══ «¿QUÉ QUIERES AÑADIR?» · EL SELECTOR CON LA PIEL DE AURIX ══════════════════════════════
+   En escritorio el selector heredaba la ventana de 980 px del formulario del activo y quedaba
+   como una columna de 414 px dentro de una gran placa gris azulada. Ahora, sólo en los pasos de
+   selector, la ventana se ajusta a su contenido (480 px), con la superficie azul noche y el filo
+   azul de los paneles de Aurix. Los iconos pasan de caracteres a la familia de línea, cada tipo
+   con su color. El formulario del activo conserva su ventana ancha. */
+#modalOverlay .modal {
+  background: linear-gradient(180deg, rgba(15,23,45,0.97), rgba(7,11,24,0.98)) !important;
+  border: 1px solid rgba(120,160,255,0.20) !important;
+  box-shadow: 0 30px 80px -30px rgba(0,0,0,0.9), inset 0 1px 0 rgba(255,255,255,0.05) !important;
+}
+@media (min-width: 901px) {
+  .modal-overlay.open .modal[data-step="picker"], .modal-overlay.open .modal[data-step="metal-picker"] {
+    max-width: 480px; min-height: 0;
+  }
+  .modal[data-step="picker"] .add-v2-picker, .modal[data-step="metal-picker"] .add-v2-picker { max-width: none; width: 100%; margin: 0; box-sizing: border-box; padding: 26px 28px 28px; }
+}
+.add-v2-picker-head h3 { font-size: 19px; letter-spacing: -0.015em; }
+.add-v2-card {
+  background: linear-gradient(180deg, rgba(20,30,56,0.72), rgba(11,17,34,0.72));
+  border: 1px solid rgba(120,160,255,0.14);
+  --pk: 110,160,255;
+}
+.add-v2-card:hover {
+  border-color: rgba(var(--pk), 0.45);
+  background: linear-gradient(180deg, rgba(var(--pk), 0.12), rgba(11,17,34,0.72));
+  box-shadow: 0 10px 24px -16px rgba(var(--pk), 0.6);
+}
+.add-v2-card:focus-visible { outline: 2px solid rgba(var(--pk), 0.9); outline-offset: 2px; }
+.add-v2-card[data-pick="stocks"]      { --pk: 110,160,255; }
+.add-v2-card[data-pick="crypto"]      { --pk: 168,140,255; }
+.add-v2-card[data-pick="fund"]        { --pk: 64,196,190; }
+.add-v2-card[data-pick="metal"]       { --pk: 233,196,106; }
+.add-v2-card[data-pick="liquidity"]   { --pk: 63,191,127; }
+.add-v2-card[data-pick="real_estate"] { --pk: 201,179,246; }
+.add-v2-card .add-v2-icon {
+  color: rgb(var(--pk)); background: rgba(var(--pk), 0.12); border-color: rgba(var(--pk), 0.28);
+}
+.add-v2-icon svg { width: 21px; height: 21px; display: block; }
+.add-v2-card.is-disabled .add-v2-icon { color: rgba(220,230,250,0.5); background: rgba(255,255,255,0.06); border-color: rgba(255,255,255,0.08); }
+.add-v2-card .add-v2-chevron { transition: transform 160ms ease, color 160ms ease; }
+.add-v2-card:hover .add-v2-chevron { transform: translateX(2px); color: rgb(var(--pk)); }
+@media (prefers-reduced-motion: reduce) { .add-v2-card .add-v2-chevron { transition: none; } }
