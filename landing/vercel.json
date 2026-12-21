@@ -2,9 +2,9 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "redirects": [
     {
-      "source": "/:path*",
+      "source": "/(.*)",
       "has": [{ "type": "host", "value": "www.aurixsystem.io" }],
-      "destination": "https://aurixsystem.io/:path*",
+      "destination": "https://aurixsystem.io/$1",
       "permanent": true
     }
   ]
