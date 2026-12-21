@@ -103,7 +103,7 @@ agregar('PE', ['A10'], 'interes-deposito-a-plazo', 'Interés de un depósito a p
   (saldo, tasa, dias, base) => {
     if (![360,365].includes(base)) throw new Error('Introduce la base de 360 o 365 días indicada por tu entidad.');
     const interes = saldo * Math.expm1(Math.log1p(tasa / 100) * dias / base);
-    return [['Saldo final', saldo + interes, 'dinero'], ['Interés del periodo', interes, 'dinero']];
+    return [['Total al vencimiento', saldo + interes, 'dinero'], ['Capital', saldo, 'dinero'], ['Intereses', interes, 'dinero']];
   });
 
 agregar('PE', ['D13'], 'ahorrar-en-soles-o-dolares', 'Ahorrar en soles o dólares en Perú', 'Ahorro',

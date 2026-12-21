@@ -105,7 +105,7 @@ function descripcionMeta(t) {
   return corte.slice(0, corte.lastIndexOf(' ')) + '…';
 }
 
-function pagina({ruta, titulo, resumen, idioma='es', migas, cuerpo, schema='WebPage', script='', seo=titulo, alternas='', ir='hub'}) {
+function pagina({ruta, titulo, resumen, idioma='es', migas, cuerpo, schema='WebPage', script='', seo=titulo, alternas='', ir='hub', tituloSeo=null}) {
   redireccion(ir);
   const url = dominio + ruta;
   const meta = descripcionMeta(resumen);
@@ -122,7 +122,7 @@ function pagina({ruta, titulo, resumen, idioma='es', migas, cuerpo, schema='WebP
 <html lang="${esc(idioma)}">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${esc(seo.length <= 52 ? seo + ' | AURIX' : seo)}</title>
+<title>${esc(tituloSeo || (seo.length <= 52 ? seo + ' | AURIX' : seo))}</title>
 <meta name="description" content="${esc(meta)}"><link rel="canonical" href="${url}">
 ${alternas}
 <meta name="theme-color" content="#080e19"><link rel="icon" href="/icon.svg" type="image/svg+xml">
@@ -170,6 +170,26 @@ for (const [slug, d] of Object.entries(comparadores)) {
 }
 
 const dineroPorPais = ['EUR','MXN','COP','CLP','ARS','PEN','USD'];
+// AUR-026 · DOS PILOTOS de captación orgánica (solo estas dos páginas; el resto del catálogo no cambia). Títulos, H1 y
+// descripción a partir de las consultas reales de Search Console (14–19 dic 2026, filtradas por URL). La calculadora sigue
+// accesible sin cuenta y con el resultado visible; tras el resultado, un enlace secundario a la app (mismo destino /ir/).
+const PILOTOS = {
+  'interes-deposito-a-plazo': {
+    tituloSeo: 'Calculadora de depósito a plazo fijo en Perú | Aurix',
+    titulo: 'Calculadora de depósito a plazo fijo en Perú',
+    resumen: '¿Cuánto recibirías al vencimiento? Calcula el capital, los intereses y el total de un depósito a plazo fijo en soles con la TEA o TREA y los días del plazo. También sirve para estimar los intereses de tu cuenta CTS.',
+    cta: 'Ver cómo organizar mis inversiones',
+  },
+  'calcular-cuatro-por-mil': {
+    tituloSeo: 'Calculadora del 4x1000 en Colombia | Aurix',
+    titulo: 'Calculadora del 4x1000 en Colombia',
+    resumen: '¿Cuánto representa el 4x1000 sobre tu operación? Calcula el gravamen (GMF) sobre la parte no exenta de un movimiento en pesos y el débito total si tu entidad lo cobra aparte.',
+    // Fuente: DIAN (GMF). Tarifa 4 x 1.000; la exención es para UNA cuenta por titular, la que este elige y comunica a su
+    // entidad. La página oficial está desactualizada (anuncia la eliminación en 2022): revisar el Estatuto Tributario antes de publicar.
+    supuestos: 'Supuestos del cálculo: tarifa del 4 por mil (0,4 %) sobre la parte del movimiento que no esté exenta. La exención solo se aplica a la cuenta que hayas marcado como exenta ante tu entidad; si no lo sabes, deja 0 y verás el importe máximo.',
+    cta: 'Ver cómo organizar mis inversiones',
+  },
+};
 function calculadora(p, ctaUrl) {
   const piezas = p.campos.map(([nombre,valor,min,max,step,opciones],i) => {
     const {texto: crudo, unidad} = partirEtiqueta(nombre);
@@ -206,9 +226,9 @@ function calculadora(p, ctaUrl) {
 <div class="calc-head"><h2 id="calc-titulo">Haz tus cuentas</h2><p class="small">Cambia los datos del ejemplo para ver tu resultado.</p></div>
 <div class="datos"><p class="paso"><span>1</span>Tus datos</p>
 <fieldset disabled aria-labelledby="calc-titulo"><div class="fields">${campos}${cambioMoneda}</div>${masCampos}</fieldset></div>
-<div class="salida" aria-live="polite" aria-atomic="true"><p class="paso"><span>2</span>${d?'Qué te conviene':'Tu resultado'}</p>
+<div class="salida" aria-live="polite" aria-atomic="true"><p class="paso"><span>2</span>${d?'Qué te conviene':'Tu resultado'}</p>${PILOTOS[p.slug]?.supuestos?'<p class="small supuestos">'+esc(PILOTOS[p.slug].supuestos)+'</p>':''}
 <div class="veredicto${d?'':' neutro'}" data-veredicto><span class="v-pre">${esc(principal.pre)}</span><strong class="v-titulo">${esc(principal.titulo)}</strong><span class="v-detalle">${esc(principal.detalle)}</span></div>
-<div class="res">${opciones}<dl>${dl}</dl><p role="status"></p>${d?'<p class="small nota">Resultado orientativo, según los supuestos de «Cómo se calcula».</p>':''}<a data-cta="resultado" class="micro" href="${esc(ctaUrl)}">Ver cómo encaja en mi patrimonio <span aria-hidden="true">→</span></a></div></div>
+<div class="res">${opciones}<dl>${dl}</dl><p role="status"></p>${d?'<p class="small nota">Resultado orientativo, según los supuestos de «Cómo se calcula».</p>':''}<a data-cta="resultado" class="micro" href="${esc(ctaUrl)}">${esc(PILOTOS[p.slug]?.cta || 'Ver cómo encaja en mi patrimonio')} <span aria-hidden="true">→</span></a></div></div>
 <noscript>El resultado corresponde a los datos del ejemplo. Activa JavaScript para modificarlos.</noscript></section>`;
 }
 function tarjetas(lista) {
@@ -245,7 +265,7 @@ for (const p of catalogo) {
   const ruta = rutaDe(p);
   const tipo = tipoDe(p);
   const base = indiceDe(p);
-  const migas = [...inicio,...(p.pais?[[etiquetaPais(p),base]]:[]),[tipos[tipo],base+'#'+tipo],[p.titulo,ruta]];
+  const migas = [...inicio,...(p.pais?[[etiquetaPais(p),base]]:[]),[tipos[tipo],base+'#'+tipo],[(PILOTOS[p.slug]||{}).titulo||p.titulo,ruta]];
   const fuenteLista = [p.fuente,...(p.fuentesAdicionales||[]), ...(p.fuentesExtra||[])];
   if (fuenteLista.some(f=>!Array.isArray(f)||!/^https:\/\//.test(f[1]))) throw Error('Fuente incompleta: '+p.slug);
   const fuentes = fuenteLista.map(([texto,url])=>enlace(url,texto)).join(' · ');
@@ -277,7 +297,8 @@ for (const p of catalogo) {
   ].filter(Boolean).join('\n');
   const formula = p.calcular ? "import {cuota, futuro} from '"+assets+"calculo.mjs';\nimport {activar} from '"+assets+"interaccion.mjs';\nactivar("+p.calcular.toString()+(comparadores[p.slug]?", "+JSON.stringify(comparadores[p.slug]):"")+");\n" : '';
   const script = '<script type="module">\n'+formula+"document.querySelectorAll('[data-cta]').forEach(a => a.addEventListener('click', () => window.va?.('event', { name: 'cta_aurix', data: { recurso: location.pathname, lugar: a.dataset.cta } })));\n</script>";
-  pagina({ruta,titulo:p.titulo,resumen:p.resumen,idioma:idiomaDe(p),migas,cuerpo,schema:p.calcular?'WebApplication':'Article',script,ir:p.slug});
+  const pil = PILOTOS[p.slug] || {};
+  pagina({ruta,titulo:pil.titulo||p.titulo,resumen:pil.resumen||p.resumen,idioma:idiomaDe(p),migas,cuerpo,schema:p.calcular?'WebApplication':'Article',script,ir:p.slug,tituloSeo:pil.tituloSeo});
 }
 
 function listado(lista, pais) {
