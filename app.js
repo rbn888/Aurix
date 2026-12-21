@@ -7711,6 +7711,10 @@ const T = {
     wsx_info_aria:        'Qué es Tu espacio',
     wsx_info:             'Aquí ves, con sus cifras, los planes que guardas en el Espacio y las herramientas que fijas. Con el icono de ajustes eliges qué aparece; con «Nuevo plan» creas uno desde una plantilla.',
     wsx_cv_eye_tpl:       'Plantilla',
+    wsx_more:             'Más detalles',
+    wsx_more_re:          'Foto, ciudad, fecha, hipoteca y notas',
+    wsx_more_recv:        'Lo ya cobrado y notas',
+    wsx_more_jrn:         'Tipo, divisa, comisión y notas',
     wsx_cv_eye_tool:      'Herramienta · al instante',
     wsx_cv_meta_tpl:      'Se guarda · En tu Panel',
     wsx_cv_meta_tool:     'Resultado al instante',
@@ -11509,6 +11513,10 @@ const T = {
     wsx_info_aria:        'What Your space is',
     wsx_info:             'Here you see, with their figures, the plans you save in Workspace and the tools you pin. The settings icon chooses what appears; “New plan” creates one from a template.',
     wsx_cv_eye_tpl:       'Template',
+    wsx_more:             'More details',
+    wsx_more_re:          'Photo, city, date, mortgage and notes',
+    wsx_more_recv:        'Already collected and notes',
+    wsx_more_jrn:         'Type, currency, fee and notes',
     wsx_cv_eye_tool:      'Tool · instant',
     wsx_cv_meta_tpl:      'Saved · On your Dashboard',
     wsx_cv_meta_tool:     'Instant result',
@@ -34417,6 +34425,25 @@ function _wsJrnSummaryHtml(res) {
 
 // «Hoy» en la fecha LOCAL del usuario (toISOString es UTC: en Madrid a las 00:30 rechazaba el día de hoy).
 function _wsJrnToday() { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+// ── «MÁS DETALLES»: LO ESENCIAL A LA VISTA, EL RESTO A UN TOQUE ────────────────────────────────
+// Los formularios de registro (Inmobiliario, Cobros, Diario) enseñaban 7–11 campos de golpe. Ahora
+// enseñan sólo lo que hace falta para el cálculo y pliegan lo opcional en un <details> NATIVO.
+// Se abre solo si alguno de sus campos ya tiene valor (editar no esconde nada) o si el usuario lo
+// abrió en esta sesión; un repintado no lo cierra. Ningún campo desaparece ni cambia de nombre.
+var _wsMoreOpen = Object.create(null);
+function _wsMoreHtml(key, inner, filled) {
+  const esc = _intccEsc, st = (typeof _wsMoreOpen !== 'undefined' && _wsMoreOpen) || {}, open = !!(st[key] || filled);
+  return `<details class="wsx-more" data-wsx-more="${esc(key)}"${open ? ' open' : ''}>`
+    + `<summary class="wsx-more-sum"><span class="wsx-more-t">${esc(t('wsx_more'))}</span><span class="wsx-more-h">${esc(t('wsx_more_' + key))}</span>`
+    + `<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 6.5L8 10l3.5-3.5"/></svg></summary>`
+    + `<div class="wsx-more-body">${inner}</div></details>`;
+}
+if (typeof document !== 'undefined' && document.addEventListener) {
+  document.addEventListener('toggle', e => {
+    const d = e.target; if (d && d.matches && d.matches('details[data-wsx-more]')) _wsMoreOpen[d.getAttribute('data-wsx-more')] = d.open;
+  }, true);
+}
+function _wsHasVal(v) { return v != null && String(v).trim() !== ''; }
 function _wsJrnFormHtml() {
   const esc = _intccEsc;
   const d = _wsJrnDraft || _wsJrnNewDraft();
@@ -34439,12 +34466,9 @@ function _wsJrnFormHtml() {
       <header class="wsh-head"><h3 class="wsh-title">${esc(editing ? t('wsjrn_edit') : t('wsjrn_add_title'))}</h3></header>
       <div class="wsjrn-form-grid">
         ${txt('asset', t('wsjrn_f_asset'))}
-        ${sel('atype', t('wsjrn_f_type'), types)}
-        ${hasTrades ? '' : sel('currency', t('wsjrn_f_ccy'), ccys)}
         ${num('buy', t('wsjrn_f_buy'), unit)}
         ${num('sell', t('wsjrn_f_sell'), unit)}
         ${num('qty', t('wsjrn_f_qty'))}
-        ${num('fee', t('wsjrn_f_fee'), unit)}
         ${/* La divisa YA NO se elige por operación: es del DOCUMENTO, y el campo
               nuevo hereda la del diario. Elegirla por fila era lo que permitía
               construir un diario cuyos totales no eran de ninguna moneda. */''}
@@ -34452,8 +34476,13 @@ function _wsJrnFormHtml() {
               sistema); vacía es «Sin fecha», nunca una inventada. Un valor antiguo en otro formato
               se conserva tal cual mientras no se toque. */''}
         <label class="ws4-field"><span class="ws4-field-name">${esc(t('wsjrn_f_date'))}</span><span class="ws4-field-input"><input class="ws4-num" type="date" autocomplete="off" data-wsjrn-input="sellDate" value="${esc(/^\d{4}-\d{2}-\d{2}$/.test(String(d.sellDate || '')) ? d.sellDate : '')}" max="${esc(_wsJrnToday())}"></span></label>
-        ${txt('notes', t('wsjrn_f_notes'))}
       </div>
+      ${_wsMoreHtml('jrn', `<div class="wsjrn-form-grid">
+        ${sel('atype', t('wsjrn_f_type'), types)}
+        ${hasTrades ? '' : sel('currency', t('wsjrn_f_ccy'), ccys)}
+        ${num('fee', t('wsjrn_f_fee'), unit)}
+        ${txt('notes', t('wsjrn_f_notes'))}
+      </div>`, editing && (_wsNum(d.fee) > 0 || _wsHasVal(d.notes) || (d.atype && d.atype !== 'stock')))}
       <div class="wsjrn-form-foot">
         <span class="wsjrn-preview" data-wsjrn-preview>${_wsJrnPreviewHtml(d)}</span>
         <div class="wsjrn-form-btns">
@@ -35176,25 +35205,22 @@ function _wsReFormHtml() {
     <section class="wsh-card wsre-form-card">
       <header class="wsh-head"><h3 class="wsh-title">${esc(editing ? t('wsre_edit') : t('wsre_add'))}</h3></header>
       <div class="wsre-form-section">
-        <span class="wsre-form-sec-t">${esc(t('wsre_sec_identity'))}</span>
+        <div class="wsre-form-grid">
+          ${txt('name', t('wsre_f_name'))}
+          <label class="ws4-field"><span class="ws4-field-name">${esc(t('wsre_f_type'))}</span><span class="ws4-field-input"><select class="ws4-num wsjrn-select" data-wsre-input="ptype">${typeOpts}</select></span></label>
+          ${num('value', t('wsre_f_value'), '€')}
+          ${num('buy', t('wsre_f_buy'), '€')}
+          ${num('rent', t('wsre_f_rent'), '€')}
+          ${num('expenses', t('wsre_f_expenses'), '€')}
+        </div>
+        ${editing && _wsReLinked(_wsReProps().find(x => x && x.id === _wsReEditId)) ? `<p class="wsre-link-sub">${esc(t('wsre_edit_linked'))}</p>` : ''}
+      </div>
+      ${_wsMoreHtml('re', `<div class="wsre-form-section">
         <div class="wsre-form-photo">
           <div class="wsre-photo-pv${d.photo ? ' has-photo' : ' is-' + (d.ptype || 'flat')}" data-wsre-photo-pv${d.photo ? ` style="background-image:url(${d.photo})"` : ''}>${d.photo ? '' : `<svg class="wsre-cover-glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${_wsReTypeGlyph(d.ptype)}</svg>` + _wsAssetImg(_WSRE_ASSET[d.ptype || 'flat'], '')}</div>
           <label class="wsre-photo-btn">${esc(t('wsre_f_photo'))}<input type="file" accept="image/*" data-wsre-photo hidden></label>
         </div>
-        <div class="wsre-form-grid">
-          ${txt('name', t('wsre_f_name'))}
-          <label class="ws4-field"><span class="ws4-field-name">${esc(t('wsre_f_type'))}</span><span class="ws4-field-input"><select class="ws4-num wsjrn-select" data-wsre-input="ptype">${typeOpts}</select></span></label>
-          ${txt('city', t('wsre_f_city'))}
-        </div>
-      </div>
-      <div class="wsre-form-section">
-        <span class="wsre-form-sec-t">${esc(t('wsre_sec_purchase'))}</span>
-        <div class="wsre-form-grid">${num('buy', t('wsre_f_buy'), '€')}${num('value', t('wsre_f_value'), '€')}${txt('buyDate', t('wsre_f_date'))}</div>
-        ${editing && _wsReLinked(_wsReProps().find(x => x && x.id === _wsReEditId)) ? `<p class="wsre-link-sub">${esc(t('wsre_edit_linked'))}</p>` : ''}
-      </div>
-      <div class="wsre-form-section">
-        <span class="wsre-form-sec-t">${esc(t('wsre_sec_income'))}</span>
-        <div class="wsre-form-grid">${num('rent', t('wsre_f_rent'), '€')}${num('expenses', t('wsre_f_expenses'), '€')}</div>
+        <div class="wsre-form-grid">${txt('city', t('wsre_f_city'))}${txt('buyDate', t('wsre_f_date'))}</div>
       </div>
       <div class="wsre-form-section">
         <span class="wsre-form-sec-t">${esc(t('wsre_sec_financing'))}</span>
@@ -35203,7 +35229,7 @@ function _wsReFormHtml() {
       <div class="wsre-form-section">
         <span class="wsre-form-sec-t">${esc(t('wsre_sec_notes'))}</span>
         <div class="wsre-form-grid">${txt('notes', t('wsre_f_notes'))}</div>
-      </div>
+      </div>`, !!d.photo || ['city', 'buyDate', 'notes'].some(k => _wsHasVal(d[k])) || _wsNum(d.mortgage) > 0 || _wsNum(d.payment) > 0)}
       <div class="wsre-form-foot">
         <span class="wsre-prev-wrap" data-wsre-pv>${_wsRePreviewLine(d)}</span>
         <div class="wsre-form-btns">
@@ -35653,10 +35679,12 @@ function _wsRecvFormHtml() {
         ${txt('concept', t('wsrecv_f_concept'))}
         ${num('units', t('wsrecv_f_units'), '')}
         ${num('unitPrice', t('wsrecv_f_unitprice'), '€')}
-        ${editing ? '' : num('paidAmount', t('wsrecv_f_paid'), '€')}
         ${txt('dueDate', t('wsrecv_f_due'), t('wsrecv_date_ph'))}
-        ${txt('notes', t('wsrecv_f_notes'))}
       </div>
+      ${_wsMoreHtml('recv', `<div class="wsrecv-form-grid">
+        ${editing ? '' : num('paidAmount', t('wsrecv_f_paid'), '€')}
+        ${txt('notes', t('wsrecv_f_notes'))}
+      </div>`, _wsNum(d.paidAmount) > 0 || _wsHasVal(d.notes))}
       ${editing ? `<p class="wsrecv-form-note">${esc(t('wsrecv_edit_note'))}</p>` : ''}
       <div class="wsrecv-form-foot">
         <span class="wsrecv-prev-wrap" data-wsrecv-pv>${_wsRecvPreviewLine(d)}</span>
