@@ -459,10 +459,15 @@ for (const [ENG, launcher] of [['CR', chromium], ['WK', webkit]]) {
         .map(function(c){ return [c.getAttribute('data-ws-accent'),
           // Remate visual: el icono grande se retiró (la portada identifica); el acento se mide en el
           // filete de la tarjeta, que sigue saliendo de SU capacidad.
-          getComputedStyle(c).borderTopColor]; }));})()`).then(JSON.parse);
+          getComputedStyle(c).borderTopColor,
+          // RE-DECIDIDO (v891, founder: «material sobrio de las tarjetas de categoría, sin halos de color»):
+          // el BORDE es común a todas; el acento de la capacidad vive en la línea superior (::before, --ws-a).
+          getComputedStyle(c, '::before').backgroundImage]; }));})()`).then(JSON.parse);
     ok(`${ENG}.v2.acento · cada tarjeta declara el suyo`, acc.every(a => !!a[0]), JSON.stringify(acc));
-    ok(`${ENG}.v2.acento · el color del filete cambia de verdad entre capacidades`,
-      new Set(acc.map(a => a[1])).size >= 3, JSON.stringify(acc.map(a => a[1])));
+    ok(`${ENG}.v2.acento · el color de la línea superior cambia de verdad entre capacidades`,
+      new Set(acc.map(a => a[2])).size >= 3, JSON.stringify(acc.map(a => a[2])));
+    ok(`${ENG}.v2.acento · el borde es el sobrio común aprobado en la v891 (sin halos de color)`,
+      new Set(acc.map(a => a[1])).size === 1, JSON.stringify(acc.map(a => a[1])));
 
     // §21 — el menú se abre, se cierra con Escape y devuelve el foco.
     // ATRIBUTO ACTUALIZADO, no assert relajado: esta sonda buscaba `data-wsmenu-act`, que era
