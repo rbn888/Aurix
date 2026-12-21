@@ -41,7 +41,7 @@ import { registryHash } from './_affiliate-control.mjs';
 export async function overviewHandler(req, res) {
   if (!guardFounderRead(req, res)) return;
 
-  const agg = await callAggregate('founder_read_overview');
+  const [agg, growth] = await Promise.all([callAggregate('founder_read_overview'), callAggregate('founder_read_growth')]);
 
   return res.status(200).json({
     contract: CONTRACT,
@@ -50,6 +50,8 @@ export async function overviewHandler(req, res) {
     users: agg.ok ? agg.data.users : unavailable(agg.reason),
     funnel: agg.ok ? agg.data.funnel : unavailable(agg.reason),
     health: agg.ok ? agg.data.health : unavailable(agg.reason),
+    // AUR-011 · cohortes semanales por canal. Campo adicional: los consumidores que no lo conocen lo ignoran.
+    growth: growth.ok ? growth.data : unavailable(growth.reason),
   });
 }
 
