@@ -83,8 +83,12 @@ console.log('\nD — Cuándo nace `pending` y cuándo se muestra:');
 {
   ok('D.1 «Ver mi patrimonio» la deja pendiente (y registra onboarding_completed)',
      /closest\('#onbGoDashboardBtn'\)[\s\S]{0,200}_aurixRecordFunnelStep\('onboarding_completed'\)[\s\S]{0,80}_aurixFirstIntel\.markPending\(\)/.test(app));
-  ok('D.2 primer activo: sólo prev 0, guardado de USUARIO y onboarding a medias',
-     /d\.prev !== 0\) return/.test(ctrl) && /ctx !== 'mutation'\) return/.test(ctrl) && /st !== S\.WELCOME && st !== S\.ACTIVATION && st !== S\.SUCCESS\) return/.test(ctrl));
+  // RE-DECIDIDO (AUR-024): «onboarding a medias» excluía a quien empieza importando (AUR-009 cierra el onboarding
+  // antes de guardar) y a quien se lo saltó: nunca veían su primer análisis. La condición pasa a ser «la cuenta
+  // nunca lo ha tenido» (ni pendiente ni consumido), que sigue impidiendo repetirlo.
+  ok('D.2 primer activo: sólo prev 0, guardado de USUARIO y cuenta que nunca tuvo el primer análisis',
+     /d\.prev !== 0\) return/.test(ctrl) && /ctx !== 'mutation'\) return/.test(ctrl) && /if \(_aurixFintelRead\(\) !== null\) return;\s*markPending\(\);/.test(ctrl)
+     && !/st !== S\.WELCOME && st !== S\.ACTIVATION && st !== S\.SUCCESS\) return/.test(ctrl));
   ok('D.3 retraso de 3 s acumulado sólo con Dashboard libre', /DELAY_MS = 3000/.test(ctrl) && /if \(wasFree\) visibleMs \+= dt;/.test(ctrl) && /visibleMs < DELAY_MS/.test(ctrl));
   ok('D.4 bloqueos: splash, pestaña, documento oculto, reset, modales, paywall, alta y edición visible',
      ['__AURIX_SPLASH_HIDDEN', "currentTab !== 'home'", 'document.hidden', '_aurixResetInProgress', "'modal-open'", "'aurix-premium-lock'", "'onb-addflow'", '.modal-overlay.open', '.aurix-premium-overlay.is-open', "'.modal-overlay:not(.open), [hidden], [aria-hidden=\"true\"]'"].every(x => ctrl.includes(x)));
