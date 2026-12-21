@@ -35219,3 +35219,12 @@ body.aurix-skeleton #totalValue.skeleton::after { display: none; }   /* una sola
   .aurix-wsh .wsrecv-form-card > .wsrecv-form-grid > .ws4-field:nth-child(-n+2) { grid-column: span 3; }
   .aurix-wsh .wsjrn-form-card > .wsjrn-form-grid { grid-template-columns: repeat(5, minmax(0, 1fr)) !important; }
 }
+/* Préstamos · tabla de amortización a ≤420 px: la rejilla 2×2 con etiqueta y cifra en línea se
+   salía por la derecha a 360 (`1fr` no encoge por debajo de su contenido). Cada celda pasa a
+   etiqueta ENCIMA de la cifra y la rejilla puede encoger: se ven los cuatro datos enteros. */
+@media (max-width: 420px) {
+  .aurix-wsh .wsloan-yr-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px 12px; }
+  .aurix-wsh .wsloan-yr-c { flex-direction: column; align-items: flex-start; gap: 1px; min-width: 0; }
+  .aurix-wsh .wsloan-yr-c i { font-size: 11px; }
+  .aurix-wsh .wsloan-yr-c b { white-space: nowrap; }
+}
