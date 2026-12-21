@@ -5,6 +5,14 @@
       "includeFiles": "email/**"
     }
   },
+  "redirects": [
+    {
+      "source": "/:path*",
+      "has": [{ "type": "host", "value": "www.aurixsystem.io" }],
+      "destination": "https://aurixsystem.io/:path*",
+      "permanent": true
+    }
+  ],
   "rewrites": [
     {
       "source": "/api/control/affiliate-codes",
