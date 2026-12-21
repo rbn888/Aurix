@@ -16,13 +16,17 @@ const DEVICES = {
 };
 // LOCAL_LANDING=<carpeta>: sirve la portada desde esa carpeta (versión preparada) y deja la app real.
 const LOCAL = process.env.LOCAL_LANDING || null;
+// HAR_DIR=<carpeta>: guarda el registro de red (HAR) de cada repetición (AUR-013).
+const HAR = process.env.HAR_DIR || null; if (HAR) fs.mkdirSync(HAR, { recursive: true });
+// Mediana real: con un número par de valores, la media de los dos centrales (la v1 tomaba el superior).
+const median = a => { const s = [...a].sort((x, y) => x - y), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
 const T = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml' };
 const b = await chromium.launch();
 const out = { label: LABEL, landing: LANDING, fecha: new Date().toISOString(), red: 'sin limitar (conexión real del equipo)', runs: {} };
 for (const [dev, opts] of Object.entries(DEVICES)) {
   out.runs[dev] = [];
   for (let i = 0; i < +N; i++) {
-    const ctx = await b.newContext(opts);
+    const ctx = await b.newContext(HAR ? { ...opts, recordHar: { path: path.join(HAR, `${LABEL}-${dev}-${i + 1}.har`), content: 'omit' } } : opts);
     if (LOCAL) await ctx.route('https://aurixsystem.io/**', r => { let q = decodeURIComponent(new URL(r.request().url()).pathname); if (q.endsWith('/')) q += 'index.html'; const f = path.join(LOCAL, q); if (!fs.existsSync(f)) return r.fulfill({ status: 404, body: '' }); r.fulfill({ status: 200, contentType: T[path.extname(f)] || 'application/octet-stream', body: fs.readFileSync(f) }); });
     const p = await ctx.newPage();
     const docs = [];
@@ -42,7 +46,7 @@ for (const [dev, opts] of Object.entries(DEVICES)) {
     await ctx.close();
   }
   const t = out.runs[dev].map(r => r.total_ms).sort((a, z) => a - z);
-  out.runs[dev + '_resumen'] = { mediana_ms: t[Math.floor(t.length / 2)], minimo_ms: t[0], maximo_ms: t[t.length - 1], individuales_ms: out.runs[dev].map(r => r.total_ms) };
+  out.runs[dev + '_resumen'] = { mediana_ms: median(t), minimo_ms: t[0], maximo_ms: t[t.length - 1], individuales_ms: out.runs[dev].map(r => r.total_ms) };
 }
 console.log(JSON.stringify(out, null, 1));
 await b.close();
