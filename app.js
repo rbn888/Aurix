@@ -5377,6 +5377,7 @@ const T = {
     imp_fix:          'Revisa las cantidades y precios marcados en rojo.',
     imp_done:         n => n === 1 ? '1 activo añadido a tu cartera' : `${n} activos añadidos a tu cartera`,
     imp_guide_cta:    'o importa tu Excel o CSV',
+    onbImportLink:    'Importa tus inversiones desde un archivo',
     imp_add_link:     '¿Tienes muchos? Impórtalos desde Excel o CSV',
     // v925 · ten Aurix a un toque
     inst_banner:      'Ten Aurix a un toque en tu pantalla de inicio',
@@ -9570,6 +9571,7 @@ const T = {
     imp_fix:          'Check the quantities and prices marked in red.',
     imp_done:         n => n === 1 ? '1 asset added to your portfolio' : `${n} assets added to your portfolio`,
     imp_guide_cta:    'or import your Excel or CSV',
+    onbImportLink:    'Import your investments from a file',
     imp_add_link:     'Got many? Import them from Excel or CSV',
     // v925 · keep Aurix one tap away
     inst_banner:      'Keep Aurix one tap away on your home screen',
@@ -101195,6 +101197,19 @@ function _impCommit() {
     lastType = type; added++;
   });
   if (!added) return;
+  // AUR-009 · una importación confirmada ES la activación: la revisión ya enseñó qué se añadía. Si el onboarding
+  // estaba a medias (aplazado o abierto), se cierra en silencio ANTES de guardar, para que su pantalla de éxito
+  // no vuelva a abrirse encima del Panel y no se encadene con el primer análisis y la oferta.
+  try {
+    const Eng = window.AurixOnboarding;
+    if (Eng && typeof Eng.getSnapshot === 'function' && typeof Eng.completeOnboarding === 'function') {
+      const snap = Eng.getSnapshot(), S = Eng.STATES || {};
+      if (!snap.completed && (snap.state === S.WELCOME || snap.state === S.ACTIVATION || snap.state === S.SUCCESS)) {
+        Eng.completeOnboarding({ silent: true });
+        try { _aurixRecordFunnelStep('onboarding_completed'); } catch (_) {}
+      }
+    }
+  } catch (_) {}
   save();
   render(true);
   _aurixImpClose();
