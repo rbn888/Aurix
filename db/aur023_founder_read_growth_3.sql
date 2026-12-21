@@ -198,8 +198,8 @@ end $$;
 insert into public.aurix_measurement_gaps (id, medida, desde, hasta, motivo) values
   ('sin-instrumentacion-pre-v882', 'activacion', null, timestamptz '2026-12-04 17:52:27+00',
    'first_intel_* y onboarding_completed no llegaban al servidor hasta la v882 (aurix-app-site 2a799fe)'),
-  ('v936-primer-analisis', 'activacion', timestamptz '2026-12-21 13:23:36+00', timestamptz '__HASTA_V936__',
-   'v936: quien importaba o saltaba el onboarding no recibía «Tu primer análisis» (AUR-009); corregido en la v937 (AUR-024)')
+  ('v936-primer-analisis', 'activacion', timestamptz '2026-12-21 13:23:36+00', timestamptz '2026-12-21 16:31:21+00',
+   'v936: quien importaba o saltaba el onboarding no recibía «Tu primer análisis» (AUR-009); cerrada con la v937 (AUR-024), servida y verificada en app.aurixsystem.io el 21-12-2026 16:31:21 UTC')
 on conflict (id) do update set desde = excluded.desde, hasta = excluded.hasta, motivo = excluded.motivo;
 
 commit;
