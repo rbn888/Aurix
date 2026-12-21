@@ -124,7 +124,7 @@ console.log('A · landing · captura del código');
   const v2 = await landing('', {}, true);
   ok('A.12 visitante normal: sin aviso, sin llamada, sin almacenamiento y el enlace de siempre',
     v2.notices() === 0 && v2.calls.length === 0 && v2.ls.writes === 0 &&
-    v2.url() === 'https://app.aurixsystem.io/?langhint=es');
+    v2.url() === 'https://app.aurixsystem.io/login.html?langhint=es'); // AUR-008: el registro va directo al acceso
   const v3 = await landing('?ref=12345x', {}, true);
   ok('A.13 un `ref` sin forma válida es como no tenerlo', v3.notices() === 0 && v3.calls.length === 0 && v3.url().indexOf('aref') < 0);
   const v3b = await landing('?ref=999999', { aurix_ref_consent: '1' }, false);
@@ -160,7 +160,7 @@ console.log('A · landing · captura del código');
   ok('A.19 la landing usa la MISMA clave publicable que la app (nunca una de servicio)',
     !!cfgKey && cfgKey === landKey && /^sb_publishable_/.test(landKey));
   ok('A.20 los CTA pasan por el owner de siempre (`updateAppLinks`) y el idioma no cambia de forma',
-    /links\[i\]\.setAttribute\('href', appUrlWithRef\(\)\)/.test(LAND) &&
+    /links\[i\]\.setAttribute\('href', appUrlWithRef\(\) \+ attributionQuery\(links\[i\]\.getAttribute\('data-cta'\)\)\)/.test(LAND) && // AUR-008: + campaña y botón
     /return APP_URL \+ '\?' \+ \(langExplicit \? 'lang=' : 'langhint='\) \+ v;/.test(LAND) &&
     /initReferral\(\);[^\n]*\n\s*applyLang\(detectLang\(\)\);/.test(LAND));
 }

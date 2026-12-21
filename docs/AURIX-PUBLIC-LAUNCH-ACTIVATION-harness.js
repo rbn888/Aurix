@@ -57,7 +57,7 @@ ok('3 launch time is NOT computed from deploy time and NOT stored in localStorag
 ok('4 landing: sin CTA de registro en cabecera ni menú móvil; el hero lleva a la app (cta.start)',
   !/data-app-link/.test(lHtml.slice(lHtml.indexOf('class="header-right">'), lHtml.indexOf('</header>'))) &&
   !/data-app-link/.test(lHtml.slice(lHtml.indexOf('id="mobileMenu"'), lHtml.indexOf('<main'))) &&
-  /class="hero-cta">\s*<a class="btn btn-primary btn-lg" href="https:\/\/app\.aurixsystem\.io\/" data-app-link data-i18n="cta\.start">/.test(lHtml));
+  /class="hero-cta">\s*<a class="btn btn-primary btn-lg" href="https:\/\/app\.aurixsystem\.io\/" data-app-link data-cta="hero" data-i18n="cta\.start">/.test(lHtml)); // AUR-008: data-cta = botón de origen
 ok('5 no "Request Access" (cta.request) remains as a header / hero / mobile-actions CTA',
   !/mobile-actions[\s\S]{0,160}cta\.request/.test(lHtml) && !/header-right[\s\S]{0,160}cta\.request/.test(lHtml) && !/hero-cta-mobile[\s\S]{0,160}cta\.request/.test(lHtml));
 ok('6 CTAs de registro sin hook de gate y apuntando a la app (≥ header + hero + mobile)',
