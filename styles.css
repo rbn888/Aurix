@@ -35215,7 +35215,9 @@ body.aurix-skeleton #totalValue.skeleton::after { display: none; }   /* una sola
   .aurix-wsh .wsrecv-form-card > .wsrecv-form-grid { grid-template-columns: repeat(6, minmax(0, 1fr)) !important; }
   .aurix-wsh .wsrecv-form-card > .wsrecv-form-grid > .ws4-field { grid-column: span 2; }
   .aurix-wsh .wsrecv-form-card > .wsrecv-form-grid > .ws4-field:nth-child(-n+2) { grid-column: span 3; }
-  .aurix-wsh .wsjrn-form-card > .wsjrn-form-grid { grid-template-columns: repeat(5, minmax(0, 1fr)) !important; }
+  .aurix-wsh.wsh-tool-view > .wsjrn-form-card > .wsjrn-form-grid { grid-template-columns: repeat(5, minmax(0, 1fr)) !important; }
+  /* Con operaciones el formulario comparte fila con el gráfico (media anchura): 3 + 2. */
+  .aurix-wsh .ws2col-edit .wsjrn-form-card > .wsjrn-form-grid { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
 }
 /* Préstamos · tabla de amortización a ≤420 px: la rejilla 2×2 con etiqueta y cifra en línea se
    salía por la derecha a 360 (`1fr` no encoge por debajo de su contenido). Cada celda pasa a

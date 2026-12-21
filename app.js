@@ -7665,7 +7665,7 @@ const T = {
     wspl_m_pending:       'Pendiente',
     wspl_m_collected:     'Cobrado',
     wspl_m_units:         'Inmuebles',
-    wspl_m_cashflow:      'Cashflow',
+    wspl_m_cashflow:      'Flujo mensual',
     wspl_m_equity:        'Patrimonio propio',
     wspl_m_value:         'Valor',
     wspl_m_trades:        'Operaciones',
@@ -8148,8 +8148,8 @@ const T = {
     wsre_unit:          'inmuebles',
     wsre_permonth:      '/mes',
     wsre_grid_title:    'Inmuebles',
-    wsre_kpi_equity:    'Equity',
-    wsre_kpi_cashflow:  'Cashflow',
+    wsre_kpi_equity:    'Patrimonio propio',
+    wsre_kpi_cashflow:  'Flujo mensual',
     wsre_kpi_yield:     'Rentabilidad',
     // §E — las tres capas, y el denominador de cada cifra.
     wsre_l_noi:   'Resultado operativo',
@@ -8157,7 +8157,7 @@ const T = {
     wsre_l_cf:    'Flujo tras deuda',
     wsre_l_appr:  'Apreciación latente',
     wsre_basis_title: 'Cómo se calculan estas cifras',
-    wsre_more_title:  'Desglose del mes y capas',
+    wsre_more_title:  'Desglose del mes',
     wstool_open_saved: 'Abrir guardado',
     wspin_failed:      'No hemos podido guardar tu favorito. Inténtalo de nuevo.',
     wstool_open_title: 'Tus documentos guardados',
@@ -8179,14 +8179,14 @@ const T = {
     pgw_ws_v2:        'Organiza',
     pgw_ws_v3:        'Planifica',
     wsre_basis_yield: 'La rentabilidad del conjunto es Σ(resultado operativo anual) / Σ(coste de compra), no la media de las rentabilidades de cada inmueble.',
-    wsre_basis_debt:  'La cuota incluye la parte que amortiza capital, que NO es un gasto operativo: construye equity. Por eso el resultado operativo se publica antes de la deuda.',
+    wsre_basis_debt:  'La cuota incluye la parte que amortiza capital, que NO es un gasto operativo: construye patrimonio. Por eso el resultado operativo se publica antes de la deuda.',
     wsre_basis_appr:  'La apreciación es LATENTE: es la diferencia entre el valor que has declarado y lo que pagaste, y no entra en el flujo de caja porque no se ha cobrado.',
     wsre_basis_declared_all:  'Los valores actuales son los que TÚ has declarado, no una valoración certificada.',
     wsre_basis_declared_some: '{n} de {t} inmuebles tienen valor declarado; el resto se cuenta a coste de compra.',
     wsre_basis_yield_partial: 'La rentabilidad sólo cubre {n} de {t} inmuebles: los que tienen precio de compra. Sin coste no hay denominador.',
     wsre_kpi_value:     'Valor actual',
     wsre_kpi_mortgage:  'Hipoteca',
-    wsre_kpi_cf_annual: 'Cashflow anual',
+    wsre_kpi_cf_annual: 'Flujo anual',
     wsre_kpi_buy:       'Valor compra',
     wsre_add:           'Nuevo inmueble',
     wsre_edit:          'Editar inmueble',
@@ -34414,8 +34414,12 @@ function _wsJrnChartHtml(res) {
   // lista). Un ticker repetido lleva su ordinal (NVDA·1, NVDA·2) en el orden de la lista, para
   // que dos operaciones distintas no se lean como la misma.
   const seen = Object.create(null), totals = Object.create(null);
-  closed.forEach(x => { const k = String(x.asset || '').slice(0, 6); totals[k] = (totals[k] || 0) + 1; });
-  const labels = closed.map(x => { const k = String(x.asset || '').slice(0, 6); seen[k] = (seen[k] || 0) + 1; return totals[k] > 1 ? k + '·' + seen[k] : k; });
+  // El rótulo cabe en su hueco (≈7 unidades por carácter) y, si se acorta, lo dice con «…»:
+  // «Bitcoi» se leía como un nombre mal escrito.
+  const maxCh = Math.max(4, Math.floor(slot / 7));
+  const short = a => { const v = String(a || ''); return v.length > maxCh ? v.slice(0, maxCh - 1) + '…' : v; };
+  closed.forEach(x => { const k = short(x.asset); totals[k] = (totals[k] || 0) + 1; });
+  const labels = closed.map(x => { const k = short(x.asset); seen[k] = (seen[k] || 0) + 1; return totals[k] > 1 ? k + '·' + seen[k] : k; });
   const bars = closed.map((x, i) => {
     const cx = padX + slot * i + slot / 2;
     const h = Math.max(2, (Math.abs(x.ret) / maxAbs) * (H / 2 - 26));
@@ -34603,6 +34607,13 @@ function _wsJrnListHtml(res) {
     ${_wsJrnFilterBarHtml(res, shown.length)}
     <div class="wsjrn-list" data-wsjrn-listbody>${_wsJrnCardsHtml(res, shown)}</div></section>`;
 }
+// La CANTIDAD de una operación, con el separador del idioma y SIN redondear: una cripto se compra
+// en fracciones (0,00012) y el formateador de importes, a 2 decimales, la convertía en «0».
+function _wsQtyText(q) {
+  const n = _wsNum(q);
+  if (!Number.isFinite(n)) return String(q == null ? '' : q);
+  try { return n.toLocaleString((typeof lang !== 'undefined' && lang === 'en') ? 'en-US' : 'es-ES', { maximumFractionDigits: 8 }); } catch (_) { return String(n); }
+}
 function _wsJrnCardsHtml(res, shown) {
   const esc = _intccEsc;
   if (!shown.length) {
@@ -34629,7 +34640,7 @@ function _wsJrnCardsHtml(res, shown) {
         <div class="wsjrn-card-rows">
           <span class="wsjrn-row"><i>${esc(t('wsjrn_buy'))}</i><b>${esc(_wsJrnMoney(tr.buy, tr.currency))}</b></span>
           <span class="wsjrn-row"><i>${esc(t('wsjrn_sell'))}</i><b>${tr.open ? '—' : esc(_wsJrnMoney(tr.sell, tr.currency))}</b></span>
-          <span class="wsjrn-row"><i>${esc(t('wsjrn_f_qty'))}</i><b>${esc(String(tr.qty))}</b></span>
+          <span class="wsjrn-row"><i>${esc(t('wsjrn_f_qty'))}</i><b>${esc(_wsQtyText(tr.qty))}</b></span>
         </div>
         <div class="wsjrn-card-pl">
           ${tr.open
