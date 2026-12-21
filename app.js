@@ -7712,6 +7712,7 @@ const T = {
     wsx_info:             'Aquí ves, con sus cifras, los planes que guardas en el Espacio y las herramientas que fijas. Con el icono de ajustes eliges qué aparece; con «Nuevo plan» creas uno desde una plantilla.',
     wsx_cv_eye_tpl:       'Plantilla',
     wsx_more:             'Más detalles',
+    wsx_mine:             'Usar mi patrimonio · {v}',
     wsx_intro_re:         'Añade tu primer inmueble: Aurix calcula su rentabilidad, lo que te deja cada mes y lo que vale tu parte.',
     wsx_intro_recv:       'Apunta quién te debe y cuánto: Aurix suma lo pendiente y te avisa de lo vencido.',
     wsx_intro_jrn:        'Anota cada compra y venta: Aurix calcula el resultado de cada operación y el de todo tu diario.',
@@ -11517,6 +11518,7 @@ const T = {
     wsx_info:             'Here you see, with their figures, the plans you save in Workspace and the tools you pin. The settings icon chooses what appears; “New plan” creates one from a template.',
     wsx_cv_eye_tpl:       'Template',
     wsx_more:             'More details',
+    wsx_mine:             'Use my wealth · {v}',
     wsx_intro_re:         'Add your first property: Aurix works out its yield, what it leaves you each month and what your share is worth.',
     wsx_intro_recv:       'Note who owes you and how much: Aurix adds up what is pending and flags what is overdue.',
     wsx_intro_jrn:        'Log every buy and sell: Aurix works out the result of each trade and of your whole journal.',
@@ -33067,6 +33069,37 @@ function _wsToolOutHtml(inp) {
     ${ms.length ? `<div class="wstool-ms"><span class="wstool-ms-title">${esc(t('wstool_ms_title'))}</span><ul class="wstool-ms-list">${ms.map(m => `<li>${esc(m)}</li>`).join('')}</ul></div>` : ''}`;
 }
 
+// ── «USAR MI PATRIMONIO» ───────────────────────────────────────────────────────────────────
+// Un atajo, nunca un relleno automático: pone en el campo el total financiero del Panel
+// (`investableValueBase`, inmuebles fuera) SÓLO si el usuario lo pulsa. Mismas condiciones que la
+// base de Escenarios (`_wsbSeedBaseFromPortfolio`): valoración COMPLETA, cifra positiva y documento
+// en la moneda base (un total en € no es un capital en $). Si no se cumplen, no se ofrece.
+function _wsMyWealthValue() {
+  try {
+    const ccy = _wsDocCcy();
+    if (!ccy || typeof baseCurrency === 'undefined' || ccy !== String(baseCurrency).toUpperCase()) return null;
+    const val = (typeof _aurixAssessValuationCompleteness === 'function') ? _aurixAssessValuationCompleteness() : null;
+    if (!val || !val.totalActive || !val.complete) return null;
+    const v = (typeof investableValueBase === 'function') ? investableValueBase() : null;
+    return (Number.isFinite(v) && v > 0) ? Math.round(v) : null;
+  } catch (_) { return null; }
+}
+function _wsMyWealthChipHtml(field) {
+  const v = _wsMyWealthValue(); if (v == null) return '';
+  const esc = _intccEsc;
+  return `<button type="button" class="wsx-mine" data-wsx-mine="${esc(field)}" data-wsx-mine-v="${v}">`
+    + `<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3 3 7-7"/></svg>${esc(String(t('wsx_mine')).replace('{v}', _wsMoneyIn(v, _wsDocCcy())))}</button>`;
+}
+if (typeof document !== 'undefined' && document.addEventListener) {
+  document.addEventListener('click', e => {
+    const b = e.target && e.target.closest ? e.target.closest('[data-wsx-mine]') : null; if (!b) return;
+    const inp = document.querySelector('[data-wstool-input="' + b.getAttribute('data-wsx-mine') + '"]'); if (!inp) return;
+    inp.value = String(b.getAttribute('data-wsx-mine-v'));
+    inp.dispatchEvent(new Event('input', { bubbles: true }));
+    try { inp.dispatchEvent(new Event('change', { bubbles: true })); } catch (_) {}
+    try { inp.focus(); } catch (_) {}
+  });
+}
 function _renderCompoundTool() {
   const esc = _intccEsc;
   if (!_wsToolInputs) _wsToolInputs = _wsToolDefaults();
@@ -33099,6 +33132,7 @@ function _renderCompoundTool() {
               ${field('ret',     t('wstool_in_return'),  '%')}
               ${field('years',   t('wstool_in_years'),   t('wstool_unit_years'))}
             </div>
+            ${_wsMyWealthChipHtml('initial')}
           </section>
         </div>
         <div class="ws2col-view">
