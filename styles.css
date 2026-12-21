@@ -35185,3 +35185,37 @@ body.aurix-skeleton #totalValue.skeleton::after { display: none; }   /* una sola
 /* AUR-003 · enlace «o importa tu Excel o CSV» en el paso de activación del onboarding */
 .import-from-onboarding{ display:block; margin:14px auto 0; padding:8px 12px; background:none; border:0; color:var(--text-secondary, #9aa6bd); font:inherit; font-size:14px; text-decoration:underline; text-underline-offset:3px; cursor:pointer; }
 .import-from-onboarding:hover{ color:var(--text-primary, #e6ebf5); }
+
+/* ══ ESPACIO · LAS HERRAMIENTAS POR DENTRO, CON EL MISMO ANCHO QUE EL RESTO ══════════════════
+   `.wsh-sb, .wsh-tool-view { max-width: 100% }` anulaba los 1100 px de `.aurix-wsh`: siete de
+   las ocho capacidades se estiraban a todo el ancho (1396 px a 1440) con formularios de 4–5
+   columnas imposibles de recorrer con la vista. Ahora todas comparten el ancho de Objetivos y de
+   la portada de Espacio, centradas. En pantallas estrechas no cambia nada. */
+@media (min-width: 1024px) {
+  .aurix-wsh.wsh-tool-view, .aurix-wsh.wsh-sb { max-width: 1100px; margin-left: auto; margin-right: auto; }
+}
+
+/* «Más detalles» de los formularios de registro: una fila discreta, con su resumen de qué hay
+   dentro, que se despliega en el sitio. Mismo grosor visual que un campo, nunca un botón. */
+.aurix-wsh .wsx-more { margin: 14px 0 4px; border-top: 1px solid rgba(140,170,230,0.10); }
+.aurix-wsh .wsx-more-sum {
+  list-style: none; display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 10px 2px 6px;
+  cursor: pointer; color: var(--text-secondary, #b4c0d6); font-size: 13.5px;
+}
+.aurix-wsh .wsx-more-sum::-webkit-details-marker { display: none; }
+.aurix-wsh .wsx-more-t { font-weight: 700; color: #cfe0ff; white-space: nowrap; }
+.aurix-wsh .wsx-more-h { min-width: 0; flex: 1 1 auto; color: var(--text-muted, #8b96ab); font-size: 12.5px; line-height: 1.35; }
+.aurix-wsh .wsx-more-sum svg { flex: 0 0 auto; width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; transition: transform 160ms ease; }
+.aurix-wsh .wsx-more[open] > .wsx-more-sum svg { transform: rotate(180deg); }
+.aurix-wsh .wsx-more-sum:hover .wsx-more-t { color: #fff; }
+.aurix-wsh .wsx-more-sum:focus-visible { outline: 2px solid rgba(140,180,255,0.9); outline-offset: 2px; border-radius: 8px; }
+.aurix-wsh .wsx-more[open] > .wsx-more-h { display: none; }
+.aurix-wsh .wsx-more-body { padding: 4px 0 2px; }
+@media (prefers-reduced-motion: reduce) { .aurix-wsh .wsx-more-sum svg { transition: none; } }
+/* Filas completas en escritorio: cinco campos esenciales no dejan una fila a medias. */
+@media (min-width: 1024px) {
+  .aurix-wsh .wsrecv-form-card > .wsrecv-form-grid { grid-template-columns: repeat(6, minmax(0, 1fr)) !important; }
+  .aurix-wsh .wsrecv-form-card > .wsrecv-form-grid > .ws4-field { grid-column: span 2; }
+  .aurix-wsh .wsrecv-form-card > .wsrecv-form-grid > .ws4-field:nth-child(-n+2) { grid-column: span 3; }
+  .aurix-wsh .wsjrn-form-card > .wsjrn-form-grid { grid-template-columns: repeat(5, minmax(0, 1fr)) !important; }
+}
