@@ -21,21 +21,25 @@ await new Promise(r => server.listen(0, '127.0.0.1', r));
 const ORIGIN = `http://localhost:${server.address().port}`;
 const out = { etiqueta: LABEL, raiz: ROOT, casos: {} };
 const b = await chromium.launch();
-async function caso(nombre, { lng = 'es', vp = { width: 390, height: 844 }, mobile = true, onb = 'abierto', via = 'import' }) {
+async function caso(nombre, { lng = 'es', vp = { width: 390, height: 844 }, mobile = true, onb = 'abierto', via = 'import', previo = null, recarga = false }) {
   const ctx = await b.newContext({ viewport: vp, deviceScaleFactor: 2, isMobile: mobile, hasTouch: mobile, locale: lng === 'en' ? 'en-US' : 'es-ES' });
   await ctx.route(/supabase\.co/, r => r.fulfill({ status: 200, contentType: 'application/json', body: '[]' }));
   const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
   // Identidad local ficticia (sin sesión real): el estado del primer análisis se guarda por cuenta.
   await p.addInitScript(`try{ localStorage.setItem('portfolio_lang', ${JSON.stringify(lng)}); }catch(_){}`);
-  await p.goto(ORIGIN + '/index.html', { waitUntil: 'domcontentloaded' });
-  await p.waitForFunction(`typeof aurixOpenImport === 'function' && typeof switchTab === 'function' && window._aurixFirstIntel`, null, { timeout: 90000 });
-  await p.waitForTimeout(900);
-  await p.evaluate(`(function(){ var bl=document.getElementById('bootLoader'); if(bl) bl.remove(); var ar=document.getElementById('appRoot'); if(ar) ar.style.opacity='1';
-    window.__AURIX_SPLASH_HIDDEN = true; try { _aurixActiveUserId = _aurixActiveUserId || 'cuenta-ficticia-1'; } catch(_){}
-    try { currentUser = currentUser || { id: 'cuenta-ficticia-1' }; } catch(_){}
-    _aurixPersistenceReady = function(){ return true; };
-    var f = Object.create(null); _aurixEnt = { loaded:true, loading:false, error:null, plan:'free', status:'none', source:'default', validUntil:null, features:f, sources:Object.create(null), fetchedAt:Date.now() };
-    return true; })()`);
+  const prep = async () => {
+    await p.goto(ORIGIN + '/index.html', { waitUntil: 'domcontentloaded' });
+    await p.waitForFunction(`typeof aurixOpenImport === 'function' && typeof switchTab === 'function' && window._aurixFirstIntel`, null, { timeout: 90000 });
+    await p.waitForTimeout(900);
+    await p.evaluate(`(function(){ var bl=document.getElementById('bootLoader'); if(bl) bl.remove(); var ar=document.getElementById('appRoot'); if(ar) ar.style.opacity='1';
+      window.__AURIX_SPLASH_HIDDEN = true; try { _aurixActiveUserId = _aurixActiveUserId || 'cuenta-ficticia-1'; } catch(_){}
+      try { currentUser = currentUser || { id: 'cuenta-ficticia-1' }; } catch(_){}
+      _aurixPersistenceReady = function(){ return true; };
+      var f = Object.create(null); _aurixEnt = { loaded:true, loading:false, error:null, plan:'free', status:'none', source:'default', validUntil:null, features:f, sources:Object.create(null), fetchedAt:Date.now() };
+      return true; })()`);
+  };
+  await prep();
+  if (previo) await p.evaluate(`localStorage.setItem('aurix_first_intel_v1', JSON.stringify({ s: ${JSON.stringify(previo)}, uid: 'cuenta-ficticia-1', ts: 1 }))`);
   const onbState = await p.evaluate(`(function(){ var E = window.AurixOnboarding; if (!E) return 'sin motor';
     ${onb === 'saltado' ? "try { (E.deferOnboarding || E.skipOnboarding).call(E); } catch(_){}" : ''}
     try { var ov=document.getElementById('onboardingOverlay'); if (ov) ov.classList.remove('open'); } catch(_){}
@@ -46,6 +50,11 @@ async function caso(nombre, { lng = 'es', vp = { width: 390, height: 844 }, mobi
     await p.setInputFiles('#impFile', CSV);
     for (let i = 0; i < 60 && !(await p.$('[data-imp-go]')); i++) await p.waitForTimeout(500);
     await p.click('[data-imp-go]');
+  } else if (via === 'recuperacion') {
+    await p.evaluate(`(function(){ try { currentUser.created_at = '2026-12-21T16:00:00Z'; } catch(_){} try { _aurixCanonicalHistoryLoaded = true; } catch(_){}
+      assets.push({ id: 'r1', name: 'Microsoft', ticker: 'MSFT', type: 'stocks', qty: 3, price: 320, costBasis: 960, assetCurrency: 'USD', transactions: [] });
+      assets.push({ id: 'r2', name: 'Bitcoin', ticker: 'BTC', type: 'crypto', qty: 0.01, price: 90000, costBasis: 900, assetCurrency: 'USD', transactions: [] });
+      render(true); window.dispatchEvent(new CustomEvent('aurix:portfolio-ready')); })()`);
   } else {
     // Alta manual mínima por el mismo camino de guardado del usuario (mutation): un activo con precio.
     await p.evaluate(`(function(){ try { _aurixSyncState.lastSaveContext = 'mutation'; } catch(_){}
@@ -62,13 +71,27 @@ async function caso(nombre, { lng = 'es', vp = { width: 390, height: 844 }, mobi
   let entro = null;
   if (shownAt) { await p.click('#fintelCta'); await p.waitForTimeout(1500); entro = await p.evaluate(`typeof currentTab !== 'undefined' ? currentTab : null`);
     await p.screenshot({ path: path.join(OUT, `${LABEL}-${nombre}-intelligence.png`) }); }
+  let reaparece = null;
+  const evs = () => p.evaluate(`(function(){ var o=[]; for (var i=0;i<localStorage.length;i++){ var k=localStorage.key(i); if (/funnel/i.test(k)) { try { (JSON.parse(localStorage.getItem(k))||[]).forEach(function(e){ o.push(e.step); }); } catch(_){} } } return o; })()`);
+  if (recarga) {
+    const antes = await evs();
+    await p.reload({ waitUntil: 'domcontentloaded' }); await prep();
+    await p.evaluate(`(function(){ try { _aurixCanonicalHistoryLoaded = true; currentUser.created_at = '2026-12-21T16:00:00Z'; } catch(_){} if (!assets.length) assets.push({ id: 'x1', name: 'Microsoft', ticker: 'MSFT', type: 'stocks', qty: 3, price: 320, costBasis: 960, assetCurrency: 'USD', transactions: [] }, { id: 'x2', name: 'Bitcoin', ticker: 'BTC', type: 'crypto', qty: 0.01, price: 90000, costBasis: 900, assetCurrency: 'USD', transactions: [] }); render(true); window.dispatchEvent(new CustomEvent('aurix:portfolio-ready')); try { switchTab('home'); } catch(_){} })()`);
+    reaparece = false;
+    for (let i = 0; i < 16; i++) { await p.waitForTimeout(500); if (await p.evaluate(`!!document.querySelector('#firstIntelOverlay.is-open')`)) { reaparece = true; break; } }
+    await p.screenshot({ path: path.join(OUT, `${LABEL}-${nombre}-tras-recargar.png`) });
+  }
   const ev = await p.evaluate(`(function(){ var o=[]; for (var i=0;i<localStorage.length;i++){ var k=localStorage.key(i); if (/funnel/i.test(k)) { try { (JSON.parse(localStorage.getItem(k))||[]).forEach(function(e){ o.push(e.step); }); } catch(_){} } } return o; })()`);
-  out.casos[nombre] = { onboarding_al_empezar: onbState, primer_analisis_tras_incorporar: tras.state, lectura_util: tras.reading, ventana_mostrada: !!shownAt, ms_hasta_ventana: shownAt, boton_lleva_a: entro, eventos_locales: ev, errores_js: errs.slice(0, 3) };
+  out.casos[nombre] = { onboarding_al_empezar: onbState, primer_analisis_tras_incorporar: tras.state, lectura_util: tras.reading, ventana_mostrada: !!shownAt, ms_hasta_ventana: shownAt, boton_lleva_a: entro, ventanas_mostradas: ev.filter(s => s === 'first_intel_shown').length, reaparece_tras_recargar: reaparece, estado_final: await p.evaluate(`window._aurixFirstIntel.debug().state`), eventos_locales: ev, errores_js: errs.slice(0, 3) };
   console.log(LABEL, nombre, JSON.stringify(out.casos[nombre]));
   await ctx.close();
 }
 await caso('import-onboarding-abierto-movil-es', {});
 await caso('import-onboarding-saltado-movil-es', { onb: 'saltado' });
 await caso('manual-onboarding-saltado-escritorio-en', { lng: 'en', vp: { width: 1440, height: 900 }, mobile: false, onb: 'saltado', via: 'manual' });
+await caso('ya-recibido-consumido-anade-activo-movil-es', { via: 'manual', previo: 'consumed' });
+await caso('recarga-y-sin-duplicados-movil-es', { via: 'manual', onb: 'saltado', recarga: true });
+await caso('recuperacion-incidencia-cartera-previa-movil-es', { via: 'recuperacion', recarga: true });
+await caso('recuperacion-pero-ya-descartada-movil-es', { via: 'recuperacion', previo: 'consumed' });
 await b.close(); server.close();
 fs.writeFileSync(path.join(OUT, `${LABEL}.json`), JSON.stringify(out, null, 1));

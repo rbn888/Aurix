@@ -100,7 +100,7 @@ console.log('\nD — Cuándo nace `pending` y cuándo se muestra:');
      /f\.kind === 'concentration' \|\| f\.kind === 'watch:dep'\) \? top/.test(ctrl) && /f\.kind === 'liquidity' \? \(liq && liq\.cashPct\)/.test(ctrl) &&
      /f\.kind === 'watch:crypto' \? \(snap && snap\.cryptoPct\) : null/.test(ctrl));
   ok('D.6 se reanuda tras cargar la cuenta, sin reloj si no hay ventana pendiente',
-     /addEventListener\('aurix:portfolio-ready', \(\) => _start\(\)\)/.test(ctrl) && /if \(timer \|\| open \|\| _aurixFintelRead\(\) !== 'pending'\) return;/.test(ctrl));
+     /addEventListener\('aurix:portfolio-ready', \(\) => \{ try \{ _recoverIncident\(\); \} catch \(_\) \{\} _start\(\); \}\)/.test(ctrl) && /if \(timer \|\| open \|\| _aurixFintelRead\(\) !== 'pending'\) return;/.test(ctrl));
 }
 
 console.log('\nE — Persistencia (ejecutada):');
@@ -134,6 +134,30 @@ console.log('\nE — Persistencia (ejecutada):');
      /if \(remoteUi\) _aurixFintelMergeRemote\(remoteUi\);\s*if \(remoteUi && remoteUiTs > localUiTs\)/.test(app));
   ok('E.8 purgada al cambiar de usuario (USER_SCOPED_LOCAL_KEYS)', /const USER_SCOPED_LOCAL_KEYS = \[[\s\S]*?'aurix_first_intel_v1',[\s\S]*?\];/.test(app));
   ok('E.9 se consume al MOSTRARSE, no antes', /ov\.hidden = false;\s*open = true;\s*_aurixFintelWrite\('consumed'\);/.test(ctrl) && count(/_aurixFintelWrite\('consumed'\)/g, ctrl) === 1);
+}
+
+console.log('\nG — AUR-028 · recuperación de la incidencia v936 (ejecutada):');
+{
+  const a = ctrl.indexOf('function _recoverIncident()'), b = ctrl.indexOf('\n  }\n', a) + 4;
+  const store = {};
+  const sb = { localStorage: { getItem: k => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); }, removeItem: k => { delete store[k]; } },
+    currentUser: null, assets: [], _aurixCanonicalHistoryLoaded: false, JSON, Date, scheduleStateFlush: () => {} };
+  vm.createContext(sb);
+  vm.runInContext(ctrl.slice(0, ctrl.indexOf('const _aurixFirstIntel')) + '\n' + ctrl.slice(a, b), sb);
+  const R = () => vm.runInContext('_aurixFintelRead()', sb);
+  const run = (o) => { for (const k of Object.keys(store)) delete store[k]; Object.assign(sb, { _aurixCanonicalHistoryLoaded: true, assets: [{ id: 1 }] }, o);
+    if (o.prev) store.aurix_first_intel_v1 = JSON.stringify({ s: o.prev, uid: sb.currentUser.id, ts: 1 }); vm.runInContext('_recoverIncident()', sb); return R(); };
+  const D = { currentUser: { id: 'u1', created_at: '2026-12-21T15:00:00Z' } };
+  ok('G.1 alta durante la incidencia, con cartera y sin ventana ⇒ pendiente', a > 0 && run(D) === 'pending');
+  ok('G.2 límite: alta en el instante exacto del inicio ⇒ pendiente', run({ currentUser: { id: 'u2', created_at: '2026-12-21T13:23:36Z' } }) === 'pending');
+  ok('G.3 alta anterior (13:23:35Z) ⇒ nada', run({ currentUser: { id: 'u3', created_at: '2026-12-21T13:23:35Z' } }) === null);
+  ok('G.4 ya la vio o la descartó (consumida) ⇒ no se repite', run({ ...D, prev: 'consumed' }) === 'consumed');
+  ok('G.5 ya pendiente ⇒ sin cambios', run({ ...D, prev: 'pending' }) === 'pending');
+  ok('G.6 sin lectura remota real (otro dispositivo pudo mostrarla) ⇒ nada', run({ ...D, _aurixCanonicalHistoryLoaded: false }) === null);
+  ok('G.7 sin cartera ⇒ nada (la programará el primer activo)', run({ ...D, assets: [] }) === null);
+  ok('G.8 sin fecha de alta legible ⇒ nada', run({ currentUser: { id: 'u4' } }) === null);
+  ok('G.9 no abre nada por sí misma: solo programa (misma ventana, mismo momento, misma lectura útil)',
+     !/_show\(|switchTab|_funnel/.test(ctrl.slice(a, b)) && count(/_recoverIncident\(\)/g, ctrl) === 2);
 }
 
 console.log('\nF — Destino y frontera:');

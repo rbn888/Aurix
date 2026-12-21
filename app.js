@@ -97870,8 +97870,20 @@ const _aurixFirstIntel = (function () {
     if (_aurixFintelRead() !== null) return;
     markPending();
   });
+  // AUR-028 · Recuperación de la incidencia de la v936 (21-12-2026 13:23:36Z → AUR-024): quien se dio de alta
+  // desde entonces y ya tiene cartera, pero NUNCA tuvo la ventana, la recibe UNA vez, con el mismo momento y
+  // la misma lectura útil. Solo tras una lectura remota real (otro dispositivo pudo haberla mostrado: su
+  // estado ya se fusionó, es monótono y un descarte cuenta como «consumida»).
+  function _recoverIncident() {
+    if (_aurixFintelRead() !== null) return;
+    if (typeof _aurixCanonicalHistoryLoaded === 'undefined' || !_aurixCanonicalHistoryLoaded) return;
+    const created = Date.parse((typeof currentUser !== 'undefined' && currentUser && currentUser.created_at) || '');
+    if (!(created >= Date.parse('2026-12-21T13:23:36Z'))) return;
+    if (!(typeof assets !== 'undefined' && Array.isArray(assets) && assets.length > 0)) return;
+    _aurixFintelWrite('pending');
+  }
   // Reanudación tras recargar o entrar desde otro dispositivo: la cuenta ya está cargada.
-  window.addEventListener('aurix:portfolio-ready', () => _start());
+  window.addEventListener('aurix:portfolio-ready', () => { try { _recoverIncident(); } catch (_) {} _start(); });
 
   function markPending() { _aurixFintelWrite('pending'); _start(); }
   return {
