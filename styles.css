@@ -35289,3 +35289,6 @@ body.aurix-skeleton #totalValue.skeleton::after { display: none; }   /* una sola
 @media (prefers-reduced-motion: reduce) { .add-v2-card .add-v2-chevron { transition: none; } }
 .aurix-wsh .wsbud-br-tag.is-saving { color: #a9ecd0; background: rgba(46,189,133,0.14); }
 .aurix-wsh .wsbud-br-tag.is-invest { color: #a8e4f5; background: rgba(64,196,230,0.14); }
+/* La lectura del presupuesto en varias líneas: el punto acompaña a la primera, no al centro. */
+.aurix-wsh .wsbud-insight { align-items: flex-start; }
+.aurix-wsh .wsbud-insight .wsbud-insight-mk { margin-top: 0.5em; flex: 0 0 auto; }
