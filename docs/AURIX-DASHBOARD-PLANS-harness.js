@@ -39,6 +39,11 @@ function ctx(opts) {
   vm.runInContext('var baseCurrency = ' + JSON.stringify(opts.base || 'EUR') + ';', sb);
   // El almacén REAL de Workspace, con su filtro de tombstones.
   vm.runInContext('var __LS = Object.create(null); var localStorage = { getItem: k => (k in __LS ? __LS[k] : null), setItem: (k,v) => { __LS[k] = String(v); }, removeItem: k => { delete __LS[k]; } };', sb);
+  // v934 · «Tu espacio» en una línea: la nota de la «?» guarda su estado en una variable de módulo que
+  // _renderDashboardPlans lee. Se carga TAL CUAL desde app.js (no un stub), para que la sonda siga al código.
+  const _wsxDecl = (app.match(/^let _wsxInfoOpen = [^;]+;/m) || [])[0];
+  if (!_wsxDecl) throw new Error('ctx: falta la declaración de _wsxInfoOpen en app.js');
+  vm.runInContext(_wsxDecl.replace(/^let /, 'var '), sb);
   vm.runInContext('var _wsDocTableState = ' + JSON.stringify(opts.table || 'yes') + ';', sb);
   vm.runInContext('var _wsDocsPullInFlight = ' + !!opts.pullInFlight + ', _wsDocsPullFailed = ' + !!opts.pullFailed + ', _wsDocsPullSkippedAbsent = ' + (opts.remoteOnly ? 1 : 0) + ';', sb);
   vm.runInContext('var __SESSION = ' + JSON.stringify(opts.session === undefined ? 'u1' : opts.session) + '; function _wsDocsSession(){ return __SESSION; }', sb);
