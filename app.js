@@ -7715,7 +7715,7 @@ const T = {
     wsx_more:             'Más detalles',
     wscmp_empty:          'Añade tus inversiones y Aurix comparará tu rentabilidad con el S&P 500, el Nasdaq 100, el oro o Bitcoin.',
     wscmp_empty_cta:      'Añadir mi primer activo',
-    wsx_mine:             'Usar mi patrimonio · {v}',
+    wsx_mine:             'Usar mi cartera · {v}',
     wsx_intro_re:         'Añade tu primer inmueble: Aurix calcula su rentabilidad, lo que te deja cada mes y lo que vale tu parte.',
     wsx_intro_recv:       'Apunta quién te debe y cuánto: Aurix suma lo pendiente y te avisa de lo vencido.',
     wsx_intro_jrn:        'Anota cada compra y venta: Aurix calcula el resultado de cada operación y el de todo tu diario.',
@@ -11524,7 +11524,7 @@ const T = {
     wsx_more:             'More details',
     wscmp_empty:          'Add your investments and Aurix will compare your return with the S&P 500, the Nasdaq 100, gold or Bitcoin.',
     wscmp_empty_cta:      'Add my first asset',
-    wsx_mine:             'Use my wealth · {v}',
+    wsx_mine:             'Use my portfolio · {v}',
     wsx_intro_re:         'Add your first property: Aurix works out its yield, what it leaves you each month and what your share is worth.',
     wsx_intro_recv:       'Note who owes you and how much: Aurix adds up what is pending and flags what is overdue.',
     wsx_intro_jrn:        'Log every buy and sell: Aurix works out the result of each trade and of your whole journal.',
@@ -33075,7 +33075,7 @@ function _wsToolOutHtml(inp) {
     ${ms.length ? `<div class="wstool-ms"><span class="wstool-ms-title">${esc(t('wstool_ms_title'))}</span><ul class="wstool-ms-list">${ms.map(m => `<li>${esc(m)}</li>`).join('')}</ul></div>` : ''}`;
 }
 
-// ── «USAR MI PATRIMONIO» ───────────────────────────────────────────────────────────────────
+// ── «USAR MI CARTERA» ───────────────────────────────────────────────────────────────────
 // Un atajo, nunca un relleno automático: pone en el campo el total financiero del Panel
 // (`investableValueBase`, inmuebles fuera) SÓLO si el usuario lo pulsa. Mismas condiciones que la
 // base de Escenarios (`_wsbSeedBaseFromPortfolio`): valoración COMPLETA, cifra positiva y documento
