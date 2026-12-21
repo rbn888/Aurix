@@ -89534,11 +89534,14 @@ function _aurixPreloadBootIcons() {
     // P0-RELIABILITY-GATE — set identity + purge any foreign cache as EARLY as auth resolves, so
     // even a load() before initPortfolioData can't surface another user's portfolio.
     try { _aurixActiveUserId = currentUser && currentUser.id; _aurixEnforceCacheOwner(_aurixActiveUserId); } catch (_) {}
-    // AUR-002 · vuelta a la app: un evento por cuenta y día (UTC) en este dispositivo. El día del alta se
-    // descuenta en la consulta del servidor comparando con auth.users.created_at.
+    // AUR-002 / AUR-013 · vuelta a la app: un evento por cuenta y día LOCAL de Madrid (el mismo día que usa la
+    // consulta) en este dispositivo. La marca se guarda SOLO cuando el servidor confirma el envío: si falla,
+    // la siguiente carga lo reintenta. Dos dispositivos el mismo día = dos filas; la consulta cuenta días.
     try {
-      const day = new Date().toISOString().slice(0, 10), K = 'aurix_app_return_' + (_aurixActiveUserId || '');
-      if (_aurixActiveUserId && localStorage.getItem(K) !== day) { localStorage.setItem(K, day); setTimeout(() => { try { _aurixRecordFunnelStep('app_return'); } catch (_) {} }, 3000); }
+      const day = _aurixMadridDay(Date.now()), K = 'aurix_app_return_' + (_aurixActiveUserId || '');
+      if (_aurixActiveUserId && localStorage.getItem(K) !== day) setTimeout(() => {
+        try { const p = _aurixFunnelRemote('app_return'); if (p) p.then(sent => { if (sent) { try { localStorage.setItem(K, day); } catch (_) {} } }); } catch (_) {}
+      }, 3000);
     } catch (_) {}
     try { setTimeout(_aurixAdoptLocalDisplayName, 4000); } catch (_) {}   // v888 · nombre local → cuenta (una vez)
     // MONETIZATION V1 · M.02 B3 — resolver los entitlements en cuanto hay identidad.
@@ -96431,12 +96434,17 @@ const _AURIX_FUNNEL_KEY = 'aurix_funnel_v1';
 // (auth.users), primera posición (portfolio_snapshots), Checkout (billing_customers), prueba y pago (webhook).
 const _AURIX_FUNNEL_REMOTE = /^(onboarding_completed|first_intel_(available|shown|cta|entered|dismiss_[a-z]+)|welcome_offer_[a-z_]+|import_(open|template|parsed|done|err_[a-z]+)|paywall_open|plan_(month|year)|checkout_redirect|app_return)$/;
 let _aurixFunnelRemoteOff = false;
+// Día local de Madrid (YYYY-MM-DD): el día con el que el servidor agrupa los retornos (AUR-013).
+function _aurixMadridDay(ms) {
+  try { return new Date(ms).toLocaleDateString('en-CA', { timeZone: 'Europe/Madrid' }); } catch (_) { return new Date(ms).toISOString().slice(0, 10); }
+}
+// Devuelve una promesa que resuelve true SOLO si el servidor guardó la fila (o undefined si no se envía).
 function _aurixFunnelRemote(step) {
   if (_aurixFunnelRemoteOff || !_AURIX_FUNNEL_REMOTE.test(step)) return;
   try {
     if (typeof supabaseClient === 'undefined' || !supabaseClient || typeof currentUser === 'undefined' || !currentUser || !currentUser.id) return;
-    supabaseClient.from('funnel_events').insert({ step: step.slice(0, 40) })
-      .then(r => { if (r && r.error) _aurixFunnelRemoteOff = true; }, () => { _aurixFunnelRemoteOff = true; });
+    return supabaseClient.from('funnel_events').insert({ step: step.slice(0, 40) })
+      .then(r => { if (r && r.error) { _aurixFunnelRemoteOff = true; return false; } return true; }, () => { _aurixFunnelRemoteOff = true; return false; });
   } catch (_) { _aurixFunnelRemoteOff = true; }
 }
 function _aurixRecordFunnelStep(step) {
