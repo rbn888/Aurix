@@ -7611,6 +7611,7 @@ const T = {
     wsbud_scope_month:    'Solo {m}',
     wsbud_scope_base:     'Normal: {a}',
     wsbud_oneoff_title:   'Gastos puntuales',
+    wsbud_read_saved:     'Además, apartas {a} al mes en ahorro e inversión ({p}% de tus ingresos).',
     wsbud_oneoff_add:     'Puntual',
     wsbud_oneoff_hint:    'Un gasto de una sola vez, en su mes. Por ejemplo, el seguro de la casa.',
     wsbud_oneoff_ph:      'Seguro de la casa',
@@ -11421,6 +11422,7 @@ const T = {
     wsbud_scope_month:    'Only {m}',
     wsbud_scope_base:     'Usual: {a}',
     wsbud_oneoff_title:   'One-off expenses',
+    wsbud_read_saved:     'On top of that, you set aside {a} a month for saving and investing ({p}% of your income).',
     wsbud_oneoff_add:     'One-off',
     wsbud_oneoff_hint:    'A one-time expense, in its month. For example, home insurance.',
     wsbud_oneoff_ph:      'Home insurance',
@@ -33389,7 +33391,7 @@ function _wsBudgetBreakHtml(inp, res) {
     const pct = res.expenses > 0 ? Math.round(v / res.expenses * 100) + '%' : '';
     return `<li class="wsbud-br${_wsBudSel === r.id ? ' is-sel' : ''}" data-wsbud-br="${esc(r.id)}">`
       + `<i class="wsbud-br-dot" style="background:${esc(r.color)}" aria-hidden="true"></i>`
-      + `<button type="button" class="wsbud-br-n" data-wsbud-edit="${esc(r.id)}" data-wsbud-focus="name" aria-label="${esc(String(t('wsbud_name_aria')).replace('{n}', name))}">${esc(name)}${r.oneoff ? `<span class="wsbud-br-tag">${esc(t('wsbud_oneoff_tag'))}</span>` : ''}</button>`
+      + `<button type="button" class="wsbud-br-n" data-wsbud-edit="${esc(r.id)}" data-wsbud-focus="name" aria-label="${esc(String(t('wsbud_name_aria')).replace('{n}', name))}">${esc(name)}${r.oneoff ? `<span class="wsbud-br-tag">${esc(t('wsbud_oneoff_tag'))}</span>` : (r.kind === 'saving' || r.kind === 'invest') ? `<span class="wsbud-br-tag is-${r.kind}">${esc(t('wsbud_kind_' + r.kind))}</span>` : ''}</button>`
       + `<button type="button" class="wsbud-br-a" data-wsbud-edit="${esc(r.id)}" data-wsbud-focus="amt" aria-label="${esc(String(t('wsbud_br_amt_aria')).replace('{n}', name).replace('{a}', money))}">${esc(money)}</button>`
       + `<span class="wsbud-br-p">${pct}</span>`
       + `<button type="button" class="wsbud-br-ed" data-wsbud-edit="${esc(r.id)}" data-wsbud-focus="name" aria-label="${esc(String(t('wsbud_row_edit_aria')).replace('{n}', name))}">${pen}</button>`
@@ -33539,7 +33541,12 @@ function _wsBudgetInsightHtml(inp) {
   const reading = _wsBudgetReading(res);
   if (!reading) return '';
   const tone = res.deficit ? 'neg' : (!res.applicable || res.free === 0) ? 'zero' : 'pos';
-  return `<p class="wsbud-reading wsbud-insight" data-tone="${tone}"><span class="wsbud-insight-mk" aria-hidden="true"></span><span>${esc(reading)}</span></p>`;
+  // Lo apartado A PROPÓSITO (líneas de ahorro e inversión) se dice aparte: es la cifra que
+  // construye patrimonio, y «te queda» sólo habla de lo que sobra. Mismo motor, sin cifra nueva.
+  const saved = (res.applicable && res.saved > 0)
+    ? ' ' + String(t('wsbud_read_saved')).replace('{a}', _wsMoney(res.saved)).replace('{p}', String(Math.round(res.saved / res.income * 100)))
+    : '';
+  return `<p class="wsbud-reading wsbud-insight" data-tone="${tone}"><span class="wsbud-insight-mk" aria-hidden="true"></span><span>${esc(reading + saved)}</span></p>`;
 }
 function _wsBudgetOutHtml(inp) {
   const esc = _intccEsc;

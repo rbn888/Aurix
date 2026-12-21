@@ -35287,3 +35287,5 @@ body.aurix-skeleton #totalValue.skeleton::after { display: none; }   /* una sola
 .add-v2-card .add-v2-chevron { transition: transform 160ms ease, color 160ms ease; }
 .add-v2-card:hover .add-v2-chevron { transform: translateX(2px); color: rgb(var(--pk)); }
 @media (prefers-reduced-motion: reduce) { .add-v2-card .add-v2-chevron { transition: none; } }
+.aurix-wsh .wsbud-br-tag.is-saving { color: #a9ecd0; background: rgba(46,189,133,0.14); }
+.aurix-wsh .wsbud-br-tag.is-invest { color: #a8e4f5; background: rgba(64,196,230,0.14); }
