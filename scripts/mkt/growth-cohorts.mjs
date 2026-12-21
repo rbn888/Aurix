@@ -8,11 +8,12 @@ const dnum = s => Math.round(Date.parse(s + 'T00:00:00Z') / DAY);
 const dstr = n => new Date(n * DAY).toISOString().slice(0, 10);
 const monday = s => { const n = dnum(s); return dstr(n - (new Date(n * DAY).getUTCDay() + 6) % 7); };
 const frac = () => ({ num: 0, den: 0 });
-// AUR-023 · mismas constantes que la v3 en SQL.
-export const COBERTURA_ACTIVACION = '2026-12-04T17:52:27.000Z';
-export const INTERRUPCIONES = [{ desde: '2026-12-21T13:23:36.000Z', hasta: null }];
+// AUR-028 · los huecos de medición NO son constantes de código: son filas de public.aurix_measurement_gaps (medida
+// 'activacion'), que la v3 lee en SQL y esta referencia recibe como entrada `huecos` ({ id, desde, hasta, motivo }; desde
+// nulo = desde siempre, hasta nulo = abierto). Registrar una interrupción futura es un insert en esa tabla.
+const isoMs = t => new Date(t).toISOString();
 
-export function growthCohorts({ now, users = [], overrides = [], snapshots = [], events = [], subscriptions = [], payments = [], version = 2 }) {
+export function growthCohorts({ now, users = [], overrides = [], snapshots = [], events = [], subscriptions = [], payments = [], huecos = [], version = 2 }) {
   const nowMs = Date.parse(now);
   // UNIVERSO COMERCIAL v1
   const interna = new Set(overrides.filter(o => o.reason === 'founder' || o.reason === 'qa').map(o => o.user_id));
@@ -39,7 +40,7 @@ export function growthCohorts({ now, users = [], overrides = [], snapshots = [],
     const fuente = (nf.get(r.fuente0) || 0) >= MIN ? r.fuente0 : 'otras';
     const semana = monday(dstr(r.alta)), key = [semana, r.canal, fuente].join('|');
     if (!groups.has(key)) groups.set(key, { semana, canal: r.canal, fuente, registrosConfirmados: 0, cortesia: 0, primeraPosicion: 0, analisisVisto: 0,
-      activacion7d: frac(), ...(version >= 3 ? { activacionComparable: { sinCobertura: 0, inmaduras: 0, elegibles: 0, activadas: 0 }, analisis: { disponible: 0, mostrado: 0, abierto: 0 } } : {}), prueba: 0, primerCobro: 0, retornoD1: frac(), retornoD7: frac(), retornoD30: frac(), volvioPrimeros7: frac(), volvioPrimeros30: frac() });
+      activacion7d: frac(), ...(version >= 3 ? { activacionComparable: { sinCobertura: 0, ventanaParcial: 0, ventanaParcialActivadas: 0, inmaduras: 0, elegibles: 0, activadas: 0 }, analisis: { disponible: 0, mostrado: 0, abierto: 0 } } : {}), prueba: 0, primerCobro: 0, retornoD1: frac(), retornoD7: frac(), retornoD30: frac(), volvioPrimeros7: frac(), volvioPrimeros30: frac() });
     const g = groups.get(key);
     if (r.cortesia) { g.cortesia++; continue; }
     g.registrosConfirmados++;
@@ -48,12 +49,17 @@ export function growthCohorts({ now, users = [], overrides = [], snapshots = [],
     if (fi != null) g.analisisVisto++;
     if (nowMs >= created + H168) { g.activacion7d.den++; if (fp != null && fi != null && fp <= created + H168 && fi <= created + H168) g.activacion7d.num++; }
     if (version >= 3) {
-      const cub = created >= Date.parse(COBERTURA_ACTIVACION) && !INTERRUPCIONES.some(i => created >= Date.parse(i.desde) && (i.hasta == null || created < Date.parse(i.hasta)));
+      const hs = huecos.map(h => ({ d: h.desde == null ? null : Date.parse(h.desde), h: h.hasta == null ? null : Date.parse(h.hasta) }));
+      const cub = !hs.some(x => (x.d == null || created >= x.d) && (x.h == null || created < x.h));
+      // La ventana [alta, alta + 168 h) se solapa con un hueco ⇒ ventana parcial (no comparable, aparte).
+      const toca = hs.some(x => (x.d == null || x.d < created + H168) && (x.h == null || x.h > created));
       const madura = nowMs >= created + H168;
       const tp = fp, ti = fi; // primeras marcas
       const estricto = tp != null && ti != null && tp >= created && ti >= created && tp <= created + H168 && ti <= created + H168;
       const ac = g.activacionComparable;
-      if (!cub) ac.sinCobertura++; else if (!madura) ac.inmaduras++; else { ac.elegibles++; if (estricto) ac.activadas++; }
+      if (!cub) ac.sinCobertura++;
+      else if (toca) { ac.ventanaParcial++; if (estricto) ac.ventanaParcialActivadas++; }
+      else if (!madura) ac.inmaduras++; else { ac.elegibles++; if (estricto) ac.activadas++; }
       const has = st => events.some(e => e.user_id === r.u.id && st.includes(e.step));
       if (has(['first_intel_available'])) g.analisis.disponible++;
       if (fi != null) g.analisis.mostrado++;
@@ -79,6 +85,12 @@ export function growthCohorts({ now, users = [], overrides = [], snapshots = [],
   }
   const campanas = [...camp].map(([k, registros]) => { const [fuente, campana] = k.split('\u0000'); return { fuente, campana, registros }; })
     .sort((a, b) => b.registros - a.registros || cmpStr(a.fuente, b.fuente) || cmpStr(a.campana, b.campana));
-  if (version >= 3) return { version: 3, activacionCoberturaDesde: COBERTURA_ACTIVACION, interrupciones: INTERRUPCIONES, zonaHoraria: 'Europe/Madrid', retornoMedidoDesde: desde == null ? null : dstr(desde), umbralMuestra: MIN, cohortes, campanas };
+  if (version >= 3) {
+    const ini = huecos.filter(h => h.desde == null && h.hasta != null).map(h => Date.parse(h.hasta));
+    const activacionCoberturaDesde = ini.length ? isoMs(Math.max(...ini)) : null;
+    const interrupciones = huecos.filter(h => h.desde != null).sort((a, b) => Date.parse(a.desde) - Date.parse(b.desde))
+      .map(h => ({ id: h.id, motivo: h.motivo, desde: isoMs(h.desde), hasta: h.hasta == null ? null : isoMs(h.hasta) }));
+    return { version: 3, activacionCoberturaDesde, interrupciones, zonaHoraria: 'Europe/Madrid', retornoMedidoDesde: desde == null ? null : dstr(desde), umbralMuestra: MIN, cohortes, campanas };
+  }
   return { version: 2, zonaHoraria: 'Europe/Madrid', retornoMedidoDesde: desde == null ? null : dstr(desde), umbralMuestra: MIN, cohortes, campanas };
 }

@@ -11,7 +11,8 @@ export async function pgEnv(migrations) {
   try { await db.exec(fs.readFileSync(path.join(ROOT, 'scripts/mkt/pg/supabase-shim.sql'), 'utf8')); log.push('OK   shim'); }
   catch (e) { log.push('FAIL shim · ' + e.message); }
   for (const m of migrations) {
-    try { await db.exec(fs.readFileSync(path.join(ROOT, m), 'utf8')); log.push('OK   ' + m); }
+    // Marcador de una migración aún sin el instante real (se rellena antes de aplicarla): valor de prueba fijo.
+    try { await db.exec(fs.readFileSync(path.join(ROOT, m), 'utf8').replace(/'__HASTA_V936__'/g, "'2026-12-21T18:00:00Z'")); log.push('OK   ' + m); }
     catch (e) { log.push('FAIL ' + m + ' · ' + e.message); try { await db.exec('rollback'); } catch (_) {} }
   }
   const version = (await db.query('select version()')).rows[0].version;
@@ -31,6 +32,9 @@ export function normalize(fx) {
 }
 export async function load(db, fx0) {
   const fx = normalize(fx0);
+  // AUR-028 · huecos de medición: si el fixture los declara, sustituyen a los de la migración (SQL y JS leen los mismos).
+  if (fx.huecos) { await db.exec('delete from public.aurix_measurement_gaps');
+    for (const h of fx.huecos) await db.query("insert into public.aurix_measurement_gaps (id, medida, desde, hasta, motivo) values ($1,'activacion',$2,$3,$4)", [h.id, h.desde, h.hasta, h.motivo]); }
   for (const u of fx.users || []) await db.query('insert into auth.users (id, created_at, email_confirmed_at, raw_user_meta_data) values ($1,$2,$3,$4)',
     [uid(u.id), u.created_at, u.email_confirmed_at || null, JSON.stringify(u.raw_user_meta_data || {})]);
   for (const o of fx.overrides || []) await db.query("insert into public.entitlement_overrides (user_id, feature_key, allowed, reason, granted_by) values ($1,'*',$2,$3,'fixture')",

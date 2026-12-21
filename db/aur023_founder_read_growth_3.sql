@@ -1,5 +1,5 @@
 -- ============================================================================
--- AUR-023 · founder_read_growth() v3 — PREPARADA, NO APLICADA (requiere OK de Rubén)
+-- AUR-023 / AUR-028 · founder_read_growth() v3 + registro único de huecos de medición
 -- ----------------------------------------------------------------------------
 -- Sobre la v2 (aplicada el 21-12): añade la serie de activación COMPARABLE (sin cobertura / inmaduras / elegibles /
 -- activadas, señales posteriores al alta y dentro de 168 h), separa análisis disponible / mostrado / abierto y acepta
@@ -7,10 +7,34 @@
 -- La serie histórica (activacion7d) se conserva tal cual, rotulada como histórica en Founder.
 -- Origen del reloj: auth.users.created_at (igual que la v2). Diferencia con email_confirmed_at: quien confirma tarde
 -- tiene menos tiempo efectivo dentro de las 168 h; se documenta, no se corrige en silencio.
+-- AUR-028 · Los huecos de medición (sin instrumentación, interrupciones) viven en UNA tabla,
+-- public.aurix_measurement_gaps: registrar una interrupción futura es UN insert (ver al final), sin tocar esta
+-- función, la referencia JS, Founder ni los informes (todos leen la tabla o la salida `huecos` de esta función).
+-- Clasificación de cada alta (ventana de activación = [alta, alta + 168 h)):
+--   sinCobertura    el alta cae DENTRO de un hueco ([desde, hasta), desde nulo = desde siempre)
+--   ventanaParcial  el alta está cubierta pero su ventana de 168 h se solapa con un hueco: no comparable, aparte
+--   inmaduras       cubierta, sin solape y < 168 h
+--   elegibles       cubierta, sin solape y madura (denominador); activadas = las que cumplen dentro de su ventana
 -- Reversión: db/aur023_founder_read_growth_3_rollback.sql (vuelve a la v2).
 -- Probada en PostgreSQL real: scripts/mkt/pg/aur023-activation-pg-test.mjs
 -- ============================================================================
 begin;
+create table if not exists public.aurix_measurement_gaps (
+  id         text primary key,
+  medida     text not null check (medida in ('activacion')),
+  desde      timestamptz,            -- nulo = desde el principio (antes de existir la instrumentación)
+  hasta      timestamptz,            -- nulo = abierta (aún sin corregir)
+  motivo     text not null,
+  created_at timestamptz not null default now(),
+  check (desde is not null or hasta is not null),
+  check (desde is null or hasta is null or hasta > desde)
+);
+alter table public.aurix_measurement_gaps enable row level security;
+-- Sin políticas: solo service_role (salta RLS) y las funciones security definer. Las default privileges del proyecto
+-- conceden SELECT a anon en tablas nuevas de public; se retira explícitamente.
+revoke all on table public.aurix_measurement_gaps from public, anon, authenticated;
+grant select, insert, update on table public.aurix_measurement_gaps to service_role;
+
 -- La v2 no tiene parámetros; una v3 con parámetro por defecto convivirían y la llamada sin argumentos sería ambigua.
 drop function if exists public.founder_read_growth();
 
@@ -28,13 +52,8 @@ cortesia as (select distinct user_id from public.entitlement_overrides where rea
              and user_id not in (select user_id from interna)),
 -- UNIVERSO:END
 hoy  as (select (p_ahora at time zone 'Europe/Madrid')::date as d),
--- AUR-023 · COBERTURA FIABLE DE LA ACTIVACIÓN (ambas señales). first_intel_* y onboarding_completed llegan al servidor
--- desde la publicación de la v882 (aurix-app-site 2a799fe, 04-12-2026 18:52:27 Madrid). Las posiciones (snapshots del
--- servidor) existen desde el 17-08-2026, así que manda la fecha más tardía.
-cob_act as (select timestamptz '2026-12-04 17:52:27+00' as desde),
--- Interrupciones conocidas: con la v936 (Pages 21-12-2026 13:23:36 UTC) quien importaba no recibía «Tu primer análisis»
--- (defecto de AUR-009, corregido en AUR-024). `hasta` se rellena con la hora de publicación de la corrección.
-interrupciones(desde, hasta) as (values (timestamptz '2026-12-21 13:23:36+00', null::timestamptz)),
+-- AUR-028 · huecos de la medición de activación, de la tabla única.
+huecos as (select id, desde, hasta, motivo from public.aurix_measurement_gaps where medida = 'activacion'),
 cobertura as (select min((created_at at time zone 'Europe/Madrid')::date) as desde from public.funnel_events where step = 'app_return'),
 u0 as (
   select au.id as user_id,
@@ -72,8 +91,10 @@ fila as (
          (select d from hoy) - u.alta as edad,
          (select desde from cobertura) as desde, u.alta,
          (p_ahora >= u.created_at + interval '168 hours')                                  as madura_168h,
-         (u.created_at >= (select desde from cob_act)
-           and not exists (select 1 from interrupciones i where u.created_at >= i.desde and (i.hasta is null or u.created_at < i.hasta))) as cubierta,
+         not exists (select 1 from huecos h where (h.desde is null or u.created_at >= h.desde)
+                                             and (h.hasta is null or u.created_at < h.hasta))      as cubierta,
+         exists (select 1 from huecos h where (h.desde is null or h.desde < u.created_at + interval '168 hours')
+                                         and (h.hasta is null or h.hasta > u.created_at))          as toca_hueco,
          (fp.t is not null and fi.t is not null and fp.t >= u.created_at and fi.t >= u.created_at
            and fp.t <= u.created_at + interval '168 hours' and fi.t <= u.created_at + interval '168 hours') as activado_estricto,
          exists (select 1 from public.funnel_events f where f.user_id = u.user_id and f.step = 'first_intel_available') as an_disponible,
@@ -106,9 +127,11 @@ grupos as (
            -- AUR-023 · serie COMPARABLE: solo altas con cobertura fiable de ambas señales y sin interrupción conocida.
            'activacionComparable', jsonb_build_object(
              'sinCobertura', count(*) filter (where not es_cortesia and not cubierta),
-             'inmaduras', count(*) filter (where not es_cortesia and cubierta and not madura_168h),
-             'elegibles', count(*) filter (where not es_cortesia and cubierta and madura_168h),
-             'activadas', count(*) filter (where not es_cortesia and cubierta and madura_168h and activado_estricto)),
+             'ventanaParcial', count(*) filter (where not es_cortesia and cubierta and toca_hueco),
+             'ventanaParcialActivadas', count(*) filter (where not es_cortesia and cubierta and toca_hueco and activado_estricto),
+             'inmaduras', count(*) filter (where not es_cortesia and cubierta and not toca_hueco and not madura_168h),
+             'elegibles', count(*) filter (where not es_cortesia and cubierta and not toca_hueco and madura_168h),
+             'activadas', count(*) filter (where not es_cortesia and cubierta and not toca_hueco and madura_168h and activado_estricto)),
            -- Exposición ≠ lectura: disponible (había lectura útil), mostrado (se abrió la ventana) y abierto (pulsó o entró).
            'analisis', jsonb_build_object(
              'disponible', count(*) filter (where not es_cortesia and an_disponible),
@@ -144,8 +167,11 @@ campanas as (
 )
 select jsonb_build_object(
   'version', 3,
-  'activacionCoberturaDesde', (select to_char(desde at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') from cob_act),
-  'interrupciones', (select jsonb_agg(jsonb_build_object('desde', to_char(desde at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'), 'hasta', to_char(hasta at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'))) from interrupciones),
+  'activacionCoberturaDesde', (select to_char(max(hasta) at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') from huecos where desde is null),
+  'interrupciones', coalesce((select jsonb_agg(jsonb_build_object(
+      'id', id, 'motivo', motivo,
+      'desde', to_char(desde at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'),
+      'hasta', to_char(hasta at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')) order by desde) from huecos where desde is not null), '[]'::jsonb),
   'zonaHoraria', 'Europe/Madrid',
   'retornoMedidoDesde', (select desde from cobertura),
   'umbralMuestra', 5,
@@ -163,6 +189,17 @@ begin
   if has_function_privilege('anon', 'public.founder_read_growth(timestamptz)', 'EXECUTE') then raise exception 'anon puede ejecutar founder_read_growth'; end if;
   if has_function_privilege('authenticated', 'public.founder_read_growth(timestamptz)', 'EXECUTE') then raise exception 'authenticated puede ejecutar founder_read_growth'; end if;
   if not has_function_privilege('service_role', 'public.founder_read_growth(timestamptz)', 'EXECUTE') then raise exception 'service_role no puede ejecutar founder_read_growth'; end if;
+  if has_table_privilege('anon', 'public.aurix_measurement_gaps', 'SELECT') then raise exception 'anon puede leer aurix_measurement_gaps'; end if;
+  if has_table_privilege('authenticated', 'public.aurix_measurement_gaps', 'SELECT') then raise exception 'authenticated puede leer aurix_measurement_gaps'; end if;
 end $$;
+
+-- Huecos conocidos (idempotente). Una interrupción futura = un insert más aquí o en el editor; para cerrarla,
+-- update ... set hasta = <instante verificado del despliegue de la corrección>.
+insert into public.aurix_measurement_gaps (id, medida, desde, hasta, motivo) values
+  ('sin-instrumentacion-pre-v882', 'activacion', null, timestamptz '2026-12-04 17:52:27+00',
+   'first_intel_* y onboarding_completed no llegaban al servidor hasta la v882 (aurix-app-site 2a799fe)'),
+  ('v936-primer-analisis', 'activacion', timestamptz '2026-12-21 13:23:36+00', timestamptz '__HASTA_V936__',
+   'v936: quien importaba o saltaba el onboarding no recibía «Tu primer análisis» (AUR-009); corregido en la v937 (AUR-024)')
+on conflict (id) do update set desde = excluded.desde, hasta = excluded.hasta, motivo = excluded.motivo;
 
 commit;
