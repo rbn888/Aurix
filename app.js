@@ -8829,7 +8829,7 @@ const T = {
     pw_reco:           'Recomendado',
     wo_eyebrow:        'Tu regalo de bienvenida',
     wo_title:          () => 'Esto es solo el principio',
-    wo_offer:          d => `Hemos reservado para ti ${d} días de Aurix Premium. Hoy no pagas nada.`,
+    wo_offer:          d => `Hemos reservado para ti ${d} días de Aurix Premium, sin coste.`,
     wo_gift_unit:      'días gratis',
     wo_fact_lead:      'Aurix ya ha detectado',
     wo_more:           'Ver todo lo que incluye Premium',
@@ -8857,7 +8857,7 @@ const T = {
     wo_t_end:          d => `Día ${d}`,
     wo_t_end_b:        p => `Continúa por ${p}, salvo que canceles`,
     wo_cta:            d => `Activar mis ${d} días gratis`,
-    wo_reassure:       'Hoy 0 €. Cancela cuando quieras.',
+    wo_reassure:       'Cancela cuando quieras, sin compromiso',
     wo_later:          'Ahora no',
     wo_legal:          (d, pm, py) => `${d} días gratis. Después, ${py} al año (equivale a ${pm} al mes), renovación automática. Te avisamos antes.`,
     pw_checking:       'Comprobando disponibilidad…',
@@ -12547,7 +12547,7 @@ const T = {
     pw_reco:           'Recommended',
     wo_eyebrow:        'Your welcome gift',
     wo_title:          () => 'This is just the beginning',
-    wo_offer:          d => `We have reserved ${d} days of Aurix Premium for you. You pay nothing today.`,
+    wo_offer:          d => `We have reserved ${d} days of Aurix Premium for you, at no cost.`,
     wo_gift_unit:      'free days',
     wo_fact_lead:      'Aurix has already spotted',
     wo_more:           'See everything Premium includes',
@@ -12575,7 +12575,7 @@ const T = {
     wo_t_end:          d => `Day ${d}`,
     wo_t_end_b:        p => `Continues at ${p} unless you cancel`,
     wo_cta:            d => `Activate my ${d} free days`,
-    wo_reassure:       'Today €0. Cancel anytime.',
+    wo_reassure:       'Cancel anytime, no commitment',
     wo_later:          'Not now',
     wo_legal:          (d, pm, py) => `${d} days free. Then ${py} a year (${pm} a month equivalent), renewing automatically. We remind you first.`,
     pw_checking:       'Checking availability…',
@@ -96898,16 +96898,13 @@ try {
 
         ${plans}
 
-        ${/* AUR-003 · la tarjeta se dice JUNTO a los botones de la prueba, no al pie (antes quedaba bajo el pliegue). */''}
-        ${(!managed && !grantedOnly && _pwTrialDays()) ? `<p class="aurix-premium-microcopy is-near-plans">${esc(t('pw_trial_micro'))}</p>` : ''}
-
         ${managed ? '' : _valueBlocks()}
 
         <footer class="aurix-premium-footer">
           ${(!managed && (year || month)) ? `<p class="aurix-premium-terms is-after-benefits">${esc(t('pw_terms'))}</p>` : ''}
           ${/* PREMIUM v871 · F — sin suscripción no hay pago: el pie de pago no aplica. */''}
           ${grantedOnly ? '' : `<p class="aurix-premium-trust-1">${esc(t('pw_trust'))}</p>
-          ${(!managed && _pwTrialDays()) ? '' : `<p class="aurix-premium-microcopy">${esc(t('pw_micro'))}</p>`}`}
+          <p class="aurix-premium-microcopy">${esc((!managed && _pwTrialDays()) ? t('pw_trial_micro') : t('pw_micro'))}</p>`}
           ${managed ? '' : `<button type="button" class="aurix-premium-stayfree">${esc(t('pw_stay_free'))}</button>`}
         </footer>
       </div>`;
