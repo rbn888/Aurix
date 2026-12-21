@@ -35226,3 +35226,6 @@ body.aurix-skeleton #totalValue.skeleton::after { display: none; }   /* una sola
   .aurix-wsh .wsloan-yr-c i { font-size: 11px; }
   .aurix-wsh .wsloan-yr-c b { white-space: nowrap; }
 }
+/* La invitación de una herramienta vacía: una frase de lo que se consigue, encima del primer
+   campo. Sustituye a la tarjeta que sólo decía «Añade tu primer…». */
+.aurix-wsh .wsx-intro { margin: -2px 0 14px; max-width: 64ch; font-size: 14px; line-height: 1.5; color: var(--text-secondary, #b4c0d6); }

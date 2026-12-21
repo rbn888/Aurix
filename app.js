@@ -7712,6 +7712,9 @@ const T = {
     wsx_info:             'Aquí ves, con sus cifras, los planes que guardas en el Espacio y las herramientas que fijas. Con el icono de ajustes eliges qué aparece; con «Nuevo plan» creas uno desde una plantilla.',
     wsx_cv_eye_tpl:       'Plantilla',
     wsx_more:             'Más detalles',
+    wsx_intro_re:         'Añade tu primer inmueble: Aurix calcula su rentabilidad, lo que te deja cada mes y lo que vale tu parte.',
+    wsx_intro_recv:       'Apunta quién te debe y cuánto: Aurix suma lo pendiente y te avisa de lo vencido.',
+    wsx_intro_jrn:        'Anota cada compra y venta: Aurix calcula el resultado de cada operación y el de todo tu diario.',
     wsx_more_re:          'Foto, ciudad, fecha, hipoteca y notas',
     wsx_more_recv:        'Lo ya cobrado y notas',
     wsx_more_jrn:         'Tipo, divisa, comisión y notas',
@@ -11514,6 +11517,9 @@ const T = {
     wsx_info:             'Here you see, with their figures, the plans you save in Workspace and the tools you pin. The settings icon chooses what appears; “New plan” creates one from a template.',
     wsx_cv_eye_tpl:       'Template',
     wsx_more:             'More details',
+    wsx_intro_re:         'Add your first property: Aurix works out its yield, what it leaves you each month and what your share is worth.',
+    wsx_intro_recv:       'Note who owes you and how much: Aurix adds up what is pending and flags what is overdue.',
+    wsx_intro_jrn:        'Log every buy and sell: Aurix works out the result of each trade and of your whole journal.',
     wsx_more_re:          'Photo, city, date, mortgage and notes',
     wsx_more_recv:        'Already collected and notes',
     wsx_more_jrn:         'Type, currency, fee and notes',
@@ -34464,6 +34470,7 @@ function _wsJrnFormHtml() {
   return `
     <section class="wsh-card wsjrn-form-card">
       <header class="wsh-head"><h3 class="wsh-title">${esc(editing ? t('wsjrn_edit') : t('wsjrn_add_title'))}</h3></header>
+      ${!editing && !hasTrades ? `<p class="wsx-intro">${esc(t('wsx_intro_jrn'))}</p>` : ''}
       <div class="wsjrn-form-grid">
         ${txt('asset', t('wsjrn_f_asset'))}
         ${num('buy', t('wsjrn_f_buy'), unit)}
@@ -34549,7 +34556,8 @@ function _wsJrnFilterInput(el) {
 }
 function _wsJrnListHtml(res) {
   const esc = _intccEsc;
-  if (!res.list.length) return `<section class="wsh-card"><p class="wsh-empty">${esc(t('wsjrn_empty'))}</p></section>`;
+  // Vacío: sin tarjeta que sólo diga «añade…» — la invitación va en el propio formulario (wsx-intro).
+  if (!res.list.length) return '';
   const shown = _wsJrnFiltered(res);
   // D4 — UNA vez, no en cada operación: el Diario analiza; no opera ni toca la cartera.
   return `<section class="wsh-card"><header class="wsh-head"><h3 class="wsh-title">${esc(t('wsjrn_list_title'))}</h3></header>
@@ -35204,6 +35212,7 @@ function _wsReFormHtml() {
   return `
     <section class="wsh-card wsre-form-card">
       <header class="wsh-head"><h3 class="wsh-title">${esc(editing ? t('wsre_edit') : t('wsre_add'))}</h3></header>
+      ${!editing && !_wsReProps().length ? `<p class="wsx-intro">${esc(t('wsx_intro_re'))}</p>` : ''}
       <div class="wsre-form-section">
         <div class="wsre-form-grid">
           ${txt('name', t('wsre_f_name'))}
@@ -35313,10 +35322,10 @@ function _renderRealEstateTool() {
             vacía. No se pinta: lo primero es la acción de añadir el primero. */''}
       ${r.count ? `<section class="wsh-card wsre-summary-card">${_wsReSummaryHtml(r)}</section>` : ''}
       ${_wsRePanelStripHtml()}
-      <section class="wsh-card">
+      ${props.length ? `<section class="wsh-card">
         <header class="wsh-head wsh-head-act"><h3 class="wsh-title">${esc(t('wsre_grid_title'))}</h3>${_wsNewBtnHtml(t('wsre_add'), '.wsre-form-card', '[data-wsre-input="name"]')}</header>
         ${gridOrEmpty}
-      </section>
+      </section>` : ''}
       ${r.count ? `<section class="wsh-card wsre-more-card"><header class="wsh-head wsre-more-head"><h3 class="wsh-title">${esc(t('wsre_more_title'))}</h3></header>${_wsReMoreHtml(r)}</section>` : ''}
       ${_wsReFormHtml()}
       ${/* §22 — los documentos de esta capacidad, DEBAJO del trabajo (bloque 5 del §6), así que
@@ -35674,6 +35683,7 @@ function _wsRecvFormHtml() {
   return `
     <section class="wsh-card wsrecv-form-card">
       <header class="wsh-head"><h3 class="wsh-title">${esc(editing ? t('wsrecv_edit_title') : t('wsrecv_add'))}</h3></header>
+      ${!editing && !_wsRecvProps().length ? `<p class="wsx-intro">${esc(t('wsx_intro_recv'))}</p>` : ''}
       <div class="wsrecv-form-grid">
         ${txt('personOrCompany', t('wsrecv_f_who'))}
         ${txt('concept', t('wsrecv_f_concept'))}
@@ -35741,12 +35751,14 @@ function _renderReceivablesTool() {
       ${_wsSurfaceHeadHtml({ title: t('wsapp_receivables_n'), doc: _wsToolDocName(), save: true, help: [t('wsrecv_sub'), t('wsrecv_manual_note')] })}
       ${_wsToolCcyRowHtml()}
       ${r.list.length ? `<section class="wsh-card wsrecv-summary-card">${_wsRecvSummaryHtml(r)}</section>` : ''}
-      <section class="wsh-card wsrecv-list-card">
+      ${/* Vacío: la tarjeta de lista sólo decía «Añade tu primer cobro» — se omite y la invitación,
+            con lo que se consigue, va en el propio formulario. */''}
+      ${r.list.length ? `<section class="wsh-card wsrecv-list-card">
         <header class="wsh-head"><h3 class="wsh-title">${esc(t('wsrecv_list_title'))}</h3></header>
         ${/* Final polish — filtros, búsqueda y «Nuevo cobro» en UNA barra. */''}
         ${r.list.length ? `<div class="wsrecv-listbar">${_wsRecvFilterHtml(r)}<input class="wsg-text wsrecv-search" type="text" autocomplete="off" data-wsrecv-search aria-label="${esc(t('wsrecv_search'))}" placeholder="${esc(t('wsrecv_search'))}" value="${esc(_wsRecvQuery)}">${_wsNewBtnHtml(t('wsrecv_add'), '.wsrecv-form-card', '[data-wsrecv-input="personOrCompany"]')}</div>` : ''}
         <div data-wsrecv-list>${_wsRecvListHtml(r)}</div>
-      </section>
+      </section>` : ''}
       ${_wsRecvFormHtml()}
       ${/* §22 — los documentos de esta capacidad, DEBAJO del trabajo (bloque 5 del §6), así que
             el primer control útil que v740 certificó no se mueve. La misma primitiva plegada que
