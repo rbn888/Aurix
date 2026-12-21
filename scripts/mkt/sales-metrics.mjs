@@ -9,7 +9,7 @@
 //   users          { id }                                                (auth.users)
 //   overrides      { user_id, reason }                                   (entitlement_overrides)
 //   customers      { user_id, provider }                                 (billing_customers)
-//   subscriptions  { user_id, provider, plan, status, trial_start, trial_end, created_at }
+//   subscriptions  { user_id, provider, plan, status, trial_start, trial_end, created_at, provider_subscription_id }
 //   payments       { invoice_id, user_id, subscription_id, payment_intent_id, amount_paid_cents, currency,
 //                    billing_reason, paid_at, livemode, plan, provider, recorded_at }
 //   refunds        { payment_intent_id, amount_refunded_cents, livemode, provider }
@@ -45,7 +45,18 @@ export function salesMetrics({ now, users = [], overrides = [], customers = [], 
   const clientes = new Set(customers.filter(c => c.provider === 'stripe' && comerciales.has(c.user_id)).map(c => c.user_id));
   const trials = subscriptions.filter(s => s.provider === 'stripe' && s.trial_start && s.trial_end && comerciales.has(s.user_id));
   const madura = s => t(s.trial_end) + 3 * DAY <= nowMs;
-  const conv = s => conf.some(c => c.user_id === s.user_id && t(c.paid_at) >= t(s.trial_start) && t(c.paid_at) <= t(s.trial_end) + 3 * DAY);
+  // R11 (AUR-015): A = la prueba concreta, con cobro de SU suscripción; B = la persona paga algo; C = otra suscripción.
+  const inWin = (s, c) => c.user_id === s.user_id && t(c.paid_at) >= t(s.trial_start) && t(c.paid_at) <= t(s.trial_end) + 3 * DAY;
+  const tc = trials.map(s => {
+    const sub = s.provider_subscription_id ?? null;
+    const convertida = sub != null && conf.some(c => inWin(s, c) && c.subscription_id === sub);
+    const sinSub = conf.some(c => inWin(s, c) && c.subscription_id == null);
+    return { m: madura(s), convertida,
+      pendiente: madura(s) && !convertida && (sub == null || sinSub),
+      otra: conf.some(c => inWin(s, c) && c.subscription_id != null && c.subscription_id !== sub),
+      persona: conf.some(c => c.user_id === s.user_id && t(c.paid_at) >= t(s.trial_start)),
+      reemb: sub != null && conf.some(c => inWin(s, c) && c.subscription_id === sub && (ref.get(c.payment_intent_id) || 0) >= c.amount_paid_cents) };
+  });
 
   const rows = [];
   const add = (metrica, valor, denominador = null, moneda = null) => rows.push({ metrica, moneda, valor, denominador });
@@ -53,8 +64,12 @@ export function salesMetrics({ now, users = [], overrides = [], customers = [], 
   add('personas_cliente_stripe', clientes.size);
   add('personas_cortesia', cortesia.size);
   add('personas_prueba_iniciada', trials.length);
-  add('conversion_prueba_3d', trials.filter(s => madura(s) && conv(s)).length, trials.filter(madura).length);
-  add('pruebas_en_curso_o_margen', trials.filter(s => !madura(s)).length);
+  add('conversion_prueba_3d', tc.filter(x => x.m && !x.pendiente && x.convertida).length, tc.filter(x => x.m && !x.pendiente).length);
+  add('pruebas_pendiente_conciliacion', tc.filter(x => x.pendiente).length);
+  add('pruebas_convertidas_reembolsadas', tc.filter(x => x.m && x.convertida && x.reemb).length);
+  add('conversion_persona_tras_prueba', tc.filter(x => x.m && x.persona).length, tc.filter(x => x.m).length);
+  add('pruebas_con_compra_de_otra_suscripcion', tc.filter(x => x.m && !x.convertida && !x.pendiente && x.otra).length);
+  add('pruebas_en_curso_o_margen', tc.filter(x => !x.m).length);
   add('personas_con_cobro_confirmado', new Set(conf.map(c => c.user_id)).size, clientes.size);
   add('suscripciones_con_cobro_confirmado', new Set(conf.map(c => c.subscription_id).filter(x => x != null)).size);
   add('cobros_confirmados', conf.length);

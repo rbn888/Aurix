@@ -24,8 +24,14 @@
 --       cualquier otro = «otro, revisar». No se da por renovación todo segundo cobro
 --   R8  importes por moneda, nunca sumados entre divisas; neto = bruto − reembolsado (limitado al cobro)
 --   R9  disputas por estado y moneda con las MISMAS exclusiones; una disputa sin cobro conocido, aparte
---   R11 conversión de prueba: pruebas cuyo fin + 3 días ya pasó (denominador); convierten si hay cobro
---       confirmado entre el inicio de la prueba y su fin + 3 días (numerador)
+--   R11 (AUR-015) conversión de prueba, tres cifras distintas:
+--       A  la prueba concreta: cobro confirmado de SU suscripción (subscriptions.provider_subscription_id =
+--          billing_payments.subscription_id) entre el inicio y el fin + 3 días; denominador = pruebas maduras
+--          con vínculo reconstruible. Sin identificador ⇒ «pendiente de conciliación», fuera del denominador
+--       B  la persona que termina pagando: cualquier cobro confirmado desde el inicio de la prueba
+--       C  compra de OTRA suscripción dentro de la ventana: no convierte la prueba
+--       Límite: subscriptions guarda UNA fila por persona (la suscripción vigente); una prueba antigua
+--       sustituida por otra suscripción ya no se ve y no se puede reconstruir
 --   R12 conciliación inversa desde subscriptions (premium activas, en prueba o con pago pendiente):
 --       interna · cortesía · en prueba · con evidencia · histórica sin evidencia (creada antes de que
 --       billing_payments empezara a registrar) · comercial pendiente. Nunca se atribuye una cuenta a nadie
@@ -84,9 +90,33 @@ comerciales as (
   where id not in (select user_id from interna) and id not in (select user_id from cortesia)
 ),
 trials as (
-  select s.user_id, s.trial_start, s.trial_end from public.subscriptions s
+  select s.user_id, s.trial_start, s.trial_end, s.provider_subscription_id as sub_id,
+         (s.trial_end + interval '3 days' <= now()) as madura
+  from public.subscriptions s
   where s.provider = 'stripe' and s.trial_start is not null and s.trial_end is not null
     and s.user_id in (select user_id from comerciales)
+),
+-- R11 (AUR-015) · la conversión de UNA prueba exige un cobro confirmado de SU suscripción dentro de la ventana.
+tconv as (
+  select t.*,
+         exists (select 1 from conf c where c.user_id = t.user_id and c.subscription_id = t.sub_id
+                   and c.paid_at >= t.trial_start and c.paid_at <= t.trial_end + interval '3 days') as convertida,
+         exists (select 1 from conf c where c.user_id = t.user_id and c.subscription_id is null
+                   and c.paid_at >= t.trial_start and c.paid_at <= t.trial_end + interval '3 days') as cobro_sin_suscripcion,
+         exists (select 1 from conf c where c.user_id = t.user_id and c.subscription_id is not null
+                   and c.subscription_id is distinct from t.sub_id
+                   and c.paid_at >= t.trial_start and c.paid_at <= t.trial_end + interval '3 days') as cobro_otra_suscripcion,
+         exists (select 1 from conf c where c.user_id = t.user_id and c.paid_at >= t.trial_start) as persona_pago_despues,
+         exists (select 1 from conf c join ref on ref.payment_intent_id = c.payment_intent_id
+                 where c.user_id = t.user_id and c.subscription_id = t.sub_id and ref.refunded >= c.amount_paid_cents
+                   and c.paid_at >= t.trial_start and c.paid_at <= t.trial_end + interval '3 days') as reembolsada
+  from trials t
+),
+-- Sin identificador de la suscripción de la prueba, o con un cobro sin suscripción en la ventana, el vínculo
+-- no se puede reconstruir: pendiente de conciliación (fuera del denominador de A).
+tclase as (
+  select tconv.*, (madura and not convertida and (sub_id is null or cobro_sin_suscripcion)) as pendiente
+  from tconv
 ),
 subcat as (
   select case when s.user_id in (select user_id from interna) then 'interna'
@@ -106,11 +136,19 @@ filas (metrica, moneda, valor, denominador) as (
             select 'personas_cliente_stripe', null::text, (select count(*) from clientes), null::bigint
   union all select 'personas_cortesia', null, (select count(*) from cortesia), null
   union all select 'personas_prueba_iniciada', null, (select count(*) from trials), null
+  -- A · conversión de la prueba concreta (cobro de SU suscripción en la ventana)
   union all select 'conversion_prueba_3d', null,
-              (select count(*) from trials t where t.trial_end + interval '3 days' <= now()
-                 and exists (select 1 from conf where conf.user_id = t.user_id and conf.paid_at >= t.trial_start and conf.paid_at <= t.trial_end + interval '3 days')),
-              (select count(*) from trials t where t.trial_end + interval '3 days' <= now())
-  union all select 'pruebas_en_curso_o_margen', null, (select count(*) from trials t where t.trial_end + interval '3 days' > now()), null
+              (select count(*) from tclase where madura and not pendiente and convertida),
+              (select count(*) from tclase where madura and not pendiente)
+  union all select 'pruebas_pendiente_conciliacion', null, (select count(*) from tclase where pendiente), null
+  union all select 'pruebas_convertidas_reembolsadas', null, (select count(*) from tclase where madura and convertida and reembolsada), null
+  -- B · conversión comercial de la persona (paga algo después de empezar la prueba, sea la suscripción que sea)
+  union all select 'conversion_persona_tras_prueba', null,
+              (select count(*) from tclase where madura and persona_pago_despues), (select count(*) from tclase where madura)
+  -- C · compra independiente de OTRA suscripción durante la ventana de la prueba (no convierte la prueba)
+  union all select 'pruebas_con_compra_de_otra_suscripcion', null,
+              (select count(*) from tclase where madura and not convertida and not pendiente and cobro_otra_suscripcion), null
+  union all select 'pruebas_en_curso_o_margen', null, (select count(*) from trials where not madura), null
   union all select 'personas_con_cobro_confirmado', null, (select count(distinct user_id) from conf),
               (select count(*) from clientes)
   union all select 'suscripciones_con_cobro_confirmado', null, (select count(distinct subscription_id) from conf), null

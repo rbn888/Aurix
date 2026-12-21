@@ -74,8 +74,8 @@ await paid('m', 'in_m1', 799, { d: 5 });
 await paid('tr', 'in_t1', 799, { live: false, d: 2 });
 
 // ── Suscripciones (estado actual; las escribe otro escritor, aquí van como fixture) ──
-const sub = (p, o) => db.query(`insert into public.subscriptions (user_id, plan, status, provider, billing_interval, trial_start, trial_end, current_period_end, price_amount_cents, price_currency, created_at)
-  values ($1,'premium',$2,'stripe','month',$3,$4,$5,799,'EUR',$6)`, [uid(p), o.status || 'active', o.ts || null, o.te || null, o.cpe || ago(-20), o.created || new Date().toISOString()]);
+const sub = (p, o) => db.query(`insert into public.subscriptions (user_id, plan, status, provider, billing_interval, trial_start, trial_end, current_period_end, price_amount_cents, price_currency, created_at, provider_subscription_id)
+  values ($1,'premium',$2,'stripe','month',$3,$4,$5,799,'EUR',$6,$7)`, [uid(p), o.status || 'active', o.ts || null, o.te || null, o.cpe || ago(-20), o.created || new Date().toISOString(), o.subId === undefined ? 'sub_' + p : o.subId]);
 await sub('a', { ts: ago(35), te: ago(5), created: ago(35) });          // convierte dentro del margen
 await sub('m', { ts: ago(40), te: ago(10), created: ago(40) });         // cobra fuera del margen
 await sub('tr', { status: 'trialing', ts: ago(5), te: ago(-25), created: ago(5) });
@@ -98,7 +98,7 @@ const input = {
   users: await tbl('select id from auth.users'),
   overrides: await tbl('select user_id, reason from public.entitlement_overrides'),
   customers: await tbl('select user_id, provider from public.billing_customers'),
-  subscriptions: (await tbl('select user_id, provider, plan, status, trial_start, trial_end, created_at from public.subscriptions')),
+  subscriptions: (await tbl('select user_id, provider, plan, status, trial_start, trial_end, created_at, provider_subscription_id from public.subscriptions')),
   payments: await tbl('select invoice_id, user_id, subscription_id, payment_intent_id, amount_paid_cents, currency, billing_reason, paid_at, livemode, plan, provider, recorded_at from public.billing_payments'),
   refunds: await tbl('select payment_intent_id, amount_refunded_cents, livemode, provider from public.billing_refunds'),
   disputes: await tbl('select payment_intent_id, status, currency, livemode, provider from public.billing_disputes'),

@@ -38,11 +38,21 @@ const users = ids => ids.map(id => ({ id }));
   ok('8 · QA, fundador y cortesía → cero ventas; sus disputas tampoco cuentan; cortesía aparte', v(m, 'cobros_confirmados') === 0 && v(m, 'facturas_interna') === 2 && v(m, 'facturas_cortesia') === 1 && v(m, 'personas_cortesia') === 1 && v(m, 'disputas_lost', 'EUR') === 0);
   m = salesMetrics({ now: NOW, users: users(['i', 'j']), payments: [pay('in_i', 'i', 799), pay('in_j', 'j', 899, { currency: 'USD' }), pay('in_t', 'i', 799, { livemode: false })] });
   ok('9 · monedas separadas y modo prueba aparte', v(m, 'bruto_cents', 'EUR') === 799 && v(m, 'bruto_cents', 'USD') === 899 && v(m, 'facturas_prueba') === 1);
-  const sub = (u, ts, te) => ({ user_id: u, provider: 'stripe', plan: 'premium', status: 'active', trial_start: ts, trial_end: te, created_at: ts });
+  const sub = (u, ts, te) => ({ user_id: u, provider: 'stripe', plan: 'premium', status: 'active', trial_start: ts, trial_end: te, created_at: ts, provider_subscription_id: 'sub_' + u });
   m = salesMetrics({ now: NOW, users: users(['t1', 't2', 't3']), subscriptions: [sub('t1', '2027-01-01T00:00:00Z', '2027-01-31T00:00:00Z'), sub('t2', '2027-01-01T00:00:00Z', '2027-01-31T00:00:00Z'), sub('t3', '2027-02-01T00:00:00Z', '2027-02-27T00:00:00Z')],
     payments: [pay('in_t1', 't1', 799, { paid_at: '2027-02-02T12:00:00Z' }), pay('in_t2', 't2', 799, { paid_at: '2027-02-05T00:00:00Z' })] });
   const c = metric(m, 'conversion_prueba_3d');
   ok('10 · conversión con 3 días de margen: t1 a los 2,5 días sí; t2 a los 5 no; t3 aún en margen → 1/2', c.valor === 1 && c.denominador === 2 && v(m, 'pruebas_en_curso_o_margen') === 1);
+  // AUR-015 · la conversión de UNA prueba exige el cobro de SU suscripción
+  const tr = (u, subId) => ({ user_id: u, provider: 'stripe', plan: 'premium', status: 'active', trial_start: '2027-01-01T00:00:00Z', trial_end: '2027-01-31T00:00:00Z', created_at: '2027-01-01T00:00:00Z', provider_subscription_id: subId });
+  m = salesMetrics({ now: NOW, users: users(['u']), subscriptions: [tr('u', 'sub_A')], payments: [pay('in_b', 'u', 6999, { subscription_id: 'sub_B', paid_at: '2027-01-15T00:00:00Z' })] });
+  ok('12 · AUDITORÍA: prueba A y pago de la suscripción B ⇒ A 0/1 (no 1/1); C = 1; la persona sí paga (B 1/1)',
+    metric(m, 'conversion_prueba_3d').valor === 0 && metric(m, 'conversion_prueba_3d').denominador === 1 && v(m, 'pruebas_con_compra_de_otra_suscripcion') === 1 && metric(m, 'conversion_persona_tras_prueba').valor === 1);
+  m = salesMetrics({ now: NOW, users: users(['w']), subscriptions: [tr('w', null)], payments: [pay('in_w', 'w', 799, { subscription_id: 'sub_w', paid_at: '2027-01-15T00:00:00Z' })] });
+  ok('13 · sin identificador de suscripción en la prueba ⇒ pendiente de conciliación, fuera del denominador y fuera de C',
+    v(m, 'pruebas_pendiente_conciliacion') === 1 && metric(m, 'conversion_prueba_3d').denominador === 0 && v(m, 'pruebas_con_compra_de_otra_suscripcion') === 0);
+  m = salesMetrics({ now: NOW, users: users(['x']), subscriptions: [tr('x', 'sub_x')], payments: [pay('in_x', 'x', 799, { subscription_id: 'sub_x', paid_at: '2027-01-20T00:00:00Z' })] });
+  ok('14 · cobro de SU suscripción en la ventana ⇒ convierte (1/1)', metric(m, 'conversion_prueba_3d').valor === 1 && metric(m, 'conversion_prueba_3d').denominador === 1);
   const uni = f => { const t = fs.readFileSync(path.join(__dirname, '..', 'db', f), 'utf8'); const mm = t.match(/-- UNIVERSO:BEGIN[^\n]*\n([\s\S]*?)-- UNIVERSO:END/); return mm && mm[1].replace(/\s+/g, ' ').trim(); };
   ok('11 · el SQL usa el universo común y es solo lectura', uni('aur007_sales_report_readonly.sql') === uni('aur011_founder_read_growth_1.sql')
     && !/\b(insert\s+into|update\s+\S+\s+set|delete\s+from|drop\s+\w+|alter\s+\w+|grant\s+\w+|truncate)\b/i.test(fs.readFileSync(path.join(__dirname, '..', 'db', 'aur007_sales_report_readonly.sql'), 'utf8').replace(/--.*$/gm, '')));
