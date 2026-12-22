@@ -80254,15 +80254,15 @@ function _intv22Availability() {
     if (wins.all && (wins.all.pts[wins.all.pts.length - 1].ts - wins.all.pts[0].ts) < _INTV21_DAY) delete wins.all;
     if (wins.all && wins['30d'] && !(wins.all.pts[0].ts < wins['30d'].pts[0].ts - 3 * _INTV21_DAY)) delete wins.all;
     if (wins.all && wins['7d'] && !wins['30d'] && !(wins.all.pts[0].ts < wins['7d'].pts[0].ts - 3 * _INTV21_DAY)) delete wins.all;
-    const keys = _INTV22_WINS.filter(w => wins[w]);
     // F2 · ESTRUCTURA CON PERIODO. Mayor inversión, reparto y liquidez comparan cómo estaba la cartera
-    // y cómo está: sin una semana de serie (p. ej. 3 observaciones en 4 días) sus barras no dicen nada.
+    // y cómo está: una ventana sin una semana de serie (p. ej. 3 observaciones en 4 días) no dice nada.
+    // Se mide VENTANA A VENTANA (una captura antigua no habilita un «30 días» con 3 días de serie).
     // Una semana = 6 días de tramo: la ventana 7D real empieza en la primera captura tras «hace 7 días»
     // y acaba en la última, así que nunca mide 7 días exactos. Valor y rentabilidad no cambian.
-    if (keys.length && (m === 'top' || m === 'effective' || m === 'liquidity')) {
-      const span = Math.max.apply(null, keys.map(w => { const p = wins[w].pts; return p[p.length - 1].ts - p[0].ts; }));
-      if (!(span >= 6 * _INTV21_DAY)) return;
+    if (m === 'top' || m === 'effective' || m === 'liquidity') {
+      Object.keys(wins).forEach(w => { const p = wins[w].pts; if (!(p[p.length - 1].ts - p[0].ts >= 6 * _INTV21_DAY)) delete wins[w]; });
     }
+    const keys = _INTV22_WINS.filter(w => wins[w]);
     if (keys.length) avail[m] = { wins: keys, series: wins };
   });
   return avail;
