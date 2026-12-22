@@ -798,7 +798,7 @@ console.log('\n12 · One markup, one meaning, both viewports:');
   // and that only one set is ever visible.
   ok('12.1 the mobile cards publish the SAME score and the SAME reading as the desktop hero',
     (() => {
-      const scoreVals = attrs(html, 'class="intcc-score-val">([^<]+)<');
+      const scoreVals = attrs(html, 'class="intcc-score-val"[^>]*>([^<]+)<');
       const heroTitle = (html.match(/class="intcc-hero-title">([^<]*)</) || [, ''])[1];
       const mTitle = (html.match(/class="intcc-m-hero-title">([^<]*)</) || [, ''])[1];
       const badges = attrs(html, 'class="intcc-health-badge is-tone-[a-z]+">([^<]*)<');

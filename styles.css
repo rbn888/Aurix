@@ -20535,6 +20535,8 @@ body.gs-open { overflow: hidden; }
 .intcc-hero .intcc-score-ring { position: relative; width: 116px; height: 116px; display: grid; place-items: center; }
 .intcc-hero .intcc-score-svg  { width: 116px; height: 116px; }
 .intcc-hero-score .intcc-health-badge { margin: 2px 0 0; }
+/* F2 · el motivo de la Salud, una línea corta bajo el estado (misma lectura que en móvil). */
+.intcc-hero-health-why { margin: 2px 0 0; max-width: 156px; font-size: 12px; line-height: 1.4; text-align: center; color: rgba(203,215,240,0.86); text-wrap: balance; }
 .intcc-hero-health-label { font-size: 12.5px; font-weight: 700; letter-spacing: 0.08em; color: rgba(159,194,255,0.95); text-transform: uppercase; }
 /* INT.2ZC — desktop/tablet hero: the Inteligencia module groups body + orb as one
    block (sibling to the Salud module). Hidden hero (≤640) is unaffected; mobile
@@ -20586,8 +20588,8 @@ body.gs-open { overflow: hidden; }
    que se lea como una nota, no como un aviso: apagada, menor, sin competir
    con el contenido. */
 .intcc-drv-limit,
-.intcc-surface-limit { margin: 12px 0 0; font-size: 11.5px; line-height: 1.5; color: var(--text-muted); opacity: 0.9; }
-.intv4-brief-stale-note { margin: 12px 0 0; font-size: 11.5px; line-height: 1.5; color: var(--text-muted); }
+.intcc-surface-limit { margin: 12px 0 0; font-size: 12px; line-height: 1.5; color: var(--text-muted); opacity: 0.9; }
+.intv4-brief-stale-note { margin: 12px 0 0; font-size: 12px; line-height: 1.5; color: var(--text-muted); }
 .intcc-chip.is-limit   { border-color: rgba(233,168,87,0.30); color: #f3cf9a; background: rgba(233,168,87,0.09); box-shadow: inset 0 0 12px rgba(233,168,87,0.10); }
 .intcc-chip.is-limit::before   { content: '!'; font-size: 10px; font-weight: 800; opacity: 0.95; }
 .intcc-chip.is-unknown { border-color: rgba(150,170,200,0.26); color: var(--text-muted); background: rgba(150,170,200,0.07); }
@@ -21006,7 +21008,7 @@ body.gs-open { overflow: hidden; }
 }
 
 /* "+N más" footer for scalable Desde-última-visita / Línea temporal */
-.intcc-more-note { margin: 12px 0 0; font-size: 11.5px; font-weight: 600; color: rgba(150,180,240,0.7); letter-spacing: 0.02em; }
+.intcc-more-note { margin: 12px 0 0; font-size: 12px; font-weight: 600; color: rgba(150,180,240,0.7); letter-spacing: 0.02em; }
 
 /* ── Bloque 7/9 — Identity (premium radial seal icon) ── */
 .intcc-id-body { display: flex; align-items: center; gap: 16px; }
@@ -21064,7 +21066,7 @@ body.gs-open { overflow: hidden; }
 .intcc-tl-text { margin: 0 0 4px; font-size: 13.5px; line-height: 1.45; color: var(--text-bright); }
 /* 10,5 px quedaba medio píxel por debajo del suelo de legibilidad de la
    superficie, y esta línea lleva la FECHA del hito: es dato, no adorno. */
-.intcc-tl-date { font-size: 11px; font-weight: 600; color: rgba(150,180,240,0.6); letter-spacing: 0.06em; text-transform: uppercase; }
+.intcc-tl-date { font-size: 12px; font-weight: 600; color: rgba(150,180,240,0.6); letter-spacing: 0.06em; text-transform: uppercase; }
 
 /* ════════════════════════════════════════════════════════════════════════════
    SPEC INT.04 · INTELLIGENCE PREMIUM EXPERIENCE
@@ -21358,7 +21360,7 @@ body.gs-open { overflow: hidden; }
   .intv4-more-sum, .intv4-more-sum::after { transition: none; }
 }
 
-.intcc-disclaimer { margin: 6px 2px 0; font-size: 11px; line-height: 1.5; color: var(--text-muted); opacity: 0.7; text-align: center; }
+.intcc-disclaimer { margin: 6px 2px 0; font-size: 12px; line-height: 1.5; color: var(--text-muted); opacity: 0.7; text-align: center; }
 
 /* ── Desktop — professional grid (≥1024px) ──
    Row 1: dominant Hero (left, 2 rows tall) + Salud / Desde última visita stacked
@@ -21769,7 +21771,7 @@ body.gs-open { overflow: hidden; }
      Se sube al suelo de legibilidad (11 px) y la jerarquía se mantiene por
      donde debe mantenerse —peso y color—, no encogiendo la letra: el nombre
      sigue a 13 px y en claro, esto queda en 11 px y apagado. */
-  .intcc-drv-kind { font-size: 11px; letter-spacing: 0.04em; color: rgba(150,180,240,0.58); }
+  .intcc-drv-kind { font-size: 12px; letter-spacing: 0.04em; color: rgba(150,180,240,0.58); }
   .intcc-drv-pct  { font-size: 13.5px; font-weight: 800; min-width: 38px; }
   .intcc-drv-rank { width: 20px; height: 20px; }
 
@@ -27518,7 +27520,7 @@ button.intv8-intel-pause:focus-visible { outline: 2px solid var(--focus-ring-col
 .intv9-disc-text { font-size: 13px; line-height: 1.45; color: var(--text-bright); font-weight: 500; }
 /* La procedencia va SIEMPRE con el descubrimiento: es lo que lo separa de una
    frase de marketing. */
-.intv9-disc-ev { font-size: 10.5px; color: var(--text-dim); letter-spacing: 0.01em; }
+.intv9-disc-ev { font-size: 12px; color: var(--text-dim); letter-spacing: 0.01em; }
 
 /* «Qué ha cambiado» sin nada material ya no emite NADA —ni card ni línea—, así que
    su CSS también se retira. El estado viaja en `data-changed-state` del contenedor. */
@@ -30428,7 +30430,7 @@ body.ws-cover .aurix-wsh { max-width: none; }
    que no se puede leer no está de-enfatizado, está de adorno, y la jerarquía la
    siguen poniendo el peso y el color, no el tamaño. Se sube el suelo en la regla
    BASE; la de móvil deja de ser la única que lo garantiza. */
-.intcc-drv-kind { font-size: 11px; letter-spacing: 0.04em; }
+.intcc-drv-kind { font-size: 12px; letter-spacing: 0.04em; }
 
 
 /* ══════════════════════════════════════════════════════════════════════════
@@ -31183,12 +31185,12 @@ body.onb-addflow #liquidityOverlay .btn-submit { background: linear-gradient(180
 }
 .intv21-link::after { content: ' →'; }
 .intcc-x-answer .intv21-link { margin: -4px 14px 10px; }
-.intv21-foot { margin: 14px 0 0; font-size: 11.5px; line-height: 1.5; color: var(--text-muted); }
+.intv21-foot { margin: 14px 0 0; font-size: 12px; line-height: 1.5; color: var(--text-muted); }
 
 /* ── Tu evolución visual ── */
 .intv21-evo { margin: 14px 0 6px; }
 .intv21-evo-ctrl { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; }
-.intv21-evo-note { margin: 10px 0 8px; font-size: 11.5px; line-height: 1.45; color: var(--text-muted); }
+.intv21-evo-note { margin: 10px 0 8px; font-size: 12px; line-height: 1.45; color: var(--text-muted); }
 .intv21-evo-plot {
   position: relative; height: 150px; border-radius: 12px; outline: none; touch-action: pan-y;
   background: linear-gradient(180deg, rgba(74,130,240,0.06), rgba(74,130,240,0.0));
@@ -31221,11 +31223,11 @@ body.onb-addflow #liquidityOverlay .btn-submit { background: linear-gradient(180
   box-shadow: 0 6px 18px rgba(0,0,0,0.35);
 }
 .intv21-evo-tip.is-on { opacity: 1; }
-.intv21-evo-axis { display: flex; justify-content: space-between; margin-top: 6px; font-size: 11px; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.intv21-evo-axis { display: flex; justify-content: space-between; margin-top: 6px; font-size: 12px; color: var(--text-muted); font-variant-numeric: tabular-nums; }
 
 /* ── Qué movió tu patrimonio ── */
-.intv21-mv-period { margin: -6px 0 10px; font-size: 11.5px; color: var(--text-muted); }
-.intv21-mv-h { margin: 12px 0 6px; font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: rgba(150,180,240,0.7); }
+.intv21-mv-period { margin: -6px 0 10px; font-size: 12px; color: var(--text-muted); }
+.intv21-mv-h { margin: 12px 0 6px; font-size: 12px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: rgba(150,180,240,0.7); }
 .intv21-mv-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .intv21-mv-row { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) auto; align-items: center; gap: 10px; }
 .intv21-mv-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; font-weight: 600; color: var(--text-bright); }
@@ -31242,19 +31244,19 @@ body.onb-addflow #liquidityOverlay .btn-submit { background: linear-gradient(180
 .intv21-scn-unit { font-size: 12px; color: var(--text-muted); }
 .intv21-scn-track { position: relative; height: 10px; margin-top: 12px; border-radius: 999px; background: rgba(255,255,255,0.08); overflow: hidden; }
 .intv21-scn-fill { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, rgba(92,156,255,0.98), rgba(150,190,255,0.55)); box-shadow: 0 0 12px rgba(92,156,255,0.35); transition: width 0.5s cubic-bezier(0.22, 1, 0.36, 1); }
-.intv21-scn-legend { display: flex; justify-content: space-between; margin-top: 6px; font-size: 11px; color: var(--text-muted); }
+.intv21-scn-legend { display: flex; justify-content: space-between; margin-top: 6px; font-size: 12px; color: var(--text-muted); }
 
 /* ── Registro de Aurix ── */
 .intv21-log-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; }
 .intv21-log-day > ul { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 8px; }
-.intv21-log-date { font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: rgba(150,180,240,0.7); }
+.intv21-log-date { font-size: 12px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: rgba(150,180,240,0.7); }
 .intv21-log-item {
   display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: baseline; gap: 10px;
   padding: 8px 0 8px 12px; border-left: 2px solid rgba(74,130,240,0.28);
 }
-.intv21-log-fam { font-size: 10.5px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; color: #9fc2ff; }
+.intv21-log-fam { font-size: 12px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; color: #9fc2ff; }
 .intv21-log-txt { min-width: 0; font-size: 13px; line-height: 1.45; color: var(--text-bright); }
-.intv21-log-state { font-size: 11px; color: var(--text-muted); white-space: nowrap; }
+.intv21-log-state { font-size: 12px; color: var(--text-muted); white-space: nowrap; }
 .intv21-log:not(.is-all) .intv21-log-item.is-more { display: none; }
 .intv21-log:not(.is-all) .intv21-log-day:not(:has(.intv21-log-item:not(.is-more))) { display: none; }
 .intv21-log-more { margin-top: 10px; }
@@ -31292,9 +31294,9 @@ body.onb-addflow #liquidityOverlay .btn-submit { background: linear-gradient(180
 @media (max-width: 767px) { .intv4-memory.is-stable .intv22-evo .intv22-head { height: 60px; } }
 .intv22-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 12px 0 10px; }
 .intv22-stats > div { min-width: 0; padding: 8px 10px; border-radius: 10px; background: rgba(255,255,255,0.035); border: 1px solid rgba(255,255,255,0.06); }
-.intv22-stats dt { margin: 0; font-size: 10.5px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: rgba(150,180,240,0.7); }
+.intv22-stats dt { margin: 0; font-size: 12px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: rgba(150,180,240,0.7); }
 .intv22-stats dd { margin: 3px 0 0; font-size: 14px; font-weight: 700; color: var(--text-bright); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; line-height: 1.3; }
-.intv22-stats dd .intv7-asof { display: block; margin-top: 2px; font-size: 11px; font-weight: 500; color: rgba(200,214,240,0.72); }
+.intv22-stats dd .intv7-asof { display: block; margin-top: 2px; font-size: 12px; font-weight: 500; color: rgba(200,214,240,0.72); }
 .intv22-stats dd.is-up { color: #8fe6b6; }
 .intv22-stats dd.is-down { color: #f3cf9a; }
 /* Cambio sin valoración (pesos, reparto, valor con aportaciones): azul, no verde/rojo. */
@@ -31354,7 +31356,7 @@ body.onb-addflow #liquidityOverlay .btn-submit { background: linear-gradient(180
    bloque visible por debajo. */
 .intv22-scn-grid { display: grid; gap: 10px; margin-top: 12px; }
 .intv22-scn-block { min-width: 0; padding: 12px 14px; border-radius: 12px; background: rgba(255,255,255,0.035); border: 1px solid rgba(255,255,255,0.06); }
-.intv22-scn-kind { margin: 0; font-size: 10.5px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: rgba(150,180,240,0.75); }
+.intv22-scn-kind { margin: 0; font-size: 12px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: rgba(150,180,240,0.75); }
 .intv22-scn-subject { margin: 4px 0 0; font-size: 13.5px; font-weight: 650; line-height: 1.35; color: var(--text-bright); overflow-wrap: anywhere; }
 /* El slider cambia la frase («bajara un 10 %» / «no cambiara» / «subiera un 25 %») y el
    importe: se reservan sus líneas para que la sección NO cambie de altura en todo el
@@ -31362,11 +31364,11 @@ body.onb-addflow #liquidityOverlay .btn-submit { background: linear-gradient(180
 .intv22-scen .intv22-scn-subject { min-height: 2.7em; }
 .intv22-scen .intv5-sim-money { min-height: 1.4em; }
 @media (min-width: 768px) { .intv22-scen .intv22-scn-impact { min-height: 54px; align-content: flex-start; } }   /* cifra + unidad: dos líneas reservadas */
-.intv22-scn-shock { margin: 2px 0 0; font-size: 11.5px; color: var(--text-muted); }
+.intv22-scn-shock { margin: 2px 0 0; font-size: 12px; color: var(--text-muted); }
 .intv22-scn-impact { margin: 8px 0 0; display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px; }
 .intv22-scen .intv21-scn-val { font-size: 24px; }
 .intv22-scen .intv21-scn-track { margin-top: 8px; height: 6px; }
-.intv22-scn-bar-l { margin: 4px 0 0; font-size: 10.5px; color: var(--text-muted); }
+.intv22-scn-bar-l { margin: 4px 0 0; font-size: 12px; color: var(--text-muted); }
 .intv22-scen .intv21-foot { margin-top: 10px; }
 @media (min-width: 768px) {
   .intv22-scen .intv22-scn-tabs { display: none; }
@@ -31397,7 +31399,7 @@ body.onb-addflow #liquidityOverlay .btn-submit { background: linear-gradient(180
 .intv5-sim-range input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: var(--tw); height: var(--tw); margin-top: 12px; border-radius: 50%; background: #e8f0ff; border: 2px solid var(--accent-primary-light); box-shadow: 0 0 0 4px rgba(92,156,255,0.18), 0 2px 8px rgba(0,0,0,0.4); }
 .intv5-sim-range input[type="range"]::-moz-range-thumb { width: 16px; height: 16px; border-radius: 50%; background: #e8f0ff; border: 2px solid var(--accent-primary-light); box-shadow: 0 0 0 4px rgba(92,156,255,0.18); }
 @media (prefers-reduced-motion: reduce) { .intv5-sim-active { transition: none; } }
-.intv5-sim-ticks { display: flex; justify-content: space-between; margin-top: -6px; font-size: 10.5px; color: rgba(150,180,240,0.6); font-variant-numeric: tabular-nums; }
+.intv5-sim-ticks { display: flex; justify-content: space-between; margin-top: -6px; font-size: 12px; color: rgba(150,180,240,0.6); font-variant-numeric: tabular-nums; }
 .intv5-sim-step {
   appearance: none; flex: 0 0 auto; width: 44px; height: 44px; border-radius: 12px; cursor: pointer;
   border: 1px solid rgba(110,160,255,0.35); background: rgba(74,130,240,0.10); color: #dbe7ff; font: inherit; font-size: 20px; line-height: 1;
@@ -31446,7 +31448,7 @@ body.onb-addflow #liquidityOverlay .btn-submit { background: linear-gradient(180
    cambiar de métrica no cambie la altura en ningún ancho. */
 .aurix-intv21 .intv22-evo .intv22-stats dt { min-height: 2.5em; line-height: 1.25; }
 .intv6-y { position: absolute; left: 0; top: 0; bottom: 0; width: 42px; pointer-events: none; }
-.intv6-y-lab { position: absolute; left: 4px; transform: translateY(-50%); font-size: 10.5px; line-height: 1; color: rgba(190,206,238,0.86); font-variant-numeric: tabular-nums; }
+.intv6-y-lab { position: absolute; left: 4px; transform: translateY(-50%); font-size: 12px; line-height: 1; color: rgba(190,206,238,0.86); font-variant-numeric: tabular-nums; }
 .intv21-evo-plot.is-anim.is-bars .intv6-bar,
 .intv21-evo-plot.is-anim.is-bars .intv6-stem { transform-box: fill-box; transform-origin: 50% 100%; animation: intv6Grow 420ms cubic-bezier(0.22, 1, 0.36, 1) both; }
 @keyframes intv6Grow { from { transform: scaleY(0); } to { transform: scaleY(1); } }
@@ -31486,7 +31488,7 @@ body.onb-addflow #liquidityOverlay .btn-submit { background: linear-gradient(180
   .aurix-intv21 .intcc-m-hero-title { font-size: 18px; line-height: 1.22; }
   .aurix-intv21 .intcc-m-orb .intcc-orb { width: 58px; height: 58px; }
   .aurix-intv21 .intcc-m-hero .intv21-tags { gap: 6px; }
-  .aurix-intv21 .intcc-m-hero .intv21-tag-go { min-height: 32px; font-size: 11.5px; padding: 0 10px; position: relative; }
+  .aurix-intv21 .intcc-m-hero .intv21-tag-go { min-height: 32px; font-size: 12px; padding: 0 10px; position: relative; }
   .aurix-intv21 .intcc-m-hero .intv21-tag-go::after { content: ''; position: absolute; left: 0; right: 0; top: -6px; bottom: -6px; }   /* objetivo táctil 44 px */
   /* Rótulo y titular junto a la esfera; etiquetas y demás a TODO el ancho, en fila
      con wrapping natural (antes compartían columna con la esfera: una por fila). */
@@ -31739,10 +31741,10 @@ body.onb-addflow #liquidityOverlay .btn-submit { background: linear-gradient(180
   border: 1px solid rgba(var(--aurix-electric), 0.16);
   box-shadow: inset 0 1px 0 rgba(160,190,255,0.05), inset 0 -10px 24px rgba(0,0,0,0.18);
   border-radius: 14px; }
-.aurix-intcc .intv22-scen .intv22-scn-kind { font-size: 10px; letter-spacing: 0.09em; color: rgba(168,188,230,0.82); }
+.aurix-intcc .intv22-scen .intv22-scn-kind { font-size: 12px; letter-spacing: 0.09em; color: rgba(168,188,230,0.82); }
 .aurix-intcc .intv22-scen .intv8-dep-btn { font-size: 15px; color: #fff; }
 .aurix-intcc .intv22-scen .intv22-scn-subject { font-size: 13px; font-weight: 500; line-height: 1.38; color: rgba(214,226,248,0.9); }
-.aurix-intcc .intv22-scen .intv22-scn-shock { font-size: 11.5px; color: rgba(176,196,236,0.82); }
+.aurix-intcc .intv22-scen .intv22-scn-shock { font-size: 12px; color: rgba(176,196,236,0.82); }
 .aurix-intcc .intv22-scen .intv21-scn-val { font-size: 26px; font-weight: 700; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; }
 .aurix-intcc .intv22-scen .intv21-scn-unit { font-size: 12px; font-weight: 500; color: rgba(186,204,238,0.82); }
 .aurix-intcc .intv22-scen .intv5-sim-money { font-size: 19px; font-weight: 650; line-height: 1.25; }
@@ -34470,7 +34472,7 @@ body.aurix-skeleton #totalValue.skeleton::after { display: none; }   /* una sola
    TABLA: una fila por dependencia, columnas «cuánto pesa · cuánto mueve tu total · en dinero». Sin el rótulo
    «DEPENDENCIA» repetido; la fila elegida es la del resultado de arriba. */
 .intv9-whatif .intv9-hero { margin: 12px 0 14px; }
-.intv9-cmp-title { margin: 4px 0 8px; font-size: 11.5px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: rgba(170,190,230,0.75); }
+.intv9-cmp-title { margin: 4px 0 8px; font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: rgba(170,190,230,0.75); }
 .aurix-intcc .intv9-whatif .intv22-scn-block .intv22-scn-kind { display: none; }
 .aurix-intcc .intv9-whatif .intv22-scn-block .intv22-scn-shock { display: none; }
 .aurix-intcc .intv9-whatif .intv22-scn-block .intv21-scn-unit { display: none; }
@@ -34494,8 +34496,8 @@ body.aurix-skeleton #totalValue.skeleton::after { display: none; }   /* una sola
   .aurix-intcc .intv9-whatif .intv22-scn-block .intv21-scn-val { font-size: 14px; }
 }
 
-.intv9-cmp-head { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, .9fr) minmax(0, .8fr) minmax(0, 1fr); column-gap: 16px; padding: 0 16px; margin: 4px 0 6px; font-size: 11px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: rgba(170,190,230,0.62); }
-.intv9-cmp-head .intv9-cmp-title { margin: 0; font-size: 11.5px; color: rgba(170,190,230,0.8); }
+.intv9-cmp-head { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, .9fr) minmax(0, .8fr) minmax(0, 1fr); column-gap: 16px; padding: 0 16px; margin: 4px 0 6px; font-size: 12px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: rgba(170,190,230,0.62); }
+.intv9-cmp-head .intv9-cmp-title { margin: 0; font-size: 12px; color: rgba(170,190,230,0.8); }
 .intv9-cmp-head span:last-child { text-align: right; }
 @media (max-width: 767px) { .intv9-cmp-head { display: block; padding: 0; } .intv9-cmp-head span:not(.intv9-cmp-title) { display: none; } }
 /* ══ v914 · TU PATRIMONIO, EN OTRAS MEDIDAS ═══════════════════════════════════════════════════════════ */

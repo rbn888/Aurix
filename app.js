@@ -6562,7 +6562,7 @@ const T = {
     intv22_h_topx_down: l => `${l}, tu mayor inversión perdió peso.`,
     intv22_h_topx_flat: l => `${l}, el peso de tu mayor inversión se mantuvo.`,
     intv6_k_at_start: n => `${n} al inicio`, intv6_k_at_end: n => `${n} al final`, intv6_k_top_peak: 'Cambio del peso máximo', intv6_k_weight_chg: 'Cambio de peso',
-    intv6_k_eff_start: 'Posiciones efectivas al inicio', intv6_k_liq_start: 'Liquidez al inicio', intv6_k_liq_end: 'Liquidez al final',
+    intv6_k_eff_start: 'Reparto al inicio', intv6_k_liq_start: 'Liquidez al inicio', intv6_k_liq_end: 'Liquidez al final',
     intv6_k_val_start: 'Valor inicial', intv6_k_val_end: 'Último valor', intv6_k_val_chg: 'Cambio de valor (con aportaciones)',
     intv875_k_ret: 'Rentabilidad (sin aportaciones)', intv875_ret_na: 'No disponible',
     intv876_h_value_up_ret: (l, p) => `${l}, el valor de tu cartera subió, aportaciones incluidas; sin ellas, tu rentabilidad fue ${p}.`,
@@ -6586,14 +6586,14 @@ const T = {
     intv22_m_return: 'Rentabilidad', intv22_m_value: 'Variación del valor',
     intv22_cap_return: 'Rentabilidad sin contar tus aportaciones ni retiradas: lo que han ganado o perdido tus inversiones.',
     intv22_cap_value: 'Variación del valor: cuánto ha crecido tu cartera, aportaciones incluidas.',
-    intv22_m_top_aria: 'Peso de la mayor posición', intv22_m_effective_aria: 'Reparto efectivo, en posiciones equivalentes',
+    intv22_m_top_aria: 'Peso de la mayor posición', intv22_m_effective_aria: 'Reparto, en posiciones del mismo peso',
     intv22_m_liquidity_aria: 'Peso de la liquidez', intv22_m_return_aria: 'Rentabilidad sin aportaciones ni retiradas',
     intv22_m_value_aria: 'Valor de la cartera, con aportaciones y retiradas',
     intv22_st_start: 'Inicio', intv22_st_now: 'Último dato', intv22_st_delta: 'Cambio',
     intv7_tip_new_leader: n => `${n} pasó a ser tu mayor inversión`,
     intv7_k_asof: d => `Dato del ${d}`,
     intv7_k_top_peak_help: (a, b) => `Tu mayor inversión cambió de ${a} a ${b}: el cambio compara el peso de la mayor posición en cada momento, no el de un mismo activo.`,
-    intv22_pos_unit: 'posiciones efectivas',
+    intv22_pos_unit: 'posiciones iguales',
     intv22_plot_aria: 'Usa las flechas para recorrer las observaciones.',
     intv22_obs_note: n => `${n} observaciones registradas`,
     intv22_tip_obs: 'observación registrada',
@@ -6722,7 +6722,7 @@ const T = {
     intv21_evo_note_value: 'Valor de tu patrimonio invertible. Es valor, no rentabilidad: incluye lo que añades o retiras.',
     intv21_evo_note_top: 'Peso de tu mayor posición en cada fecha registrada.',
     intv21_evo_note_liquidity: 'Peso de la liquidez en cada fecha registrada.',
-    intv21_evo_note_diversification: 'Posiciones efectivas en cada fecha registrada.',
+    intv21_evo_note_diversification: 'A cuántas posiciones del mismo peso equivale tu reparto en cada fecha registrada.',
     intv21_evo_aria: (m, d0, v0, d1, v1) => `${m}: ${v0} el ${d0} y ${v1} el ${d1}. Usa las flechas para recorrer los puntos.`,
     intv21_mv_title: 'Qué movió tu patrimonio',
     intv21_mv_period: (w, a, b) => `${w} · ${a} – ${b}`,
@@ -6738,6 +6738,7 @@ const T = {
     intv8_dep_choose: 'Elegir dependencia',
     intv5_sim_total: 'Tu patrimonio invertible pasaría a', intv5_sim_total_now: 'Tu patrimonio invertible hoy:',
     intv9_lead: 'Mueve la barra: simula que una parte de tu cartera sube o baja y mira cuánto valdría todo.', intv9_cmp_title: 'Compara tus tres dependencias', intv9_row_w: w => `Pesa el ${w}`, intv9_col_w: 'Peso', intv9_col_total: 'Mueve tu total', intv9_col_money: 'En dinero',
+    intv9_sim_foot: 'Es una simulación lineal sobre tus pesos de hoy, no una predicción.',
     intv10_title: 'Tu patrimonio, en otras medidas', intv10_lead: v => `Lo que vale hoy tu patrimonio invertible (${v}), contado de otra forma:`, intv10_gold_u: 'onzas de oro', intv10_gold_s: g => `unos ${g} gramos`, intv10_btc_u: 'bitcoin', intv10_btc_s: v => `1 bitcoin = ${v}`, intv10_spy_u: 'participaciones de un ETF del S&P 500', intv10_px: v => `a ${v} cada una`, intv10_foot: 'Con precios de mercado de hoy: cambia cada día.',
     intv9_whatif_title: '¿Y si…?', intv9_today: 'Hoy', intv9_scenario: 'Escenario', intv9_presets: 'Movimientos rápidos', intv9_hero_now: 'Tu patrimonio invertible hoy', intv9_hero_from: v => `Tu patrimonio invertible pasaría de ${v} a`, intv9_hero_why_asset: (n, w, m, i, up) => `${n} pesa el ${w} de tu patrimonio invertible: por eso ${up ? 'una subida' : 'una caída'} del ${m} en ${n} mueve tu total un ${i}.`, intv9_hero_why_group: (n, w, m, i, up) => `Tus tres mayores inversiones pesan el ${w} de tu patrimonio invertible: por eso ${up ? 'una subida' : 'una caída'} del ${m} en ellas mueve tu total un ${i}.`, intv9_hero_why_class: (n, w, m, i, up) => `${n} pesa el ${w} de tu patrimonio invertible: por eso ${up ? 'una subida' : 'una caída'} del ${m} en todo ${n} mueve tu total un ${i}.`,
     intv5_sim_aria: 'Movimiento simulado', intv5_sim_less: 'Bajar 5 puntos', intv5_sim_more: 'Subir 5 puntos',
@@ -10603,7 +10604,7 @@ const T = {
     intv22_h_topx_down: l => `${l}, your largest investment lost weight.`,
     intv22_h_topx_flat: l => `${l}, the weight of your largest investment held steady.`,
     intv6_k_at_start: n => `${n} at start`, intv6_k_at_end: n => `${n} at end`, intv6_k_top_peak: 'Top weight change', intv6_k_weight_chg: 'Weight change',
-    intv6_k_eff_start: 'Effective positions at start', intv6_k_liq_start: 'Cash at start', intv6_k_liq_end: 'Cash at end',
+    intv6_k_eff_start: 'Spread at start', intv6_k_liq_start: 'Cash at start', intv6_k_liq_end: 'Cash at end',
     intv6_k_val_start: 'Starting value', intv6_k_val_end: 'Latest value', intv6_k_val_chg: 'Value change (incl. contributions)',
     intv875_k_ret: 'Return (excl. contributions)', intv875_ret_na: 'Not available',
     intv876_h_value_up_ret: (l, p) => `${l}, your portfolio value rose, contributions included; without them, your return was ${p}.`,
@@ -10627,14 +10628,14 @@ const T = {
     intv22_m_return: 'Return', intv22_m_value: 'Value change',
     intv22_cap_return: 'Return excluding your contributions and withdrawals: what your investments have gained or lost.',
     intv22_cap_value: 'Value change: how much your portfolio has grown, contributions included.',
-    intv22_m_top_aria: 'Weight of the largest position', intv22_m_effective_aria: 'Effective spread, in equivalent positions',
+    intv22_m_top_aria: 'Weight of the largest position', intv22_m_effective_aria: 'Spread, in equal-weight positions',
     intv22_m_liquidity_aria: 'Weight of cash', intv22_m_return_aria: 'Return excluding contributions and withdrawals',
     intv22_m_value_aria: 'Portfolio value, including contributions and withdrawals',
     intv22_st_start: 'Start', intv22_st_now: 'Latest', intv22_st_delta: 'Change',
     intv7_tip_new_leader: n => `${n} became your largest investment`,
     intv7_k_asof: d => `As of ${d}`,
     intv7_k_top_peak_help: (a, b) => `Your largest investment changed from ${a} to ${b}: the change compares the weight of the largest position at each point, not of one asset.`,
-    intv22_pos_unit: 'effective positions',
+    intv22_pos_unit: 'equal positions',
     intv22_plot_aria: 'Use the arrow keys to move between observations.',
     intv22_obs_note: n => `${n} recorded observations`,
     intv22_tip_obs: 'recorded observation',
@@ -10763,7 +10764,7 @@ const T = {
     intv21_evo_note_value: 'Value of your investable wealth. This is value, not return: it includes what you add or withdraw.',
     intv21_evo_note_top: 'Weight of your largest position on each recorded date.',
     intv21_evo_note_liquidity: 'Weight of cash on each recorded date.',
-    intv21_evo_note_diversification: 'Effective positions on each recorded date.',
+    intv21_evo_note_diversification: 'How many equal-weight positions your spread amounts to on each recorded date.',
     intv21_evo_aria: (m, d0, v0, d1, v1) => `${m}: ${v0} on ${d0} and ${v1} on ${d1}. Use the arrow keys to move between points.`,
     intv21_mv_title: 'What moved your wealth',
     intv21_mv_period: (w, a, b) => `${w} · ${a} – ${b}`,
@@ -10779,6 +10780,7 @@ const T = {
     intv8_dep_choose: 'Choose dependency',
     intv5_sim_total: 'Your investable wealth would be', intv5_sim_total_now: 'Your investable wealth today:',
     intv9_lead: 'Move the bar: simulate part of your portfolio rising or falling and see what everything would be worth.', intv9_cmp_title: 'Compare your three dependencies', intv9_row_w: w => `Weighs ${w}`, intv9_col_w: 'Weight', intv9_col_total: 'Moves your total', intv9_col_money: 'In money',
+    intv9_sim_foot: 'This is a linear simulation on today’s weights, not a forecast.',
     intv10_title: 'Your wealth, in other measures', intv10_lead: v => `What your investable wealth (${v}) is worth today, counted another way:`, intv10_gold_u: 'ounces of gold', intv10_gold_s: g => `about ${g} grams`, intv10_btc_u: 'bitcoin', intv10_btc_s: v => `1 bitcoin = ${v}`, intv10_spy_u: 'shares of an S&P 500 ETF', intv10_px: v => `at ${v} each`, intv10_foot: 'At today’s market prices: it changes every day.',
     intv9_whatif_title: 'What if…?', intv9_today: 'Today', intv9_scenario: 'Scenario', intv9_presets: 'Quick moves', intv9_hero_now: 'Your investable wealth today', intv9_hero_from: v => `Your investable wealth would go from ${v} to`, intv9_hero_why_asset: (n, w, m, i, up) => `${n} is ${w} of your investable wealth: so a ${m} ${up ? 'rise' : 'fall'} in ${n} moves your total ${i}.`, intv9_hero_why_group: (n, w, m, i, up) => `Your three largest investments are ${w} of your investable wealth: so a ${m} ${up ? 'rise' : 'fall'} in them moves your total ${i}.`, intv9_hero_why_class: (n, w, m, i, up) => `${n} is ${w} of your investable wealth: so a ${m} ${up ? 'rise' : 'fall'} across ${n} moves your total ${i}.`,
     intv5_sim_aria: 'Simulated move', intv5_sim_less: 'Down 5 points', intv5_sim_more: 'Up 5 points',
@@ -77086,7 +77088,7 @@ function _intv5DriversHtml(snap, esc, limitLine, hero) {
           ${items.map((it, i) => `
             <li class="intcc-drv-row${_intccIsMonetary(it.type) ? ' is-monetary' : ''}">
               <span class="intcc-drv-rank">${i + 1}</span>
-              <span class="intcc-drv-name">${esc(it.name)}<span class="intcc-drv-kind">${esc(_intccIsMonetary(it.type) ? _intv4T('intcc_drv_kind_liq') : _intv4T('intcc_drv_kind_eng'))}</span></span>
+              <span class="intcc-drv-name">${esc(it.name)}${/* F2 · el ranking es de INVERSIONES (V6): «Exposición» salía igual en cada fila y no decía nada. Sólo se marca la liquidez. */ _intccIsMonetary(it.type) ? `<span class="intcc-drv-kind">${esc(_intv4T('intcc_drv_kind_liq'))}</span>` : ''}</span>
               <span class="intcc-drv-track" aria-hidden="true"><span class="intcc-drv-bar" style="width:${Math.max(3, Math.min(100, it.pct))}%"></span></span>
               <span class="intcc-drv-pct" data-pct-raw="${esc(String(it.pctRaw == null ? '' : it.pctRaw))}">${esc(it.pctLabel || (it.pct + '%'))}</span>
             </li>`).join('')}
@@ -77609,7 +77611,7 @@ function _intccHealthDialHtml(score, esc, mode) {
   return `
         <div class="intcc-score-ring${mode === 'arrive' ? ' is-arrive' : ''}">
           ${_intccScoreRingHtml(score)}
-          <div class="intcc-score-num"><span class="intcc-score-val">${score.score != null ? score.score : '—'}</span><span class="intcc-score-suffix">${score.score != null ? '/100' : ''}</span></div>
+          <div class="intcc-score-num"><span class="intcc-score-val"${score.score != null ? ` data-score="${esc(String(score.score))}"` : ''}>${score.score != null ? score.score : '—'}</span><span class="intcc-score-suffix">${score.score != null ? '/100' : ''}</span></div>
         </div>
         <span class="intcc-health-badge is-tone-${esc(score.tone)}${mode === 'arrive' ? ' is-arrive' : ''}">${esc(score.label)}</span>`;
 }
@@ -80253,6 +80255,14 @@ function _intv22Availability() {
     if (wins.all && wins['30d'] && !(wins.all.pts[0].ts < wins['30d'].pts[0].ts - 3 * _INTV21_DAY)) delete wins.all;
     if (wins.all && wins['7d'] && !wins['30d'] && !(wins.all.pts[0].ts < wins['7d'].pts[0].ts - 3 * _INTV21_DAY)) delete wins.all;
     const keys = _INTV22_WINS.filter(w => wins[w]);
+    // F2 · ESTRUCTURA CON PERIODO. Mayor inversión, reparto y liquidez comparan cómo estaba la cartera
+    // y cómo está: sin una semana de serie (p. ej. 3 observaciones en 4 días) sus barras no dicen nada.
+    // Una semana = 6 días de tramo: la ventana 7D real empieza en la primera captura tras «hace 7 días»
+    // y acaba en la última, así que nunca mide 7 días exactos. Valor y rentabilidad no cambian.
+    if (keys.length && (m === 'top' || m === 'effective' || m === 'liquidity')) {
+      const span = Math.max.apply(null, keys.map(w => { const p = wins[w].pts; return p[p.length - 1].ts - p[0].ts; }));
+      if (!(span >= 6 * _INTV21_DAY)) return;
+    }
     if (keys.length) avail[m] = { wins: keys, series: wins };
   });
   return avail;
@@ -80982,16 +80992,8 @@ function _intv22HeroTags(ctx) {
         label: two ? _intv4T('intv3_tag_class2', _intv21ClassLabel(a.bucket), _intv21ClassLabel(b.bucket), _intv21Pct((a.w + b.w) * 100, 0))
                    : _intv4T('intv3_tag_class1', _intv21ClassLabel(a.bucket), _intv21Pct(a.w * 100, 0)) });
     }
-    // 3 · Movimiento de hoy: el primer hecho de un activo que publica Hoy.
-    // «Principal» sólo lo afirma la contribución CERTIFICADA (con su margen de líder
-    // claro); una cotización se nombra como lo que es, sin unicidad ni «hoy».
-    const mv = (ctx.todayItems || []).find(x => x.kind === 'driver' && x.assetName)
-            || (ctx.todayItems || []).find(x => x.kind === 'mover' && x.assetName);
-    // Una cotización se etiqueta con su HECHO (variación y periodo), no con «Cotización
-    // de X», que parecía un enlace sin descubrimiento.
-    if (mv) tags.push({ id: 'tag_move', dim: 'movement', sig: mv.factId, target: 'today:' + mv.factId, tone: 'calm',
-      label: mv.kind === 'driver' ? _intv4T('intv3_tag_driver', mv.assetName)
-        : _intv4T('intv51_tag_quote', mv.assetName, mv.pctText || _intv21Pct(mv.value, 1, true), _intv4T(mv.period === '24H' ? 'intv51_p_24h' : 'intv51_p_session')) });
+    // 3 · F2 (founder 14-12) · «un dato, un sitio»: el movimiento del día vive SÓLO en «Lo que importa
+    //     hoy»; la etiqueta `tag_move` lo repetía en la misma pantalla y se retira.
     // 4 · Liquidez: la serie de Evolución que la sustenta, con su periodo real.
     try {
       const av = _intv22Availability().liquidity;
@@ -81145,6 +81147,7 @@ function _intv22ScenarioHtml(W, esc) {
       <div class="intv22-scn-grid">${deps.sel.map((d, i) => _intv8DepBlockHtml(d, i, esc)).join('')}
       </div>
       <span class="intcc-sr-only" id="intv8-dep-note">${esc(_intv4T('intv8_dep_note'))}</span>
+      <p class="intv21-foot intv9-sim-foot">${esc(_intv4T('intv9_sim_foot'))}</p>
     </section>`;
 }
 function _intv5SimPct(v) {
@@ -81661,6 +81664,10 @@ function _renderIntelligenceCommandCenter() {
               posiciones» se retira de la superficie (fórmula, cifra y estado
               intactos; el nombre accesible sigue diciendo qué mide). */''}
         ${_intccHealthDialHtml(score, esc, _healthMode)}
+        ${/* F2 (founder 14-12) RE-DECIDE §6: «la nota asusta y no enseña». UNA línea con el motivo —la
+              MISMA lectura que ya publica la Salud móvil (`_intccHealthReading`, misma magnitud que la
+              cifra, sin umbrales nuevos)—; sin etiquetas y nunca sobre una cifra provisional. */''}
+        ${(!_healthWait && score && score.score != null) ? (() => { const r = _intccHealthReading(score, intel); return r.read ? `<p class="intcc-hero-health-why" data-health-read="${esc(r.code)}">${esc(r.read)}</p>` : ''; })() : ''}
         ${/* ── §6 · NADA DEBAJO DEL ESTADO ──────────────────────────────────
               Se pintaban hasta DOS textos más: el detalle de disponibilidad y la
               nota de contexto («Marcaste esta concentración como deliberada»).
@@ -81956,12 +81963,18 @@ function _intccAnimateScoreRings(root) {
     });
 
     // Number: count up 0 → final (ease-out cubic). Always lands on the exact score.
-    const finalScore = valEl ? parseInt(valEl.textContent, 10) : NaN;
+    // F2 · el destino sale del atributo que escribe el render, NUNCA del texto: una segunda animación
+    // sobre el mismo anillo leía la cifra a medio contar (30, 31…) y acababa pintándola como final.
+    // Una animación nueva anula la anterior, y el progreso se acota a [0, 1]: el reloj del fotograma
+    // puede ir por detrás del de arranque (pestaña en segundo plano) y salía una cifra negativa enorme.
+    const finalScore = valEl ? parseInt(valEl.getAttribute('data-score'), 10) : NaN;
     if (valEl && !isNaN(finalScore)) {
       const DUR = 1050, t0 = (typeof performance !== 'undefined' ? performance.now() : Date.now());
+      const tok = {}; valEl.__aurixCount = tok;
       valEl.textContent = '0';
       const step = now => {
-        const p = Math.min(1, (now - t0) / DUR);
+        if (valEl.__aurixCount !== tok) return;
+        const p = Math.max(0, Math.min(1, (now - t0) / DUR));
         const eased = 1 - Math.pow(1 - p, 3);
         valEl.textContent = String(Math.round(eased * finalScore));
         if (p < 1) requestAnimationFrame(step);

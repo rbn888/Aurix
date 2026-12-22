@@ -61,6 +61,9 @@ async function inject(page, P, tab) {
     var fe=Object.create(null); _AURIX_ENT_CANON.forEach(function(k){ fe[k]=(k!=='workspace.catalog_preview'); });
     _aurixEnt={loaded:true,loading:false,error:null,plan:'premium',status:'active',source:'default',validUntil:null,features:fe,sources:Object.create(null),fetchedAt:Date.now()};
     try { _aurixActiveUserId='probe-v2'; _aurixStampCacheOwner(); } catch(_) {}
+    // La persona YA trae sus precios: sin red, la app nunca recibiría el aviso «precios listos» y la Salud
+    // esperaría su plazo (6 s) en el primer pintado. Se marca como la app lo haría al recibirlos.
+    try { _aurixPricesReady = true; } catch(_) {}
     var srv=${JSON.stringify(P.server)}; if (srv.length) { _aurixBackendSnapshots = srv; _aurixSetBackendSnapshotsState('ready'); }
     var mem=${JSON.stringify(P.memRows)}; if (typeof _aurixAssetMemory !== 'undefined' && mem.length >= 2) _aurixAssetMemory = { userId: 'probe-v2', rows: mem, state: 'ready', at: Date.now() };
     if (${P.lineage}) { var rec=_aurixLineageRead(); rec.since=Date.now()-16*864e5; rec.adoptedAt=rec.since; _aurixLineageWrite(rec); _aurixLineageColumnSeen=true; }
@@ -77,6 +80,9 @@ async function mount(page, kind, lng) {
   await page.waitForTimeout(900);
   await inject(page, P, 'intelligence');
   await page.waitForTimeout(1400);
+  // La cifra de Salud ENTRA contando: se lee cuando ha llegado a su valor (`data-score`).
+  await page.waitForFunction(`[].slice.call(document.querySelectorAll('.intcc-score-val[data-score]')).filter(function(x){ return x.getBoundingClientRect().width>0; })
+    .every(function(x){ return x.textContent === x.getAttribute('data-score'); })`, null, { timeout: 8000, polling: 200 }).catch(() => {});
   return P;
 }
 const READ = `(function(){
@@ -149,6 +155,9 @@ for (const E of ENGINES) {
     for (const w of widths) {
       const T = `[${E} ${kind} ${lng} ${w}]`;
       const ctx = await browser.newContext({ viewport: { width: w, height: w < 768 ? 844 : 1000 }, deviceScaleFactor: 1 });
+      // Determinista: la persona trae sus precios; los de mercado reales (proxy de precios) llegaban a
+      // mitad de prueba en Chromium y movían pesos y Salud (33 → 31). Sin red de precios, solo la persona.
+      await ctx.route(/\/api\/(prices|market|fx)\b|coingecko|yahoo/i, r => r.abort());
       const page = await ctx.newPage();
       const errs = []; page.on('pageerror', e => errs.push(e.message));
       const P = await mount(page, kind, lng);
@@ -208,13 +217,15 @@ for (const E of ENGINES) {
         // variación y con el umbral de materialidad de la contribución (0,05 pp). Solana
         // (0,8 % × 6,1 % = 0,049 pp) no llega; Ethereum (13,5 % × 3,1 %) sí. Máximo tres hechos.
         ok(`${T} QA · Hoy: rentabilidad, contribución en pp y cotizaciones materiales, distinguidas`, r.hoy.rows.length <= 3 && r.hoy.rows.some(x => x.k === 'return')
-          && r.hoy.rows.some(x => x.k === 'driver' && /(restó|sumó|took|added) \d+[.,]\d+ pp/.test(x.t))
+          // RE-DECIDIDO (14-12): la magnitud en pp vive en el KPI de «Qué movió»; la frase dice quién sumó o restó más.
+          && r.hoy.rows.some(x => x.k === 'driver' && /(lo que más (restó|sumó)|took the most|added the most)/.test(x.t))
           && r.hoy.rows.filter(x => x.k === 'mover').every(x => /cotización|price/i.test(x.t)
             && (/Solana|Bitcoin|Ethereum|Cardano|Chainlink/.test(x.t) ? /24[ \u00a0]h/.test(x.t) : /última sesión disponible|last available session/.test(x.t)))
           && !/Solana/.test(r.hoy.text), JSON.stringify(r.hoy.rows));
         ok(`${T} QA · Escenarios: Microsoft −10 % ≈ −2,9 %, Top 3 ≈ −6,9 %, Acciones ≈ −5,1 %`, r.scn && Math.abs(r.scn.find(s => s.id === 'top1').impact + 2.9) < 0.01
           && Math.abs(r.scn.find(s => s.id === 'top3').impact + 6.9) < 0.01 && Math.abs(r.scn.find(s => s.id === 'class').impact + 5.1) < 0.01
-          && /−2[.,]9%/.test(r.scen.text) && /(compara su efecto en tus principales dependencias|compare its effect on your main dependencies)/.test(r.scen.text), JSON.stringify({ scn: r.scn, t: r.scen && r.scen.text }));
+          // RE-DECIDIDO (14-12): copy de v913 («Compara tus tres dependencias»).
+          && /−2[.,]9%/.test(r.scen.text) && /(Compara tus tres dependencias|Compare your three dependencies)/i.test(r.scen.text), JSON.stringify({ scn: r.scn, t: r.scen && r.scen.text }));
         // RE-DECIDIDO (V2.1): «Desde inicio» sólo cuando empieza de verdad antes que 30D;
         // con la rentabilidad recortada al régimen comparable coincide con 30D y no se duplica.
         ok(`${T} QA · Tu evolución ofrece 7D y 30D en rentabilidad, «Desde inicio» donde existe y las cinco métricas`, r.avail.return && /^7d,30d/.test(r.avail.return.join()) && (r.avail.top || []).indexOf('all') !== -1
@@ -360,6 +371,16 @@ for (const E of ENGINES) {
         ok(`${T} recarga y vuelta: métrica y escenario persisten, etiquetas idénticas; cero duplicados`, per.n === 1 && per.tags.join(',') === tags0 && Array.isArray(per.dups) && per.dups.length === 0
           && per.m === 'liquidity', JSON.stringify(per));
       }
+      // ═══ F2 · la cifra de Salud: acaba en su valor y nunca sale de [0, valor], aunque se anime dos veces ═══
+      { const hs = JSON.parse(await page.evaluate(`(async function(){
+          var v=[].slice.call(document.querySelectorAll('.intcc-score-val[data-score]')).filter(function(x){ return x.getBoundingClientRect().width>0; })[0];
+          if (!v) return JSON.stringify({ none: true });
+          var fin=+v.getAttribute('data-score'), settled=v.textContent, seen=[], root=v.closest('.aurix-intcc')||document.body;
+          var mo=new MutationObserver(function(){ seen.push(v.textContent); }); mo.observe(v, { childList:true, characterData:true, subtree:true });
+          _intccAnimateScoreRings(root); await new Promise(function(r){ setTimeout(r, 300); }); _intccAnimateScoreRings(root);
+          await new Promise(function(r){ setTimeout(r, 1700); }); mo.disconnect();
+          return JSON.stringify({ fin: fin, settled: settled, end: v.textContent, out: seen.filter(function(x){ var n=+x; return !(n>=0 && n<=fin); }).slice(0,5) }); })()`));
+        if (!hs.none) ok(`${T} F2 Salud: la cifra acaba en su valor y nunca sale de [0, valor]`, String(hs.fin) === hs.settled && String(hs.fin) === hs.end && hs.out.length === 0, JSON.stringify(hs)); }
       // ═══ F1 (14-12) · precisión y orden, medidos en el DOM (no regex sobre el código) ═══
       { const f1 = await page.evaluate(`(function(){
           var vis=function(e){ return e && e.getBoundingClientRect().width>0; }, num=function(x){ return parseFloat(String(x).replace(/\./g,'').replace(',','.')); };
@@ -385,9 +406,9 @@ for (const E of ENGINES) {
           const vv = JSON.parse(v);
           ok(`${T} F1 Variación del valor: el cambio no lleva porcentaje`, !vv || vv.m !== 'value' || !/%/.test(vv.delta), v);
           ok(`${T} F1 Variación del valor: sin rentabilidad separable no dice «subió/bajó»`, !vv || !/aún no hay datos|not enough data/i.test(vv.head) || !/subió|bajó|\brose\b|\bfell\b/.test(vv.head), v); }
-        if (w < 768) { await page.evaluate(`window.scrollTo(0, document.documentElement.scrollHeight)`); await page.waitForTimeout(250);
+        if (w < 768) { await page.evaluate(`document.documentElement.style.scrollBehavior='auto'; window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' })`); await page.waitForTimeout(250);
           const ft = JSON.parse(await page.evaluate(`(function(){ var d=[].slice.call(document.querySelectorAll('.aurix-intcc .intcc-disclaimer')).filter(function(e){ return e.getBoundingClientRect().width>0; }).pop(), n=document.querySelector('.bottom-nav');
-            return JSON.stringify({ b: d ? d.getBoundingClientRect().bottom : null, nav: n && n.getBoundingClientRect().height ? n.getBoundingClientRect().top : innerHeight }); })()`));
+            return JSON.stringify({ b: d ? d.getBoundingClientRect().bottom : null, nav: n && n.getBoundingClientRect().height ? n.getBoundingClientRect().top : innerHeight, sy: scrollY, sh: document.documentElement.scrollHeight, bh: document.body.scrollHeight, ih: innerHeight, ov: getComputedStyle(document.documentElement).overflowY + '/' + getComputedStyle(document.body).overflowY, lock: document.body.className.slice(0,120) }); })()`));
           ok(`${T} F1 móvil: la barra fija no tapa el pie legal`, ft.b == null || ft.b <= ft.nav + 0.5, JSON.stringify(ft)); }
       }
       // F1 · casos que una persona no garantiza: entradas preparadas, funciones reales.

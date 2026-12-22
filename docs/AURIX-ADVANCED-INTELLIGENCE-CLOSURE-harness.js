@@ -711,7 +711,7 @@ console.log('\n§6 · Salud visible desde el primer activo');
       const h = render(even).html;
       const t0 = textOf(h);
       return /data-health-state="two_positions"/.test(h)
-        && /100/.test((h.match(/class="intcc-score-val">([^<]*)</) || [, ''])[1])
+        && /100/.test((h.match(/class="intcc-score-val"[^>]*>([^<]*)</) || [, ''])[1])
         && /dos posiciones/i.test(t0)
         && !/A vigilar|Equilibrada|Estable|Débil/.test(t0)
         && attrs(h, 'class="intcc-chip is-(good)"').length === 0; })(),
@@ -739,11 +739,12 @@ console.log('\n§6 · Salud visible desde el primer activo');
 
   // La CARD, ejecutada.
   const rA = render(CUENTA_A);
+  // F2 (16-12): la cifra lleva `data-score` (destino de su animación); el patrón admite atributos.
   ok('6.6 CUENTA A publica la card de Salud con anillo, % y UN estado',
     /class="intcc-card-title intcc-hero-health-label"/.test(rA.html)
     && /class="intcc-health-badge/.test(rA.html)
     // v902 · la Salud se lee «30 / 100», no «30 %» (un % se confundía con rentabilidad).
-    && /class="intcc-score-val">\d+<\/span><span class="intcc-score-suffix">\/100/.test(rA.html),
+    && /class="intcc-score-val"[^>]*>\d+<\/span><span class="intcc-score-suffix">\/100/.test(rA.html),
     (rA.html.match(/intcc-score-val">[^<]*/) || [''])[0]);
   ok('6.7 y NADA debajo del estado: ni detalle de disponibilidad ni nota de contexto',
     !/intv8-disp-detail/.test(rA.html) && !/intv8-h-note/.test(rA.html));
@@ -1970,11 +1971,11 @@ console.log('\n§20 · lenguaje de producto');
         health: num(h, /data-health-state="([^"]*)"/),
         state: num(h, /data-intel-state="([^"]*)"/),
         pending: num(h, /data-review-pending="(\d+)"/),
-        score: num(h, /class="intcc-score-val">([^<]*)</),
+        score: num(h, /class="intcc-score-val"[^>]*>([^<]*)</),
         axes: num(h, /data-measured="(\d+)"/) });
       return sig(a) === sig(b); })(),
-    JSON.stringify([num(render(Object.assign({}, CUENTA_B, { lang: 'es' })).html, /class="intcc-score-val">([^<]*)</),
-                    num(render(Object.assign({}, CUENTA_B, { lang: 'en' })).html, /class="intcc-score-val">([^<]*)</)]));
+    JSON.stringify([num(render(Object.assign({}, CUENTA_B, { lang: 'es' })).html, /class="intcc-score-val"[^>]*>([^<]*)</),
+                    num(render(Object.assign({}, CUENTA_B, { lang: 'en' })).html, /class="intcc-score-val"[^>]*>([^<]*)</)]));
   // ── EL PERÍMETRO NO SE PUEDE PERDER, Y ESTE ASSERT LO FOSILIZABA ─────────
   // Mi primera versión mapeaba «Tu rendimiento invertible fue» → «Tu rendimiento
   // fue», y la revisión financiera lo declaró CRÍTICO: el denominador de esa cifra
