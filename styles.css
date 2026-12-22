@@ -21557,7 +21557,7 @@ body.gs-open { overflow: hidden; }
   .intv12-qcard    { order: 2; }
   /* V7 · ORDEN MÓVIL: Factores antes que Radar (el DOM ya los emite así en ≤1023 px). */
   .intcc-drivers   { order: 3; }
-  .intcc-radar     { order: 4; }
+  .intcc-radar     { order: 18; }   /* F3+ · el Radar baja tras «Tus récords» (17) */
   .intcc-explore   { order: 5; }
   /* §6 — el comparador va DETRÁS del Radar y DELANTE de «Lo que importa hoy».
      Mi primer intento fue darle el MISMO `order` que `.intcc-watch` y dejar que
@@ -21575,7 +21575,7 @@ body.gs-open { overflow: hidden; }
   .intv5-structure { order: 11; }
   .intv4-changed   { order: 13; }
   .intv4-discovery { order: 14; }
-  .intcc-disclaimer { order: 18; }   /* F3 · «Tus récords» entra en el 17, justo tras «Otras medidas» */
+  .intcc-disclaimer { order: 19; }   /* F3 · Récords 17 y Radar 18, tras «Otras medidas»; el aviso, al final */
 }
 @media (max-width: 640px) {
   /* Bloque 12 — clear the bottom nav (safe area) so last cards aren't hidden */
@@ -35317,3 +35317,17 @@ body.aurix-skeleton #totalValue.skeleton::after { display: none; }   /* una sola
   color: rgba(214,226,248,0.92); background: rgba(92,156,255,0.07); border: 1px solid rgba(92,156,255,0.18); }
 /* F3 · ¿Y si…? a 0 %: la lectura se oculta sin colapsar (altura constante en todo el recorrido). */
 .intv9-hero.is-zero [data-hero-k], .intv9-hero.is-zero [data-hero-w], .intv9-hero.is-zero [data-hero-delta] { visibility: hidden; }
+
+/* F3+ (founder 22-12) · EL RADAR, EN UN SITIO SECUNDARIO. Es la pieza visual, no una lectura:
+   la fila principal queda para Factores y Explora (mitad y mitad) y el Radar baja al final,
+   junto a «Tus récords» (récords a la izquierda, Radar a la derecha). Sin récords, ocupa la fila. */
+@media (min-width: 1024px) {
+  .aurix-intcc.aurix-intv21.aurix-intv21 > .intcc-drivers { grid-column: 1 / 7; }
+  .aurix-intcc.aurix-intv21.aurix-intv21 > .intcc-explore { grid-column: 7 / 13; }
+  .aurix-intcc.aurix-intv21.aurix-intv21:not(:has(> .intcc-explore)) > .intcc-drivers { grid-column: 1 / 13; }
+  .aurix-intcc.aurix-intv21.aurix-intv21 > .intcc-radar { grid-column: 7 / 13; grid-row: auto; align-self: stretch; }
+  .aurix-intcc.aurix-intv21.aurix-intv21:has(> .intcc-radar) > .intv23-rec { grid-column: 1 / 7; align-self: stretch; }
+  .aurix-intcc.aurix-intv21.aurix-intv21:not(:has(> .intv23-rec)) > .intcc-radar { grid-column: 1 / 13; }
+  /* Pieza secundaria: la figura no crece con la card (a ancho completo medía ~560 px). */
+  .aurix-intcc.aurix-intv21.aurix-intv21 > .intcc-radar .intcc-radar-stage { max-width: 380px; margin-left: auto; margin-right: auto; }
+}

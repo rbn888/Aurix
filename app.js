@@ -82254,7 +82254,9 @@ function _renderIntelligenceCommandCenter() {
       ${/* V7 · ORDEN MÓVIL (≤1023 px): Factores ANTES que Radar, en el DOM (teclado y
             lector siguen lo que se ve). Escritorio pinea sus celdas por rejilla y
             conserva Radar → Factores → Explora. Cruzar el breakpoint repinta. */''}
-      ${(typeof _intv7Narrow === 'function' && _intv7Narrow()) ? driversHtml + radarHtml : radarHtml + driversHtml}
+      ${/* F3+ (founder 22-12) · el Radar es la pieza VISUAL, no una lectura: deja la fila principal
+            a Factores y Explora y baja junto a «Tus récords». */''}
+      ${driversHtml}
       ${exploreHtml}
       ${/* ORDEN DEFINITIVO (DOM = visual = teclado = lector): Evolución y
             Hoy forman la fila de lectura (⅔ | ⅓); Dependencias, a ancho completo. */''}
@@ -82269,6 +82271,7 @@ function _renderIntelligenceCommandCenter() {
       ${discoveryHtml}
       ${logHtml}
       ${(typeof _intv23RecordsHtml === 'function') ? _intv23RecordsHtml(esc) : ''}
+      ${radarHtml}
       ${/* CHECKPOINT J — el pie publica SÓLO la advertencia de producto. La
             limitación técnica que colgaba aquí se ha ido a la card de Factores,
             que es el análisis que limita. */''}
