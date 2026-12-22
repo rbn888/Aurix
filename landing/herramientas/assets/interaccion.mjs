@@ -97,6 +97,18 @@ export function activar(calcular, comparador) {
   document.addEventListener('click', e => { if (!e.target.closest('.help')) cerrarAyudas(); });
   document.addEventListener('keydown', e => { if (e.key === 'Escape') cerrarAyudas(); });
 
+  // AUR-031 · Coma decimal. Chrome descarta en silencio la «,» en un campo numérico («12486,5» pasaba a 124865 y el
+  // resultado salía mal, sin error). Se convierte en punto al escribirla o pegarla; un número con separador de miles
+  // («12.486,50») se sigue rechazando con su mensaje, nunca se reinterpreta.
+  const numerico = e => e.target instanceof HTMLInputElement && e.target.type === 'number';
+  panel.addEventListener('keydown', e => {
+    if (e.key === ',' && numerico(e) && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); document.execCommand('insertText', false, '.'); }
+  });
+  panel.addEventListener('paste', e => {
+    const texto = (e.clipboardData && e.clipboardData.getData('text')) || '';
+    if (numerico(e) && /^\s*[+-]?\d+,\d+\s*$/.test(texto)) { e.preventDefault(); document.execCommand('insertText', false, texto.trim().replace(',', '.')); }
+  });
+
   panel.querySelector('fieldset').disabled = false;
   panel.addEventListener('input', actualizar);
 }
