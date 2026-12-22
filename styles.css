@@ -31685,7 +31685,8 @@ body.onb-addflow #liquidityOverlay .btn-submit { background: linear-gradient(180
 .intv5-sim .intv5-sim-bar .intv5-sim-fill { opacity: calc(0.55 + 0.45 * var(--sim-k, 0.2)); }
 /* CIERRE · el esqueleto de Explora tiene la geometría de las preguntas reales: entre
    1024 y 1279 px las etiquetas ocupan dos líneas. */
-@media (min-width: 1024px) and (max-width: 1279px) { .intcc-explore.is-pending .intv3-sk-list > .intv3-sk { height: 64px; } }
+/* (22-12 · retirado: con el Radar fuera de la fila, Explora ocupa media fila y sus preguntas
+   caben en una línea también entre 1024 y 1279 px; los 64 px dejaban un salto de 40 px.) */
 
 /* ════════════════════════════════════════════════════════════════════════════
    CIERRE VISUAL · EVOLUCIÓN — la «cuña» junto al último punto

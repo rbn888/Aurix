@@ -889,10 +889,11 @@ for (const E of ENGINES) {
       var mono=true; for (var i=1;i<tops.length;i++) if (tops[i][0] < tops[i-1][0] - 1 || (Math.abs(tops[i][0]-tops[i-1][0])<=1 && tops[i][1] < tops[i-1][1])) mono=false;
       return JSON.stringify({ names: names, mono: mono }); })()`));
     const ix = (n) => O.names.indexOf(n);
-    if (WF < 1024) ok(`${T} orden móvil: Factores → Radar → Explora → Evolución → Hoy → Dependencias (DOM = visual)`,
-      ix('intcc-drivers') < ix('intcc-radar') && ix('intcc-radar') < ix('intcc-explore') && ix('intcc-explore') < ix('intcc-timeline') && ix('intcc-timeline') < ix('intcc-watch') && ix('intcc-watch') < ix('intv21-scen') && O.mono, JSON.stringify(O));
-    else ok(`${T} escritorio: Radar | Factores | Explora → Evolución | Hoy → Dependencias, DOM = visual`,
-      ix('intcc-radar') < ix('intcc-drivers') && ix('intcc-drivers') < ix('intcc-explore') && ix('intcc-timeline') < ix('intcc-watch') && O.mono, JSON.stringify(O));
+    // RE-DECIDIDO (founder 22-12): el Radar es la pieza visual y baja al final (tras Dependencias).
+    if (WF < 1024) ok(`${T} orden móvil: Factores → Explora → Evolución → Hoy → Dependencias → … → Radar (DOM = visual)`,
+      ix('intcc-drivers') < ix('intcc-explore') && ix('intcc-explore') < ix('intcc-timeline') && ix('intcc-timeline') < ix('intcc-watch') && ix('intcc-watch') < ix('intv21-scen') && ix('intv21-scen') < ix('intcc-radar') && O.mono, JSON.stringify(O));
+    else ok(`${T} escritorio: Factores | Explora → Evolución | Hoy → Dependencias → … → Radar, DOM = visual`,
+      ix('intcc-drivers') < ix('intcc-explore') && ix('intcc-timeline') < ix('intcc-watch') && ix('intv21-scen') < ix('intcc-radar') && O.mono, JSON.stringify(O));
     // FACTORES: sin «Tu mayor inversión es X»; ≤ 2 lecturas; nada literal del Hero.
     const F = JSON.parse(await page.evaluate(`(function(){ var d=document.querySelector('.intcc-drivers'); var tags=[].slice.call(document.querySelectorAll('.intv21-tag')).map(function(t){ return t.getAttribute('data-tag'); });
       return JSON.stringify({ lead: !!d.querySelector('.intcc-drv-explain'), n: d.querySelectorAll('.intv15-drv-factor').length, f: [].slice.call(d.querySelectorAll('.intv15-drv-factor')).map(function(x){ return x.getAttribute('data-factor'); }), tags: tags, rows: d.querySelectorAll('.intcc-drv-row').length }); })()`));
@@ -1353,8 +1354,9 @@ for (const E of ENGINES) {
       })()`));
       // RE-DECIDIDO (V5): Evolución → Hoy → Dependencias. RE-DECIDIDO (V7): en ≤1023 px,
       // Factores ANTES que Radar (orden móvil del SPEC, también en el DOM).
-      const WANT = w < 1024 ? ['hero', 'drivers', 'radar', 'explore', 'evo', 'today', 'scen'] : ['hero', 'radar', 'drivers', 'explore', 'evo', 'today', 'scen'];
-      ok(`${T} orden definitivo en el DOM: Hero → ${w < 1024 ? 'Factores → Radar' : 'Radar → Factores'} → Explora → Evolución → Hoy → Dependencias`, JSON.stringify(L.dom.filter((k, i, a) => a.indexOf(k) === i)) === JSON.stringify(WANT.filter(k => L.dom.indexOf(k) !== -1)), JSON.stringify(L.dom));
+      // RE-DECIDIDO (founder 22-12): el Radar baja al final en los dos anchos.
+      const WANT = ['hero', 'drivers', 'explore', 'evo', 'today', 'scen', 'radar'];
+      ok(`${T} orden definitivo en el DOM: Hero → Factores → Explora → Evolución → Hoy → Dependencias → Radar`, JSON.stringify(L.dom.filter((k, i, a) => a.indexOf(k) === i)) === JSON.stringify(WANT.filter(k => L.dom.indexOf(k) !== -1)), JSON.stringify(L.dom));
       ok(`${T} el orden visual coincide con el del DOM`, JSON.stringify(L.visual.filter((k, i, a) => a.indexOf(k) === i)) === JSON.stringify(L.dom.filter((k, i, a) => a.indexOf(k) === i)), JSON.stringify({ d: L.dom, v: L.visual }));
       ok(`${T} todos los títulos de sección comparten token (tamaño, peso, tracking, color)`, new Set(L.titles).size === 1, JSON.stringify(Array.from(new Set(L.titles))));
       // RE-DECIDIDO (V5): sin insignia ni nota; los tres resultados siempre visibles —en fila

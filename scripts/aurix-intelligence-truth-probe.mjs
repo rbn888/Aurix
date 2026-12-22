@@ -404,18 +404,19 @@ for (const [ENG, launcher] of [['CR', chromium], ['WK', webkit]]) {
       ok(`${tag} escritorio · Salud e Inteligencia comparten la primera fila`,
         row(B.health, B.hero) || !B.health,
         JSON.stringify({ health: B.health, hero: B.hero }));
-      ok(`${tag} escritorio · Radar · Factores · Explora en una fila`,
-        row(B.radar, B.drivers) && row(B.drivers, B.explore),
+      // RE-DECIDIDO (founder 22-12): la fila principal es Factores | Explora; el Radar baja al final.
+      ok(`${tag} escritorio · Factores · Explora en una fila, y el Radar debajo de Hoy`,
+        row(B.drivers, B.explore) && (!B.radar || (B.today && B.radar.t > B.today.t)),
         JSON.stringify({ radar: B.radar, drivers: B.drivers, explore: B.explore }));
       ok(`${tag} escritorio · Hoy y Evolución en una fila, y DEBAJO de esa`,
-        row(B.today, B.evolution) && B.today && B.radar && B.today.t > B.radar.t,
+        row(B.today, B.evolution) && B.today && B.drivers && B.today.t > B.drivers.t,
         JSON.stringify({ today: B.today, evolution: B.evolution }));
       ok(`${tag} escritorio · «Qué ha cambiado» a ancho completo y debajo`,
         // Re-decidido (founder, 2026-09-30): si todo lo que cambió ya lo titula «Hoy», la card
         // no se pinta (`data-changed-state = intv4_changed_all_published`) y no hay nada que medir.
         (B.changedState === 'intv4_changed_all_published' && !B.changed) || (B.changed && B.today && B.changed.t >= B.today.t
-        && B.radar && B.explore && B.changed.w >= (B.explore.r - B.radar.l) - 2),
-        JSON.stringify({ changed: B.changed, state: B.changedState, span: B.explore && B.radar ? B.explore.r - B.radar.l : null }));
+        && B.drivers && B.explore && B.changed.w >= (B.explore.r - B.drivers.l) - 2),
+        JSON.stringify({ changed: B.changed, state: B.changedState, span: B.explore && B.drivers ? B.explore.r - B.drivers.l : null }));
     }
     // ── §DISEÑO · ALTURA SEGÚN CONTENIDO ───────────────────────────────────
     // «Hoy» no puede ser una card alta medio vacía. Se mide el hueco muerto: la
