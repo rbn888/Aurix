@@ -367,6 +367,20 @@
     return { open: ledgerState === 'open' && now < until, until: until, remaining: Math.max(0, until - now), first: false };
   }
 
+  // Invitación EMITIDA: su caducidad se congela al emitirse (`expiresAt`, hora del servidor) y no cambia aunque
+  // después se cambie la duración configurada. `issued` = null → aún no emitida (no se ha visto la tarjeta);
+  // `issued.expiresAt === null` → emitida sin caducidad (sin reloj).
+  function invitationAt(issued, now, ledgerState) {
+    var open = ledgerState === 'open';
+    if (!issued) return { open: open, issued: false, until: null, remaining: null };
+    if (issued.expiresAt === null) return { open: open, issued: true, until: null, remaining: null, noExpiry: true };
+    return { open: open && now < issued.expiresAt, issued: true, until: issued.expiresAt, remaining: Math.max(0, issued.expiresAt - now) };
+  }
+  function issueInvitation(now, durationMinutes) {
+    return { issuedAt: now, durationMinutes: durationMinutes == null ? null : durationMinutes,
+             expiresAt: durationMinutes == null ? null : now + durationMinutes * 60000 };
+  }
+
   // Plaza que se le ofrece: la siguiente libre de la tanda abierta («Plaza 5 de 20»). Es el número REAL de
   // ocupación (confirmadas, reservas y retenciones vigentes) + 1; sin cupo, no hay número que ofrecer.
   function seatOffer(L, now) {
@@ -390,7 +404,7 @@
     grace: grace, firstPaymentAt: firstPaymentAt,
     resolve: resolve, choose: choose,
     catalogTotal: catalogTotal, offerHeadline: offerHeadline, cohortCopy: cohortCopy,
-    INVITE_MS: INVITE_MS, invitation: invitation, seatOffer: seatOffer
+    INVITE_MS: INVITE_MS, invitation: invitation, invitationAt: invitationAt, issueInvitation: issueInvitation, seatOffer: seatOffer
   };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.AurixFounders = api;

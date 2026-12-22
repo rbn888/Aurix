@@ -324,6 +324,17 @@ ok('1.9 original: días 0, 1, 8 … 57 desde el pago',
   ok('10.9 duración de 10 h: abierta a las 9 h 59 min y cerrada a las 10 h exactas',
      F.invitation(T0, T0 + 10 * H - 60000, 'open', 10).open && !F.invitation(T0, T0 + 10 * H, 'open', 10).open &&
      F.invitation(T0, T0 + 10 * H - 60000, 'open', 10).remaining === 60000);
+  const inv15 = F.issueInvitation(T0, 15 * 60);
+  ok('10.10 la invitación congela su caducidad al emitirse (15 h)', inv15.expiresAt === T0 + 15 * H);
+  // Rubén cambia la duración a 10 h DESPUÉS de emitirla: la ya emitida no cambia.
+  const later10 = F.issueInvitation(T0 + H, 10 * 60);
+  ok('10.11 cambiar la duración no altera las invitaciones vigentes', F.invitationAt(inv15, T0 + 12 * H, 'open').open &&
+     !F.invitationAt(later10, T0 + 12 * H, 'open').open);
+  ok('10.12 aún no emitida (tarjeta no vista): sin reloj en marcha', F.invitationAt(null, T0, 'open').issued === false &&
+     F.invitationAt(null, T0, 'open').remaining === null);
+  const forever = F.issueInvitation(T0, null);
+  ok('10.13 «sin caducidad»: abierta siempre mientras haya plazas, sin reloj', F.invitationAt(forever, T0 + 999 * D, 'open').open &&
+     F.invitationAt(forever, T0, 'open').noExpiry === true && !F.invitationAt(forever, T0, 'complete').open);
   ok('10.4 sin plazas no hay invitación aunque queden horas', !F.invitation(T0, T0 + H, 'complete').open && !F.invitation(T0, T0 + H, 'all_reserved').open);
 }
 

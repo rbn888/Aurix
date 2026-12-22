@@ -178,8 +178,7 @@
   .perks3 li { display: grid; grid-template-columns: 36px minmax(0, 1fr); gap: 12px; align-items: center; }
   .perks3 { gap: 10px; }
   .perks3 li { grid-template-columns: 18px minmax(0, 1fr) !important; align-items: start !important; gap: 12px !important; }
-  .perks3 .pic { width: 18px; height: 18px; margin-top: 2px; fill: none; stroke: rgb(var(--gold)); stroke-width: 1.5;
-                 stroke-linecap: round; stroke-linejoin: round; opacity: .95; }
+  .perks3 .pic { width: 16px; height: 16px; margin-top: 3px; filter: drop-shadow(0 0 6px rgba(var(--gold), .55)); }
   .perks3 span { font-size: 13px; line-height: 1.35; color: var(--text-2); }
   .perks3 b { display: block; font-size: 15px; color: var(--text-bright); }
   /* Índice de cursos: celdas propias, número en dorado, dos columnas; respira sin ocupar más alto. */
@@ -238,12 +237,26 @@
   var TRIAL_END = NOW + 30 * D;
   var LOGO = '<svg viewBox="0 0 64 64" aria-hidden="true"><defs><radialGradient id="b" cx="32" cy="10" r="62" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#17264a"/><stop offset=".55" stop-color="#0a1124"/><stop offset="1" stop-color="#05070f"/></radialGradient><linearGradient id="s" gradientUnits="userSpaceOnUse" x1="18" y1="16" x2="46" y2="48"><stop offset="0" stop-color="#e3f0ff"/><stop offset=".45" stop-color="#8fc2ff"/><stop offset="1" stop-color="#3f8cff"/></linearGradient></defs><rect width="64" height="64" fill="url(#b)"/><path d="M20 45 L31 19 a1.6 1.6 0 0 1 3 0 L45 45" fill="none" stroke="url(#s)" stroke-width="5.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
-  var SEEN_KEY = 'aurix_founders_sim_first_seen';
-  function firstSeenStore() {
-    var t = null;
-    try { t = Number(localStorage.getItem(SEEN_KEY)) || null; } catch (e) {}
-    if (t == null) { t = Date.now(); try { localStorage.setItem(SEEN_KEY, String(t)); } catch (e) {} }
-    return t;
+  // Invitación emitida: se guarda UNA vez con su caducidad congelada (en producción, academy.offer_first_seen() en el
+  // servidor; aquí, el navegador para la simulación). Cambiar la duración después sólo afecta a invitaciones nuevas.
+  var ISSUED_KEY = 'aurix_founders_sim_invitation';
+  function issuedLoad() { try { var v = JSON.parse(localStorage.getItem(ISSUED_KEY) || 'null'); return v && v.issuedAt ? v : null; } catch (e) { return null; } }
+  function issueNow() {
+    var v = F.issueInvitation(Date.now(), S.hours * 60);
+    try { localStorage.setItem(ISSUED_KEY, JSON.stringify(v)); } catch (e) {}
+    return v;
+  }
+  // El reloj arranca SÓLO cuando el bloque de la oferta está a la vista de verdad (en pantalla y con la pestaña visible).
+  var watcher = null;
+  function armClock(card) {
+    if (S.issued || !window.IntersectionObserver) { if (!S.issued && !window.IntersectionObserver) S.issued = issueNow(); return; }
+    var target = card.querySelector('.urgency'); if (!target) return;
+    if (watcher) watcher.disconnect();
+    var seen = false;
+    var tryIssue = function () { if (seen && document.visibilityState === 'visible' && !S.issued) { S.issued = issueNow(); watcher.disconnect(); tick(); } };
+    watcher = new IntersectionObserver(function (es) { seen = es.some(function (e) { return e.isIntersecting && e.intersectionRatio >= .6; }); tryIssue(); }, { threshold: [0, .6, 1] });
+    watcher.observe(target);
+    document.addEventListener('visibilitychange', tryIssue);
   }
   // Reloj en tres cifras (horas · min · seg). La hora de inicio y la duración vienen del servidor en producción.
   function parts(ms) { var t = Math.max(0, Math.floor(ms / 1000)), p = function (n) { return (n < 10 ? '0' : '') + n; };
@@ -273,9 +286,8 @@
     var s = Math.max(0, Math.floor(ms / 1000)), p = function (n) { return (n < 10 ? '0' : '') + n; };
     return p(Math.floor(s / 3600)) + ':' + p(Math.floor(s / 60) % 60) + ':' + p(s % 60);
   }
-  setInterval(function () {
-    if (document.getElementById('cdH') && S.firstSeen != null) paintClock(F.invitation(S.firstSeen, Date.now(), S.cohort, S.hours).remaining);
-  }, 1000);
+  function tick() { if (document.getElementById('cdH') && S.issued) paintClock(F.invitationAt(S.issued, Date.now(), S.cohort).remaining); }
+  setInterval(tick, 1000);
   function legal() {
     return '<p class="legal">0 € hoy. Método de pago necesario. Desde el ' + fmtDate(TRIAL_END) + ', ' + price() + ' cada ' + period() +
            ', con renovación automática. Cancela antes del primer cobro para evitarlo.</p>';
@@ -317,23 +329,19 @@
     founders: function () {
       var h = F.offerHeadline({ purchasable: S.sell });
       if (S.cohort !== 'open') return SCREENS.noseat();
-      // El reloj NO se reinicia: la primera vista se guarda (en producción, en el servidor con su hora:
-      // academy.offer_first_seen(); aquí, en el navegador para la simulación) y se reutiliza siempre.
-      if (S.firstSeen == null) S.firstSeen = firstSeenStore();
-      var inv = F.invitation(S.firstSeen, Date.now(), S.cohort, S.hours);
+      // El reloj NO se reinicia: la invitación se emite una vez (con su caducidad congelada) y se reutiliza siempre.
+      if (S.issued === undefined) S.issued = issuedLoad();
+      var inv = F.invitationAt(S.issued, Date.now(), S.cohort);
+      if (!inv.issued) inv.remaining = S.hours * 3600000;        // aún sin ver: se muestra la duración completa, parada
       var so = seatOffer();
       if (!so) return SCREENS.noseat();
       if (!inv.open) return SCREENS.expired();
       var seal = h.key === 'value' ? '<b data-v="+700 €" aria-label="+700 €">+700 €</b><span>en cursos</span>' : '<b>Todos</b><span>los cursos</span>';
       var p = S.annual ? '69,99 €/año' : '7,99 €/mes';
-      // Iconos sutiles: trazo fino dorado, 18 px, sin caja ni relleno; acompañan al título, no compiten con él.
-      var G = '';
-      var ICON = {
-        library: '<rect x="4" y="5" width="4" height="14" rx=".8"/><rect x="9.6" y="5" width="4" height="14" rx=".8"/><path d="m15.2 6.4 3.6-1 3.2 13.2-3.6 1Z"/>',
-        network: '<circle cx="8.5" cy="9" r="3"/><circle cx="15.5" cy="9" r="3"/><path d="M3.5 19c.7-2.9 2.7-4.5 5-4.5s4.3 1.6 5 4.5M10.5 19c.7-2.9 2.7-4.5 5-4.5s4.3 1.6 5 4.5"/>',
-        shield:  '<path d="M12 3.2 18.6 5.8v5.1c0 4.3-2.8 7.7-6.6 9.2-3.8-1.5-6.6-4.9-6.6-9.2V5.8Z"/><path d="m9.7 14.6 2.3-5.8 2.3 5.8"/>'
-      };
-      var ic = function (k) { return '<svg class="pic" viewBox="0 0 24 24" aria-hidden="true">' + ICON[k] + '</svg>'; };
+      // Una estrella dorada de cuatro puntas señala cada ventaja (decisión de Rubén): sencilla y de la marca.
+      var ic = function () { return '<svg class="pic" viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="gS" x1="0" y1="0" x2="0" y2="1">' +
+        '<stop offset="0" stop-color="#fff3d6"/><stop offset=".6" stop-color="#e2bd78"/><stop offset="1" stop-color="#b8893f"/></linearGradient></defs>' +
+        '<path d="M12 2.5c.5 4.6 2.4 6.9 9.5 9.5-7.1 2.6-9 4.9-9.5 9.5-.5-4.6-2.4-6.9-9.5-9.5 7.1-2.6 9-4.9 9.5-9.5Z" fill="url(#gS)"/></svg>'; };
       return '<div class="center"><span class="eyebrow">Enhorabuena · Eres de los 20 primeros</span>' +
         '<h1>Te regalamos Aurix Academy</h1>' +
         '<div class="seal">' + seal + '</div></div>' +
@@ -470,7 +478,7 @@
     var card = $('card');
     card.className = 'card' + (k === 'welcome' || k === 'free' || k === 'home' ? '' : ' is-founders') + (reveal ? ' reveal' : ' swap');
     card.innerHTML = SCREENS[k]();
-    if (k === 'founders') countUp(card.querySelector('.seal b'));
+    if (k === 'founders') { countUp(card.querySelector('.seal b')); armClock(card); }
     $('go').value = LABELS[k] ? k : '';
     if (reveal) card.focus({ preventScroll: true });
   }
@@ -478,7 +486,7 @@
   $('go').onchange = function (e) { show(e.target.value); };
   $('pilot').onchange = function (e) { S.pilot = e.target.checked; S.course = null; show(S.screen); };
   $('sell').onchange = function (e) { S.sell = e.target.checked; show(S.screen); };
-  $('resetClock').onclick = function () { try { localStorage.removeItem(SEEN_KEY); } catch (e) {} S.firstSeen = null; show(S.screen); };
+  $('resetClock').onclick = function () { try { localStorage.removeItem(ISSUED_KEY); } catch (e) {} S.issued = null; show(S.screen); };
   $('hours').onchange = function (e) { S.hours = Number(e.target.value); show(S.screen); };
   $('occ').onchange = function (e) { S.occupied = Number(e.target.value); show(S.screen); };
   $('cohort').onchange = function (e) { S.cohort = e.target.value; show(S.screen); };

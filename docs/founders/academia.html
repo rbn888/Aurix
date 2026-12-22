@@ -43,6 +43,12 @@
   .entry b { display: block; color: var(--text-bright); font-size: 16px; }
   .entry span { font-size: 13.5px; color: var(--text-2); }
   .entry em { margin-left: auto; font-style: normal; font-size: 22px; color: rgb(var(--gold)); }
+  .recover { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 10px 14px; cursor: pointer; text-align: left;
+             border-radius: 14px; border: 1px solid rgba(var(--gold), .28); background: rgba(var(--gold), .05); font-size: 13.5px; color: #d8e2f6; }
+  .recover b { color: rgb(var(--gold)); font-variant-numeric: tabular-nums; }
+  .recover em { margin-left: auto; font-style: normal; font-weight: 700; color: rgb(var(--gold)); }
+  .rstar { flex: none; width: 12px; height: 12px; background: linear-gradient(180deg, #fff3d6, #c99a4a);
+           clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%); filter: drop-shadow(0 0 4px rgba(var(--gold), .6)); }
   .ghost { height: 120px; border-radius: 18px; background: var(--cell); border: 1px solid var(--line); display: grid; place-items: center; color: var(--text-3); font-size: 13px; }
 
   /* Portada de la academia */
@@ -140,7 +146,24 @@
 (function () {
   'use strict';
   var F = window.AurixFounders, DATA = window.AURIX_ACADEMY_CATALOG, D = F.DAY;
-  var NOW = Date.now(), firstSeen = null;
+  var NOW = Date.now(), issued;
+  // Misma invitación que el embudo (una por cuenta, caducidad congelada al emitirse). En producción: offer_status().
+  var ISSUED_KEY = 'aurix_founders_sim_invitation', HOURS = 15;
+  function issuedLoad() { try { var v = JSON.parse(localStorage.getItem(ISSUED_KEY) || 'null'); return v && v.issuedAt ? v : null; } catch (e) { return null; } }
+  function issueNow() { var v = F.issueInvitation(Date.now(), HOURS * 60); try { localStorage.setItem(ISSUED_KEY, JSON.stringify(v)); } catch (e) {} return v; }
+  issued = issuedLoad();
+  function remaining() { var inv = F.invitationAt(issued, Date.now(), cohort()); return inv.issued ? inv.remaining : HOURS * 3600000; }
+  function offerOpen() { return F.invitationAt(issued, Date.now(), cohort()).open; }
+  // El reloj arranca sólo cuando la oferta está a la vista (en pantalla y con la pestaña visible).
+  var watcher = null;
+  function armClock() {
+    var el = document.querySelector('.offer'); if (!el || issued) return;
+    if (!window.IntersectionObserver) { issued = issueNow(); return; }
+    if (watcher) watcher.disconnect();
+    var seen = false, go = function () { if (seen && document.visibilityState === 'visible' && !issued) { issued = issueNow(); watcher.disconnect(); } };
+    watcher = new IntersectionObserver(function (es) { seen = es.some(function (e) { return e.isIntersecting && e.intersectionRatio >= .6; }); go(); }, { threshold: [0, .6, 1] });
+    watcher.observe(el); document.addEventListener('visibilitychange', go);
+  }
   var SEAT = { number: 5, capacity: 20 };        // simulación: 4 plazas ocupadas; en producción, academy.offer_status()
   var who = 'free', route = 'panel', courseId = null;
   var LOCK = '<svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M5 7V5a3 3 0 0 1 6 0v2h.5A1.5 1.5 0 0 1 13 8.5v5A1.5 1.5 0 0 1 11.5 15h-7A1.5 1.5 0 0 1 3 13.5v-5A1.5 1.5 0 0 1 4.5 7H5Zm1.5 0h3V5a1.5 1.5 0 0 0-3 0v2Z"/></svg>';
@@ -180,10 +203,8 @@
     if (r.state === 'trial_reserved') return '<div class="state"><span class="dot"></span><div><b>Tu plaza de fundador está reservada</b><br><span>Tus cursos se abren el ' +
       fmtDate(NOW + 20 * D) + '.</span></div></div>';
     if (cohort() !== 'open') return '<div class="state"><div><b>' + F.cohortCopy(cohort()) + '</b><br><span>Muy pronto podrás comprar cada curso por separado.</span></div></div>';
-    // Misma primera vista que el embudo: el reloj es UNO por cuenta y no se reinicia al volver otro día.
-    if (firstSeen == null) { try { firstSeen = Number(localStorage.getItem('aurix_founders_sim_first_seen')) || null; } catch (e) {}
-      if (firstSeen == null) { firstSeen = Date.now(); try { localStorage.setItem('aurix_founders_sim_first_seen', String(firstSeen)); } catch (e) {} } }
-    var inv = F.invitation(firstSeen, Date.now(), cohort());
+    if (!offerOpen()) return '<div class="state"><div><b>Tu invitación de fundador ha caducado</b><br><span>Aurix Premium sigue disponible.</span></div></div>';
+    var inv = { remaining: remaining() };
     var h = F.offerHeadline({ purchasable: true });
     return '<div class="offer"><span class="eyebrow" style="justify-self:center">Enhorabuena · Eres de los 20 primeros</span>' +
       '<h3>Te regalamos Aurix Academy con tu Premium</h3>' +
@@ -194,10 +215,17 @@
       '<button type="button" class="cta" data-a="claim">Consíguelo ya</button></div>';
   }
 
+  // Aviso discreto en el Panel para volver a la oferta si ya la vio y sigue vigente. No arranca el reloj.
+  function recoverNotice() {
+    if (who !== 'free' || !issued || !offerOpen()) return '';
+    return '<button type="button" class="recover" data-a="academy"><span class="rstar" aria-hidden="true"></span>' +
+      '<span>Tu plaza de fundador te espera · <b id="cd">' + hms(remaining()) + '</b></span><em>Ver</em></button>';
+  }
+
   var VIEWS = {
     panel: function () {
       return { top: LOGO + '<h1>Panel</h1>',
-        body: '<div class="ghost">Tu patrimonio</div>' +
+        body: '<div class="ghost">Tu patrimonio</div>' + recoverNotice() +
           '<button type="button" class="entry" data-a="academy"><span class="gem"><i></i></span><span><b>Aurix Academy</b><span>Cursos para invertir con criterio</span></span><em>›</em></button>' +
           '<div class="ghost">Intelligence · Lo que importa</div>' };
     },
@@ -237,8 +265,9 @@
     var v = VIEWS[route]();
     $('top').innerHTML = v.top; $('view').innerHTML = v.body;
     window.scrollTo(0, 0);
+    armClock();
   }
-  setInterval(function () { var el = $('cd'); if (el && firstSeen != null) el.textContent = hms(F.invitation(firstSeen, Date.now(), cohort()).remaining); }, 1000);
+  setInterval(function () { var el = $('cd'); if (el && issued) { el.textContent = hms(remaining()); if (!offerOpen()) render(); } }, 1000);
   document.addEventListener('click', function (e) {
     var b = e.target.closest('[data-a]'); if (!b) return;
     var a = b.getAttribute('data-a');
