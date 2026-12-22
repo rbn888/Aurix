@@ -1,0 +1,270 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Aurix Founders · prototipo</title>
+<style>
+  :root {
+    --elev-0: #040507; --card-top: #0f1830; --card-mid: #0a1020; --card-low: #080c18;
+    --blue: #4A82F0; --blue-fill: #356CDA; --blue-soft: #8fb3ff; --gold: 222,190,130;
+    --text-bright: #fff; --text: #e8ecf4; --text-2: #b8bfcc; --text-3: #9097a6;
+    --line: rgba(125,165,255,0.34); --cell: #070b16; --ok: #6fd6a0; --warn: #f3c26b;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; background: var(--elev-0); color: var(--text);
+         font: 15px/1.5 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif; }
+  .sim { max-width: 980px; margin: 0 auto; padding: 12px 16px; display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center;
+         font-size: 12.5px; color: var(--text-3); border-bottom: 1px dashed #263048; }
+  .sim strong { color: var(--warn); letter-spacing: .08em; font-size: 11px; text-transform: uppercase; }
+  .sim select, .sim button { font: inherit; color: var(--text); background: #111829; border: 1px solid #2B3140; border-radius: 8px; padding: 6px 8px; min-height: 32px; }
+  .sim label { display: inline-flex; gap: 6px; align-items: center; }
+  .stage { display: grid; place-items: start center; padding: 24px 16px 48px; }
+  .card { position: relative; width: min(440px, 100%); display: flex; flex-direction: column; gap: 14px; padding: 22px 22px 16px;
+          border-radius: 22px; border: 1px solid var(--line); box-shadow: 0 30px 80px -20px rgba(0,0,0,.7);
+          background: radial-gradient(90% 46% at 50% 0%, rgba(77,141,255,.28), transparent 70%),
+                      linear-gradient(180deg, var(--card-top) 0%, var(--card-mid) 46%, var(--card-low) 100%); }
+  .card.is-founders { border-color: rgba(var(--gold), .42);
+          background: radial-gradient(90% 40% at 50% 0%, rgba(var(--gold), .16), transparent 70%),
+                      radial-gradient(80% 50% at 50% 10%, rgba(77,141,255,.20), transparent 70%),
+                      linear-gradient(180deg, var(--card-top) 0%, var(--card-mid) 46%, var(--card-low) 100%); }
+  .card.reveal { animation: reveal 260ms cubic-bezier(.22,1,.36,1); }
+  @keyframes reveal { from { opacity: .35; transform: translateY(6px) scale(.985); } to { opacity: 1; transform: none; } }
+  @media (prefers-reduced-motion: reduce) { .card.reveal { animation: none; } }
+  .brand { display: flex; align-items: center; gap: 10px; }
+  .brand svg { width: 30px; height: 30px; border-radius: 8px; }
+  .eyebrow { align-self: flex-start; font-size: 11.5px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase;
+             color: var(--blue-soft); background: rgba(77,141,255,.12); border: 1px solid rgba(110,150,230,.3); padding: 4px 10px; border-radius: 999px; }
+  .is-founders .eyebrow { color: rgb(var(--gold)); background: rgba(var(--gold), .10); border-color: rgba(var(--gold), .34); letter-spacing: .08em; border-radius: 10px; }
+  h1 { margin: 0; font-size: 28px; line-height: 1.15; font-weight: 800; letter-spacing: -.01em; color: var(--text-bright); text-wrap: balance; }
+  h2 { margin: 0; font-size: 18px; line-height: 1.3; font-weight: 750; color: var(--text-bright); }
+  p { margin: 0; color: var(--text-2); }
+  .lead { font-size: 16px; color: var(--text); }
+  .plans { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .plan { text-align: left; font: inherit; color: var(--text); cursor: pointer; padding: 12px 14px; border-radius: 14px;
+          background: var(--cell); border: 1px solid #2B3140; min-height: 44px; }
+  .plan[aria-pressed="true"] { border-color: var(--blue); box-shadow: inset 0 0 0 1px var(--blue); }
+  .plan b { display: block; font-size: 20px; color: var(--text-bright); }
+  .plan span { font-size: 13px; color: var(--text-2); }
+  .conds { list-style: none; margin: 0; padding: 0; display: grid; gap: 9px; }
+  .conds li { position: relative; padding-left: 24px; font-size: 14.5px; line-height: 1.45; color: var(--text); }
+  .conds li::before { content: ''; position: absolute; left: 3px; top: 6px; width: 11px; height: 6px; border-left: 2px solid #6ea0ff; border-bottom: 2px solid #6ea0ff; transform: rotate(-45deg); }
+  .is-founders .conds li::before { border-color: rgb(var(--gold)); }
+  .box { padding: 12px 14px; border-radius: 14px; background: rgba(77,141,255,.06); border: 1px solid rgba(110,150,230,.18); }
+  .box.warn { background: rgba(243,194,107,.08); border-color: rgba(243,194,107,.35); }
+  .box.warn b { color: var(--warn); }
+  .courses { display: grid; gap: 8px; }
+  .course { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 11px 13px; border-radius: 12px;
+            background: var(--cell); border: 1px solid #222a3b; font-size: 14.5px; }
+  .course small { display: block; color: var(--text-3); font-size: 12.5px; }
+  .course .tag { flex: none; font-size: 12px; font-weight: 700; color: var(--blue-soft); }
+  .course .tag.open { color: var(--ok); }
+  .course button { flex: none; }
+  .cta { min-height: 50px; border-radius: 14px; border: 1px solid rgba(138,166,255,.35); cursor: pointer; font: inherit; font-size: 16px; font-weight: 750;
+         color: #fff; background: var(--blue-fill); box-shadow: 0 10px 30px -10px rgba(53,108,218,.7); width: 100%; }
+  .is-founders .cta { color: #15130d; border-color: rgba(var(--gold), .6); background: linear-gradient(110deg, #f0d9a6, #d9b475); box-shadow: 0 10px 30px -12px rgba(var(--gold), .55); }
+  .cta[disabled] { opacity: .5; cursor: not-allowed; }
+  .quiet { min-height: 44px; border: 0; background: transparent; cursor: pointer; font: inherit; font-size: 14.5px; font-weight: 600; color: var(--text-2); }
+  .mini { min-height: 36px; padding: 6px 12px; border-radius: 10px; border: 1px solid rgba(110,150,230,.4); background: rgba(77,141,255,.12);
+          color: var(--text-bright); font: inherit; font-size: 13.5px; font-weight: 650; cursor: pointer; }
+  .row { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+  .legal { margin: 0; font-size: 12px; line-height: 1.45; text-align: center; color: var(--text-3); }
+  details summary { cursor: pointer; color: var(--blue-soft); font-weight: 600; min-height: 32px; }
+  details[open] summary { margin-bottom: 8px; }
+  .check { display: flex; gap: 10px; align-items: flex-start; font-size: 13.5px; color: var(--text); }
+  .check input { width: 20px; height: 20px; margin-top: 1px; flex: none; }
+  button:focus-visible, summary:focus-visible, select:focus-visible, input:focus-visible { outline: 2px solid rgba(77,141,255,.95); outline-offset: 2px; }
+  .flag { font-size: 11px; color: var(--warn); }
+  @media (max-width: 420px) { h1 { font-size: 25px; } .card { padding: 20px 16px 14px; } }
+</style>
+</head>
+<body>
+<div class="sim" role="region" aria-label="Controles de simulación">
+  <strong>Simulación local · sin cobros ni plazas reales</strong>
+  <label>Pantalla <select id="go"></select></label>
+  <label><input type="checkbox" id="pilot"> Curso en la prueba <span class="flag">(pendiente de Rubén · apagado)</span></label>
+  <label><input type="checkbox" id="sell"> Compra individual habilitada</label>
+  <label>Plazas <select id="cohort"><option value="open">Abierta</option><option value="all_reserved">Todas reservadas</option><option value="complete">Tanda completa</option></select></label>
+</div>
+<main class="stage"><article class="card" id="card" tabindex="-1" aria-live="polite"></article></main>
+
+<script src="../../services/academy-founders-engine.js"></script>
+<script>
+(function () {
+  'use strict';
+  var F = window.AurixFounders, D = F.DAY;
+  var NOW = Date.UTC(2027, 0, 25, 9, 0, 0);                    // 25-01-2027 10:00 Madrid
+  var S = { annual: true, pilot: false, sell: false, cohort: 'open', course: null, waiver: false, screen: 'welcome' };
+  var $ = function (id) { return document.getElementById(id); };
+  var fmtDate = function (t) { return new Intl.DateTimeFormat('es-ES', { timeZone: 'Europe/Madrid', day: 'numeric', month: 'long' }).format(new Date(t)); };
+  var fmtDT = function (t) { return new Intl.DateTimeFormat('es-ES', { timeZone: 'Europe/Madrid', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }).format(new Date(t)) + ' (hora de Madrid)'; };
+  var price = function () { return S.annual ? '69,99 €' : '7,99 €'; };
+  var period = function () { return S.annual ? 'año' : 'mes'; };
+  var TRIAL_END = NOW + 30 * D;
+  var LOGO = '<svg viewBox="0 0 64 64" aria-hidden="true"><defs><radialGradient id="b" cx="32" cy="10" r="62" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#17264a"/><stop offset=".55" stop-color="#0a1124"/><stop offset="1" stop-color="#05070f"/></radialGradient><linearGradient id="s" gradientUnits="userSpaceOnUse" x1="18" y1="16" x2="46" y2="48"><stop offset="0" stop-color="#e3f0ff"/><stop offset=".45" stop-color="#8fc2ff"/><stop offset="1" stop-color="#3f8cff"/></linearGradient></defs><rect width="64" height="64" fill="url(#b)"/><path d="M20 45 L31 19 a1.6 1.6 0 0 1 3 0 L45 45" fill="none" stroke="url(#s)" stroke-width="5.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
+  function legal() {
+    return '<p class="legal">0 € hoy. Método de pago necesario. Desde el ' + fmtDate(TRIAL_END) + ', ' + price() + ' cada ' + period() +
+           ', con renovación automática. Cancela antes del primer cobro para evitarlo.</p>';
+  }
+  function btn(action, label, cls) { return '<button type="button" class="' + (cls || 'quiet') + '" data-a="' + action + '">' + label + '</button>'; }
+  function catalog(mode) {
+    return '<div class="courses">' + F.CATALOG.map(function (c) {
+      var right = mode === 'buy' ? btn('buy:' + c.id, 'Comprar por ' + c.price + ' €', 'mini')
+                : mode === 'pickInit' ? (c.initiation ? btn('pick:' + c.id, 'Elegir', 'mini') : '<span class="tag">Tras el primer pago</span>')
+                : mode === 'pick' ? btn('pick:' + c.id, 'Elegir', 'mini')
+                : '<span class="tag">' + c.price + ' €</span>';
+      return '<div class="course"><span>' + c.name + '<small>' + (c.initiation ? 'Iniciación' : 'Curso completo') + '</small></span>' + right + '</div>';
+    }).join('') + '</div>';
+  }
+
+  // Calendario coherente con la variante (nunca se mezclan).
+  function calendarLines() {
+    if (S.pilot) return ['Durante la prueba eliges un curso completo de iniciación: Empezar a invertir o Cripto básico.',
+                         'Con tu primer pago eliges el segundo. Después, uno cada semana: el noveno se habilita 49 días después de pagar.'];
+    return ['Con tu primer pago eliges tu primer curso, y otro al día siguiente.',
+            'Después, uno cada semana: el noveno se habilita 50 días después de pagar. Durante la prueba, Academy aún no se abre.'];
+  }
+
+  var SCREENS = {
+    // 1 · Bienvenida: la oferta de Aurix, SIN Academy (la sorpresa llega al continuar).
+    welcome: function () {
+      return '<div class="brand">' + LOGO + '<span class="eyebrow">Tu regalo de bienvenida</span></div>' +
+        '<h1>30 días gratis de Aurix Premium</h1>' +
+        '<p class="lead">Entiende qué mueve tu cartera con Intelligence y organiza tus objetivos con Workspace.</p>' +
+        '<div class="plans" role="group" aria-label="Plan">' +
+          '<button type="button" class="plan" data-a="annual" aria-pressed="' + S.annual + '">Anual<b>0 € hoy</b><span>Después, 69,99 € al año</span></button>' +
+          '<button type="button" class="plan" data-a="monthly" aria-pressed="' + !S.annual + '">Mensual<b>0 € hoy</b><span>Después, 7,99 € al mes</span></button>' +
+        '</div>' + legal() + btn('reveal', 'Continuar', 'cta') + btn('free', 'Ahora no');
+    },
+    // 2 · Sorpresa: la MISMA tarjeta se transforma en la oferta Founders (260 ms, sin ventana nueva).
+    founders: function () {
+      var h = F.offerHeadline({ purchasable: S.sell });
+      if (S.cohort !== 'open') return SCREENS.noseat();
+      var cal = calendarLines();
+      return '<span class="eyebrow">Aurix Founders · 20 plazas en esta tanda</span>' +
+        '<h1>' + h.text + '</h1>' +
+        '<h2>Aurix Academy, sin coste adicional con Premium</h2>' +
+        '<p>Reservamos tu plaza de fundador al activar la prueba.</p>' +
+        '<ul class="conds"><li>' + cal[0] + '</li><li>' + cal[1] + ' En mensual necesitas más de una cuota para abrirlos todos.</li>' +
+        '<li>Conservas la plaza mientras sigas pagando sin interrupción, también si cambias de plan.</li>' +
+        '<li>Si cancelas, al terminar el periodo pagado pierdes la plaza y el acceso incluido. Conservas tus compras, progreso, notas y certificados.</li>' +
+        '<li>Si falla un cobro, tienes 48 horas para resolverlo, con aviso.</li></ul>' +
+        '<details><summary>Ver los 9 cursos y sus precios</summary>' + catalog('list') + '</details>' +
+        legal() + btn('checkout', 'Continuar a Stripe · 0 € hoy', 'cta') +
+        '<div class="row">' + btn('welcome', 'Cambiar plan') + btn('free', 'Seguir con Free') + '</div>';
+    },
+    noseat: function () {
+      var reserved = S.cohort === 'all_reserved';
+      return '<span class="eyebrow">Aurix Founders</span><h1>' + F.cohortCopy(S.cohort) + '</h1>' +
+        '<p>' + (reserved ? 'Las plazas de esta tanda están reservadas por personas en su prueba.' : 'Las plazas de esta tanda ya tienen dueño.') +
+        ' Aurix Premium sigue incluyendo Intelligence y Workspace, y los cursos se pueden comprar por separado.</p>' +
+        legal() + btn('checkout_plain', 'Continuar solo con Premium', 'cta') + btn('welcome', 'Volver');
+    },
+    checkout: function () {
+      return '<span class="eyebrow">Stripe · modo TEST</span><h1>Aquí se abre Stripe Checkout</h1>' +
+        '<p>Simulación: en producción, Stripe pide el método de pago. Hoy no se cobra nada.</p>' + legal() +
+        btn('trial', 'Simular prueba activada', 'cta') + btn('founders', 'Volver');
+    },
+    checkout_plain: function () {
+      return '<span class="eyebrow">Stripe · modo TEST</span><h1>Prueba de Premium sin Academy</h1>' +
+        '<p>Estás probando Premium sin Academy. Puedes comprar cualquier curso por separado.</p>' + btn('welcome', 'Volver', 'cta');
+    },
+    // 3 · Prueba con plaza reservada.
+    trial: function () {
+      if (S.pilot) {
+        if (!S.course) return '<span class="eyebrow">Tu plaza está reservada</span><h1>Elige tu curso de iniciación</h1>' +
+          '<p>Tu plaza está reservada hasta el ' + fmtDate(TRIAL_END) + '. Desde el tercer módulo hay pausas hasta el día siguiente.</p>' +
+          catalog('pickInit') + btn('now', 'Ver opción de pago hoy');
+        return '<span class="eyebrow">Tu plaza está reservada</span><h1>Tu curso · ' + S.course + '</h1>' +
+          '<p>Podrás elegir el segundo cuando se confirme el pago de ' + price() + ' previsto para el ' + fmtDate(TRIAL_END) + '. Puedes adelantarlo si quieres.</p>' +
+          btn('home', 'Seguir con mi prueba', 'cta') + btn('now', 'Ver opción de pago hoy');
+      }
+      return '<span class="eyebrow">Tu plaza está reservada</span><h1>Tu plaza de fundador está reservada</h1>' +
+        '<p>Academy se abre con tu primer pago, previsto para el ' + fmtDate(TRIAL_END) + '. Ese día eliges tu primer curso y otro al día siguiente.</p>' +
+        '<details><summary>Ver los 9 cursos</summary>' + catalog('list') + '</details>' +
+        btn('home', 'Seguir con mi prueba', 'cta') + btn('now', 'Ver opción de pago hoy');
+    },
+    // 4 · Pago adelantado: segunda confirmación con importe y días que se pierden.
+    now: function () {
+      var left = Math.round((TRIAL_END - NOW) / D);
+      var next = NOW + (S.annual ? 365 : 30) * D;
+      return '<span class="eyebrow">Confirmación</span><h1>¿Terminar la prueba hoy?</h1>' +
+        '<p>Si confirmas, tu prueba termina hoy y renuncias a los ' + left + ' días restantes. Se cobrará ' + price() + ' ahora. ' +
+        'Tu próxima renovación será el ' + fmtDate(next) + ' por ' + price() + '. La siguiente elección se abrirá cuando se confirme el pago.</p>' +
+        btn('trial', 'Conservar mi prueba', 'cta') + btn('paid', 'Pagar ' + price() + ' ahora y terminar la prueba');
+    },
+    paid: function () {
+      var next = NOW + (S.pilot ? 7 : 1) * D;
+      var r = F.resolve({ billing: { known: true, subscriptionId: 's', status: 'active', periodEnd: NOW + 30 * D,
+        payments: [{ amount: 799, subscriptionId: 's', paidAt: NOW }], failures: [] },
+        seat: { status: 'confirmed', subscriptionId: 's', firstPaymentAt: NOW },
+        choices: S.course && S.pilot ? [{ courseId: S.course === 'Cripto básico' ? 'basico' : 'inversion', at: NOW - 1, kind: 'trial' }] : [] }, NOW + 1,
+        { trialCourse: S.pilot });
+      return '<span class="eyebrow">Aurix Founders</span><h1>Ya eres miembro de Aurix Founders</h1>' +
+        '<p>Ya puedes elegir ' + (r.choices.available > 1 ? r.choices.available + ' cursos' : 'tu ' + (S.pilot ? 'segundo ' : '') + 'curso') +
+        '. La siguiente elección estará disponible el ' + fmtDT(S.pilot ? NOW + 7 * D : next) + '.</p>' + catalog('pick');
+    },
+    grace: function () {
+      return '<div class="box warn" role="alert"><b>Revisa tu pago antes del ' + fmtDT(NOW + 48 * 3600000) + '</b>' +
+        '<p>No hemos podido confirmar el cobro. Actualiza el método de pago para conservar Premium y tu plaza. Si ya lo has hecho, comprueba el estado.</p></div>' +
+        btn('home', 'Resolver el pago', 'cta');
+    },
+    cancel: function () {
+      return '<span class="eyebrow">Cancelar suscripción</span><h1>¿Cancelar Premium?</h1>' +
+        '<p>Seguirás teniendo acceso hasta el ' + fmtDate(NOW + 30 * D) + '. Cuando termine, perderás tu plaza y el acceso incluido a Academy. ' +
+        'Mantendrás tus compras, progreso, notas y certificados.</p>' + btn('lost', 'Confirmar cancelación', 'cta') + btn('home', 'Volver');
+    },
+    lost: function () {
+      return '<span class="eyebrow">Aurix Academy</span><h1>Tu acceso de fundador ha terminado</h1>' +
+        '<p>Tus notas, avances, certificados y cursos comprados siguen en tu perfil. Volver a Premium no recupera esta plaza.</p>' +
+        btn('buy', 'Comprar cursos', 'cta') + btn('home', 'Ver mi perfil');
+    },
+    buy: function () {
+      return '<span class="eyebrow">Aurix Academy</span><h1>Cursos individuales</h1><p>Pago único. Acceso permanente a la edición que compras.</p>' +
+        (S.sell ? catalog('buy') : '<div class="box"><p>La compra individual aún no está habilitada (selector «Compra individual» apagado).</p></div>') + btn('home', 'Volver');
+    },
+    buyone: function () {
+      var c = F.CATALOG.filter(function (x) { return x.id === S.buying; })[0];
+      return '<span class="eyebrow">Compra · pago único</span><h1>' + c.name + '</h1>' +
+        '<p>Acceso permanente a esta edición, con sus correcciones. Precio final: ' + c.price + ' € (IVA incluido).</p>' +
+        '<label class="check"><input type="checkbox" id="waiver"' + (S.waiver ? ' checked' : '') + '> Solicito acceso inmediato al curso antes de que termine el plazo de desistimiento y sé que, al comenzar el suministro, perderé ese derecho sobre este contenido.</label>' +
+        '<button type="button" class="cta" data-a="paybuy"' + (S.waiver ? '' : ' disabled') + '>Pagar ' + c.price + ' €</button>' + btn('buy', 'Volver');
+    },
+    free: function () { return '<h1>Tu cartera</h1><p>Sigues con Aurix Free. Fin del recorrido simulado.</p>' + btn('welcome', 'Volver al inicio', 'cta'); },
+    home: function () { return '<h1>Tu cartera</h1><p>Fin del recorrido simulado.</p>' + btn('welcome', 'Volver al inicio', 'cta'); }
+  };
+  var LABELS = { welcome: '1 · Bienvenida', founders: '2 · Sorpresa Founders', checkout: '3 · Stripe', trial: '4 · Prueba con plaza',
+    now: '5 · Pagar hoy', paid: '6 · Plaza confirmada', grace: '7 · Cobro fallido', cancel: '8 · Cancelar', lost: '9 · Plaza perdida',
+    buy: '10 · Cursos sueltos', noseat: '11 · Sin plaza' };
+
+  function show(k, reveal) {
+    S.screen = k;
+    var card = $('card');
+    card.className = 'card' + (k === 'welcome' || k === 'free' || k === 'home' ? '' : ' is-founders') + (reveal ? ' reveal' : '');
+    card.innerHTML = SCREENS[k]();
+    $('go').value = LABELS[k] ? k : '';
+    if (reveal) card.focus({ preventScroll: true });
+  }
+  $('go').innerHTML = Object.keys(LABELS).map(function (k) { return '<option value="' + k + '">' + LABELS[k] + '</option>'; }).join('');
+  $('go').onchange = function (e) { show(e.target.value); };
+  $('pilot').onchange = function (e) { S.pilot = e.target.checked; S.course = null; show(S.screen); };
+  $('sell').onchange = function (e) { S.sell = e.target.checked; show(S.screen); };
+  $('cohort').onchange = function (e) { S.cohort = e.target.value; show(S.screen); };
+  $('card').addEventListener('change', function (e) { if (e.target.id === 'waiver') { S.waiver = e.target.checked; show('buyone'); } });
+  $('card').addEventListener('click', function (e) {
+    var b = e.target.closest('button[data-a]'); if (!b) return;
+    var a = b.getAttribute('data-a');
+    if (a === 'annual' || a === 'monthly') { S.annual = a === 'annual'; return show('welcome'); }
+    if (a === 'reveal') return show('founders', true);
+    if (a.indexOf('pick:') === 0) { S.course = F.CATALOG.filter(function (c) { return c.id === a.slice(5); })[0].name; return show(S.screen === 'trial' ? 'trial' : 'home'); }
+    if (a.indexOf('buy:') === 0) { S.buying = a.slice(4); S.waiver = false; return show('buyone'); }
+    if (a === 'paybuy') return show('home');
+    show(a);
+  });
+  window.__founders = { S: S, show: show, SCREENS: SCREENS };
+  show('welcome');
+})();
+</script>
+</body>
+</html>
