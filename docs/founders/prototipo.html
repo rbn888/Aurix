@@ -116,6 +116,35 @@
                background: rgba(var(--gold), .07); border: 1px solid rgba(var(--gold), .30); }
   .countdown span { font-size: 13.5px; font-weight: 650; color: #d8e2f6; }
   .countdown b { font-size: 22px; font-weight: 800; letter-spacing: .02em; color: rgb(var(--gold)); font-variant-numeric: tabular-nums; }
+  /* Acabado: un único ritmo vertical (8 px), márgenes iguales a ambos lados, transición corta en cada cambio. */
+  .stage { padding: 28px 16px 56px; }
+  .card { gap: 16px; padding: 24px 22px 18px; }
+  .card > .center { gap: 10px; }
+  .card.swap { animation: swap 180ms ease-out; }
+  @keyframes swap { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+  @media (prefers-reduced-motion: reduce) { .card.swap { animation: none; } }
+  .cta { transition: transform .12s ease, filter .12s ease; }
+  .cta:hover { filter: brightness(1.05); }
+  .cta:active { transform: scale(.985); }
+  .countdown { justify-content: space-between; padding: 12px 16px; }
+  @media (min-width: 700px) { .card { width: 460px; padding: 28px 28px 20px; } .card h1 { font-size: 30px; } }
+  @media (max-width: 380px) { .card { padding: 20px 16px 14px; gap: 14px; } .syllabus { column-gap: 10px; } }
+
+  /* Cartel Founders: tres ventajas con iconos de trazo fino y los cursos como índice tipográfico numerado. */
+  .perks3 { list-style: none; margin: 0; padding: 4px 0; display: grid; gap: 12px; }
+  .perks3 li { display: grid; grid-template-columns: 36px minmax(0, 1fr); gap: 12px; align-items: center; }
+  .perks3 svg { width: 36px; height: 36px; padding: 7px; border-radius: 11px; fill: none; stroke: rgb(var(--gold)); stroke-width: 1.6;
+                stroke-linecap: round; stroke-linejoin: round; background: rgba(var(--gold), .08); border: 1px solid rgba(var(--gold), .28); }
+  .perks3 span { font-size: 13px; line-height: 1.35; color: var(--text-2); }
+  .perks3 b { display: block; font-size: 15px; color: var(--text-bright); }
+  .syllabus { list-style: none; counter-reset: c; margin: 0; padding: 12px 14px; columns: 2; column-gap: 16px;
+              border-top: 1px solid rgba(var(--gold), .22); border-bottom: 1px solid rgba(var(--gold), .22); }
+  .syllabus li { counter-increment: c; break-inside: avoid; display: flex; gap: 8px; padding: 3px 0; font-size: 12.5px; line-height: 1.3; color: #d8e2f6; }
+  .syllabus li::before { content: counter(c, decimal-leading-zero); flex: none; font-size: 11px; font-weight: 700; color: rgb(var(--gold)); font-variant-numeric: tabular-nums; padding-top: 1px; }
+  .terms { margin-top: -10px; text-align: center; }
+  .terms summary { list-style: none; cursor: pointer; display: inline-block; min-height: 32px; padding: 6px 8px; font-size: 12px; font-weight: 600; color: var(--text-3); }
+  .terms summary::-webkit-details-marker { display: none; }
+  .terms p { margin: 2px 0 0; font-size: 11.5px; line-height: 1.45; color: var(--text-3); text-align: left; }
   .badge-founder { width: 64px; height: 64px; border-radius: 20px; display: grid; place-items: center; margin: 4px 0 2px;
                    background: linear-gradient(145deg, rgba(var(--gold), .34), rgba(var(--gold), .06)); border: 1px solid rgba(var(--gold), .6);
                    box-shadow: 0 0 40px -6px rgba(var(--gold), .55), inset 0 1px 0 rgba(255,240,210,.25); }
@@ -211,13 +240,27 @@
       var inv = F.invitation(S.firstSeen, Date.now(), S.cohort);
       if (!inv.open) return SCREENS.expired();
       var seal = h.key === 'value' ? '<b>+700 €</b><span>en cursos</span>' : '<b>9</b><span>cursos</span>';
+      var p = S.annual ? '69,99 €/año' : '7,99 €/mes';
+      var ICON = {
+        book:  '<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5v-15Z"/><path d="M4 20.5A2.5 2.5 0 0 1 6.5 18H20v3H6.5A2.5 2.5 0 0 1 4 20.5Z"/>',
+        group: '<circle cx="9" cy="8" r="3.2"/><path d="M3 20c.6-3.4 3-5.5 6-5.5s5.4 2.1 6 5.5"/><path d="M16 4.9a3.2 3.2 0 0 1 0 6.2M18 14.8c1.7.7 2.8 2.5 3 5.2"/>',
+        star:  '<path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9Z"/>'
+      };
+      var ic = function (k) { return '<svg viewBox="0 0 24 24" aria-hidden="true">' + ICON[k] + '</svg>'; };
       return '<div class="center"><span class="eyebrow">Enhorabuena · Eres de los 20 primeros</span>' +
         '<h1>Te regalamos Aurix Academy</h1>' +
-        '<div class="seal">' + seal + '</div>' +
-        '<p class="sub">' + (S.pilot ? 'Gratis con tu Premium. Empieza hoy.' : 'Gratis mientras seas Premium.') + '</p></div>' +
-        '<div class="grid9">' + F.CATALOG.map(function (c) { return '<div class="tile"><i aria-hidden="true"></i>' + c.name + '</div>'; }).join('') + '</div>' +
+        '<div class="seal">' + seal + '</div></div>' +
+        '<ul class="perks3">' +
+          '<li>' + ic('book') + '<span><b>9 cursos completos</b>Del primer ahorro al análisis profesional</span></li>' +
+          '<li>' + ic('group') + '<span><b>Comunidad de fundadores</b>Aprende junto a quienes invierten como tú</span></li>' +
+          '<li>' + ic('star') + '<span><b>Ventajas exclusivas de Founder</b>Tu insignia y todo lo que está por llegar</span></li>' +
+        '</ul>' +
+        '<ol class="syllabus" aria-label="Cursos incluidos">' + F.CATALOG.map(function (c) { return '<li>' + c.name + '</li>'; }).join('') + '</ol>' +
         '<div class="countdown" role="timer" aria-label="Tiempo para reclamar tu plaza"><span>Tu plaza te espera</span><b id="cd">' + hms(inv.remaining) + '</b></div>' +
-        btn('checkout', 'Consíguelo ya', 'cta') + btn('free', 'Ahora no');
+        btn('stripe', 'Consíguelo ya', 'cta') + btn('free', 'Ahora no') +
+        '<details class="terms"><summary>Condiciones</summary><p>Prueba de 30 días: hoy 0 €. Desde el ' + fmtDate(TRIAL_END) + ', ' + p +
+          ' con renovación automática; si cancelas antes, no se cobra. ' + calendarLines().join(' ') +
+          ' La plaza y la academia se mantienen mientras sigas en Premium, también si cambias de plan; si cancelas, al terminar el periodo pagado se pierden y conservas progreso, notas y certificados. Si falla un cobro, tienes 48 horas para resolverlo.</p></details>';
     },
     expired: function () {
       return '<div class="center"><span class="eyebrow">Plaza de fundador</span><h1>Tu invitación ha caducado</h1>' +
@@ -254,7 +297,7 @@
     },
     stripe: function () {
       return '<p class="legal">Simulación: aquí el usuario pasaría a la página de pago segura (método de pago, 0 € hoy).</p>' +
-        btn('trial', 'Simular prueba activada', 'cta') + btn('checkout', 'Volver');
+        btn('trial', 'Simular prueba activada', 'cta') + btn('founders', 'Volver');
     },
     checkout_plain: function () {
       return '<span class="eyebrow">Stripe · modo TEST</span><h1>Prueba de Premium sin Academy</h1>' +
@@ -324,14 +367,14 @@
     free: function () { return '<h1>Tu cartera</h1><p>Sigues con Aurix Free. Fin del recorrido simulado.</p>' + btn('welcome', 'Volver al inicio', 'cta'); },
     home: function () { return '<h1>Tu cartera</h1><p>Fin del recorrido simulado.</p>' + btn('welcome', 'Volver al inicio', 'cta'); }
   };
-  var LABELS = { welcome: '1 · Bienvenida', founders: '2 · Sorpresa Founders', checkout: '3 · Resumen antes del pago', trial: '4 · Prueba con plaza',
+  var LABELS = { welcome: '1 · Bienvenida', founders: '2 · Sorpresa Founders', trial: '4 · Prueba con plaza',
     now: '5 · Pagar hoy', paid: '6 · Plaza confirmada', grace: '7 · Cobro fallido', cancel: '8 · Cancelar', lost: '9 · Plaza perdida',
     buy: '10 · Cursos sueltos', noseat: '11 · Sin plaza' };
 
   function show(k, reveal) {
     S.screen = k;
     var card = $('card');
-    card.className = 'card' + (k === 'welcome' || k === 'free' || k === 'home' ? '' : ' is-founders') + (reveal ? ' reveal' : '');
+    card.className = 'card' + (k === 'welcome' || k === 'free' || k === 'home' ? '' : ' is-founders') + (reveal ? ' reveal' : ' swap');
     card.innerHTML = SCREENS[k]();
     $('go').value = LABELS[k] ? k : '';
     if (reveal) card.focus({ preventScroll: true });
