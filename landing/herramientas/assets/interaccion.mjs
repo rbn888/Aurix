@@ -43,6 +43,8 @@ export function activar(calcular, comparador) {
     const v = campo.validity;
     const nombre = '«' + campo.labels[0].textContent + '»';
     const f = n => new Intl.NumberFormat('es', { maximumFractionDigits: 6, useGrouping: 'always' }).format(Number(n));
+    if (campo.type === 'date' && (v.valueMissing || v.badInput)) return 'Indica una fecha en ' + nombre + '.';
+    if (campo.type === 'date' && (v.rangeUnderflow || v.rangeOverflow)) return 'Revisa la fecha de ' + nombre + '.';
     if (v.valueMissing || v.badInput) return 'Escribe un número en ' + nombre + '.';
     if (v.rangeUnderflow) return nombre + ' no puede ser menor que ' + f(campo.min) + '.';
     if (v.rangeOverflow) return nombre + ' no puede ser mayor que ' + f(campo.max) + '.';
@@ -59,7 +61,7 @@ export function activar(calcular, comparador) {
     try {
       const invalido = campos.find(campo => !campo.validity.valid);
       if (invalido) throw new Error(mensaje(invalido));
-      const filas = calcular(...campos.map(campo => Number(campo.value)));
+      const filas = calcular(...campos.map(campo => campo.type === 'date' ? Date.parse(campo.value + 'T00:00:00Z') / 864e5 : Number(campo.value)));
       const divisa = moneda?.value || panel.dataset.moneda;
       const idioma = document.documentElement.lang;
       const resto = comparador ? filas.filter((_, i) => !comparador.filas.includes(i)) : filas.slice(1);
