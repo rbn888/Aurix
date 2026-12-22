@@ -8,6 +8,7 @@ import adicionales from './adicionales.mjs';
 import espana from './espana.mjs';
 import regiones from './regiones.mjs';
 import plantillas from './plantillas.mjs';
+import interactivas from './interactivas.mjs';
 import {ayudaDe, esOpcional, partirEtiqueta, etiquetaDe} from './ayudas.mjs';
 import {mostrar, veredicto} from '../../landing/herramientas/assets/calculo.mjs';
 
@@ -18,7 +19,7 @@ const assets = hub + 'assets/';
 const metodologia = hub + 'metodologia/';
 const paises = {ES:'España', MX:'México', CO:'Colombia', CL:'Chile', AR:'Argentina', PE:'Perú'};
 const tipos = {calculadoras:'Calculadoras', comparar:'Comparadores', fiscalidad:'Fiscalidad e indicadores', conversores:'Conversores y diagnósticos', guias:'Guías', plantillas:'Plantillas'};
-const catalogo = [...comunes, ...guias, ...educacion, ...espana, ...regiones, ...plantillas, ...adicionales];
+const catalogo = [...comunes, ...interactivas, ...guias, ...educacion, ...espana, ...regiones, ...plantillas, ...adicionales];
 const rutas = new Set();
 const porId = new Map();
 const esc = valor => String(valor).replace(/(\d) %/g, '$1\u00a0%').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
@@ -26,7 +27,7 @@ const enlace = (url, texto) => '<a href="' + esc(url) + '">' + esc(texto) + '</a
 const indiceDe = p => p.pais ? '/' + p.pais.toLowerCase() + '/' : hub;
 const etiquetaPais = p => paises[p.pais] || 'Todos los países';
 const idiomaDe = p => p.pais ? 'es-' + p.pais : 'es';
-const tipoDe = p => p.descarga ? 'plantillas' : ({D:'comparar', F:'fiscalidad', E:'conversores', G:'guias'}[p.ids[0][0]] || (p.calcular ? 'calculadoras' : 'guias'));
+const tipoDe = p => p.tipo || (p.descarga ? 'plantillas' : ({D:'comparar', F:'fiscalidad', E:'conversores', G:'guias'}[p.ids[0][0]] || (p.calcular ? 'calculadoras' : 'guias')));
 const rutaDe = p => indiceDe(p) + tipoDe(p) + '/' + p.slug + '/';
 const agrupar = (lista, clave) => {
   const grupos = new Map();
@@ -60,7 +61,7 @@ function guardar(ruta, contenido) {
 // Familias del embudo: deciden QUÉ mensaje de AURIX acompaña a cada recurso. No afectan al SEO.
 const FAMILIAS = {
   a: new Set('interes-compuesto ahorro-mensual-para-una-meta fondo-de-emergencia tasa-de-ahorro capital-jubilacion aportacion-mensual-fondo-indexado regla-del-72 regla-del-4 interes-simple-vs-compuesto dinero-parado-inflacion proyeccion-ahorro-afore pension-jubilacion-2026 control-gastos-mensuales ingresos-y-gastos-personales presupuesto-50-30-20 ahorrar-en-soles-o-dolares'.split(' ')),
-  b: new Set('rebalanceo-dos-activos patrimonio-neto patrimonio-neto-personal msci-world-sp500 fondo-indexado-o-etf comparar-comisiones-brokers coste-comision-fondo aurix-excel-kubera-getquin comisiones-brokers-apps-inversion-latinoamerica registro-dividendos'.split(' ')),
+  b: new Set('peso-inversion-cartera sumar-mismo-etf-dos-brokeres rebalanceo-dos-activos patrimonio-neto patrimonio-neto-personal msci-world-sp500 fondo-indexado-o-etf comparar-comisiones-brokers coste-comision-fondo aurix-excel-kubera-getquin comisiones-brokers-apps-inversion-latinoamerica registro-dividendos'.split(' ')),
   c: new Set('rentabilidad-real rentabilidad-anualizada precio-medio-compra dividendo-bruto-neto dividendos-estados-unidos-w8ben ganancia-venta-acciones-fondos isr-dividendos-y-acciones-en-bolsa retencion-dividendos-persona-natural ganancia-acciones-articulo-107-2026-2027 rendimiento-cedears-pesos-dolares intereses-netos-deposito rentabilidad-letras-tesoro letra-deposito-cuenta-remunerada tin-tae-cuenta-remunerada rendimiento-cetes cetes-pagare-cuenta-rendimiento rendimiento-cdt cdt-o-cuenta-de-ahorros plazo-fijo-tradicional-o-uva deposito-a-plazo-uf-o-pesos deposito-o-fondo-mutuo interes-deposito-a-plazo garantia-depositos-plazo-fijo impuesto-intereses-depositos-renta-segunda retencion-isr-intereses-capital retencion-rendimientos-uvt-2026'.split(' '))
 };
 const PRESTAMOS = /hipotec|prestamo|credito|coche|renting|revolving|bola-de-nieve|alquil|vivienda|tae-prestamo|tcea|cat-credito|cae-credito|cuotas-sin|ratio-endeudamiento|plan-pagar-deudas|limites-tae|tir-vs-tin|diferencia-tin|convertir-(tin|tna|tea)|tasa-mensual|itp-|refinanciacion|precalificacion|que-es-ter/;
@@ -183,6 +184,11 @@ const PILOTOS = {
     cta: 'Ver mi cartera en Aurix',
     edicion: '22 de diciembre de 2026',
   },
+  // AUR-032 · Intervención 6 · sexta herramienta (después de Peso).
+  'sumar-mismo-etf-dos-brokeres': {
+    tituloSeo: 'Cómo sumar el mismo ETF en dos brókeres | Aurix',
+    edicion: '22 de diciembre de 2026',
+  },
   'interes-deposito-a-plazo': {
     tituloSeo: 'Calculadora de depósito a plazo fijo en Perú | Aurix',
     titulo: 'Calculadora de depósito a plazo fijo en Perú',
@@ -254,8 +260,13 @@ const hermanas = [
  ['E12','E16','T-1','T-2','T-3','T-7'], ['N2','D13','T-2'],
  ['P9','P7','H9'], ['A6','D10','F7'], ['E3','P8','A7'], ['E5','H11','P14'], ['H13','H16','E2'], ['P13','H14','A10'],
  // AUR-031 · peso, precio medio y rebalanceo se enlazan entre sí (dos enlaces entrantes como mínimo para Peso).
- ['I21','I8','I9']
+ ['I21','I8','I9','I22']
 ];
+// AUR-032 · enlace contextual desde las páginas de comisiones de brókeres hacia «reunir dos brókeres».
+const CONTEXTO = {
+  'comparar-comisiones-brokers': ['I22', 'Reunir las posiciones de dos brókeres'],
+  'comisiones-brokers-apps-inversion-latinoamerica': ['I22', 'Reunir las posiciones de dos brókeres'],
+};
 function relacionadas(p) {
   const explicitas = (p.relacionados||[]).map(id=>porId.get(id)).filter(Boolean);
   const lecturas = catalogo.filter(q=>q.calculadoraId && p.ids.includes(q.calculadoraId));
@@ -292,32 +303,37 @@ for (const p of catalogo) {
     '<div class="cta-img" role="img" aria-label="Panel de AURIX con un patrimonio de ejemplo"><span>Datos de ejemplo</span></div></section>';
   const siguiente = p.calculadoraId && porId.get(p.calculadoraId);
   if (p.calculadoraId && !siguiente?.calcular) throw Error('Calculadora sin resolver: '+p.slug);
-  const titularMetodo = p.calcular?'Cómo se calcula':p.descarga?'Cómo funciona la plantilla':'Cómo interpretarlo';
+  const titularMetodo = p.calcular?'Cómo se calcula':p.interactiva?'Cómo funciona':p.descarga?'Cómo funciona la plantilla':'Cómo interpretarlo';
+  const util = !!(p.calcular || p.descarga || p.interactiva);
+  const ctx = CONTEXTO[p.slug] && porId.get(CONTEXTO[p.slug][0]);
+  if (CONTEXTO[p.slug] && !ctx) throw Error('Contexto sin destino: ' + p.slug);
   const profundo = editorial(p.articulo)+editorial(p.preguntas);
-  const articulo = p.calcular||p.descarga
+  const articulo = util
     ? '<section class="how"><h2>'+titularMetodo+'</h2><p>'+esc(p.metodo)+'</p></section>'
     : '<section class="article"><h2>'+titularMetodo+'</h2><p>'+esc(p.metodo)+'</p>'+profundo+'</section>';
   const cuerpo = [
-    p.calcular ? calculadora(p, ctaUrl) : p.descarga ? descargar(p) : '',
-    p.calcular || p.descarga ? cta : '',
-    p.calcular || p.descarga ? articulo : '',
+    p.calcular ? calculadora(p, ctaUrl) : p.interactiva ? p.interactiva.html(ctaUrl) : p.descarga ? descargar(p) : '',
+    util ? cta : '',
+    util ? articulo : '',
+    p.enlaces ? '<section class="panel"><h2>Siguiente paso</h2><div class="actions">'+p.enlaces.map(([u,t])=>'<a class="action" href="'+esc(u)+'">'+esc(t)+' →</a>').join('')+'</div></section>' : '',
     p.tabla ? '<section class="compara"><h2>Qué comparar</h2>'+tabla(p.tabla)+'</section>' : '',
-    p.calcular || p.descarga ? '' : articulo,
-    (p.calcular||p.descarga) && profundo ? '<section class="article"><h2>Para entenderlo mejor</h2>'+profundo+'</section>' : '',
+    util ? '' : articulo,
+    ctx ? '<section class="panel"><p><a href="'+rutaDe(ctx)+'">'+esc(CONTEXTO[p.slug][1])+' →</a></p></section>' : '',
+    util && profundo ? '<section class="article"><h2>Para entenderlo mejor</h2>'+profundo+'</section>' : '',
     siguiente ? '<section class="panel"><h2>Haz tus cuentas</h2><p>'+esc(siguiente.resumen)+'</p><div class="actions"><a class="action" href="'+rutaDe(siguiente)+'">'+esc(siguiente.titulo)+' →</a></div></section>' : '',
-    !p.calcular && !p.descarga ? cta : '',
+    !util ? cta : '',
     '<section class="source"><h2>Fuentes y alcance</h2><p>'+fuentes+'</p><p class="small">Equipo AURIX · Edición del '+esc((PILOTOS[p.slug]||{}).edicion||'14 de diciembre de 2026')+'. Información educativa. '+enlace(metodologia,'Consulta la metodología')+'.</p></section>',
     afin.length?'<section><h2>Recursos relacionados</h2>'+tarjetas(afin)+'</section>':''
   ].filter(Boolean).join('\n');
-  const formula = p.calcular ? "import {cuota, futuro} from '"+assets+"calculo.mjs';\nimport {activar} from '"+assets+"interaccion.mjs';\nactivar("+p.calcular.toString()+(comparadores[p.slug]?", "+JSON.stringify(comparadores[p.slug]):"")+");\n" : '';
+  const formula = p.interactiva ? "import '"+assets+p.interactiva.modulo+"';\n" : p.calcular ? "import {cuota, futuro} from '"+assets+"calculo.mjs';\nimport {activar} from '"+assets+"interaccion.mjs';\nactivar("+p.calcular.toString()+(comparadores[p.slug]?", "+JSON.stringify(comparadores[p.slug]):"")+");\n" : '';
   const script = '<script type="module">\n'+formula+"document.querySelectorAll('[data-cta]').forEach(a => a.addEventListener('click', () => window.va?.('event', { name: 'cta_aurix', data: { recurso: location.pathname, lugar: a.dataset.cta } })));\n</script>";
   const pil = PILOTOS[p.slug] || {};
-  pagina({ruta,titulo:pil.titulo||p.titulo,resumen:pil.resumen||p.resumen,idioma:idiomaDe(p),migas,cuerpo,schema:p.calcular?'WebApplication':'Article',script,ir:p.slug,tituloSeo:pil.tituloSeo});
+  pagina({ruta,titulo:pil.titulo||p.titulo,resumen:pil.resumen||p.resumen,idioma:idiomaDe(p),migas,cuerpo,schema:(p.calcular||p.interactiva)?'WebApplication':'Article',script,ir:p.slug,tituloSeo:pil.tituloSeo});
 }
 
 // AUR-031 · Intervención 6 · catálogo por TAREA (enlaces HTML, sin JavaScript). Solo se pintan las fichas que existen.
 const TAREAS = [
-  ['Entender mi cartera', ['peso-inversion-cartera','precio-medio-compra','rebalanceo-dos-activos','patrimonio-neto']],
+  ['Entender mi cartera', ['peso-inversion-cartera','sumar-mismo-etf-dos-brokeres','precio-medio-compra','rebalanceo-dos-activos','patrimonio-neto']],
   ['Comparar financiación', ['coste-total-dos-prestamos','bola-de-nieve-o-avalancha','ratio-endeudamiento','recuperar-gastos-refinanciacion']],
   ['Organizar mi ahorro', ['fondo-de-emergencia','ahorro-mensual-para-una-meta','control-gastos-mensuales','cierre-mensual-cartera']],
 ];

@@ -174,3 +174,28 @@ input[type=number]::-webkit-outer-spin-button, input[type=number]::-webkit-inner
   .cta-btn { width:100%; }
   .fields .control:nth-child(even) .help p { right:0; }
 }
+
+/* AUR-032 · herramienta interactiva «reunir dos brókeres» (filas que se añaden y se quitan) */
+.bk fieldset { margin-top:1.1rem; padding-top:.9rem; border-top:1px solid var(--line); }
+.bk legend { font-weight:700; padding:0; }
+.bk fieldset .control { margin-top:.5rem; max-width:14rem; }
+.bk-cab, .bk-fila { display:grid; grid-template-columns:minmax(0,1.5fr) minmax(0,1fr) 5.6rem; gap:.5rem; align-items:center; }
+.bk-cab { margin-top:.8rem; font-size:.82rem; font-weight:600; color:#c8d6e6; }
+.bk-fila { margin-top:.45rem; }
+.bk-fila input { height:2.75rem; }
+.bk button { font:inherit; font-weight:650; min-height:2.75rem; border-radius:.55rem; cursor:pointer; }
+.bk-quitar, .bk-vaciar, .bk-imprimir { color:var(--text); background:transparent; border:1px solid #53667c; padding:.45rem .7rem; }
+.bk-mas { margin-top:.6rem; color:#071321; background:#a8d7ff; border:0; padding:.55rem .9rem; }
+.bk-quitar:hover, .bk-vaciar:hover, .bk-imprimir:hover { border-color:#a8d7ff; }
+.bk [data-res] table { margin-top:.4rem; font-size:.92rem; }
+.bk [data-res] td:nth-child(n+2):not(:last-child) { font-variant-numeric:tabular-nums; white-space:nowrap; }
+@media (max-width:520px) { .bk-cab, .bk-fila { grid-template-columns:minmax(0,1fr) minmax(0,.8fr) 4.9rem; } }
+@media print {
+  header, footer, .crumbs, .cta-aurix, .bk button, .bk .micro, .skip, nav { display:none !important; }
+  body, main, .panel, .res, input, table, td, th { background:#fff !important; color:#000 !important; border-color:#999 !important; }
+  .bk.calc { display:block; } .bk .salida { margin-top:1rem; break-inside:avoid; }
+}
+.bk-notas { margin:.8rem 0 0; padding-left:1.1rem; font-size:.9rem; color:#d5e5f5; }
+.bk-notas li + li { margin-top:.4rem; }
+.bk .datos, .bk .salida, .bk .res, .bk [data-res] { min-width:0; }
+.bk input[type=date] { min-width:0; max-width:100%; }

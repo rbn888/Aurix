@@ -18,7 +18,7 @@ const fill = async (p, i, v) => { const el = p.locator('#v' + i); await el.fill(
 // Cada herramienta: casos con entradas (por índice de campo) y textos que deben aparecer; y entradas inválidas.
 export const HERRAMIENTAS = [
   { slug: 'peso-inversion-cartera', ruta: '/herramientas/calculadoras/peso-inversion-cartera/', h1: '¿Qué porcentaje de tu cartera representa una inversión?',
-    entrantes: ['/herramientas/calculadoras/precio-medio-compra/', '/herramientas/calculadoras/rebalanceo-dos-activos/', '/herramientas/'],
+    entrantes: ['/herramientas/calculadoras/precio-medio-compra/', '/herramientas/calculadoras/rebalanceo-dos-activos/', '/herramientas/calculadoras/sumar-mismo-etf-dos-brokeres/', '/herramientas/'],
     inicial: ['37 %', '462,00', '12.948,50'],
     casos: [
       { d: '−10 %', v: { 2: -10 }, ver: ['37 %', '-462,00', '12.024,50'] },
@@ -89,6 +89,74 @@ for (const [bn, bt] of browsers) {
   }
   await b.close();
 }
+// ── AUR-032 · Brókeres (herramienta interactiva): añadir, quitar, vaciar, fechas, teclado, impresión y red ──
+const BK = '/herramientas/calculadoras/sumar-mismo-etf-dos-brokeres/';
+for (const [bn, bt] of browsers) {
+  const b = await bt.launch();
+  for (const w of [...anchos, 'zoom200']) {
+    const vp = w === 'zoom200' ? { width: 640, height: 450 } : { width: w, height: 800 };
+    const c = await b.newContext({ viewport: vp, deviceScaleFactor: w === 'zoom200' ? 2 : 1, locale: 'es-ES' });
+    await c.route('https://aurixsystem.io/**', serve(LANDING)); await c.route('https://app.aurixsystem.io/**', serve(ROOT));
+    const p = await c.newPage(); const errs = [], reqs = []; p.on('pageerror', e => errs.push(e.message)); p.on('request', r => reqs.push(r.url()));
+    const tag = `sumar-mismo-etf-dos-brokeres · ${bn} · ${w}`;
+    await p.goto('https://aurixsystem.io' + BK, { waitUntil: 'load' }); await p.waitForTimeout(400);
+    const res = async () => norm(await p.evaluate(() => { const s = document.querySelector('#brokeres .salida'); const filas = [...s.querySelectorAll('tbody tr')].map(tr => [...tr.cells].map(c => c.textContent).join(' ')); return filas.join(' | ') + ' || ' + s.textContent; }));
+    ok(`${tag} · sin scroll horizontal`, !(await p.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1)));
+    ok(`${tag} · ejemplo: 12,5 + 7,75 = 20,25 unidades`, /ETF-1 12,5 7,75 20,25/.test(await res()), (await res()).slice(0, 120));
+    if (w === 390 || w === 1440) {
+      // Añadir una posición a A (otro activo) y comprobar que se suma aparte, sin tocar ETF-1
+      await p.click('fieldset[data-broker="A"] [data-anadir]');
+      const filasA = p.locator('fieldset[data-broker="A"] [data-fila-pos]');
+      ok(`${tag} · añadir posición crea una fila con el foco en el activo`, (await filasA.count()) === 2 && (await p.evaluate(() => document.activeElement?.matches('[data-activo]'))));
+      await filasA.nth(1).locator('[data-activo]').fill('US0378331005'); await filasA.nth(1).locator('[data-unidades]').fill('3');
+      await p.waitForTimeout(200); let s = await res();
+      ok(`${tag} · un activo nuevo se lista aparte y el ISIN se reconoce`, /20,25/.test(s) && /US0378331005 3 — 3/.test(s) && /Solo en una cuenta/.test(s), s.slice(0, 260));
+      // Quitar esa fila
+      await filasA.nth(1).locator('[data-quitar]').click(); await p.waitForTimeout(200); s = await res();
+      ok(`${tag} · quitar una posición la elimina del resultado`, (await filasA.count()) === 1 && !/US0378331005/.test(s));
+      // Fechas distintas ⇒ no se suma, sin resultado obsoleto
+      await p.fill('#bk-fecha-B', '2026-12-17'); await p.dispatchEvent('#bk-fecha-B', 'input'); await p.waitForTimeout(200); s = await res();
+      ok(`${tag} · saldos en fechas distintas: no se suman y lo explica`, /No se suman saldos de fechas distintas/.test(s) && !/20,25/.test(s), s.slice(0, 200));
+      await p.fill('#bk-fecha-B', '2026-12-18'); await p.dispatchEvent('#bk-fecha-B', 'input');
+      // Repetido en el mismo bróker
+      await p.click('fieldset[data-broker="B"] [data-anadir]'); const filasB = p.locator('fieldset[data-broker="B"] [data-fila-pos]');
+      await filasB.nth(1).locator('[data-activo]').fill('etf-1'); await filasB.nth(1).locator('[data-unidades]').fill('1'); await p.waitForTimeout(200); s = await res();
+      ok(`${tag} · el mismo activo dos veces en una cuenta se rechaza (no se borra solo)`, /aparece dos veces en el bróker B/.test(s) && !/20,25/.test(s));
+      // Coma con teclado y separador de miles
+      await filasB.nth(1).locator('[data-quitar]').click(); await p.waitForTimeout(150);
+      await filasA.nth(0).locator('[data-unidades]').fill('1.234,5'); await p.waitForTimeout(200);
+      ok(`${tag} · separador de miles rechazado con mensaje`, /sin separador de miles/.test(await res()));
+      await filasA.nth(0).locator('[data-unidades]').fill('12,5'); await p.waitForTimeout(150);
+      // Vaciar
+      await p.click('[data-vaciar]'); await p.waitForTimeout(200); s = await res();
+      ok(`${tag} · vaciar deja una fila en blanco por bróker y pide un saldo`, (await p.locator('[data-fila-pos]').count()) === 2 && /Introduce un saldo para empezar/.test(s));
+      await p.emulateMedia({ media: 'print' });
+      ok(`${tag} · impresión de la hoja vacía: legible y sin botones`, await p.evaluate(() => [...document.querySelectorAll('#brokeres button')].every(b => getComputedStyle(b).display === 'none') && getComputedStyle(document.querySelector('#brokeres .salida')).display !== 'none'));
+      await p.emulateMedia({ media: 'screen' });
+      // Teclado
+      await p.reload({ waitUntil: 'load' }); await p.waitForTimeout(300);
+      const vistos = new Set(); for (let i = 0; i < 30; i++) { await p.keyboard.press(bn === 'webkit' ? 'Alt+Tab' : 'Tab'); vistos.add(await p.evaluate(() => { const e = document.activeElement; return e?.id || (e?.matches('[data-anadir]') ? 'anadir' : e?.matches('[data-quitar]') ? 'quitar' : e?.matches('[data-vaciar]') ? 'vaciar' : e?.getAttribute('data-cta') || e?.tagName); })); }
+      ok(`${tag} · teclado: corte, añadir, quitar, vaciar y enlace alcanzables`, ['bk-corte', 'anadir', 'quitar', 'vaciar', 'resultado'].every(x => vistos.has(x)), [...vistos].join(','));
+      await p.emulateMedia({ media: 'print' });
+      ok(`${tag} · impresión con datos: tabla visible`, await p.evaluate(() => !!document.querySelector('#brokeres table') && getComputedStyle(document.querySelector('#brokeres table')).display !== 'none'));
+      await p.emulateMedia({ media: 'screen' });
+      if (w === 390) await p.screenshot({ path: path.join(OUT, `sumar-mismo-etf-dos-brokeres-${bn}-${w}.png`), fullPage: true });
+    }
+    ok(`${tag} · red: ningún saldo ni identificador en las peticiones y nada fuera del sitio`, reqs.every(u => /^https:\/\/(aurixsystem\.io|app\.aurixsystem\.io)\//.test(u) && !/12[.,]5|7[.,]75|ETF-1|US0378331005/i.test(u)), reqs.filter(u => !/aurixsystem\.io\//.test(u)).slice(0, 2).join(' '));
+    ok(`${tag} · sin errores de JS`, errs.length === 0, errs.slice(0, 2).join(' | '));
+    await c.close();
+  }
+  await b.close();
+}
+{ const html = fs.readFileSync(path.join(LANDING, BK, 'index.html'), 'utf8'); const texto = html.replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/g, '').replace(/<[^>]+>/g, ' ');
+  ok('brókeres · HTML sin JS: pregunta, ejemplo 20,25, límite de fechas y enlaces a Peso e importación',
+    /¿Tienes el mismo ETF en dos cuentas\?/.test(texto) && /20,25/.test(texto) && /fechas distintas, no se suman/.test(texto) && html.includes('href="/herramientas/calculadoras/peso-inversion-cartera/"') && html.includes('href="/#faq"'));
+  ok('brókeres · título, canonical e indexable (sin noindex)', /<title>Cómo sumar el mismo ETF en dos brókeres \| Aurix<\/title>/.test(html) && html.includes('<link rel="canonical" href="https://aurixsystem.io' + BK + '">') && !/noindex/.test(html));
+  ok('brókeres · CTA «Cómo importar mis posiciones» por la salida /ir/ y sin prometer sincronización', /data-cta="resultado"[^>]*href="\/herramientas\/ir\/sumar-mismo-etf-dos-brokeres\/">Cómo importar mis posiciones/.test(html) && !/sincroniz/i.test(texto));
+  for (const r of ['/es/fiscalidad/comparar-comisiones-brokers/', '/herramientas/fiscalidad/comisiones-brokers-apps-inversion-latinoamerica/'])
+    ok(`brókeres · enlace contextual «Reunir las posiciones de dos brókeres» desde ${r}`, fs.readFileSync(path.join(LANDING, r, 'index.html'), 'utf8').includes('<a href="' + BK + '">Reunir las posiciones de dos brókeres →</a>'));
+}
+
 // Enlaces entrantes y sitemap (HTML estático, sin JavaScript)
 const sitemap = fs.readFileSync(path.join(LANDING, 'sitemap.xml'), 'utf8');
 for (const h of HERRAMIENTAS) {
