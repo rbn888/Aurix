@@ -106,10 +106,11 @@ test('peso de una inversión: el ejemplo del encargo y sus supuestos', () => {
 
 test('dos préstamos: coste en dinero, cuota más baja que cuesta más, pago final sin contarlo dos veces', () => {
   const r = (...d) => resolver('D20', ...d).map(f => f[1]);
-  assert.deepEqual(r(10000,320,36,200,0, 10000,260,48,100,0), [1720,2580,11720,12580,860]);
-  assert.deepEqual(r(10000,250,36,0,1500, 10000,300,36,0,0), [500,800,10500,10800,300]);   // pago final una vez
-  assert.deepEqual(r(10000,300,36,0,0, 10000,300,36,0,0).slice(0,2), [800,800]);
-  assert.throws(() => r(10000,320,36,0,0, 9000,290,36,0,0), /no te dan el mismo importe/);
-  const t = resolver('D20',10000,320,36,200,0,10000,260,48,100,0).map(f => f[0]).join(' ');
+  // Orden de los campos: importe A, importe B, cuota A, cuota B, cuotas A, cuotas B, gastos A, gastos B, final A, final B
+  assert.deepEqual(r(10000,10000, 320,260, 36,48, 200,100, 0,0), [1720,2580,11720,12580,860]);
+  assert.deepEqual(r(10000,10000, 250,300, 36,36, 0,0, 1500,0), [500,800,10500,10800,300]);   // pago final una vez
+  assert.deepEqual(r(10000,10000, 300,300, 36,36, 0,0, 0,0).slice(0,2), [800,800]);
+  assert.throws(() => r(10000,9000, 320,290, 36,36, 0,0, 0,0), /no te dan el mismo importe/);
+  const t = resolver('D20',10000,10000,320,260,36,48,200,100,0,0).map(f => f[0]).join(' ');
   assert.doesNotMatch(t, /TAE|anual|tasa/i);
 });

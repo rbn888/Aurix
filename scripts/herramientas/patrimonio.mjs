@@ -118,9 +118,11 @@ export default [
   ficha(['D20'],'coste-total-dos-prestamos','Qué préstamo cuesta menos en total','Préstamos y deudas',
     'Compara dos ofertas con el mismo importe recibido: suma cuotas, pago final y gastos pagados aparte, y mira cuál cuesta menos en dinero aunque tenga la cuota más baja.',
     'Total pagado de cada oferta = cuota × número de cuotas + pago final + gastos pagados aparte (comisiones, seguros obligatorios u otros cargos que no estén ya dentro de la cuota; cada gasto se cuenta una sola vez). Coste en dinero = total pagado − importe que recibes. Ejemplo: 10.000 € en 36 cuotas de 320 € más 200 € de gastos cuestan 1.720 €; los mismos 10.000 € en 48 cuotas de 260 € más 100 € cuestan 2.580 €: la cuota más baja cuesta 860 € más al final. Solo compara ofertas con el mismo importe recibido; si son distintos, no hay un ganador directo. Es un coste nominal: no descuenta el valor del dinero en el tiempo y no es una tasa anual, así que no sustituye a la TAE, el CAT, la TCEA o la CAE que debe darte la entidad. No cubre cuotas variables.',
-    fuentes.tae,[dinero('Importe que recibes con la oferta A',10000,0.01),dinero('Cuota de A',320,0.01),plazo('Número de cuotas de A',36,600),dinero('Gastos de A pagados aparte',200),dinero('Pago final de A',0),
-      dinero('Importe que recibes con la oferta B',10000,0.01),dinero('Cuota de B',260,0.01),plazo('Número de cuotas de B',48,600),dinero('Gastos de B pagados aparte',100),dinero('Pago final de B',0)],
-    (ra,ca,na,ga,fa,rb,cb,nb,gb,fb)=>{
+    // Por parejas (A a la izquierda, B a la derecha en la rejilla de dos columnas).
+    fuentes.tae,[dinero('Importe que recibes con la oferta A',10000,0.01),dinero('Importe que recibes con la oferta B',10000,0.01),
+      dinero('Cuota de A',320,0.01),dinero('Cuota de B',260,0.01),plazo('Número de cuotas de A',36,600),plazo('Número de cuotas de B',48,600),
+      dinero('Gastos de A pagados aparte',200),dinero('Gastos de B pagados aparte',100),dinero('Pago final de A',0),dinero('Pago final de B',0)],
+    (ra,rb,ca,cb,na,nb,ga,gb,fa,fb)=>{
       if (Math.round(ra*100) !== Math.round(rb*100)) throw new Error('Las dos ofertas no te dan el mismo importe, así que su coste en dinero no se puede comparar directamente: pagar más por recibir más puede ser lo esperable. Iguala el importe recibido o compara la TAE, el CAT, la TCEA o la CAE de cada oferta.');
       const ta=Math.round((ca*na+fa+ga)*100)/100, tb=Math.round((cb*nb+fb+gb)*100)/100;
       return [['Coste en dinero de A',ta-ra,'dinero'],['Coste en dinero de B',tb-rb,'dinero'],['Total pagado con A',ta,'dinero'],['Total pagado con B',tb,'dinero'],['Diferencia de coste entre las dos',Math.abs(ta-tb),'dinero']];
