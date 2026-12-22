@@ -116,7 +116,20 @@
                background: rgba(var(--gold), .07); border: 1px solid rgba(var(--gold), .30); }
   .countdown span { font-size: 13.5px; font-weight: 650; color: #d8e2f6; }
   .countdown b { font-size: 22px; font-weight: 800; letter-spacing: .02em; color: rgb(var(--gold)); font-variant-numeric: tabular-nums; }
-  .how summary { text-align: center; font-size: 14px; }
+  .badge-founder { width: 64px; height: 64px; border-radius: 20px; display: grid; place-items: center; margin: 4px 0 2px;
+                   background: linear-gradient(145deg, rgba(var(--gold), .34), rgba(var(--gold), .06)); border: 1px solid rgba(var(--gold), .6);
+                   box-shadow: 0 0 40px -6px rgba(var(--gold), .55), inset 0 1px 0 rgba(255,240,210,.25); }
+  .badge-founder i { width: 24px; height: 24px; border-radius: 7px; transform: rotate(45deg);
+                     background: linear-gradient(145deg, #fff3d6, #c99a4a); box-shadow: 0 0 18px rgba(var(--gold), .6); }
+  .perks { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+  .perks li { display: grid; gap: 1px; padding: 11px 14px 11px 40px; position: relative; border-radius: 14px;
+              background: var(--cell); border: 1px solid rgba(var(--gold), .22); }
+  .perks li::before { content: ''; position: absolute; left: 15px; top: 17px; width: 11px; height: 6px;
+                      border-left: 2px solid rgb(var(--gold)); border-bottom: 2px solid rgb(var(--gold)); transform: rotate(-45deg); }
+  .perks b { font-size: 15px; color: var(--text-bright); }
+  .perks span { font-size: 13px; color: var(--text-2); }
+  .fine { margin: -6px 0 0; text-align: center; font-size: 11px; color: rgba(150,160,180,.72); }
+  .how summary { text-align: center; font-size: 12.5px; font-weight: 600; color: var(--text-3); }
   .how ul { margin: 4px 0 0; padding-left: 18px; font-size: 13px; color: var(--text-2); display: grid; gap: 4px; }
 </style>
 </head>
@@ -220,19 +233,24 @@
     },
     // 3 · Pantalla final antes del pago: lo esencial UNA vez y en pocas líneas (información obligatoria).
     checkout: function () {
+      // Cierre de venta: lo que GANA al ser fundador. El cobro, en letra mínima y en «Ver condiciones».
       var p = S.annual ? '69,99 €/año' : '7,99 €/mes';
-      return '<div class="center"><span class="eyebrow">Tu plaza de fundador</span><h1>Un último paso</h1></div>' +
-        '<ul class="summary">' +
-          '<li><b>Hoy</b><span>0 €. 30 días de Premium y tu plaza reservada' + (S.pilot ? ', con tu primer curso.' : '.') + '</span></li>' +
-          '<li><b>' + fmtDate(TRIAL_END).replace(' de ', ' ') + '</b><span>' + p + ', renovación automática. Cancela antes y no pagas nada.</span></li>' +
-          '<li><b>Cursos</b><span>' + (S.pilot ? 'Después, uno nuevo cada semana.' : 'Desde ese día, uno nuevo cada semana.') +
-            ' Son tuyos mientras sigas en Premium.</span></li>' +
+      var h = F.offerHeadline({ purchasable: S.sell });
+      return '<div class="center"><span class="eyebrow">Aurix Founders</span><div class="badge-founder" aria-hidden="true"><i></i></div>' +
+        '<h1>Disfruta de todas las ventajas de fundador</h1></div>' +
+        '<ul class="perks">' +
+          '<li><b>Aurix Academy completa</b><span>9 cursos' + (h.key === 'value' ? ' valorados en más de 700 €' : '') + '</span></li>' +
+          '<li><b>Aurix Premium</b><span>Intelligence y Workspace sin límites</span></li>' +
+          '<li><b>Tu insignia de fundador</b><span>Tuya mientras sigas con nosotros</span></li>' +
+          '<li><b>Sorpresas exclusivas</b><span>Lo próximo que lancemos, primero para ti</span></li>' +
         '</ul>' +
+        btn('stripe', 'Activar mi plaza', 'cta') +
+        '<p class="fine">0 € hoy · luego ' + p + ' · cancela cuando quieras</p>' +
         '<details class="how"><summary>Ver condiciones</summary><ul>' +
+          '<li>Prueba de 30 días: hoy no pagas nada. Desde el ' + fmtDate(TRIAL_END) + ', ' + p + ' con renovación automática; si cancelas antes, no se cobra.</li>' +
           '<li>' + calendarLines().join(' ') + '</li>' +
           '<li>Cambiar de plan no te quita la plaza. Si cancelas, al terminar el periodo pagado pierdes la plaza; conservas progreso, notas y certificados.</li>' +
-          '<li>Si falla un cobro, tienes 48 horas para resolverlo.</li></ul></details>' +
-        btn('stripe', 'Activar mi plaza · 0 € hoy', 'cta') + btn('founders', 'Volver');
+          '<li>Si falla un cobro, tienes 48 horas para resolverlo.</li></ul></details>';
     },
     stripe: function () {
       return '<p class="legal">Simulación: aquí el usuario pasaría a la página de pago segura (método de pago, 0 € hoy).</p>' +
