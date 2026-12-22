@@ -6738,7 +6738,9 @@ const T = {
     intv8_dep_choose: 'Elegir dependencia',
     intv5_sim_total: 'Tu cartera pasaría a', intv5_sim_total_now: 'Tu cartera hoy:',
     intv9_lead: 'Mueve la barra: simula que una parte de tu cartera sube o baja y mira cuánto valdría todo.', intv9_cmp_title: 'Compara tus tres dependencias', intv9_row_w: w => `Pesa el ${w}`, intv9_col_w: 'Peso', intv9_col_total: 'Mueve tu total', intv9_col_money: 'En dinero',
-    intv9_sim_foot: 'Es una simulación lineal sobre tus pesos de hoy, no una predicción.',
+    intv9_sim_foot: 'Simulación lineal sobre tus pesos de hoy, no una predicción.',
+    intv9_hero_would: 'Tu cartera valdría',
+    intv9_hero_weight: (n, w) => `${n} pesa el ${w} de tu cartera.`,
     intv23_day_calm: 'Últimas 24 h más tranquilas de lo habitual en tu cartera.',
     intv23_day_normal: 'Últimas 24 h dentro de lo normal para tu cartera.',
     intv23_day_busy: 'Últimas 24 h más movidas de lo habitual en tu cartera.',
@@ -10803,7 +10805,9 @@ const T = {
     intv8_dep_choose: 'Choose dependency',
     intv5_sim_total: 'Your portfolio would be', intv5_sim_total_now: 'Your portfolio today:',
     intv9_lead: 'Move the bar: simulate part of your portfolio rising or falling and see what everything would be worth.', intv9_cmp_title: 'Compare your three dependencies', intv9_row_w: w => `Weighs ${w}`, intv9_col_w: 'Weight', intv9_col_total: 'Moves your total', intv9_col_money: 'In money',
-    intv9_sim_foot: 'This is a linear simulation on today’s weights, not a forecast.',
+    intv9_sim_foot: 'Linear simulation on today’s weights, not a forecast.',
+    intv9_hero_would: 'Your portfolio would be worth',
+    intv9_hero_weight: (n, w) => `${n} is ${w} of your portfolio.`,
     intv23_day_calm: 'A calmer 24 h than usual for your portfolio.',
     intv23_day_normal: 'A typical 24 h for your portfolio.',
     intv23_day_busy: 'A busier 24 h than usual for your portfolio.',
@@ -81187,7 +81191,9 @@ function _intv22HeroTags(ctx) {
 // impuestos, y no es una previsión.
 // v911 · el founder (09-12): en cripto ±50 % se queda corto. Simétrico ±100 % (el centro sigue siendo 0);
 // −100 % es perder toda esa dependencia, +100 % es que se duplique.
-const _INTV5_SIM = { min: -100, max: 100, step: 5, start: -10 };
+// v942 (founder 22-12): arranca en +10 % — la herramienta enseña primero lo que suma; el rojo,
+// sólo si el usuario baja la barra.
+const _INTV5_SIM = { min: -100, max: 100, step: 5, start: 10 };
 // ── DEPENDENCIAS PERSONALIZABLES ─────────────────────────────────────────────
 // Catálogo SÓLO con lo que el owner de pesos ya clasifica (cartera financiera): cada
 // inversión (nunca la liquidez), «tres mayores» si existe, y cada clase de inversión
@@ -81406,7 +81412,7 @@ function _intv22ScenarioHtml(W, esc) {
     <section class="intcc-card intv21-scen intv22-scen intv5-sim intv9-whatif" aria-describedby="intv8-dep-note" data-hero-slot="0" data-n-deps="${deps.sel.length}" data-dep-cat="${esc(JSON.stringify(deps.cat))}" data-scen="${esc(cur.id)}" data-shock="${v0}" data-base="${esc(String(base))}" data-wmax="${esc(String(wMax))}" data-n="${sc.length}">
       <h3 class="intcc-card-title" tabindex="-1">${esc(_intv4T('intv9_whatif_title'))}</h3>
       <div class="intv5-sim-ctrl">
-        <p class="intv5-sim-lead" id="intv5-sim-lead">${esc(_intv4T('intv9_lead'))}</p>
+        <p class="intv5-sim-lead intcc-sr-only" id="intv5-sim-lead">${esc(_intv4T('intv9_lead'))}</p>
         <div class="intv5-sim-row">
           <button type="button" class="intv5-sim-step" data-sim-step="-1" aria-label="${esc(_intv4T('intv5_sim_less'))}">−</button>
           <div class="intv5-sim-range">
@@ -81419,21 +81425,19 @@ function _intv22ScenarioHtml(W, esc) {
           <button type="button" class="intv5-sim-step" data-sim-step="1" aria-label="${esc(_intv4T('intv5_sim_more'))}">+</button>
           <output class="intv5-sim-value" data-sim-value aria-live="polite">${esc(_intv5SimPct(v0))}</output>
         </div>
-        <div class="intv9-presets" role="group" aria-label="${esc(_intv4T('intv9_presets'))}">${[-50, -25, -10, 10, 25, 50, 100].map(x => `<button type="button" class="intv9-preset${x < 0 ? ' is-down' : ' is-up'}" data-sim-set="${x}" aria-label="${esc(_intv5SimPct(x))}">${x > 0 ? '+' : '−'}${Math.abs(x)}</button>`).join('')}</div>
+        <div class="intv9-presets" role="group" aria-label="${esc(_intv4T('intv9_presets'))}">${[-25, -10, 10, 25].map(x => `<button type="button" class="intv9-preset${x < 0 ? ' is-down' : ' is-up'}" data-sim-set="${x}" aria-label="${esc(_intv5SimPct(x))}">${x > 0 ? '+' : '−'}${Math.abs(x)}</button>`).join('')}</div>
       </div>
-      ${/* v913 · EL PROTAGONISTA: lo que valdría TU cartera (founder 09-12: «es tu cartera, fíjate lo que
-            valdría»). Debajo, la diferencia en una cápsula y dos barras Hoy / Escenario que se mueven. */''}
+      ${/* v942 · UNA PREGUNTA, UNA CIFRA. Arriba la pregunta («¿Y si Microsoft subiera un 10 %?»), la
+            cifra protagonista —lo que valdría tu cartera— con su diferencia, y una línea con el peso.
+            Fuera las barras Hoy / Escenario (repetían la cifra) y el párrafo del porqué. */''}
       <div class="intv9-hero" data-sim-hero aria-live="polite">
         <p class="intv9-hero-k" data-hero-k></p>
         <p class="intv9-hero-l" data-hero-l></p>
         <p class="intv9-hero-v"><span data-hero-total></span><span class="intv9-chip" data-hero-delta></span></p>
         <p class="intv9-hero-why" data-hero-w></p>
-        <div class="intv9-bars" aria-hidden="true">
-          <div class="intv9-bar-row"><span class="intv9-bar-l">${esc(_intv4T('intv9_today'))}</span><span class="intv9-bar"><i data-hero-now-bar></i></span><b data-hero-now></b></div>
-          <div class="intv9-bar-row is-sim"><span class="intv9-bar-l">${esc(_intv4T('intv9_scenario'))}</span><span class="intv9-bar"><i data-hero-sim-bar></i></span><b data-hero-sim></b></div>
-        </div>
       </div>
-      <div class="intv9-cmp-head"><span class="intv9-cmp-title">${esc(_intv4T('intv9_cmp_title'))}</span><span>${esc(_intv4T('intv9_col_w'))}</span><span>${esc(_intv4T('intv9_col_total'))}</span><span>${esc(_intv4T('intv9_col_money'))}</span></div>
+      ${/* Las tres dependencias, como tres pastillas: tocar una la hace protagonista. */''}
+      <p class="intv9-cmp-title intv9-cmp-lead">${esc(_intv4T('intv9_cmp_title'))}</p>
       <div class="intv22-scn-grid">${deps.sel.map((d, i) => _intv8DepBlockHtml(d, i, esc)).join('')}
       </div>
       <span class="intcc-sr-only" id="intv8-dep-note">${esc(_intv4T('intv8_dep_note'))}</span>
@@ -81520,8 +81524,11 @@ function _intv9HeroPaint(card, v, base, animate) {
   // F3 · con 0 % la tarjeta NO encoge (saltaba ~100 px en móvil): la pregunta y el porqué
   // conservan su última lectura y se ocultan sin dejar de ocupar su sitio.
   hero.classList.toggle('is-zero', v === 0);
-  if (v !== 0 || !q('[data-hero-k]').textContent) q('[data-hero-k]').textContent = v === 0 ? '' : (subj ? subj.textContent : '');
-  q('[data-hero-l]').textContent = (v === 0 || !ok) ? _intv4T('intv9_hero_now') : _intv4T('intv9_hero_from', _intv4Money(base));
+  // v942 · la pregunta en su forma natural: «¿Y si Microsoft subiera un 10 %?».
+  const _ask = (x) => { const t2 = String(x || ''); if (!t2) return ''; const en = (typeof lang !== 'undefined' && lang === 'en');
+    return (en ? 'What i' : '¿Y s') + t2.slice(1) + '?'; };
+  if (v !== 0 || !q('[data-hero-k]').textContent) q('[data-hero-k]').textContent = v === 0 ? '' : _ask(subj ? subj.textContent : '');
+  q('[data-hero-l]').textContent = (v === 0 || !ok) ? _intv4T('intv9_hero_now') : _intv4T('intv9_hero_would');
   const chip = q('[data-hero-delta]');
   // Con 0 % la cápsula conserva su última lectura y sólo se oculta (`.is-zero`): si se vaciara,
   // la fila de la cifra pasaría de dos líneas a una y la tarjeta encogería.
@@ -81529,8 +81536,9 @@ function _intv9HeroPaint(card, v, base, animate) {
   chip.hidden = !chip.textContent;
   const depName = ((b.querySelector('.intv8-dep-name') || {}).textContent || b.getAttribute('data-label') || '').trim();
   const kind = b.getAttribute('data-copy') || 'top1';
-  if (v !== 0 || !q('[data-hero-w]').textContent) q('[data-hero-w]').textContent = v === 0 ? '' : _intv4T('intv9_hero_why_' + (kind === 'top3' ? 'group' : (kind === 'class' ? 'class' : 'asset')),
-    depName, _intv21Pct(w * 100, 1), _intv21Pct(Math.abs(v), 0), _intv21Pct(Math.abs(impact), 1), v > 0);   // data-w es fracción (0–1)
+  // v942 · el porqué en UNA línea: cuánto pesa lo que se mueve (data-w es fracción 0–1).
+  void kind;
+  if (v !== 0 || !q('[data-hero-w]').textContent) q('[data-hero-w]').textContent = v === 0 ? '' : _intv4T('intv9_hero_weight', depName, _intv21Pct(w * 100, 1));
   const totEl = q('[data-hero-total]');
   const fmt = x => _intv4Money(x);
   const from = Number(totEl.getAttribute('data-v'));
@@ -81545,11 +81553,13 @@ function _intv9HeroPaint(card, v, base, animate) {
     totEl.__raf = requestAnimationFrame(step);
   }
   // Dos barras en la MISMA escala (la mayor de las dos llena el carril): se ve cuánto encoge o crece.
+  // (v942 · las barras Hoy / Escenario se retiraron; si una plantilla antigua las trae, se pintan.)
   const mx = ok ? Math.max(base, total) : 0;
-  q('[data-hero-now-bar]').style.width = (mx > 0 ? base / mx * 100 : 0).toFixed(2) + '%';
-  q('[data-hero-sim-bar]').style.width = (mx > 0 ? total / mx * 100 : 0).toFixed(2) + '%';
-  q('[data-hero-now]').textContent = ok ? _intv4Money(base) : '—';
-  q('[data-hero-sim]').textContent = ok ? _intv4Money(total) : '—';
+  const _bn = q('[data-hero-now-bar]'), _bs = q('[data-hero-sim-bar]'), _tn = q('[data-hero-now]'), _ts = q('[data-hero-sim]');
+  if (_bn) _bn.style.width = (mx > 0 ? base / mx * 100 : 0).toFixed(2) + '%';
+  if (_bs) _bs.style.width = (mx > 0 ? total / mx * 100 : 0).toFixed(2) + '%';
+  if (_tn) _tn.textContent = ok ? _intv4Money(base) : '—';
+  if (_ts) _ts.textContent = ok ? _intv4Money(total) : '—';
   card.querySelectorAll('[data-sim-set]').forEach(x => x.classList.toggle('is-on', Number(x.getAttribute('data-sim-set')) === v));
 }
 function _intv4MoneyShort(x) {

@@ -35332,3 +35332,29 @@ body.aurix-skeleton #totalValue.skeleton::after { display: none; }   /* una sola
   /* Pieza secundaria: la figura no crece con la card (a ancho completo medía ~560 px). */
   .aurix-intcc.aurix-intv21.aurix-intv21 > .intcc-radar .intcc-radar-stage { max-width: 380px; margin-left: auto; margin-right: auto; }
 }
+
+/* ── v942 · ¿Y SI…? · UNA PREGUNTA, UNA CIFRA, TRES PASTILLAS ─────────────────
+   La pregunta encabeza («¿Y si Microsoft subiera un 10 %?»), la cifra protagonista es lo que
+   valdría tu cartera, y las tres dependencias son pastillas: tocar una la hace protagonista.
+   Fuera la cabecera de columnas, el peso repetido en cada fila y el texto largo. */
+.aurix-intcc .intv9-whatif .intv9-cmp-lead { margin: 14px 0 8px; font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: rgba(159,194,255,0.86); }
+.aurix-intcc .intv9-whatif .intv9-hero-k { font-size: 16px; font-weight: 650; line-height: 1.3; color: #eef3ff; }
+.aurix-intcc .intv9-whatif .intv9-hero-why { margin: 2px 0 0; font-size: 12.5px; color: rgba(200,212,236,0.74); }
+.aurix-intcc .intv9-whatif .intv22-scn-block .intv9-row-w { display: none; }
+.aurix-intcc .intv9-whatif .intv22-scn-block.is-hero { border-color: rgba(120,170,255,0.62); background: rgba(90,140,255,0.10); box-shadow: inset 0 0 0 1px rgba(120,170,255,0.18); }
+@media (min-width: 768px) {
+  .aurix-intcc .intv9-whatif .intv22-scn-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+  .aurix-intcc .intv9-whatif .intv22-scn-block { grid-template-columns: minmax(0, 1fr) auto; column-gap: 10px; row-gap: 4px; padding: 12px 14px; }
+  .aurix-intcc .intv9-whatif .intv22-scn-block .intv8-dep-head { grid-column: 1 / -1; grid-row: 1; }
+  .aurix-intcc .intv9-whatif .intv22-scn-block .intv22-scn-impact { grid-column: 1; grid-row: 2; }
+  .aurix-intcc .intv9-whatif .intv22-scn-block .intv21-scn-val { font-size: 17px; }
+  .aurix-intcc .intv9-whatif .intv22-scn-block .intv5-sim-money { grid-column: 2; grid-row: 2; font-size: 13.5px; }
+}
+@media (max-width: 767px) {
+  .aurix-intcc .intv9-whatif .intv22-scn-block .intv8-dep-head { grid-column: 1; grid-row: 1 / span 2; align-self: center; }
+  .aurix-intcc .intv9-whatif .intv22-scn-block .intv22-scn-impact { grid-column: 2; grid-row: 1; justify-self: end; }
+  .aurix-intcc .intv9-whatif .intv22-scn-block .intv5-sim-money { grid-column: 2; grid-row: 2; justify-self: end; font-size: 13px; font-weight: 600; }
+  .aurix-intcc .intv9-whatif .intv22-scn-block .intv21-scn-val { font-size: 16px; }
+}
+/* v942 · cuatro atajos (−25 −10 +10 +25) repartidos a todo el ancho. */
+.aurix-intcc .intv9-whatif .intv9-presets { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
