@@ -30,8 +30,8 @@
     { id: 'tecnico',     name: 'Análisis técnico',         price: 79,  initiation: false },
     { id: 'metodo',      name: 'Inversor con método',      price: 129, initiation: false },
     { id: 'avanzado',    name: 'Cripto avanzado',          price: 149, initiation: false },
-    // Curso 10 (decisión de Rubén, 22-12). Precio aún sin fijar: mientras sea null no suma al valor anunciado.
-    { id: 'finanzas',    name: 'Finanzas personales',      price: null, initiation: false }
+    // Curso 10 (decisión de Rubén, 22-12). Precio fijado por Academy (22-12): 39 €, curso de entrada.
+    { id: 'finanzas',    name: 'Finanzas personales',      price: 39,  initiation: false }
   ];
   var AVAILABLE = CATALOG;
   var COURSE_IDS = AVAILABLE.map(function (c) { return c.id; });
@@ -340,16 +340,15 @@
   }
 
   // ── OFERTA ─────────────────────────────────────────────────────────────────────────────────────
-  // «Más de 700 € en cursos» sólo si los nueve se pueden COMPRAR de verdad por separado y suman más de 700 €.
-  // Suma sólo precios fijados: un curso sin precio todavía no infla el valor anunciado.
+  // «Más de 700 € en cursos» siempre que los precios fijados sumen más de 700 € (decisión de Rubén, 22-12:
+  // se muestra aunque la compra individual no esté abierta). Un curso sin precio no infla el valor anunciado.
   function catalogTotal(catalog) { return (catalog || CATALOG).reduce(function (s, c) { return s + (typeof c.price === 'number' ? c.price : 0); }, 0); }
 
   function offerHeadline(opts) {
     opts = opts || {};
     var cat = opts.catalog || CATALOG;
     var total = catalogTotal(cat);
-    var sellable = opts.purchasable === true;
-    if (sellable && total > 700) return { key: 'value', text: 'Más de 700 € en cursos', total: total };
+    if (total > 700) return { key: 'value', text: 'Más de 700 € en cursos', total: total };
     return { key: 'access', text: 'Acceso a todos los cursos de Aurix Academy', total: total };
   }
 

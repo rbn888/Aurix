@@ -40,19 +40,19 @@ function renewed(A, P, until) {
 
 // ── 1. Catálogo y textos derivados ───────────────────────────────────────────────────────────────
 ok('1.1 diez cursos; el 10 es Finanzas personales', F.CATALOG.length === 10 && F.CATALOG[9].id === 'finanzas');
-ok('1.1b Finanzas personales se puede elegir; sin precio fijado no infla el valor',
-   F.catalogTotal() === 711 && F.resolve(paidAccount(T0), T0 + 1, PILOT).choices.eligible.indexOf('finanzas') !== -1);
-ok('1.2 suma aritmética 711 €', F.catalogTotal() === 711);
+ok('1.1b Finanzas personales se puede elegir y tiene precio (39 €)',
+   F.CATALOG[9].price === 39 && F.resolve(paidAccount(T0), T0 + 1, PILOT).choices.eligible.indexOf('finanzas') !== -1);
+ok('1.2 suma aritmética 750 €', F.catalogTotal() === 750);
 ok('1.3 dos cursos de iniciación: Cripto básico y Empezar a invertir',
    F.CATALOG.filter(c => c.initiation).map(c => c.id).sort().join() === 'basico,inversion');
-ok('1.4 sin compra individual habilitada NO se dice «Más de 700 €»',
-   F.offerHeadline({ purchasable: false }).text === 'Acceso a todos los cursos de Aurix Academy');
-ok('1.5 con los nueve a la venta se dice «Más de 700 € en cursos»',
+ok('1.4 sin compra individual habilitada también se dice «Más de 700 € en cursos» (decisión de Rubén)',
+   F.offerHeadline({ purchasable: false }).text === 'Más de 700 € en cursos' && F.offerHeadline().key === 'value');
+ok('1.5 con la compra individual abierta se dice lo mismo',
    F.offerHeadline({ purchasable: true }).text === 'Más de 700 € en cursos');
 ok('1.6 si la suma baja a 700 € o menos, vuelve al texto de acceso',
    F.offerHeadline({ purchasable: true, catalog: F.CATALOG.map(c => Object.assign({}, c, { price: 70 })) }).key === 'access');
 ok('1.7 un curso sin precio no suma: la cifra sale sólo de precios fijados',
-   F.catalogTotal(F.CATALOG.slice(0, 9)) === F.catalogTotal(F.CATALOG));
+   F.catalogTotal(F.CATALOG.map(c => c.id === 'finanzas' ? Object.assign({}, c, { price: null }) : c)) === 711);
 ok('1.8 piloto: el décimo se habilita 56 días después del primer pago',
    F.SCHEDULES.piloto.trialChoices + F.SCHEDULES.piloto.offsets.length === 10 && F.SCHEDULES.piloto.offsets[8] === 56);
 ok('1.9 original: días 0, 1, 8 … 57 desde el pago',
