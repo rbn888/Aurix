@@ -1251,7 +1251,8 @@ for (const E of ENGINES) {
       await page.focus('.intv21-scen input[type="range"]'); await page.keyboard.press('ArrowRight');
       ok(`${T} flechas del teclado mueven el control en pasos de 5`, await page.evaluate(`document.querySelector('.intv21-scen input[type="range"]').value === '-10'`));
       await page.evaluate(`switchTab('home')`); await page.waitForTimeout(250); await page.evaluate(`switchTab('intelligence')`); await page.waitForTimeout(600);
-      ok(`${T} la selección no persiste: al volver empieza en −10 %`, await page.evaluate(`document.querySelector('.intv21-scen input[type="range"]').value === '-10'`));
+      // RE-DECIDIDO (v942, founder 22-12): arranca en +10 %, en verde.
+      ok(`${T} la selección no persiste: al volver empieza en +10 %`, await page.evaluate(`document.querySelector('.intv21-scen input[type="range"]').value === '10'`));
       // RE-DECIDIDO (V5.1): nueva frase única.
       ok(`${T} sin insignia «Hipotético» ni nota al pie; frase única junto al control`, await page.evaluate(`!document.querySelector('.intv3-scn-tag') && !document.querySelector('.intv21-scen .intv21-foot:not(.intv9-sim-foot)') && /* F2: la única nota permitida es «Es una simulación…» */ /compara su efecto en tus principales dependencias|compare its effect on your main dependencies|Mueve la barra: simula|Move the bar: simulate/ /* v913: frase del founder */.test(document.querySelector('.intv21-scen').textContent)`));
       // V5.1 · rail bipolar: el tramo nace en 0; ningún escenario destacado por defecto.

@@ -43,13 +43,16 @@ ok('rango simétrico ±100 % (centro en 0), paso 5', ctx.S.min === -100 && ctx.S
 { const { c, hero } = card(46500, [0.5]); ctx.A(c, 0, false);
   ok('0 %: tu patrimonio de hoy, sin cápsula ni explicación', hero.kids['[data-hero-l]'].textContent === 'hoy' && hero.kids['[data-hero-total]'].textContent === '46500.00 $' && hero.kids['[data-hero-delta]'].hidden === true && hero.kids['[data-hero-w]'].textContent === ''); }
 { const { c, hero } = card(46500, [30000 / 46500]); ctx.A(c, -25, false);
-  ok('se entiende: «pasaría de 46.500 a» y el porqué (peso × movimiento)', hero.kids['[data-hero-l]'].textContent === 'pasaría de 46500.00 $ a' && /pesa 64\.5% cae 25% ⇒ 16\.1%/.test(hero.kids['[data-hero-w]'].textContent), hero.kids['[data-hero-w]'].textContent); }
+  // RE-DECIDIDO (v942, founder 22-12): menos texto. «Tu cartera valdría» + la cifra, y el porqué en
+  // UNA línea con el peso de lo que se mueve (el movimiento ya lo dice la pregunta).
+  ok('se entiende: «valdría» y el peso de lo que se mueve', hero.kids['[data-hero-l]'].textContent === 'intv9_hero_would' && /^intv9_hero_weight$|64\.5/.test(hero.kids['[data-hero-w]'].textContent) /* el arnés devuelve la clave */, hero.kids['[data-hero-w]'].textContent); }
 { const { c, hero } = card(NaN, [0.5]); ctx.A(c, 20, false);
   ok('sin tipo de cambio: ni total ni diferencia (nunca una cifra inventada)', hero.kids['[data-hero-total]'].textContent === '—' && hero.kids['[data-hero-delta]'].textContent === ''); }
 { const { c, hero } = card(1000, [1]); ctx.A(c, -100, false);
   ok('−100 % sobre todo: nunca por debajo de 0', hero.kids['[data-hero-total]'].textContent === '0.00 $'); }
-ok('título original «¿Y si…?» y atajos −50…+100', /intv9_whatif_title: '¿Y si…\?'/.test(app) && /\[-50, -25, -10, 10, 25, 50, 100\]\.map\(x => `<button type="button" class="intv9-preset/.test(app));
-ok('atajos en UNA línea (siete columnas iguales)', /\.intv9-presets \{ display: grid; grid-template-columns: repeat\(7, minmax\(0, 1fr\)\);/.test(require('fs').readFileSync(require('path').join(root, 'styles.css'), 'utf8')));
+// RE-DECIDIDO (v942): cuatro atajos (−25 −10 +10 +25) repartidos en una línea, y arranque en +10.
+ok('título original «¿Y si…?» y atajos −25…+25', /intv9_whatif_title: '¿Y si…\?'/.test(app) && /\[-25, -10, 10, 25\]\.map\(x => `<button type="button" class="intv9-preset/.test(app) && /start: 10 \}/.test(app));
+ok('atajos en UNA línea (cuatro columnas iguales)', /\.intv9-whatif \.intv9-presets \{ grid-template-columns: repeat\(4, minmax\(0, 1fr\)\);/.test(require('fs').readFileSync(require('path').join(root, 'styles.css'), 'utf8')));
 ok('la frase larga «tu cartera pasaría a…» ya no se pinta en cada fila', !/data-sim-total/.test(app));
 ok('la animación cuenta entre dos estados reales (desde la cifra que se veía) y respeta movimiento reducido', /const from = Number\(totEl\.getAttribute\('data-v'\)\);/.test(fnSrc('_intv9HeroPaint')) && /prefers-reduced-motion: reduce/.test(fnSrc('_intv9HeroPaint')));
 console.log(`\n${fail ? '✗ FAIL' : '✓ PASS'}  ${pass} passed, ${fail} failed`);
