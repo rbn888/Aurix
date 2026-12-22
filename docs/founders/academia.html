@@ -87,6 +87,7 @@
   .course { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; gap: 12px; align-items: center; width: 100%; text-align: left; cursor: pointer;
             padding: 14px; border-radius: 16px; background: var(--cell); border: 1px solid var(--line); }
   .course:hover { border-color: rgba(var(--gold), .35); }
+  .course.soon { cursor: default; border-style: dashed; border-color: rgba(var(--gold), .30); }
   .course .ic { width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center;
                 background: linear-gradient(145deg, rgba(var(--gold), .20), rgba(var(--gold), .04)); border: 1px solid rgba(var(--gold), .32); }
   .course .ic { font-size: 14px; font-weight: 820; color: rgb(var(--gold)); font-variant-numeric: tabular-nums; letter-spacing: .02em; }
@@ -205,6 +206,8 @@
       var r = F.resolve(account(), NOW, {});
       var cards = F.CATALOG.map(function (x) { return x.id; }).map(function (id, n) {
         var c = DATA[id], meta = F.CATALOG.filter(function (x) { return x.id === id; })[0];
+        if (meta.upcoming) return '<div class="course soon"><span class="ic">' + (n < 9 ? '0' : '') + (n + 1) + '</span>' +
+          '<span><b>' + meta.name + '</b><small>Nuevo curso · en preparación</small></span><span class="badge next">Próximamente</span></div>';
         return '<button type="button" class="course" data-a="course:' + id + '"><span class="ic">' + (n < 9 ? '0' : '') + (n + 1) + '</span>' +
           '<span><b>' + meta.name + '</b><small>' + c.level + ' · ' + c.lessons + ' lecciones · ' + dur(c.minutes) + '</small></span>' + badge(id, r) + '</button>';
       }).join('');

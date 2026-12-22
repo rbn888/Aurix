@@ -39,7 +39,10 @@ function renewed(A, P, until) {
 }
 
 // ── 1. Catálogo y textos derivados ───────────────────────────────────────────────────────────────
-ok('1.1 nueve cursos', F.CATALOG.length === 9);
+ok('1.1 diez cursos anunciados, nueve disponibles; el 10 es Finanzas personales «Próximamente»', F.CATALOG.length === 10 &&
+   F.AVAILABLE.length === 9 && F.CATALOG[9].id === 'finanzas' && F.CATALOG[9].upcoming === true);
+ok('1.1b un curso «Próximamente» no suma al valor ni se puede elegir',
+   F.catalogTotal(F.CATALOG) === 711 && F.resolve(paidAccount(T0), T0 + 1, PILOT).choices.eligible.indexOf('finanzas') === -1);
 ok('1.2 suma aritmética 711 €', F.catalogTotal() === 711);
 ok('1.3 dos cursos de iniciación: Cripto básico y Empezar a invertir',
    F.CATALOG.filter(c => c.initiation).map(c => c.id).sort().join() === 'basico,inversion');
@@ -305,10 +308,11 @@ ok('1.9 original: días 0, 1, 8 … 50 desde el pago',
 // ── 10. Invitación personal de 48 h (escasez real) ───────────────────────────────────────────────
 {
   const first = F.invitation(null, T0, 'open');
-  ok('10.1 primera vista: invitación abierta con 48 h', first.open && first.remaining === 48 * H);
-  const mid = F.invitation(T0, T0 + 47 * H, 'open');
-  ok('10.2 recargar no reinicia: a las 47 h queda 1 h', mid.open && mid.remaining === H);
-  ok('10.3 a las 48 h la invitación caduca de verdad', !F.invitation(T0, T0 + 48 * H, 'open').open);
+  ok('10.1 primera vista: invitación abierta con 15 h (decisión de Rubén)', first.open && first.remaining === 15 * H);
+  const mid = F.invitation(T0, T0 + 14 * H, 'open');
+  ok('10.2 recargar no reinicia: a las 14 h queda 1 h', mid.open && mid.remaining === H);
+  ok('10.3 a las 15 h exactas la invitación caduca de verdad', !F.invitation(T0, T0 + 15 * H, 'open').open &&
+     F.invitation(T0, T0 + 15 * H - 1000, 'open').open);
   ok('10.5 ventana configurable (p. ej. 24 h) sin cambiar la regla', F.invitation(T0, T0 + 23 * H, 'open', 24).open && !F.invitation(T0, T0 + 24 * H, 'open', 24).open);
   const L = F.createLedger();
   for (let i = 0; i < 4; i++) F.hold(L, 'p' + i, T0);

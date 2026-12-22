@@ -29,9 +29,13 @@
     { id: 'fundamental', name: 'Análisis fundamental',     price: 79,  initiation: false },
     { id: 'tecnico',     name: 'Análisis técnico',         price: 79,  initiation: false },
     { id: 'metodo',      name: 'Inversor con método',      price: 129, initiation: false },
-    { id: 'avanzado',    name: 'Cripto avanzado',          price: 149, initiation: false }
+    { id: 'avanzado',    name: 'Cripto avanzado',          price: 149, initiation: false },
+    // Curso 10 (decisión de Rubén, 22-12): anunciado y AÚN SIN CONTENIDO en Academy. Se muestra como
+    // «Próximamente»; no cuenta en el valor «+700 €», no se compra y no se puede elegir hasta que exista.
+    { id: 'finanzas',    name: 'Finanzas personales',      price: null, initiation: false, upcoming: true }
   ];
-  var COURSE_IDS = CATALOG.map(function (c) { return c.id; });
+  var AVAILABLE = CATALOG.filter(function (c) { return !c.upcoming; });
+  var COURSE_IDS = AVAILABLE.map(function (c) { return c.id; });
 
   // Calendarios: desfase (días desde el PRIMER PAGO) de cada elección que abre el pago.
   //   piloto   → 1 curso de iniciación en la prueba + 8 elecciones: P, P+7 … P+49 (el noveno a los 49 días).
@@ -338,23 +342,24 @@
 
   // ── OFERTA ─────────────────────────────────────────────────────────────────────────────────────
   // «Más de 700 € en cursos» sólo si los nueve se pueden COMPRAR de verdad por separado y suman más de 700 €.
-  function catalogTotal(catalog) { return (catalog || CATALOG).reduce(function (s, c) { return s + c.price; }, 0); }
+  // Sólo cursos que existen y se venden: uno «Próximamente» nunca suma al valor anunciado.
+  function catalogTotal(catalog) { return (catalog || AVAILABLE).reduce(function (s, c) { return s + (c.upcoming ? 0 : c.price); }, 0); }
 
   function offerHeadline(opts) {
     opts = opts || {};
-    var cat = opts.catalog || CATALOG;
+    var cat = opts.catalog || AVAILABLE;
     var total = catalogTotal(cat);
-    var sellable = opts.purchasable === true && cat.length === CATALOG.length;
+    var sellable = opts.purchasable === true && cat.filter(function (c) { return !c.upcoming; }).length === AVAILABLE.length;
     if (sellable && total > 700) return { key: 'value', text: 'Más de 700 € en cursos', total: total };
     return { key: 'access', text: 'Acceso a todos los cursos de Aurix Academy', total: total };
   }
 
-  // Invitación personal de 48 h (decisión de Rubén: escasez y cuenta atrás). Para que sea VERDAD:
+  // Invitación personal de 15 h (decisión de Rubén: escasez y cuenta atrás). Para que sea VERDAD:
   //   · el reloj empieza la PRIMERA vez que el servidor muestra la oferta a esa cuenta y no se reinicia
   //     (recargar, otro dispositivo o volver otro día no la renuevan);
   //   · al caducar, esa cuenta ya no puede reclamar la plaza por esta vía;
   //   · «Eres de los 20 primeros» sólo mientras la tanda esté abierta.
-  var INVITE_MS = 48 * HOUR;
+  var INVITE_MS = 15 * HOUR;          // decisión de Rubén (22-12): 15 horas
   // `hours` permite probar una ventana más agresiva (24 h…) sin tocar la regla; por defecto, 48 h.
   function invitation(firstSeenAt, now, ledgerState, hours) {
     var win = num(hours) != null && hours > 0 ? hours * HOUR : INVITE_MS;
@@ -379,7 +384,7 @@
 
   var api = {
     HOUR: HOUR, DAY: DAY, GRACE_MS: GRACE_MS, HOLD_MS: HOLD_MS,
-    CATALOG: CATALOG, SCHEDULES: SCHEDULES, CAPACITIES: CAPACITIES,
+    CATALOG: CATALOG, AVAILABLE: AVAILABLE, SCHEDULES: SCHEDULES, CAPACITIES: CAPACITIES,
     createLedger: createLedger, capacity: capacity, occupancy: occupancy, cohortState: cohortState,
     hold: hold, reserve: reserve, confirm: confirm, release: release, lose: lose,
     expireHolds: expireHolds, openNextTanda: openNextTanda,

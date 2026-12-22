@@ -21,7 +21,7 @@ create table academy.cohorts (
   capacity    int not null check (capacity > 0),
   opened_at   timestamptz,
   alerted_at  timestamptz,                    -- aviso interno «quedan 2» (18 de 20), una sola vez
-  invite_hours int not null default 48 check (invite_hours between 1 and 168)  -- duración de la oferta personal (la decide Rubén)
+  invite_hours int not null default 15 check (invite_hours between 1 and 168)  -- duración de la oferta personal: 15 h (decisión de Rubén, 22-12)
 );
 insert into academy.cohorts (tanda, capacity, opened_at) values (1, 20, null), (2, 50, null), (3, 100, null), (4, 200, null);
 
@@ -45,7 +45,7 @@ create index seats_tanda_status_idx on academy.seats (tanda, status);
 create table academy.choices (
   user_id    uuid not null references auth.users(id) on delete cascade,
   course_id  text not null check (course_id in ('basico','inversion','riesgo','psicologia','fiscalidad',
-                                                'fundamental','tecnico','metodo','avanzado')),
+                                                'fundamental','tecnico','metodo','avanzado','finanzas')),
   kind       text not null check (kind in ('trial','founder')),
   chosen_at  timestamptz not null default now(),
   primary key (user_id, course_id)
@@ -67,7 +67,7 @@ create table academy.purchases (
   unique (user_id, course_id, edition)          -- no cobrar dos veces la misma edición
 );
 
--- Invitación personal de 48 h: la PRIMERA vez que el servidor muestra la oferta a la cuenta. Una fila por cuenta,
+-- Invitación personal (15 h por defecto, `cohorts.invite_hours`): la PRIMERA vez que el servidor muestra la oferta a la cuenta. Una fila por cuenta,
 -- con la hora del servidor; nunca se actualiza, así que recargar, volver mañana u otro dispositivo no reinician el reloj.
 create table academy.offer_views (
   user_id       uuid primary key references auth.users(id) on delete cascade,
@@ -109,7 +109,7 @@ begin
     if v_seat.status = 'hold' and v_seat.hold_until > now() then return 'already'; end if;
   end if;
 
-  -- La invitación de 48 h caducada no se puede reclamar (la escasez es real, no decorativa).
+  -- La invitación caducada no se puede reclamar (la escasez es real, no decorativa).
   if exists (select 1 from academy.offer_views where user_id = v_user
               and first_seen_at + make_interval(hours => (select invite_hours from academy.cohorts where tanda = v_tanda)) <= now()) then
     return 'invitation_expired';

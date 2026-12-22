@@ -165,7 +165,7 @@
                  font-size: 12.5px; line-height: 1.25; font-weight: 600; color: #dfe6f4; }
   .syllabus li::before { content: counter(c, decimal-leading-zero); font-size: 10.5px; font-weight: 800; letter-spacing: .02em;
                          color: rgb(var(--gold)); font-variant-numeric: tabular-nums; }
-  .syllabus li:last-child:nth-child(odd) { grid-column: 1 / -1; }
+  .syllabus li em { display: block; margin-top: 1px; font-style: normal; font-size: 10px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: rgba(var(--gold), .85); }
   .terms { margin-top: -10px; text-align: center; }
   .terms summary { list-style: none; cursor: pointer; display: inline-block; min-height: 32px; padding: 6px 8px; font-size: 12px; font-weight: 600; color: var(--text-3); }
   .terms summary::-webkit-details-marker { display: none; }
@@ -194,7 +194,7 @@
   <label><input type="checkbox" id="pilot"> Curso en la prueba <span class="flag">(pendiente de Rubén · apagado)</span></label>
   <label><input type="checkbox" id="sell" checked> Compra individual habilitada</label>
   <button type="button" id="resetClock">Reiniciar reloj de la simulación</button>
-  <label>Duración <select id="hours"><option value="48">48 h</option><option value="24">24 h</option><option value="12">12 h</option><option value="10">10 h</option></select></label>
+  <label>Duración <select id="hours"><option value="15" selected>15 h</option><option value="48">48 h</option><option value="24">24 h</option><option value="12">12 h</option><option value="10">10 h</option></select></label>
   <label>Ocupadas <select id="occ"><option value="0">0</option><option value="4" selected>4</option><option value="12">12</option><option value="18">18</option></select></label>
   <label>Plazas <select id="cohort"><option value="open">Abierta</option><option value="all_reserved">Todas reservadas</option><option value="complete">Tanda completa</option></select></label>
 </div>
@@ -206,7 +206,7 @@
   'use strict';
   var F = window.AurixFounders, D = F.DAY;
   var NOW = Date.UTC(2027, 0, 25, 9, 0, 0);                    // 25-01-2027 10:00 Madrid
-  var S = { annual: true, pilot: false, sell: true, hours: 48, occupied: 4, cohort: 'open', course: null, waiver: false, screen: 'welcome' };
+  var S = { annual: true, pilot: false, sell: true, hours: 15, occupied: 4, cohort: 'open', course: null, waiver: false, screen: 'welcome' };
   var $ = function (id) { return document.getElementById(id); };
   var fmtDate = function (t) { return new Intl.DateTimeFormat('es-ES', { timeZone: 'Europe/Madrid', day: 'numeric', month: 'long' }).format(new Date(t)); };
   var fmtDT = function (t) { return new Intl.DateTimeFormat('es-ES', { timeZone: 'Europe/Madrid', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }).format(new Date(t)) + ' (hora de Madrid)'; };
@@ -249,7 +249,8 @@
   function btn(action, label, cls) { return '<button type="button" class="' + (cls || 'quiet') + '" data-a="' + action + '">' + label + '</button>'; }
   function catalog(mode) {
     return '<div class="courses">' + F.CATALOG.map(function (c) {
-      var right = mode === 'buy' ? btn('buy:' + c.id, 'Comprar por ' + c.price + ' €', 'mini')
+      var right = c.upcoming ? '<span class="tag">Próximamente</span>'
+                : mode === 'buy' ? btn('buy:' + c.id, 'Comprar por ' + c.price + ' €', 'mini')
                 : mode === 'pickInit' ? (c.initiation ? btn('pick:' + c.id, 'Elegir', 'mini') : '<span class="tag">Tras el primer pago</span>')
                 : mode === 'pick' ? btn('pick:' + c.id, 'Elegir', 'mini')
                 : '<span class="tag">' + c.price + ' €</span>';
@@ -312,7 +313,7 @@
           '<li>' + ic('network') + '<span><b>Comunidad Aurix</b>Aprende junto a quienes invierten como tú</span></li>' +
           '<li>' + ic('shield') + '<span><b>Ventajas exclusivas de Founder</b>Tu insignia y todo lo que está por llegar</span></li>' +
         '</ul>' +
-        '<ol class="syllabus" aria-label="Cursos incluidos">' + F.CATALOG.map(function (c) { return '<li><span>' + c.name + '</span></li>'; }).join('') + '</ol>' +
+        '<ol class="syllabus" aria-label="Cursos incluidos">' + F.CATALOG.map(function (c) { return '<li' + (c.upcoming ? ' class="soon"' : '') + '><span>' + c.name + (c.upcoming ? '<em>Próximamente</em>' : '') + '</span></li>'; }).join('') + '</ol>' +
         '<section class="urgency" aria-label="Plazas y tiempo de la oferta">' +
           '<div class="seats"><div class="seats-head"><b>Plaza ' + so.number + ' de ' + so.capacity + '</b><span>Solo ' + so.capacity + ' plazas de fundador</span></div>' +
           '<div class="seats-bar" aria-hidden="true">' + Array.apply(null, Array(so.capacity)).map(function (_, i) {
