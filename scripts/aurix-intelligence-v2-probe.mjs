@@ -375,7 +375,8 @@ for (const E of ENGINES) {
       { const hs = JSON.parse(await page.evaluate(`(async function(){
           var v=[].slice.call(document.querySelectorAll('.intcc-score-val[data-score]')).filter(function(x){ return x.getBoundingClientRect().width>0; })[0];
           if (!v) return JSON.stringify({ none: true });
-          var fin=+v.getAttribute('data-score'), settled=v.textContent, seen=[], root=v.closest('.aurix-intcc')||document.body;
+          var fin=+v.getAttribute('data-score'); for (var k=0; k<15 && v.textContent!==String(fin); k++) await new Promise(function(r){ setTimeout(r, 200); });
+          var settled=v.textContent, seen=[], root=v.closest('.aurix-intcc')||document.body;
           var mo=new MutationObserver(function(){ seen.push(v.textContent); }); mo.observe(v, { childList:true, characterData:true, subtree:true });
           _intccAnimateScoreRings(root); await new Promise(function(r){ setTimeout(r, 300); }); _intccAnimateScoreRings(root);
           await new Promise(function(r){ setTimeout(r, 1700); }); mo.disconnect();
