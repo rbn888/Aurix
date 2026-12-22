@@ -82251,9 +82251,6 @@ function _renderIntelligenceCommandCenter() {
       ${_mHeroOut21}
       ${mHealthHtml}
       ${intelQCardHtml}
-      ${/* V7 · ORDEN MÓVIL (≤1023 px): Factores ANTES que Radar, en el DOM (teclado y
-            lector siguen lo que se ve). Escritorio pinea sus celdas por rejilla y
-            conserva Radar → Factores → Explora. Cruzar el breakpoint repinta. */''}
       ${/* F3+ (founder 22-12) · el Radar es la pieza VISUAL, no una lectura: deja la fila principal
             a Factores y Explora y baja junto a «Tus récords». */''}
       ${driversHtml}

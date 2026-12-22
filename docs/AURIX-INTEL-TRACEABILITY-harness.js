@@ -398,8 +398,9 @@ console.log('\n3 · Una sola pregunta, un solo nodo, y en su sitio:');
       /data-intel-answer="__decline"/.test(app) && /data-intel-answer="__pause"/.test(app));
     // RE-DECIDIDO (V7): tras la pregunta va la pareja Factores/Radar, cuyo orden en el DOM
     // decide el breakpoint (móvil: Factores primero). La pregunta sigue entre Salud y ella.
-    ok('3.6 la card se emite entre Salud y la pareja Radar/Factores en el renderer',
-      /\$\{mHealthHtml\}\s*\n\s*\$\{intelQCardHtml\}\s*\n[\s\S]{0,400}?radarHtml \+ driversHtml/.test(app));
+    // RE-DECIDIDO (founder 22-12): el Radar baja al final; tras la pregunta va Factores.
+    ok('3.6 la card se emite entre Salud y Factores en el renderer',
+      /\$\{mHealthHtml\}\s*\n\s*\$\{intelQCardHtml\}\s*\n[\s\S]{0,400}?\$\{driversHtml\}/.test(app));
   }
   ok('3.7 sin pregunta, la rejilla de escritorio es EXACTAMENTE la de hoy (el cambio va condicionado con `:has`)',
     /\.aurix-intcc:has\(\.intv12-qcard\) \.intv12-qcard\s*\{ grid-column: 1 \/ 13; grid-row: 2; \}/.test(css));
@@ -435,7 +436,9 @@ console.log('\n4 · Una raíz, una lectura primaria — con trabajos distintos p
 
 console.log('\n5 · Radar: BAJO no es DESCONOCIDO:');
 {
-  const h = render(MOVED).html;
+  // El Radar ya no es la primera card (baja tras «Tus récords», 22-12): se lee SU sección.
+  const _all = render(MOVED).html, _ri = _all.indexOf('class="intcc-card intcc-radar');
+  const h = _ri < 0 ? _all : _all.slice(_ri, _all.indexOf('</section>', _ri) + 10);
   // SUPREME CLOSURE §5 — el marcador deja de ser el canal. Los cinco son
   // idénticos; lo que no puede pasar es que un eje sin dato PUNTÚE. Se mide eso
   // directamente: `data-availability` por eje, y el recuento de desconocidos

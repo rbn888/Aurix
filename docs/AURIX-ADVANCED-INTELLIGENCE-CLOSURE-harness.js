@@ -1589,9 +1589,10 @@ console.log('\n§11 · radar · cinco puntos y figura cerrada');
   // RE-DECIDIDO (SPEC casi final post-v810 §5): Evolución y Dependencias antes de Hoy,
   // que cierra la pantalla; DOM, visual, teclado y lector en el mismo orden.
   // RE-DECIDIDO (V7 §2): en móvil, Factores ANTES que Radar (también en el DOM).
-  ok('1.1 MÓVIL · Factores → Radar → Explora → Evolución → (Dependencias) → Hoy → … → Cambios',
-    (() => { const seq = ['.intcc-hero', '.intv12-qcard', '.intcc-drivers', '.intcc-radar', '.intcc-explore',
-        '.intcc-timeline', '.intcc-watch', '.intv14-cmp', '.intv4-changed'];
+  // RE-DECIDIDO (founder 22-12): el Radar es la pieza visual y baja al final (order 18).
+  ok('1.1 MÓVIL · Factores → Explora → Evolución → (Dependencias) → Hoy → … → Cambios → Radar',
+    (() => { const seq = ['.intcc-hero', '.intv12-qcard', '.intcc-drivers', '.intcc-explore',
+        '.intcc-timeline', '.intcc-watch', '.intv14-cmp', '.intv4-changed', '.intcc-radar'];
       const v = seq.map(ordOf);
       if (v.some(x => x === null)) return false;
       for (let i = 1; i < v.length; i++) if (!(v[i] > v[i - 1])) return false;
