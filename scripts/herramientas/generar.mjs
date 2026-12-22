@@ -23,7 +23,7 @@ const tipos = {calculadoras:'Calculadoras', comparar:'Comparadores', fiscalidad:
 // AUR-036 · Publicación por fases: las fichas RETENIDAS no se generan (ni página, ni sitemap, ni enlaces hacia ellas).
 // Vaciar el conjunto publica la fase siguiente. Un enlace contextual hacia una ficha retenida se omite; hacia una
 // inexistente, sigue siendo un error.
-const RETENIDAS = new Set(['sumar-mismo-etf-dos-brokeres', 'calendario-vencimientos', 'cierre-mensual-cartera', 'exposicion-indirecta']);
+const RETENIDAS = new Set();
 const todas = [...comunes, ...interactivas, ...cartera, ...guias, ...educacion, ...espana, ...regiones, ...plantillas, ...adicionales];
 const retenidosIds = new Set(todas.filter(p => RETENIDAS.has(p.slug)).flatMap(p => p.ids));
 const catalogo = todas.filter(p => !RETENIDAS.has(p.slug));
