@@ -786,7 +786,7 @@ for (const E of ENGINES) {
     const want = [d0.exp0, d0.top3 ? 'g:top3' : null, d0.cls0].filter(Boolean);
     if (kind === 'one') ok(`${T} una inversión: una sola card (su clase sería la misma dependencia)`, d0.keys.length === 1 && d0.keys[0] === d0.exp0, JSON.stringify(d0.keys));
     else ok(`${T} selección inicial de Aurix: mayor inversión → tres mayores → mayor clase`, JSON.stringify(d0.keys) === JSON.stringify(want), JSON.stringify({ keys: d0.keys, want }));
-    ok(`${T} sin duplicados y fórmula protegida (impacto = peso × movimiento)`, new Set(d0.keys).size === d0.keys.length && d0.imp.every(x => Math.abs(x[1] - x[0] * d0.shock) < 1e-12) && d0.shock === -10, JSON.stringify(d0.imp));
+    ok(`${T} sin duplicados y fórmula protegida (impacto = peso × movimiento)`, new Set(d0.keys).size === d0.keys.length && d0.imp.every(x => Math.abs(x[1] - x[0] * d0.shock) < 1e-12) && d0.shock === 10 /* v942: arranca en +10 */, JSON.stringify(d0.imp));
     if (d0.keys.length < 2) { ok(`${T} sin errores de página`, errs.length === 0, errs.join(' | ')); await ctx.close(); continue; }
     // Movimiento distinto del inicial: debe conservarse al cambiar de dependencia.
     await page.evaluate(`(function(){ var s=document.querySelector('.intv5-sim input[type="range"]'); s.value=25; s.dispatchEvent(new Event('input',{bubbles:true})); })()`);
@@ -831,12 +831,12 @@ for (const E of ENGINES) {
     await tapAt('#intv8-dep-b0'); const o1 = await page.evaluate(`!document.getElementById('intv8-dep-l0').hidden`);
     await tapAt('.intv5-sim .intcc-card-title'); const o2 = await page.evaluate(`document.getElementById('intv8-dep-l0').hidden`);
     ok(`${T} tocar fuera cierra el popover`, o1 && o2, JSON.stringify({ o1, o2 }));
-    // Persistencia por cuenta: recarga ⇒ misma selección y el movimiento vuelve a −10.
+    // Persistencia por cuenta: recarga ⇒ misma selección y el movimiento vuelve a +10 (v942).
     const chosen = (await ds()).keys;
     await page.reload({ waitUntil: 'domcontentloaded' }); await page.waitForFunction(`typeof switchTab === 'function'`, null, { timeout: 60000 }); await page.waitForTimeout(900);
     await enter('uA');
     const r1 = await ds();
-    ok(`${T} recargar conserva la selección de esta cuenta y el movimiento vuelve a −10`, JSON.stringify(r1.keys) === JSON.stringify(chosen) && r1.shock === -10, JSON.stringify({ chosen, r1: r1.keys, shock: r1.shock }));
+    ok(`${T} recargar conserva la selección de esta cuenta y el movimiento vuelve a +10`, JSON.stringify(r1.keys) === JSON.stringify(chosen) && r1.shock === 10 /* v942 */, JSON.stringify({ chosen, r1: r1.keys, shock: r1.shock }));
     // Otra cuenta: nunca hereda la selección.
     await enter('uB');
     const b1 = await ds();
@@ -1257,7 +1257,8 @@ for (const E of ENGINES) {
       ok(`${T} sin insignia «Hipotético» ni nota al pie; frase única junto al control`, await page.evaluate(`!document.querySelector('.intv3-scn-tag') && !document.querySelector('.intv21-scen .intv21-foot:not(.intv9-sim-foot)') && /* F2: la única nota permitida es «Es una simulación…» */ /compara su efecto en tus principales dependencias|compare its effect on your main dependencies|Mueve la barra: simula|Move the bar: simulate/ /* v913: frase del founder */.test(document.querySelector('.intv21-scen').textContent)`));
       // V5.1 · rail bipolar: el tramo nace en 0; ningún escenario destacado por defecto.
       const bip = JSON.parse(await page.evaluate(`(function(){ var s=document.querySelector('.intv21-scen input[type="range"]'), t=document.querySelector('.intv21-scen .intv5-sim-track'), act=t.querySelector('.intv5-sim-active'), o=t.querySelector('.intv5-sim-origin');
-        var get=function(v){ s.value=v; s.dispatchEvent(new Event('input',{bubbles:true})); return new Promise(function(res){ setTimeout(function(){ var a=act.getBoundingClientRect(), z=o.getBoundingClientRect(); res({ v: v, dir: t.getAttribute('data-dir'), l: Math.round(a.left), r: Math.round(a.right), w: Math.round(a.width), z: Math.round(z.left + z.width/2) }); }, 650); }); };
+        // Se re-consultan en cada paso: un repintado de fondo sustituye los nodos.
+        var get=function(v){ s=document.querySelector('.intv21-scen input[type="range"]'); s.value=v; s.dispatchEvent(new Event('input',{bubbles:true})); return new Promise(function(res){ setTimeout(function(){ t=document.querySelector('.intv21-scen .intv5-sim-track'); act=t.querySelector('.intv5-sim-active'); o=t.querySelector('.intv5-sim-origin'); var a=act.getBoundingClientRect(), z=o.getBoundingClientRect(); res({ v: v, dir: t.getAttribute('data-dir'), l: Math.round(a.left), r: Math.round(a.right), w: Math.round(a.width), z: Math.round(z.left + z.width/2) }); }, 650); }); };
         var out=[]; return [-50,-10,0,10,50].reduce(function(p,v){ return p.then(function(){ return get(v).then(function(x){ out.push(x); }); }); }, Promise.resolve()).then(function(){ s.value=-10; s.dispatchEvent(new Event('input',{bubbles:true}));
           return JSON.stringify({ out: out, on: document.querySelectorAll('.intv21-scen .intv22-scn-block.is-on').length }); }); })()`));
       const by = Object.fromEntries(bip.out.map(x => [x.v, x]));

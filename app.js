@@ -72770,8 +72770,20 @@ function _aurixIntelScheduleRefresh() {
       const ae = document.activeElement;
       if (ae && ph.contains(ae) && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)) return;
       _intelRefreshSig = sig;
+      // v942 · un repintado AUTOMÁTICO (llega un dato) no puede devolver ¿Y si…? a su arranque
+      // mientras el usuario lo está usando: se conservan el movimiento y la protagonista. Entrar de
+      // nuevo en la pestaña sí empieza de cero (eso no pasa por aquí).
+      const _sim0 = ph.querySelector('.intv5-sim');
+      const _keep = _sim0 ? { shock: Number(_sim0.getAttribute('data-shock')), slot: _sim0.getAttribute('data-hero-slot') } : null;
       ph.innerHTML = renderIntelligenceTab();
       if (typeof _initIntelligenceCommandCenter === 'function') _initIntelligenceCommandCenter();
+      try {
+        const _sim1 = _keep && ph.querySelector('.intv5-sim');
+        if (_sim1 && Number.isFinite(_keep.shock)) {
+          if (_keep.slot != null) _sim1.setAttribute('data-hero-slot', _keep.slot);
+          _intv5SimApply(_sim1, _keep.shock, false);
+        }
+      } catch (_) {}
     } catch (_) {}
   }, 600);
 }
