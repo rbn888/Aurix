@@ -199,3 +199,28 @@ input[type=number]::-webkit-outer-spin-button, input[type=number]::-webkit-inner
 .bk-notas li + li { margin-top:.4rem; }
 .bk .datos, .bk .salida, .bk .res, .bk [data-res] { min-width:0; }
 .bk input[type=date] { min-width:0; max-width:100%; }
+/* AUR-034 · impresión legible de cualquier calculadora u hoja (también vacía): sin cabecera, sin botones, fondo blanco */
+@media print {
+  header, footer, .crumbs, .cta-aurix, .skip, .top-r, .find, .micro, .help summary { display:none !important; }
+  body, main, .panel, .res, .veredicto, input, select, table, td, th, dl > div { background:#fff !important; color:#000 !important; border-color:#999 !important; box-shadow:none !important; }
+  .calc { display:block !important; } .calc .salida { display:block !important; margin-top:1rem; break-inside:avoid; }
+  .veredicto { position:static !important; }
+}
+/* AUR-035 · vencimientos */
+.vc-cab, .vc-fila { display:grid; grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) 5.2rem minmax(0,1.25fr) 5.6rem; gap:.45rem; align-items:center; }
+.vc-cab { margin-top:.9rem; font-size:.82rem; font-weight:600; color:#c8d6e6; }
+.vc-fila { margin-top:.45rem; } .vc-fila input, .vc-fila select { height:2.75rem; padding:.5rem; }
+@media (max-width:640px) { .vc-cab { display:none; } .vc-fila { grid-template-columns:minmax(0,1fr) minmax(0,1fr); padding:.6rem 0; border-bottom:1px solid var(--line); } .vc-fila input[data-nombre] { grid-column:1 / -1; } }
+.vc-ayuda { margin-top:1rem; } .vc-ayuda summary { cursor:pointer; font-weight:600; }
+.vc [data-res] h3 { margin:1rem 0 .3rem; font-size:1rem; } .vc [data-res] h3:first-child { margin-top:0; }
+.vc tr.vencido td { opacity:.65; }
+.vc-vacia td { height:2rem; border-bottom:1px solid #415267; }
+/* AUR-035 · vencimientos a una columna (filas y tabla anchas) y resultados en tarjetas en móvil (hoja vacía aparte) */
+@media (min-width:44.01rem) { .calc.vc { grid-template-columns:minmax(0,1fr); grid-template-areas:"head" "datos" "salida"; } .calc.vc .salida { position:static; } }
+@media (max-width:44rem) {
+  .bk [data-res] table:not(.vc-vacia) thead { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); }
+  .bk [data-res] table:not(.vc-vacia), .bk [data-res] table:not(.vc-vacia) tbody, .bk [data-res] table:not(.vc-vacia) tr, .bk [data-res] table:not(.vc-vacia) td { display:block; }
+  .bk [data-res] table:not(.vc-vacia) tr { border:1px solid var(--line); border-radius:.7rem; padding:.3rem .8rem; margin-top:.6rem; }
+  .bk [data-res] table:not(.vc-vacia) td { display:grid; grid-template-columns:7.5rem minmax(0,1fr); gap:.6rem; border:0; padding:.35rem 0; white-space:normal; }
+  .bk [data-res] table:not(.vc-vacia) td::before { content:attr(data-label); color:var(--blue); font-size:.78rem; font-weight:650; }
+}

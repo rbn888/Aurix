@@ -9,6 +9,7 @@ import espana from './espana.mjs';
 import regiones from './regiones.mjs';
 import plantillas from './plantillas.mjs';
 import interactivas from './interactivas.mjs';
+import cartera from './cartera.mjs';
 import {ayudaDe, esOpcional, partirEtiqueta, etiquetaDe} from './ayudas.mjs';
 import {mostrar, veredicto} from '../../landing/herramientas/assets/calculo.mjs';
 
@@ -19,7 +20,7 @@ const assets = hub + 'assets/';
 const metodologia = hub + 'metodologia/';
 const paises = {ES:'España', MX:'México', CO:'Colombia', CL:'Chile', AR:'Argentina', PE:'Perú'};
 const tipos = {calculadoras:'Calculadoras', comparar:'Comparadores', fiscalidad:'Fiscalidad e indicadores', conversores:'Conversores y diagnósticos', guias:'Guías', plantillas:'Plantillas'};
-const catalogo = [...comunes, ...interactivas, ...guias, ...educacion, ...espana, ...regiones, ...plantillas, ...adicionales];
+const catalogo = [...comunes, ...interactivas, ...cartera, ...guias, ...educacion, ...espana, ...regiones, ...plantillas, ...adicionales];
 const rutas = new Set();
 const porId = new Map();
 const esc = valor => String(valor).replace(/(\d) %/g, '$1\u00a0%').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
@@ -60,9 +61,9 @@ function guardar(ruta, contenido) {
 // La descripción para buscadores se ajusta a 70-160 caracteres sin tocar el resumen visible.
 // Familias del embudo: deciden QUÉ mensaje de AURIX acompaña a cada recurso. No afectan al SEO.
 const FAMILIAS = {
-  a: new Set('interes-compuesto ahorro-mensual-para-una-meta fondo-de-emergencia tasa-de-ahorro capital-jubilacion aportacion-mensual-fondo-indexado regla-del-72 regla-del-4 interes-simple-vs-compuesto dinero-parado-inflacion proyeccion-ahorro-afore pension-jubilacion-2026 control-gastos-mensuales ingresos-y-gastos-personales presupuesto-50-30-20 ahorrar-en-soles-o-dolares'.split(' ')),
-  b: new Set('peso-inversion-cartera sumar-mismo-etf-dos-brokeres rebalanceo-dos-activos patrimonio-neto patrimonio-neto-personal msci-world-sp500 fondo-indexado-o-etf comparar-comisiones-brokers coste-comision-fondo aurix-excel-kubera-getquin comisiones-brokers-apps-inversion-latinoamerica registro-dividendos'.split(' ')),
-  c: new Set('rentabilidad-real rentabilidad-anualizada precio-medio-compra dividendo-bruto-neto dividendos-estados-unidos-w8ben ganancia-venta-acciones-fondos isr-dividendos-y-acciones-en-bolsa retencion-dividendos-persona-natural ganancia-acciones-articulo-107-2026-2027 rendimiento-cedears-pesos-dolares intereses-netos-deposito rentabilidad-letras-tesoro letra-deposito-cuenta-remunerada tin-tae-cuenta-remunerada rendimiento-cetes cetes-pagare-cuenta-rendimiento rendimiento-cdt cdt-o-cuenta-de-ahorros plazo-fijo-tradicional-o-uva deposito-a-plazo-uf-o-pesos deposito-o-fondo-mutuo interes-deposito-a-plazo garantia-depositos-plazo-fijo impuesto-intereses-depositos-renta-segunda retencion-isr-intereses-capital retencion-rendimientos-uvt-2026'.split(' '))
+  a: new Set('calendario-vencimientos interes-compuesto ahorro-mensual-para-una-meta fondo-de-emergencia tasa-de-ahorro capital-jubilacion aportacion-mensual-fondo-indexado regla-del-72 regla-del-4 interes-simple-vs-compuesto dinero-parado-inflacion proyeccion-ahorro-afore pension-jubilacion-2026 control-gastos-mensuales ingresos-y-gastos-personales presupuesto-50-30-20 ahorrar-en-soles-o-dolares'.split(' ')),
+  b: new Set('exposicion-indirecta peso-inversion-cartera sumar-mismo-etf-dos-brokeres rebalanceo-dos-activos patrimonio-neto patrimonio-neto-personal msci-world-sp500 fondo-indexado-o-etf comparar-comisiones-brokers coste-comision-fondo aurix-excel-kubera-getquin comisiones-brokers-apps-inversion-latinoamerica registro-dividendos'.split(' ')),
+  c: new Set('cierre-mensual-cartera rentabilidad-real rentabilidad-anualizada precio-medio-compra dividendo-bruto-neto dividendos-estados-unidos-w8ben ganancia-venta-acciones-fondos isr-dividendos-y-acciones-en-bolsa retencion-dividendos-persona-natural ganancia-acciones-articulo-107-2026-2027 rendimiento-cedears-pesos-dolares intereses-netos-deposito rentabilidad-letras-tesoro letra-deposito-cuenta-remunerada tin-tae-cuenta-remunerada rendimiento-cetes cetes-pagare-cuenta-rendimiento rendimiento-cdt cdt-o-cuenta-de-ahorros plazo-fijo-tradicional-o-uva deposito-a-plazo-uf-o-pesos deposito-o-fondo-mutuo interes-deposito-a-plazo garantia-depositos-plazo-fijo impuesto-intereses-depositos-renta-segunda retencion-isr-intereses-capital retencion-rendimientos-uvt-2026'.split(' '))
 };
 const PRESTAMOS = /hipotec|prestamo|credito|coche|renting|revolving|bola-de-nieve|alquil|vivienda|tae-prestamo|tcea|cat-credito|cae-credito|cuotas-sin|ratio-endeudamiento|plan-pagar-deudas|limites-tae|tir-vs-tin|diferencia-tin|convertir-(tin|tna|tea)|tasa-mensual|itp-|refinanciacion|precalificacion|que-es-ter/;
 const familiaDe = slug => ['a','b','c'].find(f => FAMILIAS[f].has(slug)) || (PRESTAMOS.test(slug) ? 'd' : 'e');
@@ -167,7 +168,7 @@ const comparadores = {
 for (const [slug, d] of Object.entries(comparadores)) {
   const p = catalogo.find(q=>q.slug===slug);
   if (!p?.calcular) throw Error('Comparador sin calculadora: '+slug);
-  const filas = p.calcular(...p.campos.map(c=>c[1]));
+  const filas = p.calcular(...p.campos.map(valorDe));
   if (d.nombres.length !== d.filas.length || d.filas.some(i=>!filas[i]) || new Set(d.filas.map(i=>filas[i][2])).size !== 1) throw Error('Comparador incoherente: '+slug);
 }
 
@@ -191,6 +192,26 @@ const PILOTOS = {
     titulo: '¿Qué préstamo cuesta menos en total?',
     supuestos: 'Supuestos: las dos ofertas te dan el mismo importe y tienen cuotas constantes. Cada gasto pagado aparte se suma una sola vez (si un seguro ya va dentro de la cuota, no lo repitas). El resultado es un coste en dinero, no una tasa anual.',
     cta: 'Guardar y comparar mis préstamos',
+    edicion: '22 de diciembre de 2026',
+  },
+  // AUR-034 · cierre mensual y exposición indirecta.
+  'cierre-mensual-cartera': {
+    titulo: '¿Cuánto aportaste y cuánto cambió tu cartera?',
+    tituloSeo: 'Cierre mensual de cartera: aportaciones y cambio de valor | Aurix',
+    supuestos: 'Supuestos: mismas cuentas y mismas fechas al empezar y al acabar el mes. Solo cuentan como aportaciones o retiradas el dinero que entra o sale de tu patrimonio; los traspasos entre tus cuentas no se anotan. No es una tasa de rentabilidad.',
+    cta: 'Revisar la evolución de mi patrimonio',
+    edicion: '22 de diciembre de 2026',
+  },
+  'exposicion-indirecta': {
+    titulo: '¿Cuánto tienes en una empresa a través de tus fondos?',
+    tituloSeo: 'Exposición a una empresa a través de tus fondos | Aurix',
+    supuestos: 'Supuestos: tú escribes el peso de la empresa en cada fondo, copiado de su ficha o de su cartera publicada, y todos los pesos son de la misma fecha. La herramienta no detecta la composición de los fondos. Excluye derivados, apalancamiento y fondos dentro de fondos.',
+    cta: 'Consultar el peso de mis fondos en Aurix',
+    edicion: '22 de diciembre de 2026',
+  },
+  'calendario-vencimientos': {
+    titulo: '¿Cuándo recuperas tu dinero?',
+    tituloSeo: 'Calendario de vencimientos de depósitos a plazo | Aurix',
     edicion: '22 de diciembre de 2026',
   },
   'sumar-mismo-etf-dos-brokeres': {
@@ -221,7 +242,9 @@ function calculadora(p, ctaUrl) {
     const {texto: crudo, unidad} = partirEtiqueta(nombre);
     const texto = etiquetaDe(p.slug, crudo);
     const ayuda = ayudaDe(p.slug, nombre);
-    const control = opciones
+    const control = step === 'fecha'
+      ? '<input data-campo id="v'+i+'" type="date" value="'+esc(valor)+'" min="'+min+'" max="'+max+'" required>'
+      : opciones
       ? '<select data-campo id="v'+i+'">'+opciones.map((op,j)=>'<option value="'+(min+j)+'"'+(valor===min+j?' selected':'')+'>'+esc(op)+'</option>').join('')+'</select>'
       : '<div class="inp'+(unidad.length>4?' largo':'')+'"><input data-campo id="v'+i+'" type="number" value="'+valor+'" min="'+min+'" max="'+max+'" step="'+step+'" required>'+(unidad?'<span class="u"'+(unidad==='€'?' data-eur':'')+'>'+esc(unidad)+'</span>':'')+'</div>';
     const etiqueta = '<div class="lab"><label for="v'+i+'">'+esc(texto)+'</label>'+(ayuda?'<details class="help"><summary aria-label="Qué significa: '+esc(texto)+'"><span aria-hidden="true">?</span></summary><p>'+esc(ayuda)+'</p></details>':'')+'</div>';
@@ -232,7 +255,7 @@ function calculadora(p, ctaUrl) {
   const opcionales = hayPrincipales ? piezas.filter(x=>x.opcional).map(x=>x.html).join('\n') : '';
   const campos = principales;
   const masCampos = opcionales ? '<details class="mas"><summary>Ajustes opcionales</summary><div class="fields">'+opcionales+'</div></details>' : '';
-  const valores = p.campos.map(c=>c[1]);
+  const valores = p.campos.map(valorDe);
   const filas = p.calcular(...valores);
   if (!filas.length) throw Error('Resultado vacío: ' + p.slug);
   const moneda = p.moneda || 'EUR';
@@ -257,6 +280,8 @@ function calculadora(p, ctaUrl) {
 <div class="res">${opciones}<dl>${dl}</dl><p role="status"></p>${d?'<p class="small nota">Resultado orientativo, según los supuestos de «Cómo se calcula».</p>':''}<a data-cta="resultado" class="micro" href="${esc(ctaUrl)}">${esc(PILOTOS[p.slug]?.cta || 'Ver cómo encaja en mi patrimonio')} <span aria-hidden="true">→</span></a></div></div>
 <noscript>El resultado corresponde a los datos del ejemplo. Activa JavaScript para modificarlos.</noscript></section>`;
 }
+// AUR-034 · campo de fecha: la fórmula recibe días desde 1970-01-01 (UTC), igual en el HTML inicial y en el navegador.
+function valorDe(c) { return c[4] === 'fecha' ? Date.parse(c[1] + 'T00:00:00Z') / 864e5 : c[1]; }
 function tarjetas(lista) {
   return '<ul class="cards">'+lista.map(p=>'<li data-terminos="'+esc(p.grupo+' '+p.resumen)+'"><a href="'+rutaDe(p)+'"><small>'+esc(etiquetaPais(p)+' · '+p.grupo)+'</small>'+esc(p.titulo)+'</a></li>').join('\n')+'</ul>';
 }
@@ -274,6 +299,12 @@ const hermanas = [
 const CONTEXTO = {
   'comparar-comisiones-brokers': ['I22', 'Reunir las posiciones de dos brókeres'],
   'comisiones-brokers-apps-inversion-latinoamerica': ['I22', 'Reunir las posiciones de dos brókeres'],
+  // AUR-034 · exposición indirecta y cierre mensual.
+  'msci-world-sp500': ['I23', 'Calcular tu exposición a una empresa a través de tus fondos'],
+  'peso-inversion-cartera': ['I23', 'Ver tu exposición a una empresa a través de tus fondos'],
+  'rendimiento-cdt': ['T12', 'Ordenar las fechas de vencimiento de tus CDT'],
+  'registro-dividendos': ['T11', 'Hacer el cierre del mes de tu cartera'],
+  'patrimonio-neto': ['T11', 'Hacer el cierre del mes de tu cartera'],
   // AUR-033 · préstamo personal (ES) y cuota fija (PE, MX, CL) → comparar el coste total de dos ofertas.
   'prestamo-personal': ['D20', 'Comparar el coste total de dos préstamos'],
   'tae-prestamo': ['D20', 'Comparar el coste total de dos préstamos'],
@@ -347,9 +378,9 @@ for (const p of catalogo) {
 
 // AUR-031 · Intervención 6 · catálogo por TAREA (enlaces HTML, sin JavaScript). Solo se pintan las fichas que existen.
 const TAREAS = [
-  ['Entender mi cartera', ['peso-inversion-cartera','sumar-mismo-etf-dos-brokeres','precio-medio-compra','rebalanceo-dos-activos','patrimonio-neto']],
+  ['Entender mi cartera', ['peso-inversion-cartera','sumar-mismo-etf-dos-brokeres','exposicion-indirecta','precio-medio-compra','rebalanceo-dos-activos','patrimonio-neto']],
   ['Comparar financiación', ['coste-total-dos-prestamos','bola-de-nieve-o-avalancha','ratio-endeudamiento','recuperar-gastos-refinanciacion']],
-  ['Organizar mi ahorro', ['fondo-de-emergencia','ahorro-mensual-para-una-meta','control-gastos-mensuales','cierre-mensual-cartera']],
+  ['Organizar mi ahorro', ['fondo-de-emergencia','ahorro-mensual-para-una-meta','calendario-vencimientos','control-gastos-mensuales','cierre-mensual-cartera']],
 ];
 function porTarea() {
   const secciones = TAREAS.map(([nombre, slugs]) => {

@@ -37,6 +37,23 @@ export const HERRAMIENTAS = [
       { d: 'decimales con coma', v: { 1: '320,5' }, ver: ['1.738,00'], teclado: true },
     ],
     invalidos: [{ 5: 9000 }, { 2: 0 }, { 2: 1.5 }, { 1: '' }, { 0: 0 }] },
+  { slug: 'cierre-mensual-cartera', ruta: '/herramientas/plantillas/cierre-mensual-cartera/', h1: '¿Cuánto aportaste y cuánto cambió tu cartera?',
+    entrantes: ['/herramientas/plantillas/registro-dividendos/', '/herramientas/conversores/patrimonio-neto/', '/herramientas/'],
+    inicial: ['300,00', '800,00', '500,00'],
+    casos: [
+      { d: 'aportación sin cambio de mercado', v: { 3: 10500 }, ver: ['Cambio sin contar aportaciones ni retiradas', '0,00'] },
+      { d: 'retirada', v: { 1: 0, 2: 800, 3: 9300 }, ver: ['100,00', '-700,00', '-800,00'] },
+      { d: 'pérdidas', v: { 3: 9800 }, ver: ['-700,00', '-200,00'] },
+    ],
+    invalidos: [{ 0: '' }, { 1: -1 }, { 3: '' }] },
+  { slug: 'exposicion-indirecta', ruta: '/herramientas/calculadoras/exposicion-indirecta/', h1: '¿Cuánto tienes en una empresa a través de tus fondos?',
+    entrantes: ['/herramientas/guias/msci-world-sp500/', '/herramientas/calculadoras/peso-inversion-cartera/', '/herramientas/'],
+    inicial: ['5,4 %', '500,00', '580,00', '1.080,00'],
+    casos: [
+      { d: 'sin posición directa', v: { 1: 0 }, ver: ['2,9 %', '580,00'] },
+      { d: 'pesos con coma escritos con teclado', v: { 3: '5,5' }, ver: ['620,00'], teclado: true },
+    ],
+    invalidos: [{ 6: '' }, { 0: 1000 }, { 3: 101 }, { 4: -1 }] },
 ];
 
 const browsers = [['chromium', chromium], ['webkit', webkit]];
@@ -62,15 +79,15 @@ for (const [bn, bt] of browsers) {
         ok(`${tag} · H1`, norm(await p.textContent('h1')) === h.h1);
         const orden = await p.evaluate(() => { const s = document.querySelector('.supuestos'), d = document.querySelector('.salida [data-veredicto]') || document.querySelector('.salida dl'); return !!(s && d && (s.compareDocumentPosition(d) & Node.DOCUMENT_POSITION_FOLLOWING)); });
         ok(`${tag} · supuestos antes del resultado`, orden);
-        for (const k of h.casos) {
+        for (const k of h.casos) try {
           await p.reload({ waitUntil: 'load' }); await p.waitForTimeout(300);
           for (const [i, v] of Object.entries(k.v)) {
-            if (k.teclado) { const el = p.locator('#v' + i); await el.click(); await el.press(process.platform === 'darwin' ? 'Meta+A' : 'Control+A'); await el.press('Backspace'); await p.keyboard.type(String(v)); }
+            if (k.teclado) { const el = p.locator('#v' + i); await el.fill('', { timeout: 5000 }); await el.focus(); await p.keyboard.type(String(v)); }
             else await fill(p, i, v);
           }
           await p.waitForTimeout(250); const s = await sal();
           ok(`${tag} · caso ${k.d}`, k.ver.every(x => s.includes(x)), s.slice(0, 220));
-        }
+        } catch (e) { ok(`${tag} · caso ${k.d}`, false, 'excepción: ' + String(e.message).split('\n')[0]); }
         for (const inv of h.invalidos) {
           await p.reload({ waitUntil: 'load' }); await p.waitForTimeout(300);
           for (const [i, v] of Object.entries(inv)) await fill(p, i, v);
@@ -156,6 +173,64 @@ for (const [bn, bt] of browsers) {
     await c.close();
   }
   await b.close();
+}
+// ── AUR-035 · Vencimientos (interactiva) ──
+const VC = '/herramientas/plantillas/calendario-vencimientos/';
+for (const [bn, bt] of browsers) {
+  const b = await bt.launch();
+  for (const w of [...anchos, 'zoom200']) {
+    const vp = w === 'zoom200' ? { width: 640, height: 450 } : { width: w, height: 800 };
+    const c = await b.newContext({ viewport: vp, deviceScaleFactor: w === 'zoom200' ? 2 : 1, locale: 'es-ES' });
+    await c.route('https://aurixsystem.io/**', serve(LANDING)); await c.route('https://app.aurixsystem.io/**', serve(ROOT));
+    const p = await c.newPage(); const errs = [], reqs = []; p.on('pageerror', e => errs.push(e.message)); p.on('request', r => reqs.push(r.url()));
+    const tag = `calendario-vencimientos · ${bn} · ${w}`;
+    await p.goto('https://aurixsystem.io' + VC, { waitUntil: 'load' }); await p.waitForTimeout(400);
+    const res = async () => norm(await p.evaluate(() => { const s = document.querySelector('#vencimientos .salida'); return [...s.querySelectorAll('h3, tbody tr')].map(x => x.tagName === 'H3' ? '# ' + x.textContent : [...x.cells].map(c => c.textContent).join(' ')).join(' | ') + ' || ' + (s.querySelector('[role="status"]')?.textContent || ''); }));
+    ok(`${tag} · sin scroll horizontal`, !(await p.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1)));
+    let s = await res();
+    ok(`${tag} · ejemplo: soles ordenados por fecha y acumulados aparte de los dólares`, /# En PEN · 9\.000,00 PEN en total \| 17\/01\/2027 Faltan 30 días Depósito a 30 días 2\.000,00 PEN 2\.000,00 PEN \| 18\/03\/2027 .* 5\.000,00 PEN \| 16\/06\/2027 .* 9\.000,00 PEN \| # En USD/.test(s), s.slice(0, 260));
+    if (w === 390 || w === 1440) {
+      await p.click('#vencimientos [data-anadir]'); const filas = p.locator('#vencimientos [data-fila-pos]');
+      ok(`${tag} · añadir depósito con foco en el nombre`, (await filas.count()) === 5 && await p.evaluate(() => document.activeElement?.matches('[data-nombre]')));
+      const n = filas.nth(4); await n.locator('[data-nombre]').fill('Nuevo'); await n.locator('[data-capital]').fill('100,50'); await n.locator('[data-divisa]').selectOption('USD'); await n.locator('[data-vence]').fill('2026-12-20'); await n.locator('[data-vence]').dispatchEvent('input');
+      await p.waitForTimeout(200); s = await res();
+      ok(`${tag} · un depósito nuevo en USD se ordena antes y no se mezcla con soles`, /# En USD · 1\.600,50 USD en total \| 20\/12\/2026 Faltan 2 días Nuevo 100,50 USD 100,50 USD \| 26\/02\/2027/.test(s) && /9\.000,00 PEN en total/.test(s), s.slice(0, 260));
+      await n.locator('[data-quitar]').click(); await p.waitForTimeout(150);
+      ok(`${tag} · quitar depósito`, (await filas.count()) === 4 && !/Nuevo/.test(await res()));
+      await filas.nth(0).locator('[data-capital]').fill('4.000,5'); await p.waitForTimeout(150); s = await res();
+      ok(`${tag} · importe con separador de miles: mensaje y sin tabla obsoleta`, /sin separador de miles/.test(s) && !/9\.000,00/.test(s), s.slice(-160));
+      await filas.nth(0).locator('[data-capital]').fill('4000');
+      // Ayuda de fechas: fin de mes y bisiesto, y «usar esta fecha»
+      await p.click('#vencimientos .vc-ayuda summary'); await p.fill('#vc-apertura', '2027-01-31'); await p.dispatchEvent('#vc-apertura', 'input'); await p.waitForTimeout(150);
+      ok(`${tag} · ayuda: 31/01/2027 + 1 mes = 28/02/2027`, /Vence el 28\/02\/2027/.test(await p.textContent('[data-ayuda-res]')));
+      await p.fill('#vc-apertura', '2028-01-31'); await p.dispatchEvent('#vc-apertura', 'input'); await p.waitForTimeout(150);
+      ok(`${tag} · ayuda: 31/01/2028 + 1 mes = 29/02/2028 (bisiesto)`, /Vence el 29\/02\/2028/.test(await p.textContent('[data-ayuda-res]')));
+      await p.click('[data-usar-fecha]'); await p.waitForTimeout(150);
+      ok(`${tag} · «usar esta fecha» la lleva a un depósito nuevo`, (await filas.count()) === 5 && (await filas.nth(4).locator('[data-vence]').inputValue()) === '2028-02-29');
+      // Vaciar: hoja vacía imprimible
+      await p.click('#vencimientos [data-vaciar]'); await p.waitForTimeout(150); s = await res();
+      ok(`${tag} · vaciar: una fila en blanco, mensaje y hoja vacía`, (await filas.count()) === 1 && /Añade un depósito/.test(s) && await p.evaluate(() => !!document.querySelector('#vencimientos .vc-vacia')));
+      await p.emulateMedia({ media: 'print' });
+      ok(`${tag} · impresión de la hoja vacía: tabla visible y sin botones`, await p.evaluate(() => getComputedStyle(document.querySelector('.vc-vacia')).display !== 'none' && [...document.querySelectorAll('#vencimientos button')].every(b => getComputedStyle(b).display === 'none')));
+      await p.emulateMedia({ media: 'screen' });
+      await p.reload({ waitUntil: 'load' }); await p.waitForTimeout(300);
+      const vistos = new Set(); for (let i = 0; i < 100; i++) { await p.keyboard.press(bn === 'webkit' ? 'Alt+Tab' : 'Tab'); vistos.add(await p.evaluate(() => { const e = document.activeElement; return e?.id || (e?.matches('[data-anadir]') ? 'anadir' : e?.matches('[data-quitar]') ? 'quitar' : e?.matches('[data-vaciar]') ? 'vaciar' : e?.matches('[data-divisa]') ? 'divisa' : e?.getAttribute('data-cta') || e?.tagName); })); }
+      ok(`${tag} · teclado: referencia, divisa, quitar, añadir, vaciar y enlace`, ['vc-hoy', 'divisa', 'quitar', 'anadir', 'vaciar', 'resultado'].every(x => vistos.has(x)), [...vistos].join(','));
+      await p.emulateMedia({ media: 'print' });
+      ok(`${tag} · impresión con datos: tablas visibles`, await p.evaluate(() => [...document.querySelectorAll('#vencimientos [data-res] table')].every(t => getComputedStyle(t).display !== 'none')));
+      await p.emulateMedia({ media: 'screen' });
+      if (w === 390) await p.screenshot({ path: path.join(OUT, `calendario-vencimientos-${bn}-${w}.png`), fullPage: true });
+    }
+    ok(`${tag} · red: ningún importe ni fecha en las peticiones y nada fuera del sitio`, reqs.every(u => /^https:\/\/(aurixsystem\.io|app\.aurixsystem\.io)\//.test(u) && !/4000|2000|1500|2027-|PEN|USD/.test(u)));
+    ok(`${tag} · sin errores de JS`, errs.length === 0, errs.slice(0, 2).join(' | '));
+    await c.close();
+  }
+  await b.close();
+}
+{ const html = fs.readFileSync(path.join(LANDING, VC, 'index.html'), 'utf8');
+  ok('vencimientos · HTML sin JS con el calendario de ejemplo, canonical e indexable', /9\.000,00\u00a0PEN|9\.000,00 PEN/.test(html) && html.includes('<link rel="canonical" href="https://aurixsystem.io' + VC + '">') && !/noindex/.test(html));
+  ok('vencimientos · dos enlaces entrantes (CDT de Colombia y catálogo) sin tocar el piloto de Perú del 21-12',
+    fs.readFileSync(path.join(LANDING, '/co/calculadoras/rendimiento-cdt/index.html'), 'utf8').includes(VC) && fs.readFileSync(path.join(LANDING, '/herramientas/index.html'), 'utf8').includes(VC) && !fs.readFileSync(path.join(LANDING, '/pe/calculadoras/interes-deposito-a-plazo/index.html'), 'utf8').includes(VC));
 }
 { const html = fs.readFileSync(path.join(LANDING, BK, 'index.html'), 'utf8'); const texto = html.replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/g, '').replace(/<[^>]+>/g, ' ');
   ok('brókeres · HTML sin JS: pregunta, ejemplo 20,25, límite de fechas y enlaces a Peso e importación',
