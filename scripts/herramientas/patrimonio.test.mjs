@@ -11,10 +11,15 @@ function cerca(real, esperado) {
   assert.ok(Math.abs(real-esperado) <= 1e-10*Math.max(1,Math.abs(esperado)), `${real} frente a ${esperado}`);
 }
 
+// Combinaciones imposibles que una ficha rechaza A PROPÓSITO, con su mensaje (no un cálculo roto).
+const imposibles = {'peso-inversion-cartera': /no puede valer más que la cartera completa/};
 for (const ficha of patrimonio) {
   test(ficha.slug+' admite el ejemplo y las combinaciones de extremos declarados', () => {
     const probar = datos => {
-      for (const [etiqueta,valor,unidad] of ficha.calcular(...datos)) {
+      let filas;
+      try { filas = ficha.calcular(...datos); }
+      catch (e) { if (imposibles[ficha.slug]?.test(e.message)) return; throw e; }
+      for (const [etiqueta,valor,unidad] of filas) {
         assert.ok(Number.isFinite(valor), etiqueta+' con '+datos);
         assert.ok(mostrar(valor,unidad,'CLP','es-CL').length > 0);
       }
@@ -85,4 +90,16 @@ test('la cuota amortiza el saldo con y sin interés', () => {
   let pendiente=1200;
   for (let i=0; i<12; i++) pendiente=pendiente*1.01-cuotaMensual;
   cerca(pendiente,0);
+});
+
+test('peso de una inversión: el ejemplo del encargo y sus supuestos', () => {
+  const r = (...d) => resolver('I21', ...d).map(f => f[1]);
+  const [peso, cambio, pct, total] = r(12486.5, 4620, 10);
+  assert.equal(mostrar(peso,'%'), '37 %');
+  cerca(cambio, 462); cerca(total, 12948.5); assert.equal(mostrar(pct,'%'), '3,7 %');
+  cerca(r(12486.5, 4620, -10)[3], 12024.5);
+  cerca(r(12486.5, 4620, 20)[1], 924); cerca(r(12486.5, 3870, 30)[1], 1161); cerca(r(12486.5, 1500, 10)[1], 150);
+  assert.deepEqual(r(12486.5, 0, 10).slice(0, 2), [0, 0]);
+  cerca(r(100, 100, -100)[3], 0);
+  assert.throws(() => r(100, 100.01, 0), /no puede valer más que la cartera completa/);
 });

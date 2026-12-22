@@ -174,6 +174,15 @@ const dineroPorPais = ['EUR','MXN','COP','CLP','ARS','PEN','USD'];
 // descripción a partir de las consultas reales de Search Console (14–19 dic 2026, filtradas por URL). La calculadora sigue
 // accesible sin cuenta y con el resultado visible; tras el resultado, un enlace secundario a la app (mismo destino /ir/).
 const PILOTOS = {
+  // AUR-031 · Intervención 6 · bloque 02: primer recorrido (pregunta → resultado → cartera real en Aurix).
+  'peso-inversion-cartera': {
+    tituloSeo: 'Peso de una inversión en tu cartera: calculadora | Aurix',
+    titulo: '¿Qué porcentaje de tu cartera representa una inversión?',
+    resumen: '¿Cuánto de tu dinero depende de una sola inversión? Calcula su peso en tu cartera y cuánto cambiaría el total si solo esa inversión subiera o bajara.',
+    supuestos: 'Supuestos del cálculo: la cartera completa ya incluye esta inversión y los dos importes están en la misma moneda. La variación es un supuesto: solo cambia esta inversión y el resto se mantiene igual. El peso describe el reparto de hoy; el cambio en dinero es lo que movería el supuesto, no una previsión.',
+    cta: 'Ver mi cartera en Aurix',
+    edicion: '22 de diciembre de 2026',
+  },
   'interes-deposito-a-plazo': {
     tituloSeo: 'Calculadora de depósito a plazo fijo en Perú | Aurix',
     titulo: 'Calculadora de depósito a plazo fijo en Perú',
@@ -243,7 +252,9 @@ const hermanas = [
  ['A1','G14','A11','A12','I4'], ['A2','A3','E9','E11','E13'], ['I1','D1','I4','I6'],
  ['H1','H2','H4','H5','T-8','N1'],['P1','P2','P10','P11','T-6'], ['I2','I3','I5','T-5'], ['T1','T2','T3','A11'],
  ['E12','E16','T-1','T-2','T-3','T-7'], ['N2','D13','T-2'],
- ['P9','P7','H9'], ['A6','D10','F7'], ['E3','P8','A7'], ['E5','H11','P14'], ['H13','H16','E2'], ['P13','H14','A10']
+ ['P9','P7','H9'], ['A6','D10','F7'], ['E3','P8','A7'], ['E5','H11','P14'], ['H13','H16','E2'], ['P13','H14','A10'],
+ // AUR-031 · peso, precio medio y rebalanceo se enlazan entre sí (dos enlaces entrantes como mínimo para Peso).
+ ['I21','I8','I9']
 ];
 function relacionadas(p) {
   const explicitas = (p.relacionados||[]).map(id=>porId.get(id)).filter(Boolean);
@@ -295,13 +306,27 @@ for (const p of catalogo) {
     (p.calcular||p.descarga) && profundo ? '<section class="article"><h2>Para entenderlo mejor</h2>'+profundo+'</section>' : '',
     siguiente ? '<section class="panel"><h2>Haz tus cuentas</h2><p>'+esc(siguiente.resumen)+'</p><div class="actions"><a class="action" href="'+rutaDe(siguiente)+'">'+esc(siguiente.titulo)+' →</a></div></section>' : '',
     !p.calcular && !p.descarga ? cta : '',
-    '<section class="source"><h2>Fuentes y alcance</h2><p>'+fuentes+'</p><p class="small">Equipo AURIX · Edición del 14 de diciembre de 2026. Información educativa. '+enlace(metodologia,'Consulta la metodología')+'.</p></section>',
+    '<section class="source"><h2>Fuentes y alcance</h2><p>'+fuentes+'</p><p class="small">Equipo AURIX · Edición del '+esc((PILOTOS[p.slug]||{}).edicion||'14 de diciembre de 2026')+'. Información educativa. '+enlace(metodologia,'Consulta la metodología')+'.</p></section>',
     afin.length?'<section><h2>Recursos relacionados</h2>'+tarjetas(afin)+'</section>':''
   ].filter(Boolean).join('\n');
   const formula = p.calcular ? "import {cuota, futuro} from '"+assets+"calculo.mjs';\nimport {activar} from '"+assets+"interaccion.mjs';\nactivar("+p.calcular.toString()+(comparadores[p.slug]?", "+JSON.stringify(comparadores[p.slug]):"")+");\n" : '';
   const script = '<script type="module">\n'+formula+"document.querySelectorAll('[data-cta]').forEach(a => a.addEventListener('click', () => window.va?.('event', { name: 'cta_aurix', data: { recurso: location.pathname, lugar: a.dataset.cta } })));\n</script>";
   const pil = PILOTOS[p.slug] || {};
   pagina({ruta,titulo:pil.titulo||p.titulo,resumen:pil.resumen||p.resumen,idioma:idiomaDe(p),migas,cuerpo,schema:p.calcular?'WebApplication':'Article',script,ir:p.slug,tituloSeo:pil.tituloSeo});
+}
+
+// AUR-031 · Intervención 6 · catálogo por TAREA (enlaces HTML, sin JavaScript). Solo se pintan las fichas que existen.
+const TAREAS = [
+  ['Entender mi cartera', ['peso-inversion-cartera','precio-medio-compra','rebalanceo-dos-activos','patrimonio-neto']],
+  ['Comparar financiación', ['coste-total-dos-prestamos','bola-de-nieve-o-avalancha','ratio-endeudamiento','recuperar-gastos-refinanciacion']],
+  ['Organizar mi ahorro', ['fondo-de-emergencia','ahorro-mensual-para-una-meta','control-gastos-mensuales','cierre-mensual-cartera']],
+];
+function porTarea() {
+  const secciones = TAREAS.map(([nombre, slugs]) => {
+    const fichas = slugs.map(s => catalogo.find(p => p.slug === s && !p.pais && !(p.descarga && catalogo.some(q => q.slug === s && !q.descarga)))).filter(Boolean);
+    return fichas.length ? '<section><h3>'+esc(nombre)+'</h3>'+tarjetas(fichas)+'</section>' : '';
+  }).filter(Boolean);
+  return secciones.length ? '<nav aria-label="Herramientas por tarea" class="tareas"><h2>Empieza por tu pregunta</h2>'+secciones.join('')+'</nav>' : '';
 }
 
 function listado(lista, pais) {
@@ -316,7 +341,7 @@ function listado(lista, pais) {
     return '<section id="'+clave+'" data-listado><h2>'+nombre+'</h2>'+tarjetas(recursos)+'</section>';
   });
   const franja = pais ? '' : '<aside class="hub-aurix"><p><strong>Estas calculadoras son gratis y funcionan sin cuenta.</strong> Si quieres ver tus números reales, AURIX junta toda tu cartera en un sitio y te dice de qué depende.</p><a class="cta-btn" href="'+irA('hub')+'">Crear cuenta gratis <span aria-hidden="true">→</span></a></aside>';
-  const cuerpo = franja+'<nav aria-label="Recursos por país"><h2>Explorar por país</h2><div class="filter">'+(pais?enlace(hub,'Todos los países'):'')+navegacion+'</div></nav>'+buscador+
+  const cuerpo = franja+(pais?'':porTarea())+'<nav aria-label="Recursos por país"><h2>Explorar por país</h2><div class="filter">'+(pais?enlace(hub,'Todos los países'):'')+navegacion+'</div></nav>'+buscador+
     '<nav aria-label="Tipos de recurso" class="filter">'+Object.entries(tipos).filter(([clave])=>grupos.has(clave)).map(([clave,nombre])=>enlace('#'+clave,nombre)).join('')+'</nav><div class="space">'+secciones.join('\n')+'</div>';
   const variantes = [['es',hub], ...Object.keys(paises).filter(c=>catalogo.some(p=>p.pais===c)).map(c=>['es-'+c,'/'+c.toLowerCase()+'/']), ['x-default',hub]];
   const alternas = variantes.map(([idioma,path])=>'<link rel="alternate" hreflang="'+idioma+'" href="'+dominio+path+'">').join('\n');

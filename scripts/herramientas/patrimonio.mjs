@@ -104,6 +104,16 @@ export default [
     'El valor objetivo de la primera posición equivale al total multiplicado por el porcentaje elegido. La segunda recibe el resto. Un ajuste positivo representa el valor que faltaría para alcanzar el peso indicado. Se supone que el total permanece constante y se excluyen gastos y fiscalidad.',
     reparto,[dinero('Valor de la posición A',6500),dinero('Valor de la posición B',3500),tasa('Peso objetivo de A (%)',60)],
     (a,b,p)=>[['Valor objetivo de A',(a+b)*p/100,'dinero'],['Ajuste de A',(a+b)*p/100-a,'dinero'],['Ajuste de B',a-(a+b)*p/100,'dinero']]),
+  // AUR-031 · Intervención 6 · bloque 02. Primer recorrido: «¿Cuánto de mi dinero depende de una inversión?» → Aurix.
+  ficha(['I21'],'peso-inversion-cartera','Peso de una inversión en tu cartera',inversion,
+    'Calcula qué porcentaje de tu cartera representa una inversión y cuánto cambiaría el total si solo esa inversión subiera o bajara.',
+    'El peso es el valor actual de la inversión dividido por el valor actual de la cartera completa, que ya la incluye; los dos importes van en la misma moneda. El cambio del supuesto es el valor de la inversión multiplicado por la variación elegida y dividido por 100; el resto de la cartera se mantiene igual. Ejemplo: 4.620 € de 12.486,50 € son el 37 % redondeado. Con un +10 % aislado la cartera suma 462 € y queda en 12.948,50 €; con un −10 %, queda en 12.024,50 €. Es una comparación, no una previsión: no incluye costes, impuestos ni cambios de divisa, y supone una cartera sin apalancamiento ni posiciones cortas.',
+    reparto,[dinero('Valor actual de la cartera completa',12486.5,0.01),dinero('Valor actual de la inversión',4620),tasa('Variación hipotética de la inversión (%)',10,-100,1000)],
+    (total,posicion,variacion)=>{
+      if (posicion > total) throw new Error('La inversión no puede valer más que la cartera completa, que ya la incluye.');
+      const cambio = posicion*variacion/100;
+      return [['Peso de la inversión en la cartera',100*posicion/total,'%'],['Cambio de la cartera en el supuesto',cambio,'dinero'],['Cambio de la cartera en el supuesto (%)',100*cambio/total,'%'],['Total de la cartera en el supuesto',total+cambio,'dinero']];
+    }),
   ficha(['T2'],'capital-jubilacion','Capital para cubrir un gasto anual en jubilación',cartera,
     'Estima el capital inicial que equivale al gasto que quieres cubrir con tu ahorro, para una tasa de retirada elegida por ti.',
     'Divide el gasto anual que queda tras tus otros ingresos por la tasa de retirada del primer año. Con una tasa del 4 %, el capital equivale a 25 veces ese gasto. Es una relación aritmética. La duración real depende de los rendimientos, su orden, los precios y las retiradas posteriores.',
