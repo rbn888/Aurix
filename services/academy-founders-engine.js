@@ -349,6 +349,18 @@
     return { key: 'access', text: 'Acceso a todos los cursos de Aurix Academy', total: total };
   }
 
+  // Invitación personal de 48 h (decisión de Rubén: escasez y cuenta atrás). Para que sea VERDAD:
+  //   · el reloj empieza la PRIMERA vez que el servidor muestra la oferta a esa cuenta y no se reinicia
+  //     (recargar, otro dispositivo o volver otro día no la renuevan);
+  //   · al caducar, esa cuenta ya no puede reclamar la plaza por esta vía;
+  //   · «Eres de los 20 primeros» sólo mientras la tanda esté abierta.
+  var INVITE_MS = 48 * HOUR;
+  function invitation(firstSeenAt, now, ledgerState) {
+    if (num(firstSeenAt) == null) return { open: ledgerState === 'open', until: null, remaining: INVITE_MS, first: true };
+    var until = firstSeenAt + INVITE_MS;
+    return { open: ledgerState === 'open' && now < until, until: until, remaining: Math.max(0, until - now), first: false };
+  }
+
   function cohortCopy(state) {
     if (state === 'open') return null;
     if (state === 'all_reserved') return 'Todas las plazas están reservadas por ahora';
@@ -363,7 +375,8 @@
     expireHolds: expireHolds, openNextTanda: openNextTanda,
     grace: grace, firstPaymentAt: firstPaymentAt,
     resolve: resolve, choose: choose,
-    catalogTotal: catalogTotal, offerHeadline: offerHeadline, cohortCopy: cohortCopy
+    catalogTotal: catalogTotal, offerHeadline: offerHeadline, cohortCopy: cohortCopy,
+    INVITE_MS: INVITE_MS, invitation: invitation
   };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.AurixFounders = api;

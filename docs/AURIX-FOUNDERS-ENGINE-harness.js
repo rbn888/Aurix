@@ -302,5 +302,15 @@ ok('1.9 original: días 0, 1, 8 … 50 desde el pago',
      F.choose(A, 'metodo', P + 2, PILOT).ok && !F.choose(F.choose(A, 'metodo', P + 2, PILOT).account, 'tecnico', P + 3, PILOT).ok);
 }
 
+// ── 10. Invitación personal de 48 h (escasez real) ───────────────────────────────────────────────
+{
+  const first = F.invitation(null, T0, 'open');
+  ok('10.1 primera vista: invitación abierta con 48 h', first.open && first.remaining === 48 * H);
+  const mid = F.invitation(T0, T0 + 47 * H, 'open');
+  ok('10.2 recargar no reinicia: a las 47 h queda 1 h', mid.open && mid.remaining === H);
+  ok('10.3 a las 48 h la invitación caduca de verdad', !F.invitation(T0, T0 + 48 * H, 'open').open);
+  ok('10.4 sin plazas no hay invitación aunque queden horas', !F.invitation(T0, T0 + H, 'complete').open && !F.invitation(T0, T0 + H, 'all_reserved').open);
+}
+
 console.log('\n' + (fail === 0 ? 'PASS' : 'FAIL') + ' — ' + pass + ' passed, ' + fail + ' failed');
 process.exit(fail === 0 ? 0 : 1);
