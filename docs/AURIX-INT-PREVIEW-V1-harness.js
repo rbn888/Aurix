@@ -69,10 +69,10 @@ sb.t = k => ({
   intprev_locked_s:   'Se desbloquea con tu análisis completo',
   intprev_hold_none_t: 'Aurix está leyendo tu estructura patrimonial',
   intprev_hold_none_b: 'Todavía no hay un hecho que Aurix pueda afirmar con la precisión suficiente sobre tu cartera actual.',
-  intcc_w_dep_t:'Dependencia de activo principal', intcc_w_dep_b:name=>`Buena parte de tu patrimonio invertible se apoya en ${name}.`,
+  intcc_w_dep_t:'Dependencia de activo principal', intcc_w_dep_b:name=>`Buena parte de tu cartera se apoya en ${name}.`,
   intcc_w_liq_t:'Liquidez reducida',               intcc_w_liq_b:'Tu liquidez inmediata es baja frente al resto del patrimonio.',
-  intcc_w_crypto_t:'Exposición cripto',            intcc_w_crypto_b:pct=>`La cripto representa cerca del ${pct}% de tu patrimonio invertible.`,
-  intcc_w_sector_t:'Exposición sectorial',         intcc_w_sector_b:label=>`${label} concentra una parte relevante de tu patrimonio invertible.`,
+  intcc_w_crypto_t:'Exposición cripto',            intcc_w_crypto_b:pct=>`La cripto representa cerca del ${pct}% de tu cartera.`,
+  intcc_w_sector_t:'Exposición sectorial',         intcc_w_sector_b:label=>`${label} concentra una parte relevante de tu cartera.`,
   intcc_w_div_t:'Diversificación limitada',        intcc_w_div_b:'Tu patrimonio se reparte entre muy pocas categorías.',
 }[k]);
 // Valuation completeness is stubbed so the fail-closed BRANCHES can be driven
@@ -127,7 +127,7 @@ console.log('\n2 · Real portfolio data:');
   const f = facts(), h = html();
   ok('2.1 state ok with facts', f.state === 'ok' && f.facts.length >= 2, JSON.stringify(f.facts.map(x=>x.kind)));
   // SPEC P0 §1 — la copy de esta portada pierde la palabra «invertible». El
-  // DENOMINADOR no cambia (sigue siendo el patrimonio invertible, ver §3), y eso
+  // DENOMINADOR no cambia (sigue siendo la cartera, ver §3), y eso
   // es justo lo que §3 sigue certificando: aquí se ancla la cifra, no el adjetivo.
   ok('2.2 concentration fact names the real top position and its real weight',
     /El 60% de tu patrimonio depende de BTC\./.test(h), h.match(/El \d+% de[^<]*/)?.[0]);
@@ -172,13 +172,13 @@ console.log('\n3 · Investable denominator (real estate excluded):');
     { name:'FLAT', type:'real_estate', qty:1,   price:900000 },
   ]);
   const h = html();
-  ok('3.1 concentration is over investable wealth (60%), not total wealth (6%)',
+  ok('3.1 concentration is over portfolio (60%), not total wealth (6%)',
     /depende de BTC/.test(h) && /El 60%/.test(h) && !/El 6%/.test(h), h.match(/El \d+% de[^<]*/)?.[0]);
   // EL DENOMINADOR SIGUE SIENDO EL INVERTIBLE, y eso es lo que importa: con el
   // inmueble de 900k en cartera, la liquidez vale 20% (sobre 100k invertibles) y no
   // 2% (sobre el total). Se comprueba en el HECHO del motor, porque con UN solo
   // visible este hecho ya no se publica en el markup.
-  ok('3.2 liquidity is over investable wealth (20%), not total wealth (2%)',
+  ok('3.2 liquidity is over portfolio (20%), not total wealth (2%)',
     (function () { const lq = facts().facts.find(x => x.kind === 'liquidity');
       return !!lq && /el 20% de tu patrimonio\./.test(lq.text); })(),
     JSON.stringify((facts().facts.find(x => x.kind === 'liquidity') || {}).text));
@@ -239,7 +239,7 @@ console.log('\n5 · Fail-closed:');
   ok('5.4 empty portfolio ⇒ dedicated empty hold, not a fabricated fact',
     f.state === 'empty' && f.facts.length === 0 && /Registra tu primer activo/.test(h), JSON.stringify(f));
 
-  // Real-estate-only: no investable wealth ⇒ every weight would divide by zero.
+  // Real-estate-only: no portfolio ⇒ every weight would divide by zero.
   setPortfolio([{ name:'FLAT', type:'real_estate', qty:1, price:400000 }], { totalActive:1, complete:true, reason:'COMPLETE' });
   f = facts(); h = html();
   ok('5.5 real-estate-only ⇒ hold, never a 0% weight',

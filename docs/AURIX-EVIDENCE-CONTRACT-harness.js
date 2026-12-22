@@ -549,7 +549,7 @@ console.log('\n4 · La amplitud de categorías se llama por lo que mide y se pub
   ok('4.6 A5 · una posición no valorable impide el número (denominador parcial prohibido)',
     (() => { const b = breadth([A('btc','crypto',1,NaN), A('eur','cash',1000,1)]);
       return b.status !== 'available'; })());
-  ok('4.7 el inmueble nunca entra en la amplitud (no es patrimonio invertible)',
+  ok('4.7 el inmueble nunca entra en la amplitud (no es cartera)',
     (() => { const a = breadth(BTC_ETH_CASH);
       const b = breadth(BTC_ETH_CASH.concat([A('casa','real_estate',1,380000)]));
       return a.effectiveCategories === b.effectiveCategories; })());
@@ -1732,7 +1732,7 @@ console.log('\nADV · Registro y nivel se dicen por su nombre (ES/EN):');
   // §2 — «Tus inversiones han subido X» QUEDA RETIRADA. Era el titular que el
   // founder vio publicar 75.432,67 US$ y después 106.868,37 US$ de subida sobre una
   // cartera en la que no había ocurrido ninguna ganancia. La tabla de perímetro
-  // reescribía «Tu patrimonio invertible ha» → «Tus inversiones han», así que la
+  // reescribía «Tu cartera ha» → «Tus inversiones han», así que la
   // frase salía literalmente así en pantalla.
   const lvlUp = { semanticKey: 'investable_level_change', value: 106868.37,
                   values: { delta: 106868.37, observations: 12 },
@@ -1750,8 +1750,8 @@ console.log('\nADV · Registro y nivel se dicen por su nombre (ES/EN):');
   // ÚLTIMO AJUSTE (cambio de contrato): «actualmente» exige que el último punto sea
   // VIGENTE; el hecho real siempre trae su `endAt` (el último punto de la serie).
   const lvl = { semanticKey: 'investable_level', value: 75432.67, values: {}, window: { range: 'now', startAt: NOW - 5 * MIN, endAt: NOW - 5 * MIN } };
-  ok('ADV.4 un nivel solo se publica como valor actual de la cartera financiera',
-    /cartera financiera tiene actualmente un valor de/i.test(txt(lvl, 'es'))
+  ok('ADV.4 un nivel solo se publica como valor actual de la cartera',
+    /cartera tiene actualmente un valor de/i.test(txt(lvl, 'es'))
     && /currently worth/i.test(txt(lvl, 'en')),
     JSON.stringify([txt(lvl, 'es'), txt(lvl, 'en')]));
   ok('ADV.5 y no se lee como ganancia ni como aportación',
@@ -1806,8 +1806,8 @@ console.log('\nADV · Registro y nivel se dicen por su nombre (ES/EN):');
     semanticKey: 'operation_registered_msft', causalRoot: 'recorded_operation', values: v }) + ')',
     makeCtx({ lang: lang || 'es' }));
   ok('ADV.11b con denominador completo el «por qué» publica el PESO estructural',
-    /representa el 29,4% de tu cartera financiera/.test(whyOf({ shareOfValue: 0.294 }))
-    && /is 29\.4% of your financial portfolio/.test(whyOf({ shareOfValue: 0.294 }, 'en')),
+    /representa el 29,4\s?% de tu cartera/.test(whyOf({ shareOfValue: 0.294 }))
+    && /is 29\.4\s?% of your portfolio/.test(whyOf({ shareOfValue: 0.294 }, 'en')),
     JSON.stringify([whyOf({ shareOfValue: 0.294 }), whyOf({ shareOfValue: 0.294 }, 'en')]));
   ok('ADV.11c sin denominador NO se afirma ningún peso',
     !/%/.test(whyOf({ shareOfValue: null })) && !/%/.test(whyOf({}, 'en'))
@@ -1922,10 +1922,10 @@ console.log('\nADV · Registro y nivel se dicen por su nombre (ES/EN):');
                     txt(bt({ provenanceKnown: false, side: 'mixed' }), 'es'),
                     txt(bt({ provenanceKnown: false, side: 'in' }), 'es')]));
   ok('ADV.22 el «por qué» de un CONJUNTO habla en plural',
-    /^Por su coste registrado, estas operaciones representan el 12(,0)?%/.test(run('_intv4WhyText(' + JSON.stringify({
+    /^Por su coste registrado, estas operaciones representan el 12(,0)?\s?%/.test(run('_intv4WhyText(' + JSON.stringify({
       semanticKey: 'positions_registered_today', causalRoot: 'recorded_operation',
       values: { operations: 3, shareOfValue: 0.12 } }) + ')', makeCtx({ lang: 'es' })))
-    && /^At their recorded cost, these operations are 12(\.0)?%/.test(run('_intv4WhyText(' + JSON.stringify({
+    && /^At their recorded cost, these operations are 12(\.0)?\s?%/.test(run('_intv4WhyText(' + JSON.stringify({
       semanticKey: 'positions_registered_today', causalRoot: 'recorded_operation',
       values: { operations: 3, shareOfValue: 0.12 } }) + ')', makeCtx({ lang: 'en' }))),
     run('_intv4WhyText(' + JSON.stringify({ semanticKey: 'positions_registered_today',

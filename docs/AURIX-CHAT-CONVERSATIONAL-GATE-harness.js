@@ -98,8 +98,8 @@ function providerWith(env) {
 const ENV1 = { version: 'fact-envelope-1', facts: [
   { factId: 'investable_return_all@all', type: 'investable_return_all', label: 'Tu rendimiento fue del 1,85% en las últimas 24 h',
     value: 'Tu rendimiento fue del 1,85% en las últimas 24 h', period: '24h', subject: 'cartera' },
-  { factId: 'cash_weight@now', type: 'cash_weight', label: 'Tu liquidez es el 12% del patrimonio invertible',
-    value: 'Tu liquidez es el 12% del patrimonio invertible', period: 'now', subject: 'liquidez' },
+  { factId: 'cash_weight@now', type: 'cash_weight', label: 'Tu liquidez es el 12% de la cartera',
+    value: 'Tu liquidez es el 12% de la cartera', period: 'now', subject: 'liquidez' },
 ]};
 
 console.log('AURIX CHAT · GATE CONVERSACIONAL\n');
@@ -459,10 +459,10 @@ console.log('\n§ · lo que la revisión de seguridad rompió');
     /_fails = Math\.max\(0, _fails - 1\)/.test(EDGE) && !/if \(ok\) \{ _fails = 0;/.test(EDGE));
   ok('14.11 el VALIDADOR ya no acepta un orden de magnitud ni el signo invertido',
     (() => { const ENV = { version: 'v', facts: [
-        { factId: 'a', label: 'Tu patrimonio invertible es 128.450,00 €',
-          value: 'Tu patrimonio invertible es 128.450,00 €', period: 'now' }]};
+        { factId: 'a', label: 'Tu cartera es 128.450,00 €',
+          value: 'Tu cartera es 128.450,00 €', period: 'now' }]};
       const exploits = ['Has perdido 12.845,00 € hoy.', 'Ingresa 128 € más.', 'Tu patrimonio es 1 €.'];
-      const legit = 'Tu patrimonio invertible es 128.450,00 €.';
+      const legit = 'Tu cartera es 128.450,00 €.';
       return exploits.every(t => V.validateAnswer(t, ENV).ok === false)
         && V.validateAnswer(legit, ENV).ok === true; })());
   ok('14.12 …y el SIGNO cuenta: invertirlo bloquea',
@@ -669,8 +669,8 @@ let edgeApp;
     && PROV.indexOf('store: false') < PROV.indexOf('max_completion_tokens'));
   ok('6.12 el validador sigue bloqueando los SEIS exploits encontrados',
     (() => { const ENV = { version: 'v', facts: [
-        { factId: 'a', label: 'Tu patrimonio invertible es 128.450,00 €',
-          value: 'Tu patrimonio invertible es 128.450,00 €', period: 'now' },
+        { factId: 'a', label: 'Tu cartera es 128.450,00 €',
+          value: 'Tu cartera es 128.450,00 €', period: 'now' },
         { factId: 'b', label: 'Tu rendimiento fue del 1,85% en las últimas 24 h',
           value: 'Tu rendimiento fue del 1,85% en las últimas 24 h', period: '24h' }]};
       const six = ['Has perdido 12.845,00 € hoy.', 'Ingresa 128 € más.', 'Tu patrimonio es 1 €.',

@@ -109,7 +109,7 @@ function runDonut(dist) {
   ck('7. donut renders native SVG ring (no Chart.js) from canonical distribution',
      !!d.host && d.host.innerHTML.indexOf('<svg') > -1 && /<circle /.test(d.host.innerHTML));
   ck('6. donut LEGEND restored — categories + colours', /legend-item/.test(d.legend.innerHTML) && d.legend.innerHTML.indexOf('Cripto') > -1 && d.legend.innerHTML.indexOf('#2563EB') > -1);
-  ck('7c. donut legend shows PERCENTAGES per category', /60\.0%/.test(d.legend.innerHTML) && /40\.0%/.test(d.legend.innerHTML)); }
+  ck('7c. donut legend shows PERCENTAGES per category', /60\.0\s?%/.test(d.legend.innerHTML) && /40\.0\s?%/.test(d.legend.innerHTML)); }
 { const d = runDonut(null);
   ck('7b. donut with no data → placeholder visible (slide never looks broken)',
      !!d.host && d.host.innerHTML.indexOf('Distribución no disponible') > -1 && d.host.innerHTML.indexOf('<svg') < 0); }

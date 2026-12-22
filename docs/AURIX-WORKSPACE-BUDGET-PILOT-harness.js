@@ -116,9 +116,9 @@ section('2 · El anillo mide, no ilustra (§11/§44):');
     h.indexOf('#4D8DFF') >= 0 && h.indexOf('#37c7b8') >= 0);
   // El centro NO repite un KPI del resumen: publica la mayor partida, que el anillo no sabe decir.
   ok('2.5 el centro publica la MAYOR PARTIDA y su peso, no un KPI repetido',
-    /Vivienda/.test(h) && /<b>44%<\/b>/.test(h) && !/920/.test(h), h.slice(h.indexOf('wsbud-donut-c'), h.indexOf('wsbud-donut-c') + 160));
+    /Vivienda/.test(h) && /<b>44\s?%<\/b>/.test(h) && !/920/.test(h), h.slice(h.indexOf('wsbud-donut-c'), h.indexOf('wsbud-donut-c') + 160));
   ok('2.6 y se anuncia en palabras para quien no ve el anillo (§38)',
-    /role="img" aria-label="[^"]*44% Vivienda/.test(h) || /role="img" aria-label="[^"]*% /.test(h));
+    /role="img" aria-label="[^"]*44\s?% Vivienda/.test(h) || /role="img" aria-label="[^"]*% /.test(h));
   // §44 — sin gastos NO se dibuja nada: ni anillo vacío, ni porción gris.
   C.__z = R('calculateMonthlyBudget({ salary: 2000 })');
   ok('2.7 sin gastos no se pinta anillo (ni un cero medido)', R('_wsBudgetDonutHtml(__z)') === '');
@@ -563,7 +563,7 @@ section('13 · Categorías del usuario: filas con identidad, compatibles con lo 
   const hs = R('_wsBudgetDonutHtml(__d, "g2")');
   const lens = x => (x.match(/stroke-dasharray="([0-9.]+) /g) || []).join();
   ok('13.5 seleccionar cambia QUÉ se lee (nombre, importe, %) pero NINGUNA cifra del reparto',
-    lens(h) === lens(hs) && /is-sel/.test(hs) && /is-dim/.test(hs) && /<b>70%<\/b>/.test(hs) && /70 €/.test(hs) && /Gimnasio/.test(hs));
+    lens(h) === lens(hs) && /is-sel/.test(hs) && /is-dim/.test(hs) && /<b>70\s?%<\/b>/.test(hs) && /70 €/.test(hs) && /Gimnasio/.test(hs));
   // RE-DECIDIDO (C5): la leyenda pasa a ser el DESGLOSE EDITABLE. Mismo orden por peso y misma
   // marca de selección; nombre e importe abren el editor sobre ESA fila, y desde aquí no se borra.
   ok('13.6 el desglose: una fila por partida, ordenada por peso, que abre el editor y no borra',
@@ -572,7 +572,7 @@ section('13 · Categorías del usuario: filas con identidad, compatibles con lo 
       const ids = [...l.matchAll(/data-wsbud-br="([^"]+)"/g)].map(m => m[1]);
       return ids.join() === 'g2,g1' && /class="wsbud-br is-sel" data-wsbud-br="g2"/.test(l)
         && /data-wsbud-edit="g2" data-wsbud-focus="name"/.test(l) && /data-wsbud-edit="g2" data-wsbud-focus="amt"/.test(l)
-        && /70%/.test(l) && /30%/.test(l) && !/data-wsbud-del/.test(l); })());
+        && /70\s?%/.test(l) && /30\s?%/.test(l) && !/data-wsbud-del/.test(l); })());
   ok('13.7 un nombre vacío NUNCA se publica: cae al sugerido',
     R(`_wsBudgetRowName({ id: 'x', type: 'expense', labelKey: 'wstool_bud_leisure', label: '   ' })`) === 'Ocio'
     && R(`_wsBudgetRowName({ id: 'y', type: 'expense', labelKey: null, label: '' })`) === R(`t('wsbud_new_expense')`));

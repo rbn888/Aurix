@@ -225,7 +225,7 @@ for (const E of ENGINES) {
         ok(`${T} QA · Escenarios: Microsoft −10 % ≈ −2,9 %, Top 3 ≈ −6,9 %, Acciones ≈ −5,1 %`, r.scn && Math.abs(r.scn.find(s => s.id === 'top1').impact + 2.9) < 0.01
           && Math.abs(r.scn.find(s => s.id === 'top3').impact + 6.9) < 0.01 && Math.abs(r.scn.find(s => s.id === 'class').impact + 5.1) < 0.01
           // RE-DECIDIDO (14-12): copy de v913 («Compara tus tres dependencias»).
-          && /−2[.,]9%/.test(r.scen.text) && /(Compara tus tres dependencias|Compare your three dependencies)/i.test(r.scen.text), JSON.stringify({ scn: r.scn, t: r.scen && r.scen.text }));
+          && /−2[.,]9\s?%/.test(r.scen.text) && /(Compara tus tres dependencias|Compare your three dependencies)/i.test(r.scen.text), JSON.stringify({ scn: r.scn, t: r.scen && r.scen.text }));
         // RE-DECIDIDO (V2.1): «Desde inicio» sólo cuando empieza de verdad antes que 30D;
         // con la rentabilidad recortada al régimen comparable coincide con 30D y no se duplica.
         ok(`${T} QA · Tu evolución ofrece 7D y 30D en rentabilidad, «Desde inicio» donde existe y las cinco métricas`, r.avail.return && /^7d,30d/.test(r.avail.return.join()) && (r.avail.top || []).indexOf('all') !== -1
@@ -265,7 +265,7 @@ for (const E of ENGINES) {
         ok(`${T} REAL · sin «primera referencia» y titular de la métrica activa (peso máximo, cambio de dominante)`, !r.firstRef && r.evo && r.evo.metric === 'top' && H1.test(r.evo.head), JSON.stringify(r.evo && r.evo.head));
         ok(`${T} REAL · ventanas reales: liquidez sólo 7D (linaje), reparto efectivo 30D, sin «Desde inicio» duplicado`, (r.avail.liquidity || []).join() === '7d'
           && (r.avail.effective || []).indexOf('30d') !== -1 && (r.avail.top || []).indexOf('all') === -1, JSON.stringify(r.avail));
-        ok(`${T} REAL · Inicio · Actual · Cambio en pp`, /51[.,]6%/.test(r.evo.stats) && /28[.,]7%/.test(r.evo.stats) && /−22[.,]9 pp/.test(r.evo.stats), r.evo.stats);
+        ok(`${T} REAL · Inicio · Actual · Cambio en pp`, /51[.,]6\s?%/.test(r.evo.stats) && /28[.,]7\s?%/.test(r.evo.stats) && /−22[.,]9 pp/.test(r.evo.stats), r.evo.stats);
         // RE-DECIDIDO (V6): mayor inversión = una barra (lollipop) por observación, nunca unidas.
         ok(`${T} REAL · una barra por observación, sin línea que las una`, r.evo.plot && r.evo.plot.bars && !r.evo.plot.line && r.evo.plot.heads === r.evo.pts, JSON.stringify(r.evo.plot));
         // RE-DECIDIDO (V5): Dependencias a ancho completo, debajo de Evolución | Hoy.
@@ -279,7 +279,7 @@ for (const E of ENGINES) {
           const plotH0 = r.evo.plot.h;
           const lq = await evoSwitch('liquidity');
           ok(`${T} REAL · liquidez: titular «En 7 días … ganó peso» y KPIs 6,8% → 7,2% (+0,4 pp)`, (lng === 'en' ? /^Over 7 days, cash took up more of your portfolio\.$/ : /^En 7 días, tu liquidez ganó peso en la cartera\.$/).test(lq.head)
-            && /6[.,]8%/.test(lq.stats) && /7[.,]2%/.test(lq.stats) && /\+0[.,]4 pp/.test(lq.stats) && lq.h === plotH0, JSON.stringify(lq));
+            && /6[.,]8\s?%/.test(lq.stats) && /7[.,]2\s?%/.test(lq.stats) && /\+0[.,]4 pp/.test(lq.stats) && lq.h === plotH0, JSON.stringify(lq));
           const ef = await evoSwitch('effective');
           ok(`${T} REAL · reparto: titular «más equilibrado» y KPIs 2,5 → 5,2`, (lng === 'en' ? /^Over 30 days, your money became more evenly spread\.$/ : /^En 30 días, tu dinero quedó repartido de forma más equilibrada\.$/).test(ef.head)
             && /2[.,]5/.test(ef.stats) && /5[.,]2/.test(ef.stats) && ef.h === plotH0, JSON.stringify(ef));
@@ -484,6 +484,99 @@ for (const E of ENGINES) {
         const np = h.filter(f => f !== 'plan').length, pl = h.filter(f => f === 'plan').length;
         ok(`${T} PRESUPUESTO: el plan sólo ocupa un hueco libre (máx. 3 hechos, ≤1 del plan)`, h.length > 0 && pl <= 1 && np + pl <= 3 && (np < 3 ? pl === 1 : pl === 0), JSON.stringify(h));
         ok(`${T} PRESUPUESTO: sin presupuesto, nada del plan en pantalla`, h0 === 0, String(h0));
+      }
+      // ═══ F3 · FRASE DEL DÍA · RÉCORDS · STABLECOINS · «%» ═══
+      if (kind === 'calm' && w === 390) {
+        const u = JSON.parse(await page.evaluate(`(function(){
+          var orig=_aurixInvestablePerformance, now=_intv21Now(), out={};
+          // Índice sintético: N días completos con cierres dados, 4 puntos al día y hoy a medias.
+          var mk=function(rs, opt){ opt=opt||{}; var ts=[], vs=[], v=100, d0=new Date(now); d0.setHours(0,0,0,0);
+            var day=function(i){ var x=new Date(d0); x.setDate(x.getDate()-rs.length+i); return x.getTime(); };
+            ts.push(day(0)-60e3); vs.push(v);   // cierre del día anterior: referencia
+            rs.forEach(function(r,i){ var a=v, b=v*(1+r/100);
+              for (var k=1;k<=4;k++){ ts.push(day(i)+k*6*36e5-60e3); vs.push(opt.step===i?(k>=2?b:a):a+(b-a)*k/4); }
+              v=b; });
+            ts.push(now-60e3); vs.push(v*1.2); return { valid:true, index:{ timestamps:ts, values:vs } }; };
+          var run=function(rs,opt,fn){ _intv23DaysMemo=null; _aurixInvestablePerformance=function(){ return mk(rs,opt); }; try { return fn(); } finally { _aurixInvestablePerformance=orig; _intv23DaysMemo=null; } };
+          var R=function(){ var r=_intv23Records(); return r?r.items.map(function(i){return i.id+'='+i.value;}):null; };
+          var flat14=[0.3,-0.2,0.4,-0.5,0.2,0.6,-0.3,0.1,0.5,-0.4,0.3,-0.2,0.4,-0.1];
+          out.days=run(flat14,null,function(){ var d=_intv23Days(); return d?d.days.length:null; });
+          out.rec=run(flat14,null,R);
+          out.recShort=run([0.3,0.2,0.1,0.4,0.2,0.1],null,R);
+          out.step=run([0.3,0.2,0.1,9,0.2,0.1,0.4,0.2],{step:3},R);
+          out.tie=run([0.3,1.2,0.1,1.2,-0.2,0.1,0.4,-0.2],null,R);
+          out.run=run([0.3,0.2,0,0,0.4,-0.1,0.2,0.3],null,R);
+          var it=function(v){ return v; };
+          out.calm=run(flat14,null,function(){ var x=_intv23Daily(it(0.05)); return x&&x.kind; });
+          out.norm=run(flat14,null,function(){ var x=_intv23Daily(it(-0.31)); return x&&[x.kind,x.title,x.sub]; });
+          out.busy=run(flat14,null,function(){ var x=_intv23Daily(it(2.09)); return x&&x.kind; });
+          out.d13=run(flat14.slice(1),null,function(){ return _intv23Daily(it(1)); });
+          out.floor=run(flat14.map(function(){return 0.01;}),null,function(){ return _intv23Daily(it(1)); });
+          out.noItem=run(flat14,null,function(){ return _intv23Daily(NaN); });
+          out.stepDaily=run(flat14.slice(0,8).concat([9],flat14.slice(8)),{step:8},function(){ return _intv23Daily(it(1)); });
+          // Stablecoins: lista cerrada por coinId, banda de paridad y nunca por ticker.
+          var W=function(rows){ var tot=rows.reduce(function(t,r){return t+r.usd;},0); return { total:tot, rows:rows.map(function(r){ return { type:r.type, usd:r.usd, w:r.usd/tot, name:r.t, a:{ coinId:r.c, qty:r.q, ticker:r.t } }; }) }; };
+          out.sc=_intv23Stablecoins(W([{type:'crypto',usd:4400,c:'usd-coin',q:4400,t:'USDC'},{type:'crypto',usd:95600,c:'bitcoin',q:1,t:'BTC'}]));
+          out.scDepeg=_intv23Stablecoins(W([{type:'crypto',usd:4400,c:'usd-coin',q:5000,t:'USDC'},{type:'crypto',usd:95600,c:'bitcoin',q:1,t:'BTC'}]));
+          out.scTicker=_intv23Stablecoins(W([{type:'crypto',usd:4400,c:'',q:4400,t:'USDC'},{type:'crypto',usd:95600,c:'bitcoin',q:1,t:'BTC'}]));
+          return JSON.stringify(out); })()`));
+        ok(`${T} F3 días completos: hoy (a medias) no entra`, u.days === 14, JSON.stringify(u.days));
+        ok(`${T} F3 récords: mejor día de la serie flow-neutral; una racha de 2 no es récord`, JSON.stringify(u.rec) === JSON.stringify(lng === 'en' ? ['best_day=+0.60%'] : ['best_day=+0,60\u202f%']), JSON.stringify(u.rec));
+        ok(`${T} F3 récords: con menos de 7 días no hay franja`, u.recShort === null, JSON.stringify(u.recShort));
+        ok(`${T} F3 récords: un escalón en UN intervalo (capital no registrado) no es mejor día`, !(u.step || []).some(x => /^best_day/.test(x)), JSON.stringify(u.step));
+        ok(`${T} F3 récords: empate al redondeo → no se afirma un mejor día`, !(u.tie || []).some(x => /^best_day/.test(x)), JSON.stringify(u.tie));
+        ok(`${T} F3 racha: un día sin cotización ni suma ni rompe`, (u.run || []).indexOf(lng === 'en' ? 'best_run=3 days up' : 'best_run=3 días al alza') !== -1, JSON.stringify(u.run));
+        ok(`${T} F3 tu normal: tranquilo / normal / movido frente a la mediana propia`, u.calm === 'calm' && u.norm && u.norm[0] === 'normal' && u.busy === 'busy', JSON.stringify([u.calm, u.norm, u.busy]));
+        ok(`${T} F3 frase: corta, sin repetir la cifra de 24 h, con su día típico y sin consejo`, u.norm && u.norm[1].length <= 60 && !/%/.test(u.norm[1]) && /24 h/.test(u.norm[1]) && /±0[,.]30/.test(u.norm[2]) && /14 (días|days)/.test(u.norm[2]) && !/deberías|conviene|should|recommend/i.test(u.norm.join(' ')), JSON.stringify(u.norm));
+        ok(`${T} F3 frase: sin 14 días, sin base, sin cifra o con un día no comprobable → no hay frase`, u.d13 === null && u.floor === null && u.noItem === null && u.stepDaily === null, JSON.stringify([u.d13, u.floor, u.noItem, u.stepDaily]));
+        ok(`${T} F3 stablecoins: línea propia «dentro de Cripto»`, u.sc && /USDC/.test(u.sc.label) && /4[,.]4/.test(u.sc.label) && /Cripto|Crypto/.test(u.sc.label), JSON.stringify(u.sc));
+        ok(`${T} F3 stablecoins: con depeg o sin coinId no se publica`, u.scDepeg === null && u.scTicker === null, JSON.stringify([u.scDepeg, u.scTicker]));
+      }
+      {
+        // En la app, cada tick de precios pasa por `_aurixIntelScheduleRefresh`; aquí los precios están
+        // cortados, así que se simula UN tick para que la regla de repintado por récords actúe.
+        await page.evaluate(`_aurixIntelScheduleRefresh()`); await page.waitForTimeout(900);
+        const d = JSON.parse(await page.evaluate(`(function(){
+          var vis=function(e){ if(!e) return false; var r=e.getBoundingClientRect(); return r.width>0 && r.height>0 && getComputedStyle(e).display!=='none'; };
+          var heroSel = innerWidth <= 640 ? '.intcc-m-hero' : '.aurix-intcc > .intcc-hero';
+          var hero=[].slice.call(document.querySelectorAll(heroSel)).filter(vis)[0]||null;
+          var title=hero && hero.querySelector('.intcc-m-hero-title, .intcc-hero-title');
+          var orb=hero && hero.querySelector('.intcc-m-orb .intcc-orb');
+          var rec=document.querySelector('.aurix-intcc > .intv23-rec'), R=null; try { R=_intv23Records(); } catch(_){}
+          var hoy=document.querySelector('.intv5-matters'); var scr=document.querySelector('.aurix-intcc');
+          return JSON.stringify({ st: hero && hero.getAttribute('data-intel-state'), daily: hero && hero.getAttribute('data-daily'), title: title && title.textContent.trim(),
+            tR: title && title.getBoundingClientRect().right, oL: orb && orb.getBoundingClientRect().left,
+            rec: rec ? [].slice.call(rec.querySelectorAll('.intv23-rec-item')).map(function(li){ return li.getAttribute('data-rec-id')+'='+li.querySelector('.intv23-rec-val').textContent.trim(); }) : null,
+            recModel: R ? R.items.map(function(i){ return i.id+'='+i.value; }) : null,
+            hoyRet: !!(hoy && /(últimas 24 h|last 24 h)/i.test(hoy.textContent)),
+            stable: !!document.querySelector('.intv23-drv-stable'),
+            sigNow: (function(){ try { _intv23DaysMemo=null; return _intv23Sig(); } catch(e){ return 'ERR'; } })(), sigDom: (document.querySelector('.aurix-intcc')||{getAttribute:function(){return null;}}).getAttribute('data-f3-sig'),
+            dbg: (function(){ try { var D=_intv23Days(); var it=(_intv21TodayItems(_aurixIntelligenceCore({}), [], _intv21Weights())||[]).filter(function(x){return x.factId==='ret_24h';})[0]||null;
+              var p=_aurixInvestablePerformance('30d'); var ab=D?D.days.map(function(x){return Math.abs(x.r);}).sort(function(a,b){return a-b;}):[]; var hoyT=(document.querySelector('.intv5-matters')||{}).textContent||''; return { typ: ab[ab.length>>1], hoy: hoyT.replace(/\s+/g,' ').slice(0,200), d1: _intv23Daily(it?it.value:0.1711), days: D?D.days.length:null, unv: D?D.days.filter(function(x){return x.unverified;}).length:null, ret: it?it.value:null, valid: p.valid, why: p.fallbackReason, n: p.index?p.index.timestamps.length:0 }; } catch(e){ return String(e); } })(),
+            text: scr ? scr.innerText : '' }); })()`));
+        if (process.env.F3_INFO) console.log(`${T} F3 info`, JSON.stringify({ st: d.st, daily: d.daily, title: d.title, rec: d.rec, stable: d.stable }));
+        ok(`${T} F3 la firma pintada coincide con la actual (sin repintados perpetuos)`, d.sigNow === d.sigDom, JSON.stringify([d.sigDom, d.sigNow]));
+        ok(`${T} F3 récords: la franja publica exactamente lo que calcula su owner`, JSON.stringify(d.rec) === JSON.stringify(d.recModel), JSON.stringify([d.rec, d.recModel]));
+        if (d.daily) ok(`${T} F3 frase del día: sólo con la rentabilidad 24 h publicada en «Hoy» (la cifra vive allí)`, d.hoyRet && !/%/.test(d.title || ''), JSON.stringify({ title: d.title, hoyRet: d.hoyRet }));
+        if (d.daily && w <= 640) ok(`${T} F3 frase del día: deja aire a la esfera (≥ 18 px)`, d.oL - d.tR >= 18, JSON.stringify([d.tR, d.oL]));
+        ok(`${T} F3 «%»: ${lng === 'en' ? 'sin espacio en inglés' : 'espacio fino en español'}`, lng === 'en' ? !/\d[  ]%/.test(d.text) : !/\d%/.test(d.text), (d.text.match(lng === 'en' ? /.{0,24}\d[  ]%.{0,8}/ : /.{0,24}\d%.{0,8}/) || [''])[0]);
+      }
+      // F3 · la regla de repintado por récords no puede entrar en bucle: en reposo, cero repintados.
+      { const rp = await page.evaluate(`new Promise(function(res){ var ph=document.getElementById('tabPlaceholder'); var n=0; var mo=new MutationObserver(function(ms){ ms.forEach(function(m){ if ([].some.call(m.addedNodes, function(x){ return x.nodeType===1 && x.classList && x.classList.contains('aurix-intelligence-screen'); })) n++; }); }); mo.observe(ph,{childList:true}); setTimeout(function(){ mo.disconnect(); res(n); }, 4000); })`);
+        ok(`${T} F3 en reposo no se repinta Intelligence (sin bucle por récords)`, rp === 0, String(rp)); }
+      // F3 · un descubrimiento que ya tituló dos días anteriores cede la cabecera a la frase del día
+      // (si la hay) y Descubrimientos lo vuelve a publicar: cambia de sitio, no desaparece.
+      if (kind === 'real' && (w === 390 || w === 1440)) {
+        const R = JSON.parse(await page.evaluate(`(function(){
+          var st=_intv21Read(), id=Object.keys(st.discSeen||{})[0]; if(!id) return JSON.stringify({ none:true });
+          var d=new Date(_intv21Now()); var k=function(n){ var x=new Date(d); x.setDate(x.getDate()-n); return _intv23DayKey(x.getTime()); };
+          var o={}; o[id]=[k(2),k(1)]; _intv21Write({ discSeen:o });
+          var ph=document.getElementById('tabPlaceholder'); ph.innerHTML=renderIntelligenceTab(); if (typeof _initIntelligenceCommandCenter==='function') _initIntelligenceCommandCenter();
+          var hero=document.querySelector(innerWidth<=640?'.intcc-m-hero':'.aurix-intcc > .intcc-hero');
+          return JSON.stringify({ id:id, st:hero&&hero.getAttribute('data-intel-state'), daily:hero&&hero.getAttribute('data-daily'),
+            disc: !!document.querySelector('.intv9-disc, .intv4-discovery'), drv: !!document.querySelector('.intcc-drivers [data-factor="dependency"], .intcc-drivers .intcc-drv-row'), title:(hero.querySelector('.intcc-m-hero-title, .intcc-hero-title')||{}).textContent }); })()`));
+        if (!R.none) ok(`${T} F3 descubrimiento visto 2 días: cede la cabecera y sigue publicado (Descubrimientos, o Factores si es su misma raíz)`, (R.daily ? (R.st === 'daily' && (R.disc || R.drv)) : R.st === 'discovery'), JSON.stringify(R));
+        else console.log(`${T} F3 info: sin descubrimiento en el titular`);
       }
       if (process.env.SHOTS_ALL) await page.screenshot({ path: join(OUT, `${E}-${kind}-${lng}-${w}.png`), fullPage: true });
       await ctx.close();

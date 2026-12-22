@@ -136,10 +136,10 @@ console.log('\n3 · Un porcentaje no calculable no se imprime como cero:');
     && run('_wsJrnPct(NaN)') === '—' && run('_wsJrnPct(Infinity)') === '—',
     JSON.stringify([run('_wsJrnPct(null)'), run('_wsJrnPct(NaN)')]));
   ok('3.2 un cero REAL sigue imprimiéndose como cero',
-    run('_wsJrnPct(0)') === '+0,0%' && run('_wsJrnPct(0)', EN) === '+0.0%',
+    run('_wsJrnPct(0)') === '+0,0\u202f%' && run('_wsJrnPct(0)', EN) === '+0.0%',
     JSON.stringify([run('_wsJrnPct(0)'), run('_wsJrnPct(0)', EN)]));
   ok('3.3 los valores normales no cambian de formato',
-    run('_wsJrnPct(3.098)') === '+3,1%' && run('_wsJrnPct(-2.5)') === '-2,5%',
+    run('_wsJrnPct(3.098)') === '+3,1\u202f%' && run('_wsJrnPct(-2.5)') === '-2,5\u202f%',
     JSON.stringify([run('_wsJrnPct(3.098)'), run('_wsJrnPct(-2.5)')]));
   ok('3.4 y el resultado GUARDADO conserva el null en vez de redondearlo a 0',
     /avgYield: r\.portfolioNetYield == null \? null :/.test(app));
@@ -233,7 +233,7 @@ console.log('\n6 · Préstamos · qué préstamo es el que se está simulando:')
   ok('6.7 «un punto porcentual» y no «un 1 %»',
     /wsloan_ins_rate:[^\n]*punto porcentual/.test(app)
     && /wsloan_ins_rate:[^\n]*percentage point/.test(app)
-    && !/wsloan_ins_rate:[^\n]*del 1% en el tipo/.test(app));
+    && !/wsloan_ins_rate:[^\n]*del 1\s?% en el tipo/.test(app));
   ok('6.8 …y la simulación que respalda esa frase suma 1 pp, no multiplica',
     /rate: res\.annual \+ 1/.test(fnSrc('_wsLoanInsights')));
   ok('6.9 la lectura publica como máximo TRES consecuencias',

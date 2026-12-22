@@ -66,7 +66,9 @@ function persona(kind) {
     hist.push({ ts, value: +total.toFixed(2) });
     cats.push({ ts, total: +total.toFixed(2), crypto: +(total * W.crypto).toFixed(2), stock: +(total * W.stock).toFixed(2), etf: +(total * W.etf).toFixed(2), fund: 0, metal: 0, real_estate: 0, liquidity: +(total * W.liquidity).toFixed(2), other: 0 });
   }
-  const mk = (ts) => { const total = 64600; const cv = {}; let s = 0; for (const k in W) { cv[k] = +(total * W[k]).toFixed(2); s += cv[k]; } cv.crypto = +(cv.crypto + (total - s)).toFixed(2); return { ts, total_value_usd: total, real_estate: 0, category_values: cv, confidence: 'high' }; };
+  // v939 · la historia mostrada es la VERDAD DE SERVIDOR: el +3,2 % de «jump» tiene que estar en
+  // sus filas (el valor vivo sigue en 64.600, así que el escalón va ANTES de las últimas 24 h).
+  const mk = (ts) => { const total = (kind === 'jump' && ts < now - DAY + 36e5) ? +(64600 / 1.032).toFixed(2) : 64600; const cv = {}; let s = 0; for (const k in W) { cv[k] = +(total * W[k]).toFixed(2); s += cv[k]; } cv.crypto = +(cv.crypto + (total - s)).toFixed(2); return { ts, total_value_usd: total, real_estate: 0, category_values: cv, confidence: 'high' }; };
   if (kind === 'young1') server.push(mk(now - 2 * 3600e3));
   if (kind === 'dense' || kind === 'jump' || kind === 'young8') for (let i = days * 4; i >= 0; i--) server.push(mk(now - i * 6 * 3600e3));
   if (kind === 'jump') { const last = hist[hist.length - 1]; last.value = +(hist[hist.length - 2].value * 1.032).toFixed(2);
@@ -87,6 +89,8 @@ async function mount(page, kind, lng) {
     var fe=Object.create(null); _AURIX_ENT_CANON.forEach(function(k){ fe[k]=(k!=='workspace.catalog_preview'); });
     _aurixEnt={loaded:true,loading:false,error:null,plan:'premium',status:'active',source:'default',validUntil:null,features:fe,sources:Object.create(null),fetchedAt:Date.now()};
     try { _aurixActiveUserId='probe-evo'; _aurixStampCacheOwner(); } catch(_) {}
+    // Igual que la sonda V2: la persona ya trae sus precios; sin esto la Salud espera la red (6 s).
+    try { _aurixPricesReady = true; } catch(_) {}
     var srv=${JSON.stringify(P.server)}; if (srv.length) { _aurixBackendSnapshots = srv; _aurixSetBackendSnapshotsState('ready'); }
     if (${P.lineage}) { var rec=_aurixLineageRead(); rec.since=Date.now()-16*864e5; rec.adoptedAt=rec.since; _aurixLineageWrite(rec); _aurixLineageColumnSeen=true; }
     switchTab('intelligence'); return true; })()`);
@@ -152,6 +156,7 @@ const browser = await chromium.launch({ channel: 'chrome', headless: true });
 for (const lng of ['es', 'en']) for (const [w, h] of [[390, 844], [1440, 1000]]) for (const kind of ['young1', 'young8', 'local44', 'dense', 'jump']) {
   const T = `[${lng} ${w} ${kind}]`;
   const ctx = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 1, reducedMotion: 'reduce' });
+  await ctx.route(/\/api\/(prices|market|fx)\b|coingecko|yahoo/i, r => r.abort());
   const page = await ctx.newPage();
   await mount(page, kind, lng);
   const r = JSON.parse(await page.evaluate(READ));
@@ -165,7 +170,7 @@ for (const lng of ['es', 'en']) for (const [w, h] of [[390, 844], [1440, 1000]])
   // 1 · días observados sólo con observaciones
   if (kind === 'young1') {
     ok(`${T} 1 · sin dos observaciones comparables: estado breve, sin número de días`,
-      /(creando tu primera referencia histórica|building your first historical reference)/i.test(r.mem) && !/\d+\s*(días|days)/i.test(r.mem), r.mem);
+      /(creando tu primera referencia histórica|building your first historical reference|ya se está registrando|is already being recorded)/i.test(r.mem) && !/\d+\s*(días|days)/i.test(r.mem), r.mem);
   }
   // RE-DECIDIDO (SPEC MEMORIA ÚTIL · caso A): 44 días de serie local SÍ son una
   // comparación — la rentabilidad neutralizada del Core —, así que la cuenta no
@@ -311,8 +316,8 @@ if (!BASE) for (const lng of ['es', 'en']) {
       switchTab('dashboard'); switchTab('intelligence'); })()`);
     await page.waitForTimeout(900);
     const r = JSON.parse(await page.evaluate(READ)), S = r.sal;
-    ok(`${T} D · estado «A vigilar» con lectura de pocas posiciones y dos etiquetas de causa`,
-      r.healthState === 'weight_in_few' && S && S.code === 'weight_in_few' && S.tags.length === 2,
+    ok(`${T} D · estado «A vigilar» con lectura de pocas posiciones y sus etiquetas de causa (≤ 2)`,
+      r.healthState === 'weight_in_few' && S && S.code === 'weight_in_few' && S.tags.length >= 1 && S.tags.length <= 2, // F2 (v938): el movimiento del día ya no es etiqueta del hero
       JSON.stringify([r.healthState, r.healthVal, r.healthBadge, S && S.txt, S && S.tags]));
     ok(`${T} D · anillo a la izquierda, texto completo a la derecha, sin solape ni texto ilegible`,
       S && S.ring.l - S.card.l < 40 && S.read.l >= S.ring.r && S.read.r <= S.card.r + 0.5 && S.fs >= 12 && !S.tagOverflow

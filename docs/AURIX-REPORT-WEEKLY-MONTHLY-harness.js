@@ -68,7 +68,7 @@ ok('10 · abrirlo CON contenido lo marca visto; en espera de sincronización no 
 ok('10b · sin cambios no se afirma «no hubo cambios» (sólo «reparto estable» con su guarda, test 17)', !/rpt_no_changes/.test(fnSrc('aurixOpenReport')));
 ok('10c · es un informe: se lee y se cierra, sin remitir a Intelligence', !/switchTab\('intelligence'\)|data-rpt-go|rpt_more/.test(fnSrc('aurixOpenReport')));
 ok('11 · el owner publica netFlow con los MISMOS flujos que neutraliza (aditivo)', /out\.netFlow = \+flows\.reduce\(\(acc, f\) => acc \+ f\.amount, 0\)\.toFixed\(2\);/.test(app) && /flowCount: 0, netFlow: null,/.test(app));
-ok('12 · nunca «ganancia»: valor «pasó de… a…» y capital aparte (es/en)', /rpt_value:\s*\(a, b\) => `Tu patrimonio invertible pasó de/.test(app) && /rpt_flow_in:\s*x => `Capital neto añadido en el periodo/.test(app) && !/rpt_[a-z_]+:[^\n]*(ganancia|beneficio|ganaste|profit)/i.test(app));
+ok('12 · nunca «ganancia»: valor «pasó de… a…» y capital aparte (es/en)', /rpt_value:\s*\(a, b\) => `Tu cartera pasó de/.test(app) && /rpt_flow_in:\s*x => `Capital neto añadido en el periodo/.test(app) && !/rpt_[a-z_]+:[^\n]*(ganancia|beneficio|ganaste|profit)/i.test(app));
 cx.st.perf = P();
 cx.st.rows = [
   { f: { family: 'exposure', materiality: 0.9, semanticKey: 'exposure_drift_crypto_7d', values: { category: 'crypto', startPct: 80.4, endPct: 50.3 }, window: { range: '7d' } }, txt: 'X1' },

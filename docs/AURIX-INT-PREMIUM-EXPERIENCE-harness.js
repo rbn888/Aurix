@@ -1463,7 +1463,7 @@ console.log('\n15 · M.03 — estados progresivos (C/D/E):');
 // ════════════════════════════════════════════════════════════════════════════
 // 16 · M.04 · 0 — MEMORIA Y QUÉ HA CAMBIADO NO PUBLICAN EL MISMO HECHO
 // ════════════════════════════════════════════════════════════════════════════
-// El defecto observado en producción: "Tu patrimonio invertible ha subido
+// El defecto observado en producción: "Tu cartera ha subido
 // 40.818,17 US$ desde el 18 ago 2026" en Memoria patrimonial, y el MISMO hecho
 // otra vez en Qué ha cambiado. Contrato: Memoria = hitos históricos que merece la
 // pena recordar; Qué ha cambiado = novedades frente a una referencia anterior.

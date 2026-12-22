@@ -1067,12 +1067,12 @@ console.log('\n10 · Cierre de QA del founder: una bandeja, un historial, cinco 
   ok('10.25 la superficie ya no repite «invertible» y no miente sobre el denominador · ES',
     (() => { const h = render(APPLE).html;
       const text = h.replace(/<[^>]*>/g, ' ');
-      return !/invertible/i.test(text) && /(inversiones|cartera financiera)/i.test(text); })(),
+      return !/invertible/i.test(text) && /(inversiones|cartera)/i.test(text); })(),
     (render(APPLE).html.replace(/<[^>]*>/g, ' ').match(/[^.]*invertible[^.]*/i) || [''])[0]);
   ok('10.26 …y lo mismo en EN',
     (() => { const h = render(Object.assign({}, APPLE, { lang: 'en' })).html;
       const text = h.replace(/<[^>]*>/g, ' ');
-      return !/investable/i.test(text) && /(investments|financial portfolio)/i.test(text); })(),
+      return !/investable/i.test(text) && /(investments|portfolio)/i.test(text); })(),
     (render(Object.assign({}, APPLE, { lang: 'en' })).html.replace(/<[^>]*>/g, ' ')
       .match(/[^.]*investable[^.]*/i) || [''])[0]);
   ok('10.27 el helper de perímetro es UNO y no toca ninguna cifra',

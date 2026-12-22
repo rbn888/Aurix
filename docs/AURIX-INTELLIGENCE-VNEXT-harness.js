@@ -291,7 +291,7 @@ console.log('§2 · Radar: cinco ejes permanentes, evidencia variable:');
     (() => { const h = RADAR({ diversification: 0, liquidity: 0, concentration: 0 },
         ['stability', 'growth']);
       const r = radii(h);
-      return count(h, />0%</g) === 0 && count(h, /class="intcc-radar-val"/g) === 0
+      return count(h, />0\s?%</g) === 0 && count(h, /class="intcc-radar-val"/g) === 0
         && r.length === 5 && r.filter(x => x < 40).length === 3
         && r.filter(x => x > 50).length === 2
         && /data-svg-certified="3"/.test(h); })());
@@ -594,7 +594,7 @@ console.log('\n§5/§14–16 · «Tu evolución»: estabilidad sólo con compara
   // evidencia estructural, en vez de en dos filas que repetían el titular.
   ok('5.9 cada evidencia dice contra qué umbral se comparó, sin repetir la liquidez de hoy',
     /apenas cambiaron \(menos de 3 puntos\)\./.test(stable)
-    && !/Tu liquidez está hoy|7 ?%/.test(stable),
+    && !/Tu liquidez está hoy|7 ?\s?%/.test(stable),
     JSON.stringify((stable.match(/class="intv15-stable-row"[^>]*>([^<]*)</g) || []).map(x => x.slice(-60))));
   ok('5.10 ninguna fila afirma continuidad ni trayectoria: sólo el cambio entre extremos',
     !/sigue siendo|sigue concentrando|se mantiene|se ha movido|no se ha movido/.test(stable));
@@ -694,7 +694,7 @@ console.log('\n§9 · Explora: preguntas con el contexto de la cuenta:');
   // §3 — el enunciado promete SÓLO lo que la respuesta puede dar: qué IMPLICA el
   // peso, no qué lo causó (eso sería una atribución que Aurix no certifica).
   ok('9.1 concentración: la pregunta nombra la posición, su peso REAL y pregunta por su implicación',
-    L('q_concentration', INTEL({})) === 'Microsoft pesa el 31% de mi cartera: ¿qué implica esa concentración?'
+    L('q_concentration', INTEL({})) === 'Microsoft pesa el 31\u202f% de mi cartera: ¿qué implica esa concentración?'
     && !/causando|qué lo provoca/i.test(L('q_concentration', INTEL({}))),
     L('q_concentration', INTEL({})));
   ok('9.2 …y sin NOMBRE certificado cae al rótulo genérico, nunca a un hueco',
@@ -714,11 +714,11 @@ console.log('\n§9 · Explora: preguntas con el contexto de la cuenta:');
     && L('q_diversification', INTEL({ conc: { top3Pct: null } })) !== null,
     L('q_diversification', INTEL({})));
   ok('9.5 liquidez SIN deriva medida: se pregunta el significado, no la dirección',
-    L('q_liquidity', INTEL({})) === '¿Qué significa tener el 7% de mi patrimonio en liquidez?',
+    L('q_liquidity', INTEL({})) === '¿Qué significa tener el 7\u202f% de mi patrimonio en liquidez?',
     L('q_liquidity', INTEL({})));
   ok('9.6 liquidez CON deriva medida: se puede preguntar si sube o baja',
     L('q_liquidity', INTEL({ liq: { changePp: -4 } }))
-      === 'Mi liquidez es el 7%: ¿está aumentando o reduciéndose?',
+      === 'Mi liquidez es el 7\u202f%: ¿está aumentando o reduciéndose?',
     L('q_liquidity', INTEL({ liq: { changePp: -4 } })));
   // §17 — VENTANAS ADAPTATIVAS: no se nombra un periodo que el historial no cubre.
   ok('9.7 «qué ha cambiado» nombra el span REAL observado (§17)',
@@ -742,7 +742,7 @@ console.log('\n§9 · Explora: preguntas con el contexto de la cuenta:');
     L('q_performance', INTEL({ ev: { availability: AV, returnPct: 4.2 } }))
       === '¿Cuánto han rendido realmente mis inversiones?');
   ok('9.12 una pregunta sin variante contextual conserva su rótulo intacto',
-    L('q_current_value', INTEL({})) === '¿Cuánto vale actualmente mi cartera financiera?');
+    L('q_current_value', INTEL({})) === '¿Cuánto vale actualmente mi cartera?');
   ok('9.13 el rótulo NO calcula nada: sale del modelo certificado y del formateador canónico',
     (() => { const src = fnSrc('_intv15ExploreLabel');
       return /intel && intel\.model/.test(src) && /_aurixPctLabel/.test(src)
@@ -753,7 +753,7 @@ console.log('\n§9 · Explora: preguntas con el contexto de la cuenta:');
         .map(id => L(id, INTEL({}), CORE(40 * DAY), 'en'));
       return en[0] === 'Microsoft is 31% of my portfolio: what does that concentration mean?'
         && en[1] === 'How much of my wealth depends on my three largest positions?'
-        && /7% of my wealth in cash/.test(en[2])
+        && /7\s?% of my wealth in cash/.test(en[2])
         && /last 40 days/.test(en[3]); })(),
     JSON.stringify(['q_concentration', 'q_diversification', 'q_liquidity', 'q_what_changed']
       .map(id => L(id, INTEL({}), CORE(40 * DAY), 'en'))));
@@ -795,14 +795,14 @@ console.log('\n§3 · Explora: cada par pregunta/respuesta es una unidad:');
   // ── DEFECTO A · LA LIQUIDEZ TAUTOLÓGICA ──────────────────────────────────
   const liq = ANS('q_liquidity');
   ok('3.1 liquidez: la primera frase EXPLICA el saldo, no repite la cifra del título',
-    /El 4% de tu cartera financiera está registrado como efectivo/.test(liq)
+    /El 4\s?% de tu cartera está registrado como efectivo/.test(liq)
     && /cuyo valor no depende del precio de ningún activo/.test(liq),
     (liq.match(/<p>([^<]*)</) || [, '?'])[1]);
   // ── REMATE §1 · NO SE CARACTERIZA EL COMPLEMENTO ─────────────────────────
   // Tener un 4 % de efectivo no demuestra la naturaleza, la negociabilidad ni la
   // valoración del 96 % restante. Afirmarlo era una deducción por diferencia.
   ok('3.1b …y NO dice nada del 96 % restante: eso no se deduce del 4 %',
-    !/96%/.test(liq)
+    !/96\s?%/.test(liq)
     && !/se mueven con el mercado|move with the market/.test(liq)
     && !/restante/.test(liq),
     liq.replace(/<[^>]*>/g, ' ').slice(0, 150));
@@ -838,7 +838,7 @@ console.log('\n§3 · Explora: cada par pregunta/respuesta es una unidad:');
   const top3 = ANS('q_diversification');
   ok('3.5 top-3: la respuesta nombra las posiciones y su peso CONJUNTO',
     /Tus 3 mayores posiciones son Microsoft, Bitcoin y Apple/.test(top3)
-    && /juntas concentran el 77% de tu cartera financiera/.test(top3),
+    && /juntas concentran el 77\s?% de tu cartera/.test(top3),
     (top3.match(/<p>([^<]*)</) || [, '?'])[1]);
   ok('3.6 …agregando SIN REDONDEAR y redondeando una sola vez (31,4+25,4+20,6 = 77, no 77,4)',
     (() => { const rows = LEAD('q_diversification');
@@ -849,7 +849,7 @@ console.log('\n§3 · Explora: cada par pregunta/respuesta es una unidad:');
       const alt = LEAD('q_diversification', { items: [
         { name: 'A', pct: 32, pctRaw: 31.6 }, { name: 'B', pct: 26, pctRaw: 25.6 },
         { name: 'C', pct: 21, pctRaw: 20.6 }] });
-      return /77%/.test(rows[0]) && /78%/.test(alt[0]) && !/79%/.test(alt[0]); })(),
+      return /77\s?%/.test(rows[0]) && /78\s?%/.test(alt[0]) && !/79\s?%/.test(alt[0]); })(),
     JSON.stringify(LEAD('q_diversification', { items: [
       { name: 'A', pct: 32, pctRaw: 31.6 }, { name: 'B', pct: 26, pctRaw: 25.6 },
       { name: 'C', pct: 21, pctRaw: 20.6 }] })));
@@ -870,7 +870,7 @@ console.log('\n§3 · Explora: cada par pregunta/respuesta es una unidad:');
   // ── CONCENTRACIÓN ────────────────────────────────────────────────────────
   const conc = ANS('q_concentration');
   ok('3.10 concentración: nombra la posición, su peso y qué IMPLICA, sin atribuir resultado',
-    /Microsoft concentra el 31% de tu cartera financiera/.test(conc)
+    /Microsoft concentra el 31\s?% de tu cartera/.test(conc)
     && /Es una lectura de exposición/.test(conc)
     && !/explic|atribu/i.test(conc),
     (conc.match(/<p>([^<]*)</) || [, '?'])[1]);
@@ -904,7 +904,7 @@ console.log('\n§3 · Explora: cada par pregunta/respuesta es una unidad:');
       c.buildPortfolioDrivers = () => ({ items: [], pct: 0 });
       // `q_current_value` no tiene lead, así que su respuesta es sólo el hecho:
       // si ese hecho es el propio enunciado, no queda nada que aportar.
-      const label = '¿Cuánto vale actualmente mi cartera financiera?';
+      const label = '¿Cuánto vale actualmente mi cartera?';
       c._intv4FactText = () => label;
       const q = { id: 'q_current_value', family: 'structure', answer: { factKeys: ['f1'] } };
       const core = { ledger: { facts: [{ semanticKey: 'f1' }] },
@@ -940,11 +940,11 @@ console.log('\n§3 · Explora: cada par pregunta/respuesta es una unidad:');
     (() => { const l = ANS('q_liquidity', { lang: 'en' });
       const t = ANS('q_diversification', { lang: 'en' });
       const c2 = ANS('q_concentration', { lang: 'en' });
-      return /4% of your financial portfolio is recorded as cash/.test(l)
-        && !/remaining 96%|move with the market/.test(l)
+      return /4\s?% of your portfolio is recorded as cash/.test(l)
+        && !/remaining 96\s?%|move with the market/.test(l)
         && /Your 3 largest positions are Microsoft, Bitcoin and Apple/.test(t)
-        && /together they hold 77%/.test(t)
-        && /Microsoft holds 31% of your financial portfolio/.test(c2)
+        && /together they hold 77\s?%/.test(t)
+        && /Microsoft holds 31\s?% of your portfolio/.test(c2)
         && !/explained|attribut/i.test(t + c2); })(),
     JSON.stringify([ANS('q_liquidity', { lang: 'en' }).slice(0, 80),
       ANS('q_diversification', { lang: 'en' }).slice(0, 80)]));
@@ -1072,13 +1072,13 @@ console.log('\n§8 · Factores: dependencia y clase de activo, que la lista no d
     /data-factor="dependency"/.test(three)
     // RE-DECIDIDO (V6 · contrato financiero único): el ranking es de INVERSIONES y la
     // frase es una evidencia breve («reúnen»), sin afirmación causal.
-    && /Tus 3 mayores inversiones reúnen el 77% de tu cartera financiera/.test(three)
+    && /Tus 3 mayores inversiones reúnen el 77\s?% de tu cartera/.test(three)
     && !/depende tu evolución|explican|atribu/i.test(three)
     && /data-drv-dep="77"/.test(three),
     (three.match(/data-factor="dependency">([^<]*)</) || [, '?'])[1]);
   ok('8.2 …y el recuento es el REAL, nunca la constante tres',
     (() => { const two = DRV({ items: P3.slice(0, 2), pct: 56 });
-      return /Tus 2 mayores inversiones reúnen el 56% de tu cartera financiera/.test(two)
+      return /Tus 2 mayores inversiones reúnen el 56\s?% de tu cartera/.test(two)
         && /data-drv-rows="2"/.test(two); })(),
     (DRV({ items: P3.slice(0, 2), pct: 56 }).match(/data-factor="dependency">([^<]*)</) || [, '?'])[1]);
   ok('8.3 con UNA sola posición no hay dependencia que explicar (§12 · anti-ruido)',
@@ -1088,7 +1088,7 @@ console.log('\n§8 · Factores: dependencia y clase de activo, que la lista no d
     !/data-factor="dependency"/.test(DRV({ items: P3, pct: 0 })));
   ok('8.5 se publica la CLASE DE ACTIVO dominante, que la lista de posiciones no dice',
     /data-factor="category"/.test(three)
-    && /Por clase de inversión, la mayor es Cripto, con el 62% de tu cartera financiera/.test(three)
+    && /Por clase de inversión, la mayor es Cripto, con el 62\s?% de tu cartera/.test(three)
     && /data-drv-cat="crypto"/.test(three),
     (three.match(/data-factor="category">([^<]*)</) || [, '?'])[1]);
   ok('8.6 con UNA sola categoría registrada no se publica: no explicaría nada',
@@ -1100,7 +1100,7 @@ console.log('\n§8 · Factores: dependencia y clase de activo, que la lista no d
       return !/intv15-drv-factors/.test(none) && /intcc-empty-body/.test(none); })());
   ok('8.9 los dos factores comparten el denominador INVERTIBLE de las filas, y lo dicen'
     + ' con el vocabulario de producto (§20: «invertible» no se publica)',
-    count(three, /de tu cartera financiera/g) === 2
+    count(three, /de tu cartera/g) === 2
     && !/invertible/i.test(three) && !/\bmaterial(es)?\b/i.test(three));
   ok('8.10 no se calcula ninguna cifra en la card: se publican las del owner',
     (() => { const src = fnSrc('_intv5DriversHtml');
@@ -1112,9 +1112,9 @@ console.log('\n§8 · Factores: dependencia y clase de activo, que la lista no d
                                   css.indexOf('.intv15-drv-factors') + 300)));
   ok('8.12 ES + EN (§37), con las MISMAS cifras',
     (() => { const en = DRV({ items: P3, pct: 77, lang: 'en' });
-      return /Your 3 largest investments hold 77% of your financial portfolio/.test(en)
+      return /Your 3 largest investments hold 77\s?% of your portfolio/.test(en)
         && !/depends on|explained|attribut/i.test(en)
-        && /By investment class, the largest is Cripto, at 62% of your financial portfolio/.test(en)
+        && /By investment class, the largest is Cripto, at 62\s?% of your portfolio/.test(en)
         && !/\bmaterial\b/i.test(en); })(),
     (DRV({ items: P3, pct: 77, lang: 'en' }).match(/data-factor="dependency">([^<]*)</) || [, '?'])[1]);
 }
@@ -1468,8 +1468,8 @@ console.log('\n§25/§36 · presentación: el alto sigue al contenido y nada se 
   // vez: 360, 375, 390, 768, 1024 y 1440. Eso es lo que hace comprobable aquí algo
   // que de otro modo exigiría navegador.
   ok('25.6 el SVG escala por viewBox, así que la contención es independiente del ancho',
-    /\.intcc-radar-svg \{ width: 100%; max-width: 380px; height: auto; \}/.test(css)
-    && /\.intcc-radar-svg \{ max-width: 100%; \}/.test(css));
+    /\.intcc-radar-svg \{ width: 100\s?%; max-width: 380px; height: auto; \}/.test(css)
+    && /\.intcc-radar-svg \{ max-width: 100\s?%; \}/.test(css));
   ok('25.7 …y los cinco rótulos salen en los DOS idiomas, sin una sola cifra',
     (() => {
       const V = { diversification: 30, stability: 80, liquidity: 7, growth: 40, concentration: 31 };

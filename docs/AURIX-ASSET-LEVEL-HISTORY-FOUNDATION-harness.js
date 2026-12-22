@@ -148,7 +148,7 @@ const V = valueUser(ROW, PRICES, NOW);
      'Σ=' + Object.values(V.assetValues).reduce((s, x) => s + x, 0) + ' vs total=' + V.total);
 }
 {
-  // ── TRAMPA PARA EL LECTOR FUTURO — Σ asset_values NO es el patrimonio invertible ──
+  // ── TRAMPA PARA EL LECTOR FUTURO — Σ asset_values NO es la cartera ──
   // `asset_values` contiene TODAS las posiciones valoradas, incluidas las de real estate.
   // Eso es correcto para el capturador (guardar menos sería perder dato), pero convierte
   // `asset_values[x] / Σ asset_values` en el peso sobre el patrimonio TOTAL, no sobre el

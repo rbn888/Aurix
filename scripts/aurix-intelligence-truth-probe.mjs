@@ -398,6 +398,7 @@ for (const [ENG, launcher] of [['CR', chromium], ['WK', webkit]]) {
     // ── §6 · LA COMPOSICIÓN DE ESCRITORIO, POR FILAS ───────────────────────
     if (VP[0] >= 1024) {
       const B = {}; (c.orderBoxes || []).forEach(o => { B[o.k] = o.box; });
+      B.changedState = await page.evaluate(`(document.querySelector('.aurix-intcc')||{getAttribute:function(){return null}}).getAttribute('data-changed-state')`);
       const row = (a, b) => (a && b) &&
         Math.min(a.b, b.b) - Math.max(a.t, b.t) > 0.5 * Math.min(a.h, b.h);
       ok(`${tag} escritorio · Salud e Inteligencia comparten la primera fila`,
@@ -410,9 +411,11 @@ for (const [ENG, launcher] of [['CR', chromium], ['WK', webkit]]) {
         row(B.today, B.evolution) && B.today && B.radar && B.today.t > B.radar.t,
         JSON.stringify({ today: B.today, evolution: B.evolution }));
       ok(`${tag} escritorio · «Qué ha cambiado» a ancho completo y debajo`,
-        B.changed && B.today && B.changed.t >= B.today.t
-        && B.radar && B.explore && B.changed.w >= (B.explore.r - B.radar.l) - 2,
-        JSON.stringify({ changed: B.changed, span: B.explore && B.radar ? B.explore.r - B.radar.l : null }));
+        // Re-decidido (founder, 2026-09-30): si todo lo que cambió ya lo titula «Hoy», la card
+        // no se pinta (`data-changed-state = intv4_changed_all_published`) y no hay nada que medir.
+        (B.changedState === 'intv4_changed_all_published' && !B.changed) || (B.changed && B.today && B.changed.t >= B.today.t
+        && B.radar && B.explore && B.changed.w >= (B.explore.r - B.radar.l) - 2),
+        JSON.stringify({ changed: B.changed, state: B.changedState, span: B.explore && B.radar ? B.explore.r - B.radar.l : null }));
     }
     // ── §DISEÑO · ALTURA SEGÚN CONTENIDO ───────────────────────────────────
     // «Hoy» no puede ser una card alta medio vacía. Se mide el hueco muerto: la

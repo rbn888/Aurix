@@ -5240,7 +5240,7 @@ const T = {
     rpt_ret_m:       'Rentabilidad del mes',
     rpt_ret_none:    'Aún no certificada para este periodo',
     rpt_ret_note:    'Sin contar el dinero que añades o retiras.',
-    rpt_value:       (a, b) => `Tu patrimonio invertible pasó de ${a} a ${b}.`,
+    rpt_value:       (a, b) => `Tu cartera pasó de ${a} a ${b}.`,
     rpt_flow_in:     x => `Capital neto añadido en el periodo: ${x}.`,
     rpt_flow_out:    x => `Capital neto retirado en el periodo: ${x}.`,
     rpt_changes:     'Lo que más ha cambiado',
@@ -5261,8 +5261,8 @@ const T = {
     rpt_h_flat_act:   w => `${w ? 'Semana estable' : 'Mes estable'}, con decisiones sobre tu cartera.`,
     rpt_h_none:       w => w ? 'Tu semana, en resumen.' : 'Tu mes, en resumen.',
     rpt_k_money:      'De dónde salió el cambio',
-    rpt_s_value:      (a, b) => `Tu patrimonio invertible pasó de ${a} a ${b}.`,
-    rpt_s_same:       a => `Tu patrimonio invertible se mantuvo en ${a}.`,
+    rpt_s_value:      (a, b) => `Tu cartera pasó de ${a} a ${b}.`,
+    rpt_s_same:       a => `Tu cartera se mantuvo en ${a}.`,
     rpt_a_mkt:        () => 'No hubo aportaciones ni retiradas netas, así que el cambio refleja solo cómo se comportaron tus inversiones.',
     rpt_a_calm:       () => 'Sin aportaciones ni retiradas netas, y con tus inversiones prácticamente planas.',
     rpt_a_in_up:      (x, r) => `Aportaste ${x} y, descontando esa aportación, tus inversiones rindieron un ${r}.`,
@@ -5575,7 +5575,7 @@ const T = {
       crypto:      t => `Criptomoneda · ${t}`,
       stock:       t => `Acción · ${t}`,
       etf:         t => `Fondo/ETF · ${t}`,
-      metalGold:   (t, p) => `Metal · XAU · ${p}% pureza`,
+      metalGold:   (t, p) => `Metal · XAU · ${p}\u202f% pureza`,
       metal:       t => `Metal · ${t}`,
       cash:        c => `Liquidez · ${c}`,
       real_estate: () => 'Inmobiliario',
@@ -5706,11 +5706,11 @@ const T = {
     gold_adjust_estimate:    'Ajustar escenario de venta',
     // Context line under the estimated value — REBUILD format follows
     // the spec exactly: "[qty] · [purity] · [purity %]" → e.g.
-    // "1 g · 18K · 75% pureza".
+    // "1 g · 18K · 75\u202f% pureza".
     gold_summary_context: (karatStr, qtyText, purityText) =>
       `${qtyText} · ${karatStr} · ${purityText}`,
-    gold_purity_max:      '99.9% pureza',
-    gold_purity_approx:   pct => `${pct}% pureza`,
+    gold_purity_max:      '99.9\u202f% pureza',
+    gold_purity_approx:   pct => `${pct}\u202f% pureza`,
     gramUnit:             'g',
     ozUnit:               'oz troy',
     kgUnit:               'kg',
@@ -5721,7 +5721,7 @@ const T = {
     goldSpotValLabel:     'Valor spot',
     goldSpotValMeta:      'Valor de metal en vivo',
     goldResaleValLabel:   'Valor estimado de venta',
-    goldResaleMarginNote: m => `Basado en ${m}% de margen del comprador`,
+    goldResaleMarginNote: m => `Basado en ${m}\u202f% de margen del comprador`,
     goldResaleDisclaimer: 'Estimación orientativa, no garantía de compra.',
     // ADD-V4.1: premium gold UX
     gold_market_label:    'Precio internacional del oro',
@@ -5730,12 +5730,12 @@ const T = {
     gold_purity_label:    'Pureza',
     gold_unit_label:      'Unidad',
     gold_more_options:    'Más opciones',
-    gold_purity_24_sub:   'Oro puro · ~99.9%',
-    gold_purity_22_sub:   'Alta pureza · ~91.6%',
-    gold_purity_18_sub:   'Joyería común · ~75%',
-    gold_purity_14_sub:   'Pureza media · ~58.5%',
+    gold_purity_24_sub:   'Oro puro · ~99.9\u202f%',
+    gold_purity_22_sub:   'Alta pureza · ~91.6\u202f%',
+    gold_purity_18_sub:   'Joyería común · ~75\u202f%',
+    gold_purity_14_sub:   'Pureza media · ~58.5\u202f%',
     gold_purity_21_sub:   'Joyería fina',
-    gold_purity_10_sub:   'Pureza baja · ~41.7%',
+    gold_purity_10_sub:   'Pureza baja · ~41.7\u202f%',
     gold_purity_unknown_title: 'No lo sé',
     gold_purity_unknown_sub:   'Usaremos 18K',
     gold_value_label:     'Escenario',
@@ -5895,9 +5895,9 @@ const T = {
     keepBtn: 'Cancelar',
     buyToast: (q, n) => `Compra registrada · +${q} ${n}`,
     sellToast: (q, n) => `Venta registrada · −${q} ${n}`,
-    insAvg: (avg, tk, cur, pct, dir) => `Tu precio medio de compra es ${avg}. ${tk} cotiza actualmente a ${cur}. La posición está un ${pct}% por ${dir === 'below' ? 'debajo' : 'encima'} de tu coste medio.`,
+    insAvg: (avg, tk, cur, pct, dir) => `Tu precio medio de compra es ${avg}. ${tk} cotiza actualmente a ${cur}. La posición está un ${pct}\u202f% por ${dir === 'below' ? 'debajo' : 'encima'} de tu coste medio.`,
     insRealized: (amt, name) => `Has realizado ${amt} de ganancias históricas en ${name}.`,
-    insWeight: (tk, pct, cat) => `${tk} representa el ${pct}% de tu patrimonio en ${cat}.`,
+    insWeight: (tk, pct, cat) => `${tk} representa el ${pct}\u202f% de tu patrimonio en ${cat}.`,
     // Benchmark comparison
     bmPortfolio: 'Cartera',
     bmMarket:    'Mercado',
@@ -6116,7 +6116,7 @@ const T = {
     int_empty_body:    'Añade activos a tu cartera para que Aurix interprete tu patrimonio.',
     int_exec_eyebrow:  'Lectura patrimonial',
     int_exec_early:    'Aún no hay suficiente información para un análisis completo. Añade más activos para enriquecer la lectura de tu patrimonio.',
-    int_exec_concentrated: pct => `Una parte relevante de tu patrimonio depende de tus principales posiciones (cerca del ${pct}%).`,
+    int_exec_concentrated: pct => `Una parte relevante de tu patrimonio depende de tus principales posiciones (cerca del ${pct}\u202f%).`,
     int_exec_diversified:  'Tu patrimonio está razonablemente diversificado entre varias categorías.',
     int_exec_balanced:     'Tu cartera mantiene un equilibrio razonable entre tus posiciones.',
     int_exec_liquidity_good: 'Mantienes una buena liquidez disponible.',
@@ -6124,17 +6124,17 @@ const T = {
     int_exec_illiquid:       'Combina activos líquidos y no líquidos: esto aporta estabilidad, pero reduce flexibilidad.',
     int_signals_title: 'Señales relevantes',
     int_sig_concAsset_title:  'Concentración en un activo',
-    int_sig_concAsset_body:   (name, pct) => `${name} representa cerca del ${pct}% de tu patrimonio invertible.`,
+    int_sig_concAsset_body:   (name, pct) => `${name} representa cerca del ${pct}\u202f% de tu cartera.`,
     int_sig_concCat_title:    'Concentración en una categoría',
-    int_sig_concCat_body:     (label, pct) => `${label} concentra cerca del ${pct}% de tu patrimonio invertible.`,
+    int_sig_concCat_body:     (label, pct) => `${label} concentra cerca del ${pct}\u202f% de tu cartera.`,
     int_sig_crypto_title:     'Exposición cripto elevada',
-    int_sig_crypto_body:      pct => `La cripto representa cerca del ${pct}% de tu patrimonio invertible.`,
+    int_sig_crypto_body:      pct => `La cripto representa cerca del ${pct}\u202f% de tu cartera.`,
     int_sig_realEstate_title: 'Patrimonio inmobiliario registrado',
-    int_sig_realEstate_body:  'Tus inmuebles se mantienen fuera del análisis de patrimonio invertible.',
+    int_sig_realEstate_body:  'Tus inmuebles se mantienen fuera del análisis de la cartera.',
     int_sig_highLiq_title:    'Liquidez elevada',
-    int_sig_highLiq_body:     pct => `El efectivo representa cerca del ${pct}% de tu patrimonio.`,
+    int_sig_highLiq_body:     pct => `El efectivo representa cerca del ${pct}\u202f% de tu patrimonio.`,
     int_sig_lowLiq_title:     'Liquidez reducida',
-    int_sig_lowLiq_body:      pct => `Tu liquidez inmediata es reducida (cerca del ${pct}%).`,
+    int_sig_lowLiq_body:      pct => `Tu liquidez inmediata es reducida (cerca del ${pct}\u202f%).`,
     int_sig_diversified_title:'Diversificación razonable',
     int_sig_diversified_body: 'Tu patrimonio está repartido entre varias categorías.',
     int_sig_concentrated_title:'Cartera muy concentrada',
@@ -6144,11 +6144,11 @@ const T = {
     int_sig_balanced_title:   'Cartera equilibrada',
     int_sig_balanced_body:    'No se detectan concentraciones relevantes en tu patrimonio.',
     int_drivers_title: 'Factores principales',
-    int_drivers_topAsset: (name, pct) => `Tu mayor posición es ${name}, con un ${pct}% del patrimonio invertible.`,
-    int_drivers_topCat:   (label, pct) => `Tu mayor exposición está en ${label}, con un ${pct}% del patrimonio invertible.`,
-    int_drivers_top3:     pct => `El ${pct}% de tu patrimonio invertible depende de tus 3 mayores posiciones.`,
+    int_drivers_topAsset: (name, pct) => `Tu mayor posición es ${name}, con un ${pct}\u202f% de tu cartera.`,
+    int_drivers_topCat:   (label, pct) => `Tu mayor exposición está en ${label}, con un ${pct}\u202f% de tu cartera.`,
+    int_drivers_top3:     pct => `El ${pct}\u202f% de tu cartera depende de tus 3 mayores posiciones.`,
     int_liq_title:     'Liquidez invertible',
-    int_liq_immediate: pct => `Tu liquidez inmediata representa aproximadamente el ${pct}% de tu patrimonio invertible.`,
+    int_liq_immediate: pct => `Tu liquidez inmediata representa aproximadamente el ${pct}\u202f% de tu cartera.`,
     int_re_note:       'Patrimonio inmobiliario registrado, fuera del análisis invertible.',
     int_liq_illiquid:  'Una parte relevante de tu patrimonio está en activos poco líquidos.',
     int_liq_cash:      'Efectivo',
@@ -6175,11 +6175,11 @@ const T = {
     intcc_read_concentrated: 'Tu patrimonio está concentrado',
     intcc_sub_healthy:       'La estructura general es sólida y no se observan dependencias excesivas de una sola posición.',
     intcc_sub_balanced:      'La diversificación actual es razonable y no se observan dependencias excesivas de una sola posición.',
-    intcc_sub_growing:       pct => `Tu cartera ha generado cerca de un ${pct}% de rendimiento en el periodo registrado, ya neutralizadas tus aportaciones y retiradas.`,
+    intcc_sub_growing:       pct => `Tu cartera ha generado cerca de un ${pct}\u202f% de rendimiento en el periodo registrado, ya neutralizadas tus aportaciones y retiradas.`,
     intcc_sub_attention:     'Se observan algunos puntos que conviene mirar con calma, sin urgencia.',
     intcc_sub_concentrated:  name => name ? `Una parte relevante de tu patrimonio se apoya en ${name}.` : 'Una parte relevante de tu patrimonio se apoya en pocas posiciones.',
     // ── CHECKPOINT B · LO QUE LIMITA LA CIFRA, DEL MISMO OWNER ───────────
-    // La card publicaba 66 % y, al lado, TRES señales verdes. Ninguna mentía
+    // La card publicaba 66\u202f% y, al lado, TRES señales verdes. Ninguna mentía
     // —cada una tiene su hecho— pero juntas describían una cartera impecable
     // con una nota mediana, y el usuario no puede reconciliarlas. Faltaba lo
     // único que explica la cifra: QUÉ la limita.
@@ -6281,15 +6281,15 @@ const T = {
     intel_d_apparent:      (pos, eff) => `Tienes ${pos} posiciones, pero tu peso se reparte como si tuvieras ${eff}.`,
     intel_h_apparent_top3: (n, names, rest) => rest === 1 ? `${names[0]}, ${names[1]} y ${names[2]} pesan más que tu otra inversión.` : `${names[0]}, ${names[1]} y ${names[2]} pesan más que tus otras ${rest} inversiones juntas.`,
     intel_h_apparent:      n => `Tienes ${n} inversiones, pero tu dinero invertido se concentra en unas pocas.`,
-    intv6_h_liquidity:     p => `El ${p} de tu cartera financiera está en liquidez.`,
-    intv872_h_struct:      (n, p) => `${n} reúne el ${p} de tu cartera financiera`,
-    intel_d_conc_rising:   pct => `Tu posición principal ha pasado a pesar el ${pct}% y ha cruzado el umbral de concentración.`,
+    intv6_h_liquidity:     p => `El ${p} de tu cartera está en liquidez.`,
+    intv872_h_struct:      (n, p) => `${n} reúne el ${p} de tu cartera`,
+    intel_d_conc_rising:   pct => `Tu posición principal ha pasado a pesar el ${pct}\u202f% y ha cruzado el umbral de concentración.`,
     // A1 — «aportado» afirma INTENCIÓN (dinero nuevo desde fuera) y el ledger
     // sólo certifica MECANISMO: un `deposit` puede ser el registro de efectivo
     // que ya tenías. Se dice lo que se sabe: se registró liquidez.
     intel_d_capital:       'Tu patrimonio ha subido por la liquidez que registraste, no por rendimiento del mercado.',
-    intel_d_intent:        pct => `Dijiste que tu prioridad es preservar, y hoy una sola posición pesa el ${pct}%.`,
-    intel_d_liq_need:      (win, a, b, asof) => `Dijiste que vas a necesitar liquidez. En ${win}, tu liquidez pasó del ${a} al ${b} de tu cartera financiera${asof}.`,
+    intel_d_intent:        pct => `Dijiste que tu prioridad es preservar, y hoy una sola posición pesa el ${pct}\u202f%.`,
+    intel_d_liq_need:      (win, a, b, asof) => `Dijiste que vas a necesitar liquidez. En ${win}, tu liquidez pasó del ${a} al ${b} de tu cartera${asof}.`,
     intel_d_combined:      n => `${n} lecturas se han movido a la vez. Por separado ninguna destacaba.`,
     // Preguntas: sólo cuando un hecho real las necesita, y siempre con su porqué.
     intel_q_conc_intent:   name => `¿Tu posición en ${name} es una exposición que has elegido a propósito?`,
@@ -6301,7 +6301,7 @@ const T = {
     intel_q_goal:          '¿Qué buscas principalmente con este patrimonio?',
     intel_q_goal_why:      'Ordena qué te enseña Aurix primero.',
     // §9 — LA LIQUIDEZ QUE AURIX NO VE. Con cero liquidez registrada, «tu liquidez
-    // es el 0 %» puede ser verdad sobre lo registrado y falso sobre el patrimonio.
+    // es el 0\u202f%» puede ser verdad sobre lo registrado y falso sobre el patrimonio.
     // Un «sí» NO inventa un importe, NO mueve la Salud y NO convierte liquidez
     // desconocida en liquidez suficiente: hace explícito que Aurix no lo ve todo.
     intel_q_unregistered_liquidity:     '¿Tienes liquidez disponible que todavía no has registrado en Aurix?',
@@ -6376,7 +6376,7 @@ const T = {
     // nada más: es un indicador de reparto, no un diagnóstico integral.
     intv17_health_metric: 'Reparto del peso entre posiciones',
     intv16_health_scope: 'mide cómo se reparte el peso entre tus posiciones; no es una nota a tus decisiones ni una medida de riesgo',
-    intv16_health_aria: (v, scope) => `Salud ${v} %. Esta cifra ${scope}.`,
+    intv16_health_aria: (v, scope) => `Salud ${v}\u202f%. Esta cifra ${scope}.`,
     intcc_health_suffix:  '/ 100',
     intcc_band_excellent: 'Excelente',
     intcc_band_good:      'Buena',
@@ -6384,9 +6384,9 @@ const T = {
     intcc_band_limited:   'Limitada',
     intcc_band_empty:     '—',
     intcc_hs_clean:       'Tu cartera muestra buena diversificación y equilibrio.',
-    intcc_hs_conc1_high:  'Una sola posición concentra buena parte de tu patrimonio invertible.',
+    intcc_hs_conc1_high:  'Una sola posición concentra buena parte de tu cartera.',
     intcc_hs_conc1_mid:   'Tu mayor posición tiene un peso destacado.',
-    intcc_hs_conc3_high:  'Tus tres mayores posiciones concentran casi todo el patrimonio invertible.',
+    intcc_hs_conc3_high:  'Tus tres mayores posiciones concentran casi toda la cartera.',
     intcc_hs_div_low:     'Tu patrimonio se reparte en muy pocas categorías.',
     intcc_hs_div_mid:     'La diversificación entre categorías es todavía limitada.',
     intcc_hs_crypto_high: 'La exposición a cripto es elevada.',
@@ -6394,12 +6394,12 @@ const T = {
     intcc_hs_liq_zero:    'No mantienes liquidez inmediata.',
     intcc_hs_liq_low:     'Tu liquidez inmediata es muy reducida.',
     intcc_hs_liq_idle:    'Mantienes una proporción alta en efectivo.',
-    intcc_hs_single:      'Tu patrimonio invertible se apoya en una sola posición.',
+    intcc_hs_single:      'Tu cartera se apoya en una sola posición.',
     intcc_slv_title:   'Desde tu última visita',
     intcc_slv_empty:   'Aurix está construyendo tu historial patrimonial. Pronto verás aquí los cambios más relevantes.',
     intcc_slv_more:    n => `+${n} ${n === 1 ? 'cambio' : 'cambios'} más`,
-    intcc_slv_grow:    pct => `Tu patrimonio ha crecido alrededor de un ${pct}%.`,
-    intcc_slv_drop:    pct => `Tu patrimonio ha bajado alrededor de un ${pct}%.`,
+    intcc_slv_grow:    pct => `Tu patrimonio ha crecido alrededor de un ${pct}\u202f%.`,
+    intcc_slv_drop:    pct => `Tu patrimonio ha bajado alrededor de un ${pct}\u202f%.`,
     intcc_slv_liq_up:  'Tu liquidez ha aumentado.',
     intcc_slv_liq_down:'Tu liquidez ha disminuido.',
     intcc_slv_crypto_up:'La cripto ha ganado peso en tu cartera.',
@@ -6441,7 +6441,7 @@ const T = {
     intv19_h_tag_div:      'Diversificación limitada',
     intv19_h_tag_improve:  'Reparto mejorable',
     intv19_h_tag_balanced: 'Reparto equilibrado',
-    intv18_health_cause: (name, pct) => `Hoy la limita ${name}, que pesa el ${pct} de tu cartera financiera.`,
+    intv18_health_cause: (name, pct) => `Hoy la limita ${name}, que pesa el ${pct} de tu cartera.`,
     intv18_health_cause_declared: (name, pct) => `Lo estrecha ${name}, con el ${pct}, y nos indicaste que esa concentración es una decisión tuya.`,
     // `intv7_axis_unavailable` QUEDA RETIRADA de la superficie por el §6: el radar
     // ya no puede rotular un eje «sin datos» porque un eje sin datos no se dibuja.
@@ -6470,9 +6470,9 @@ const T = {
     intv7_stab_meaning: 'Estabilidad = porcentaje del máximo que tu cartera conservó en su peor momento, con las aportaciones y retiradas neutralizadas.',
     intcc_drivers_title: 'Factores principales',
     intcc_drv_explain_asset: name => `Tu mayor inversión es ${name}.`,
-    intv6_drv_liquidity: pct => `La liquidez representa el ${pct} de tu cartera financiera.`,
+    intv6_drv_liquidity: pct => `La liquidez representa el ${pct} de tu cartera.`,
     intv7_drv_liq_aside: pct => `La liquidez (${pct}) queda fuera del ranking: no es una inversión.`,
-    intcc_drv_explain_cash:  (name, pct) => `Tu mayor posición actual es efectivo en ${name} (${pct}%). Aporta estabilidad y capacidad para aprovechar oportunidades.`,
+    intcc_drv_explain_cash:  (name, pct) => `Tu mayor posición actual es efectivo en ${name} (${pct}\u202f%). Aporta estabilidad y capacidad para aprovechar oportunidades.`,
     intcc_drv_kind_eng:  'Exposición',
     intcc_drv_kind_liq:  'Liquidez',
     intcc_drv_none:      'Aún no hay posiciones suficientes para identificar tus factores principales.',
@@ -6482,28 +6482,28 @@ const T = {
     // ── CIERRE CORRECTIVO §6 · SIN AFIRMACIÓN CAUSAL ───────────────────────
     // Decía «es de ellas de quien depende tu evolución». Eso es una ATRIBUCIÓN
     // DE RENDIMIENTO deducida de unos pesos, y los pesos no la sostienen: una
-    // posición del 5 % puede explicar más resultado que una del 40 %. Lo que el
+    // posición del 5\u202f% puede explicar más resultado que una del 40\u202f%. Lo que el
     // peso SÍ demuestra —aritmética pura— es cuánto mueve cada posición el VALOR
     // del conjunto. Se dice eso y se para ahí.
-    intv15_drv_dependency: (n, pct) => `Tus ${n} mayores inversiones reúnen el ${pct} de tu cartera financiera.`,
-    intv15_drv_category: (label, pct) => `Por clase de inversión, la mayor es ${label}, con el ${pct} de tu cartera financiera.`,
+    intv15_drv_dependency: (n, pct) => `Tus ${n} mayores inversiones reúnen el ${pct} de tu cartera.`,
+    intv15_drv_category: (label, pct) => `Por clase de inversión, la mayor es ${label}, con el ${pct} de tu cartera.`,
     intcc_explore_title: 'Explora tu patrimonio',
     intcc_explore_hint:  'Toca una pregunta para ver la respuesta.',
     intcc_q_movers:        '¿Qué mueve más mi patrimonio?',
     intcc_q_concentration: '¿Dónde estoy concentrado?',
     intcc_q_liquidity:     '¿Tengo suficiente liquidez?',
     intcc_q_watch:         '¿Qué debería vigilar?',
-    intcc_x_movers:      (name, pct) => `Tu mayor exposición de mercado es ${name}, con cerca del ${pct}% del patrimonio invertible.`,
-    intcc_x_movers_cash: (name, pct) => `Tu mayor posición actual es efectivo en ${name} (${pct}%). Aporta estabilidad y capacidad para aprovechar oportunidades, aunque no impulsa la rentabilidad.`,
+    intcc_x_movers:      (name, pct) => `Tu mayor exposición de mercado es ${name}, con cerca del ${pct}\u202f% de tu cartera.`,
+    intcc_x_movers_cash: (name, pct) => `Tu mayor posición actual es efectivo en ${name} (${pct}\u202f%). Aporta estabilidad y capacidad para aprovechar oportunidades, aunque no impulsa la rentabilidad.`,
     intcc_x_movers_none: 'Todavía no hay posiciones suficientes para medir qué mueve tu patrimonio.',
-    intcc_x_conc:        (name, pct) => `Tu mayor concentración está en ${name}, con cerca del ${pct}% del patrimonio invertible.`,
+    intcc_x_conc:        (name, pct) => `Tu mayor concentración está en ${name}, con cerca del ${pct}\u202f% de tu cartera.`,
     intcc_x_conc_ok:     'No parece excesiva si el resto está bien distribuido.',
     intcc_x_conc_high:   'Conviene tenerla presente al valorar el equilibrio general de tu cartera.',
     intcc_x_conc_none:   'No se observa una concentración destacada en una sola posición.',
-    intcc_x_liq_low:     pct => `Tu liquidez es ajustada. Representa cerca del ${pct}% del patrimonio invertible, por lo que conviene vigilarla.`,
-    intcc_x_liq_mid:     pct => `Tu liquidez es moderada. Representa cerca del ${pct}% del patrimonio invertible.`,
-    intcc_x_liq_good:    pct => `Sí. Tu liquidez inmediata representa cerca del ${pct}% del patrimonio invertible, un nivel cómodo para reaccionar ante oportunidades o imprevistos.`,
-    intcc_x_liq_high:    pct => `Tu liquidez es elevada. Representa cerca del ${pct}% del patrimonio invertible: aporta flexibilidad, aunque puede reducir tu exposición a crecimiento.`,
+    intcc_x_liq_low:     pct => `Tu liquidez es ajustada. Representa cerca del ${pct}\u202f% de tu cartera, por lo que conviene vigilarla.`,
+    intcc_x_liq_mid:     pct => `Tu liquidez es moderada. Representa cerca del ${pct}\u202f% de tu cartera.`,
+    intcc_x_liq_good:    pct => `Sí. Tu liquidez inmediata representa cerca del ${pct}\u202f% de tu cartera, un nivel cómodo para reaccionar ante oportunidades o imprevistos.`,
+    intcc_x_liq_high:    pct => `Tu liquidez es elevada. Representa cerca del ${pct}\u202f% de tu cartera: aporta flexibilidad, aunque puede reducir tu exposición a crecimiento.`,
     intcc_x_watch_none:  'No se observan señales que requieran atención especial en este momento. Aurix seguirá monitorizando liquidez, concentración y diversificación.',
     intcc_identity_title: 'Perfil patrimonial',
     intcc_id_growth_t:     'Perfil orientado al crecimiento',
@@ -6528,22 +6528,22 @@ const T = {
     intcc_watch_clean: 'No se observan señales prioritarias. Aurix seguirá vigilando liquidez, concentración y diversificación.',
     intcc_watch_foot:  n => `${n} ${n === 1 ? 'área detectada' : 'áreas detectadas'} por Aurix Intelligence`,
     intcc_w_dep_t:    'Dependencia de activo principal',
-    intcc_w_dep_b:    name => `Buena parte de tu cartera financiera se apoya en ${name}.`,
+    intcc_w_dep_b:    name => `Buena parte de tu cartera se apoya en ${name}.`,
     intcc_w_liq_t:    'Liquidez reducida',
     intcc_w_liq_b:    'Tu liquidez inmediata es baja frente al resto del patrimonio.',
     intcc_w_crypto_t: 'Exposición cripto',
-    intcc_w_crypto_b: pct => `La cripto representa cerca del ${pct}% de tu cartera financiera.`,
+    intcc_w_crypto_b: pct => `La cripto representa cerca del ${pct}\u202f% de tu cartera.`,
     intcc_w_sector_t: 'Exposición sectorial',
-    intcc_w_sector_b: label => `${label} concentra una parte relevante de tu patrimonio invertible.`,
+    intcc_w_sector_b: label => `${label} concentra una parte relevante de tu cartera.`,
     intcc_w_div_t:    'Diversificación limitada',
     intcc_w_div_b:    'Tu patrimonio se reparte entre muy pocas categorías.',
     intcc_timeline_title: 'Línea temporal',
     intcc_timeline_empty: 'Aurix construye tu historial. Tus hitos aparecerán aquí.',
     intcc_tl_cross:  amount => `Tu patrimonio superó ${amount}.`,
     intcc_tl_ath:    'Tu patrimonio marcó un nuevo máximo histórico.',
-    intcc_tl_drop:   pct => `Tu patrimonio retrocedió alrededor de un ${pct}% desde su máximo.`,
-    intcc_tl_liq10:  'Tu liquidez bajó por debajo del 10%.',
-    intcc_tl_liq_up: 'Tu liquidez se recuperó por encima del 15%.',
+    intcc_tl_drop:   pct => `Tu patrimonio retrocedió alrededor de un ${pct}\u202f% desde su máximo.`,
+    intcc_tl_liq10:  'Tu liquidez bajó por debajo del 10\u202f%.',
+    intcc_tl_liq_up: 'Tu liquidez se recuperó por encima del 15\u202f%.',
     intcc_tl_more:   n => `+${n} ${n === 1 ? 'evento anterior' : 'eventos anteriores'}`,
     intcc_re_ctx:    n => n === 1 ? '1 inmueble registrado, como contexto patrimonial.' : `${n} inmuebles registrados, como contexto patrimonial.`,
     intcc_disclaimer: 'Aurix interpreta tu patrimonio con datos reales. No es asesoramiento de inversión.',
@@ -6565,10 +6565,10 @@ const T = {
     intv6_k_eff_start: 'Reparto al inicio', intv6_k_liq_start: 'Liquidez al inicio', intv6_k_liq_end: 'Liquidez al final',
     intv6_k_val_start: 'Valor inicial', intv6_k_val_end: 'Último valor', intv6_k_val_chg: 'Cambio de valor (con aportaciones)',
     intv875_k_ret: 'Rentabilidad (sin aportaciones)', intv875_ret_na: 'No disponible',
-    intv876_h_value_up_ret: (l, p) => `${l}, el valor de tu cartera subió, aportaciones incluidas; sin ellas, tu rentabilidad fue ${p}.`,
-    intv876_h_value_down_ret: (l, p) => `${l}, el valor de tu cartera bajó, retiradas incluidas; sin ellas, tu rentabilidad fue ${p}.`,
-    intv876_h_value_up_nort: l => `${l}, el valor registrado de tu cartera cambió con aportaciones y retiradas incluidas. Aún no hay datos suficientes para saber qué parte fue rentabilidad.`,
-    intv876_h_value_down_nort: l => `${l}, el valor registrado de tu cartera cambió con aportaciones y retiradas incluidas. Aún no hay datos suficientes para saber qué parte fue rentabilidad.`,
+    intv876_h_value_up_ret: (l, p) => `${l}, el valor subió; tu rentabilidad, sin aportaciones ni retiradas, fue ${p}.`,
+    intv876_h_value_down_ret: (l, p) => `${l}, el valor bajó; tu rentabilidad, sin aportaciones ni retiradas, fue ${p}.`,
+    intv876_h_value_up_nort: l => `${l}, el valor cambió con aportaciones y retiradas incluidas; aún no se puede separar la rentabilidad.`,
+    intv876_h_value_down_nort: l => `${l}, el valor cambió con aportaciones y retiradas incluidas; aún no se puede separar la rentabilidad.`,
     intv875_k_ret_help: 'Lo que ganaron o perdieron tus inversiones en este periodo, sin contar el dinero que añadiste o retiraste.',
     intv22_h_liq_up: l => `${l}, tu liquidez ganó peso en la cartera.`,
     intv22_h_liq_down: l => `${l}, tu liquidez perdió peso en la cartera.`,
@@ -6598,7 +6598,7 @@ const T = {
     intv22_obs_note: n => `${n} observaciones registradas`,
     intv22_tip_obs: 'observación registrada',
     intv22_note_top: 'El porcentaje es el peso de la inversión que lideraba tu cartera en cada observación.', intv22_note_return: '',
-    intv22_note_liquidity: 'Mide el peso de la liquidez dentro de tu cartera financiera. Que suba o baje no es bueno ni malo por sí mismo.',
+    intv22_note_liquidity: 'Mide el peso de la liquidez dentro de tu cartera. Que suba o baje no es bueno ni malo por sí mismo.',
     intv22_note_value: 'Incluye aportaciones y retiradas: no es rentabilidad.',
     intv22_h_top_slight: (l, n) => `${l}, el peso de ${n}, tu mayor inversión, apenas cambió.`,
     intv22_h_top_nearback: (l, n) => `${l}, el peso de ${n}, tu mayor inversión, terminó cerca de donde empezó tras cambiar entre medias.`,
@@ -6616,7 +6616,7 @@ const T = {
     intv22_h_ret_back: l => `${l}, tus inversiones terminaron como empezaron tras moverse entre medias, sin contar aportaciones ni retiradas.`,
     intv22_note_effective: 'Equivale a tener ese número de posiciones con el mismo peso. Mide cómo se reparte el dinero, no el riesgo.',
     intv3_xq_split: (a, b) => `¿Qué parte de mi cartera está entre ${a} y ${b}?`,
-    intv3_xa_split: (t, a, pa, b, pb) => `${a} y ${b} reúnen hoy el ${t} de tu cartera financiera.`,
+    intv3_xa_split: (t, a, pa, b, pb) => `${a} y ${b} reúnen hoy el ${t} de tu cartera.`,
     intv9_xa_split_ev: (a, pa, b, pb) => `${a}, ${pa}; ${b}, ${pb}.`,
     intv3_xq_cp: '¿Estoy repartido entre varias clases o sigo dependiendo de pocas inversiones?',
     intv3_xa_cp_both: (n, w3) => `Las dos cosas a la vez: tu dinero invertido está en ${n} clases de inversión, pero el peso sigue recayendo en tus tres mayores inversiones.`,
@@ -6665,7 +6665,7 @@ const T = {
     intv22_xa_liq_cash: 'Cambió el saldo de tu liquidez.',
     intv22_xa_liq_ev: (l, c, r) => `${l}, tu liquidez cambió ${c} y el resto de la cartera ${r}.`,
     intv22_tag_price: n => `Cotización de ${n}`,
-    intv22_scn_shock: 'Caída simulada del 10 %',
+    intv22_scn_shock: 'Caída simulada del 10\u202f%',
     intv22_scn_bar_aria: 'Peso de tu cartera afectado por el escenario',
     // ── INTELLIGENCE V2 (intv21) ──
     intv21_today_ret: p => `Rentabilidad de las últimas 24 h: ${p}, sin contar aportaciones ni retiradas.`,
@@ -6686,17 +6686,17 @@ const T = {
     intv21_today_mover_down: (n, p) => `La cotización de ${n} bajó un ${p} en 24 h.`,
     intv21_today_mover_session_up: (n, p) => `La cotización de ${n} subió un ${p} en la última sesión disponible.`,
     intv21_today_mover_session_down: (n, p) => `La cotización de ${n} bajó un ${p} en la última sesión disponible.`,
-    intv21_today_liq: p => `La liquidez es el ${p} de tu patrimonio invertible.`,
-    intv21_today_liq_none: 'No tienes liquidez registrada en tu patrimonio invertible.',
-    intv21_today_positions: n => `Tu patrimonio invertible se reparte en ${n} ${n === 1 ? 'posición' : 'posiciones'}.`,
+    intv21_today_liq: p => `La liquidez es el ${p} de tu cartera.`,
+    intv21_today_liq_none: 'No tienes liquidez registrada en tu cartera.',
+    intv21_today_positions: n => `Tu cartera se reparte en ${n} ${n === 1 ? 'posición' : 'posiciones'}.`,
     intv21_tags_aria: 'Lecturas destacadas',
     intv3_tag_top3: p => `Tres mayores inversiones: ${p}`,
     intv3_tag_class1: (c, p) => `${c}: ${p} de tu cartera`,
     intv3_tag_class2: (a, b, p) => `${a} y ${b}: ${p}`,
     intv3_tag_driver: n => `${n}, principal movimiento de tu cartera en 24 h`,
     intv51_tag_quote: (n, p, per) => `${n}: ${p} · ${per}`, intv51_p_24h: '24 h', intv51_p_session: 'última sesión',
-    intv51_today_weight: p => `${p} de tu cartera financiera.`,
-    intv51_today_weight_tiny: 'Menos del 0,1 % de tu cartera financiera.',
+    intv51_today_weight: p => `${p} de tu cartera.`,
+    intv51_today_weight_tiny: 'Menos del 0,1\u202f% de tu cartera.',
     intv3_tag_quote: n => `Cotización de ${n}`,
     intv3_tag_liq_up: w => `Más peso en liquidez ${w}`,
     intv3_tag_liq_down: w => `Menos peso en liquidez ${w}`,
@@ -6719,7 +6719,7 @@ const T = {
     intv21_evo_m_return: 'Rentabilidad', intv21_evo_m_value: 'Valor', intv21_evo_m_top: 'Mayor posición',
     intv21_evo_m_liquidity: 'Liquidez', intv21_evo_m_diversification: 'Diversificación',
     intv21_evo_note_return: 'Rentabilidad acumulada del periodo, sin aportaciones ni retiradas.',
-    intv21_evo_note_value: 'Valor de tu patrimonio invertible. Es valor, no rentabilidad: incluye lo que añades o retiras.',
+    intv21_evo_note_value: 'Valor de tu cartera. Es valor, no rentabilidad: incluye lo que añades o retiras.',
     intv21_evo_note_top: 'Peso de tu mayor posición en cada fecha registrada.',
     intv21_evo_note_liquidity: 'Peso de la liquidez en cada fecha registrada.',
     intv21_evo_note_diversification: 'A cuántas posiciones del mismo peso equivale tu reparto en cada fecha registrada.',
@@ -6736,26 +6736,38 @@ const T = {
     intv5_sim_lead: 'Elige un movimiento y compara su efecto en tus principales dependencias.',
     intv8_dep_kind: 'Dependencia', intv8_dep_note: 'Escenario uniforme sobre los pesos actuales; no es una previsión.',
     intv8_dep_choose: 'Elegir dependencia',
-    intv5_sim_total: 'Tu patrimonio invertible pasaría a', intv5_sim_total_now: 'Tu patrimonio invertible hoy:',
+    intv5_sim_total: 'Tu cartera pasaría a', intv5_sim_total_now: 'Tu cartera hoy:',
     intv9_lead: 'Mueve la barra: simula que una parte de tu cartera sube o baja y mira cuánto valdría todo.', intv9_cmp_title: 'Compara tus tres dependencias', intv9_row_w: w => `Pesa el ${w}`, intv9_col_w: 'Peso', intv9_col_total: 'Mueve tu total', intv9_col_money: 'En dinero',
     intv9_sim_foot: 'Es una simulación lineal sobre tus pesos de hoy, no una predicción.',
-    intv10_title: 'Tu patrimonio, en otras medidas', intv10_lead: v => `Lo que vale hoy tu patrimonio invertible (${v}), contado de otra forma:`, intv10_gold_u: 'onzas de oro', intv10_gold_s: g => `unos ${g} gramos`, intv10_btc_u: 'bitcoin', intv10_btc_s: v => `1 bitcoin = ${v}`, intv10_spy_u: 'participaciones de un ETF del S&P 500', intv10_px: v => `a ${v} cada una`, intv10_foot: 'Con precios de mercado de hoy: cambia cada día.',
-    intv9_whatif_title: '¿Y si…?', intv9_today: 'Hoy', intv9_scenario: 'Escenario', intv9_presets: 'Movimientos rápidos', intv9_hero_now: 'Tu patrimonio invertible hoy', intv9_hero_from: v => `Tu patrimonio invertible pasaría de ${v} a`, intv9_hero_why_asset: (n, w, m, i, up) => `${n} pesa el ${w} de tu patrimonio invertible: por eso ${up ? 'una subida' : 'una caída'} del ${m} en ${n} mueve tu total un ${i}.`, intv9_hero_why_group: (n, w, m, i, up) => `Tus tres mayores inversiones pesan el ${w} de tu patrimonio invertible: por eso ${up ? 'una subida' : 'una caída'} del ${m} en ellas mueve tu total un ${i}.`, intv9_hero_why_class: (n, w, m, i, up) => `${n} pesa el ${w} de tu patrimonio invertible: por eso ${up ? 'una subida' : 'una caída'} del ${m} en todo ${n} mueve tu total un ${i}.`,
+    intv23_day_calm: 'Últimas 24 h más tranquilas de lo habitual en tu cartera.',
+    intv23_day_normal: 'Últimas 24 h dentro de lo normal para tu cartera.',
+    intv23_day_busy: 'Últimas 24 h más movidas de lo habitual en tu cartera.',
+    intv23_day_typ: (p, n) => `Un día típico tuyo se mueve ±${p} (${n} días, sin aportaciones ni retiradas).`,
+    intv23_stable_line: (n, p, c) => `Liquidez en stablecoins (${n}): ${p} de tu cartera, dentro de ${c}.`,
+    intv23_and: ' y ',
+    intv23_rec_title: 'Tus récords',
+    intv23_rec_30d: 'Últimos 30 días · sin aportaciones ni retiradas',
+    intv23_rec_ndays: n => `En ${n} días con datos completos · sin aportaciones ni retiradas`,
+    intv23_rec_best: 'Tu mejor día',
+    intv23_rec_run: 'Tu mejor racha',
+    intv23_rec_run_v: n => `${n} días al alza`,
+    intv10_title: 'Tu cartera, en otras medidas', intv10_lead: v => `Lo que vale hoy tu cartera (${v}), contado de otra forma:`, intv10_gold_u: 'onzas de oro', intv10_gold_s: g => `unos ${g} gramos`, intv10_btc_u: 'bitcoin', intv10_btc_s: v => `1 bitcoin = ${v}`, intv10_spy_u: 'participaciones de un ETF del S&P 500', intv10_px: v => `a ${v} cada una`, intv10_foot: 'Con precios de mercado de hoy: cambia cada día.',
+    intv9_whatif_title: '¿Y si…?', intv9_today: 'Hoy', intv9_scenario: 'Escenario', intv9_presets: 'Movimientos rápidos', intv9_hero_now: 'Tu cartera hoy', intv9_hero_from: v => `Tu cartera pasaría de ${v} a`, intv9_hero_why_asset: (n, w, m, i, up) => `${n} pesa el ${w} de tu cartera: por eso ${up ? 'una subida' : 'una caída'} del ${m} en ${n} mueve tu total un ${i}.`, intv9_hero_why_group: (n, w, m, i, up) => `Tus tres mayores inversiones pesan el ${w} de tu cartera: por eso ${up ? 'una subida' : 'una caída'} del ${m} en ellas mueve tu total un ${i}.`, intv9_hero_why_class: (n, w, m, i, up) => `${n} pesa el ${w} de tu cartera: por eso ${up ? 'una subida' : 'una caída'} del ${m} en todo ${n} mueve tu total un ${i}.`,
     intv5_sim_aria: 'Movimiento simulado', intv5_sim_less: 'Bajar 5 puntos', intv5_sim_more: 'Subir 5 puntos',
     intv5_if_top1_down: (n, p) => `Si ${n} bajara un ${p}`, intv5_if_top1_up: (n, p) => `Si ${n} subiera un ${p}`, intv5_if_top1_flat: n => `Si ${n} no cambiara`,
     intv5_if_top3_down: (n, p) => `Si tus tres mayores inversiones bajaran un ${p}`, intv5_if_top3_up: (n, p) => `Si tus tres mayores inversiones subieran un ${p}`, intv5_if_top3_flat: () => 'Si tus tres mayores inversiones no cambiaran',
     intv5_if_class_down: (c, p) => `Si todo lo que tienes en ${c} bajara un ${p}`, intv5_if_class_up: (c, p) => `Si todo lo que tienes en ${c} subiera un ${p}`, intv5_if_class_flat: c => `Si todo lo que tienes en ${c} no cambiara`,
     intv21_scn_aria: 'Escenario',
     intv21_scn_opt_top1: 'Mayor posición', intv21_scn_opt_top3: 'Tres mayores', intv21_scn_opt_class: 'Mayor clase',
-    intv21_scn_lead_top1: n => `Si ${n} cayera un 10 %, tu patrimonio invertible bajaría aproximadamente:`,
-    intv21_scn_lead_top3: n => `Si tus tres mayores posiciones (${n}) cayeran un 10 %, tu patrimonio invertible bajaría aproximadamente:`,
-    intv21_scn_lead_class: c => `Si todo lo que tienes en ${c} cayera un 10 %, tu patrimonio invertible bajaría aproximadamente:`,
-    intv21_scn_viz_aria: p => `Impacto aproximado: ${p} de tu patrimonio invertible.`,
-    intv21_scn_unit: 'de tu patrimonio invertible',
+    intv21_scn_lead_top1: n => `Si ${n} cayera un 10\u202f%, tu cartera bajaría aproximadamente:`,
+    intv21_scn_lead_top3: n => `Si tus tres mayores posiciones (${n}) cayeran un 10\u202f%, tu cartera bajaría aproximadamente:`,
+    intv21_scn_lead_class: c => `Si todo lo que tienes en ${c} cayera un 10\u202f%, tu cartera bajaría aproximadamente:`,
+    intv21_scn_viz_aria: p => `Impacto aproximado: ${p} de tu cartera.`,
+    intv21_scn_unit: 'de tu cartera',
     intv21_scn_affected: 'Peso afectado', intv21_scn_rest: 'Resto de la cartera',
     intv21_scn_disclaimer: 'Escenario hipotético, no una previsión.',
     intv21_xq_top2: (a, b) => `¿Cuánto depende mi patrimonio de ${a} y ${b} juntos?`,
-    intv21_xa_top2: p => `Juntos son el ${p} de tu patrimonio invertible.`,
+    intv21_xa_top2: p => `Juntos son el ${p} de tu cartera.`,
     intv21_xq_conc_week: '¿Ha aumentado mi concentración durante la última semana?',
     intv21_xq_conc_month: '¿Ha aumentado mi concentración durante el último mes?',
     intv21_xq_conc_start: '¿Ha aumentado mi concentración desde el inicio?',
@@ -6765,11 +6777,11 @@ const T = {
     intv21_xa_conc_up: (a, b, d, asof) => `Sí: el peso de tu mayor posición pasó del ${a} el ${d} al ${b}${asof}.`,
     intv21_xa_conc_down: (a, b, d, asof) => `No: el peso de tu mayor posición pasó del ${a} el ${d} al ${b}${asof}.`,
     intv21_xa_conc_flat: (pp, d) => `No de forma material desde el ${d}.`,
-    intv21_xq_top3: '¿Qué ocurriría si mis tres mayores posiciones cayeran un 10 %?',
+    intv21_xq_top3: '¿Qué ocurriría si mis tres mayores posiciones cayeran un 10\u202f%?',
     intv21_xa_top3: 'Aurix lo calcula con tus pesos actuales en «Dependencias y escenarios», sin suponer que nada más caería con ellas.',
     intv21_go_scen: 'Ver el escenario', intv21_go_evo: 'Ver en Tu evolución',
     intv21_xq_liq: '¿Cómo ha cambiado mi liquidez desde el inicio?',
-    intv21_xa_liq: (a, b, d0, d1) => `Pasó del ${a} el ${d0} al ${b} el ${d1}, sobre tu patrimonio invertible.`,
+    intv21_xa_liq: (a, b, d0, d1) => `Pasó del ${a} el ${d0} al ${b} el ${d1}, sobre tu cartera.`,
     intv21_log_title: 'Registro de Aurix',
     intv21_log_more: n => `Ver ${n} más`,
     intv21_log_state_reviewed: 'Revisado', intv21_log_state_recorded: 'Registrado',
@@ -6915,15 +6927,15 @@ const T = {
     intv4_cat_crypto: 'la cripto', intv4_cat_metal: 'los metales', intv4_cat_liquidity: 'la liquidez',
     intv4_cat_other: 'otros activos',
     // hechos
-    intv4_f_return: (pct, win) => `Tu rendimiento invertible fue del ${pct}% en ${win}`,
-    intv4_f_return_pos: (pct, win) => `Tus inversiones han generado un ${pct}% de rendimiento en ${win}`,
+    intv4_f_return: (pct, win) => `Tu rendimiento invertible fue del ${pct}\u202f% en ${win}`,
+    intv4_f_return_pos: (pct, win) => `Tus inversiones han generado un ${pct}\u202f% de rendimiento en ${win}`,
     // §2 — CUANDO SÓLO SE CONOCE UN NIVEL, SE DICE UN NIVEL. La frase la fija el
     // contrato palabra por palabra, y no pasa por la tabla de perímetro porque ya
     // nombra el perímetro financiero correcto sin decir «patrimonio invertible».
-    intv4_f_level: amt => `Tu cartera financiera tiene actualmente un valor de ${amt}`,
+    intv4_f_level: amt => `Tu cartera tiene actualmente un valor de ${amt}`,
     // Sin vigencia demostrada no hay «actualmente»: se fecha el dato.
-    intv4_f_level_asof: (amt, at) => `Según el dato del ${at}, tu cartera financiera valía ${amt}`,
-    intv4_f_ath: amt => `Tu patrimonio invertible está en su máximo: ${amt}`,
+    intv4_f_level_asof: (amt, at) => `Según el dato del ${at}, tu cartera valía ${amt}`,
+    intv4_f_ath: amt => `Tu cartera está en su máximo: ${amt}`,
     // ── §2 · «CAMBIO DEL VALOR REGISTRADO», NUNCA UNA SUBIDA ─────────────────
     // «Tus inversiones han subido X» QUEDA RETIRADA. En producción publicó una
     // subida de 75.432,67 US$ y después de 106.868,37 US$ sobre una cartera en la
@@ -6933,8 +6945,8 @@ const T = {
     // emite —ventana sin incorporaciones— se llama por su nombre exacto. «Subido»
     // desaparece del vocabulario de este hecho: es la palabra que lo hacía leerse
     // como rentabilidad.
-    intv4_f_level_up:   (amt, since) => `Cambio del valor registrado de tu cartera financiera desde el ${since}: +${amt}`,
-    intv4_f_level_down: (amt, since) => `Cambio del valor registrado de tu cartera financiera desde el ${since}: −${amt}`,
+    intv4_f_level_up:   (amt, since) => `Cambio del valor registrado de tu cartera desde el ${since}: +${amt}`,
+    intv4_f_level_down: (amt, since) => `Cambio del valor registrado de tu cartera desde el ${since}: −${amt}`,
     // ── §3 · REGISTRO Y EVENTO ECONÓMICO, CON TRES FRASES DISTINTAS ──────────
     // Las tres del contrato, y la diferencia entre ellas es el contrato entero:
     // «registrado» es un acto en Aurix, «comprado» es un hecho económico, y
@@ -6980,13 +6992,13 @@ const T = {
     intv4_f_ops_batch_mixed_nd: n => `Hay ${n} ${n === 1 ? 'operación reciente' : 'operaciones recientes'} en tu cartera`,
     // §4 — el PESO en plural. «Esta operación» sobre la suma de N era singular
     // hablando de un conjunto.
-    intv4_why_recorded_operations_share: pct => `Por su coste registrado, estas operaciones representan el ${pct}% de tu cartera financiera.`,
+    intv4_why_recorded_operations_share: pct => `Por su coste registrado, estas operaciones representan el ${pct}\u202f% de tu cartera.`,
     // §4 — DOS ETAPAS. Lo que se conoce se publica ya; el PESO se añade cuando
     // valoración, FX y denominador están completos. La primera frase es la que
     // encabeza «Lo que importa hoy» cuando el hecho ya viaja como fila en «Qué ha
     // cambiado» (A2: arriba el significado, abajo la cifra), así que tiene que
     // DECIR algo —el peso estructural de la incorporación— y no sólo advertir.
-    intv4_why_recorded_operation_share: pct => `Por su coste registrado, esta operación representa el ${pct}% de tu cartera financiera.`,
+    intv4_why_recorded_operation_share: pct => `Por su coste registrado, esta operación representa el ${pct}\u202f% de tu cartera.`,
     intv4_why_recorded_operation: 'El importe es el coste de la operación, no su valoración actual.',
     intv4_f_prior_high: (amt, at) => `Tu máximo observado sigue siendo el del ${at}: ${amt}`,
     intv4_why_investable_level_change: 'Incluye los movimientos de liquidez que has registrado, así que no es una rentabilidad.',
@@ -7005,11 +7017,11 @@ const T = {
     // filas heurísticas en la ventana). La dirección y el recuento siguen siendo
     // verdad, y una cifra precisa equivocada con caveat sigue siendo equivocada.
     intv4_f_cashmov_nc: n => `Has registrado ${n} ${n === 1 ? 'movimiento' : 'movimientos'} de liquidez`,
-    intv4_f_cash: pct => `Tu liquidez es el ${pct}% del patrimonio invertible`,
+    intv4_f_cash: pct => `Tu liquidez es el ${pct}\u202f% de tu cartera`,
     // CIERRE · COHERENCIA Y LENGUAJE — la deriva de liquidez es un cambio de PESO:
     // periodo + los dos extremos certificados, sin «pp» (no es «%», y casi nadie lo
     // lee) y sin «subió/bajó», que sugieren dinero que entró o salió.
-    intv4_f_cash_move: (win, a, b, asof) => `En ${win}, la liquidez pasó del ${a} al ${b} de tu patrimonio invertible${asof || ''}`,
+    intv4_f_cash_move: (win, a, b, asof) => `En ${win}, la liquidez pasó del ${a} al ${b} de tu cartera${asof || ''}`,
     // HISTÓRICO FRENTE A VIVO: el extremo histórico se FECHA cuando no coincide con
     // la lectura viva publicada; nunca se sustituye por ella.
     intv4_f_asof: at => `, según el dato del ${at}`,
@@ -7020,33 +7032,33 @@ const T = {
     // insinúa ninguna acción suya. Ninguna de las dos afirma que vendiera.
     intv4_f_expo_up: (cat, a, b, win) => `En ${win}, tu exposición a ${cat} subió del ${a} al ${b}`,
     intv4_f_expo_down: (cat, a, b, win) => `En ${win}, tu exposición a ${cat} bajó del ${a} al ${b}`,
-    intv4_f_expo_move: (cat, start, end, win) => `Tu exposición a ${cat} pasó del ${start}% al ${end}% en ${win}`,
+    intv4_f_expo_move: (cat, start, end, win) => `Tu exposición a ${cat} pasó del ${start}\u202f% al ${end}\u202f% en ${win}`,
     // SPEC LIFECYCLE · A3 — DILUCIÓN, no descenso. El importe no se movió: lo que
     // cambió es su PESO, porque otra parte del patrimonio creció. Decir «bajó»
     // afirma un hecho que no ocurrió y sugiere una decisión que nadie tomó.
     // A3 · CON CAUSA LICENCIADA. Nombrar el motor exige ledger completo, motor
     // inequívoco y cero movimientos materiales tuyos en la ventana.
-    intv4_f_expo_diluted: (cat, start, end, driver, win) => `Tu ${cat} no ha bajado: sigue igual en importe, pero en ${win} ha pasado del ${start}% al ${end}% de tu patrimonio invertible porque ${driver} ha crecido`,
+    intv4_f_expo_diluted: (cat, start, end, driver, win) => `Tu ${cat} no ha bajado: sigue igual en importe, pero en ${win} ha pasado del ${start}\u202f% al ${end}\u202f% de tu cartera porque ${driver} ha crecido`,
     // SIN LICENCIA. Los dos componentes son observados y se publican; la causa no
     // se nombra. Mover capital entre categorías es una tercera causa que Aurix no
     // puede descartar, así que aquí no hay «porque» ni «no es una decisión tuya».
-    intv4_f_expo_diluted_nc: (cat, start, end, win) => `Tu ${cat} no ha bajado: sigue igual en importe, pero en ${win} ha pasado del ${start}% al ${end}% de tu patrimonio invertible`,
+    intv4_f_expo_diluted_nc: (cat, start, end, win) => `Tu ${cat} no ha bajado: sigue igual en importe, pero en ${win} ha pasado del ${start}\u202f% al ${end}\u202f% de tu cartera`,
     // MIXTO. Bajó Y se diluyó, y separar las dos mitades exigiría una atribución
     // que no existe: se enuncian los dos hechos sin repartir la culpa entre ellos.
-    intv4_f_expo_diluted_mixed: (cat, start, end, win) => `En ${win}, tu ${cat} pasó del ${start}% al ${end}% de tu patrimonio invertible, y su importe también ha bajado`,
+    intv4_f_expo_diluted_mixed: (cat, start, end, win) => `En ${win}, tu ${cat} pasó del ${start}\u202f% al ${end}\u202f% de tu cartera, y su importe también ha bajado`,
     intv4_why_dilution: 'Cuando una parte del patrimonio crece, el resto pesa menos aunque no se toque. Cambia cuánto influye cada parte en tu resultado, no lo que tienes en ella.',
     intv4_why_dilution_nc: 'Cambia cuánto influye cada parte en tu resultado, no lo que tienes en ella. Aurix no puede determinar qué lo ha movido con la evidencia disponible.',
     // SPEC LIFECYCLE · A3 — PÉRDIDA CONTRA COSTE. Dice contra QUÉ se mide, que es
     // lo que impide leerlo como la caída de 30 días o como el drawdown. No dice
     // «has perdido»: dice dónde está la posición respecto a lo que costó, que es
     // el hecho. Y no juzga ni a la inversión ni al inversor.
-    intv4_f_pos_below_cost: (name, pct, w) => `${name} está un ${pct}% por debajo del coste que registraste y representa el ${w}% de tu patrimonio`,
+    intv4_f_pos_below_cost: (name, pct, w) => `${name} está un ${pct}\u202f% por debajo del coste que registraste y representa el ${w}\u202f% de tu patrimonio`,
     // EL IMPORTE LLEVA ETIQUETA. Iba entre paréntesis pegado a «coste de
     // adquisición», así que se leía como el coste y no como la diferencia.
-    intv4_f_pos_below_cost_amt: (name, pct, w, amt) => `${name} está un ${pct}% por debajo del coste que registraste —una diferencia de ${amt}— y representa el ${w}% de tu patrimonio`,
+    intv4_f_pos_below_cost_amt: (name, pct, w, amt) => `${name} está un ${pct}\u202f% por debajo del coste que registraste —una diferencia de ${amt}— y representa el ${w}\u202f% de tu patrimonio`,
     // Cuando el peso ya lo publica la superficie de concentración, no se repite.
-    intv4_f_pos_below_cost_top: (name, pct) => `${name} está un ${pct}% por debajo del coste que registraste`,
-    intv4_f_pos_below_cost_top_amt: (name, pct, amt) => `${name} está un ${pct}% por debajo del coste que registraste —una diferencia de ${amt}—`,
+    intv4_f_pos_below_cost_top: (name, pct) => `${name} está un ${pct}\u202f% por debajo del coste que registraste`,
+    intv4_f_pos_below_cost_top_amt: (name, pct, amt) => `${name} está un ${pct}\u202f% por debajo del coste que registraste —una diferencia de ${amt}—`,
     // SIGNIFICADO PATRIMONIAL, no consejo: por qué ese peso importa.
     intv4_why_position_result: 'Cuanto más pesa una posición, más influye su resultado en el de tu patrimonio. Puede ser útil revisar si su tesis, su horizonte y su tamaño siguen encajando con tu estrategia.',
     // Lo que Aurix NO sabe, dicho una vez y sin disculparse.
@@ -7059,8 +7071,8 @@ const T = {
     // en que se piensa.
     intv4_gap_position_drawdown_from_peak: 'Aurix sabe cuál ha sido el máximo de tu patrimonio, pero todavía no el de cada posición por separado.',
     intv4_gap_position_fx_attribution: 'Aurix no guarda el tipo de cambio del día de la compra, así que no puede separar qué parte del resultado es divisa.',
-    intv4_f_top1: (name, pct) => `${name} concentra el ${pct}% de tu patrimonio invertible`,
-    intv4_f_top3: pct => `Tus tres mayores posiciones suman el ${pct}%`,
+    intv4_f_top1: (name, pct) => `${name} concentra el ${pct}\u202f% de tu cartera`,
+    intv4_f_top3: pct => `Tus tres mayores posiciones suman el ${pct}\u202f%`,
     intv4_f_eff: (n, eff) => `Tienes ${n} posiciones, pero por cómo están repartidas tu diversificación efectiva equivale a unas ${eff} posiciones igualmente ponderadas`,
     // por qué importa (por raíz causal — una sola vez por historia)
     intv4_why_top_position: 'Cuanto más peso tiene una sola posición, más depende tu patrimonio de lo que le pase a ella.',
@@ -7073,12 +7085,12 @@ const T = {
     intv4_why_data_coverage: 'Aurix prefiere explicarte un límite antes que darte una cifra que no pueda demostrar.',
     // descubrimientos
     intv4_w_eff: (n, eff) => `Tienes ${n} posiciones, pero tu diversificación efectiva equivale a unas ${eff}`,
-    intv4_w_capital: (amt, pct) => `Tu patrimonio creció, pero no por rendimiento: registraste ${amt} de liquidez y tus inversiones rindieron un ${pct}%`,
+    intv4_w_capital: (amt, pct) => `Tu patrimonio creció, pero no por rendimiento: registraste ${amt} de liquidez y tus inversiones rindieron un ${pct}\u202f%`,
     // Dos hechos INDEPENDIENTES, en dos frases: ningún «mientras» ni «ya» que
     // sugiera causa o alarma. Con la otra ventana certificada en dirección opuesta,
     // se dan las dos con sus extremos: no se deduce continuidad de dos puntos.
-    intv4_w_liqconc: (win, a, b, top, asof) => `En ${win}, la liquidez pasó del ${a} al ${b} de tu patrimonio invertible${asof || ''}. Tu mayor posición pesa el ${top}%`,
-    intv4_w_liqconc_ctx: (win, a, b, win2, c, d, top, asof) => `En ${win}, la liquidez pasó del ${a} al ${b} de tu patrimonio invertible; en ${win2}, del ${c} al ${d}${asof || ''}. Tu mayor posición pesa el ${top}%`,
+    intv4_w_liqconc: (win, a, b, top, asof) => `En ${win}, la liquidez pasó del ${a} al ${b} de tu cartera${asof || ''}. Tu mayor posición pesa el ${top}\u202f%`,
+    intv4_w_liqconc_ctx: (win, a, b, win2, c, d, top, asof) => `En ${win}, la liquidez pasó del ${a} al ${b} de tu cartera; en ${win2}, del ${c} al ${d}${asof || ''}. Tu mayor posición pesa el ${top}\u202f%`,
     intv4_w_multi: n => `Han mejorado ${n} dimensiones independientes de tu patrimonio a la vez`,
     // preguntas
     intv4_q_q_performance: '¿Cuánto han rendido realmente mis inversiones?',
@@ -7088,13 +7100,13 @@ const T = {
     intv4_q_q_diversification: '¿Estoy tan diversificado como parece?',
     intv4_q_q_structure: '¿Cómo se reparte hoy mi patrimonio?',
     intv4_q_q_historical: '¿Dónde está mi patrimonio frente a su propia historia?',
-    intv4_q_q_current_value: '¿Cuánto vale actualmente mi cartera financiera?',
+    intv4_q_q_current_value: '¿Cuánto vale actualmente mi cartera?',
     // ── VNEXT §9 · RÓTULOS CONTEXTUALES ─────────────────────────────────────
     // Sustituyen al genérico SÓLO cuando la cifra que llevan está certificada. Son
     // la misma pregunta con el contexto de la cuenta dentro, no una pregunta nueva:
     // la respuesta que se despliega es exactamente la que ya había.
     // ── CIERRE CORRECTIVO §3 · EL ENUNCIADO PROMETE LO QUE LA RESPUESTA DA ──
-    // «¿Qué está causando que X pese el 31 %?» prometía una ATRIBUCIÓN que Aurix
+    // «¿Qué está causando que X pese el 31\u202f%?» prometía una ATRIBUCIÓN que Aurix
     // no puede certificar —qué decisiones o qué mercado llevaron ahí— y la
     // respuesta hablaba de otra cosa. Se pregunta por lo que sí se puede
     // contestar: qué IMPLICA ese peso. El §3 lo pide por su nombre.
@@ -7110,17 +7122,17 @@ const T = {
     // como efectivo» no es lo mismo que «disponible sin restricciones». No
     // califica suficiente ni insuficiente — eso necesitaría necesidades y
     // horizonte, y sin ellos sería una recomendación.
-    intv16_ans_liq_lead: (cash) => `El ${cash} de tu cartera financiera está registrado como efectivo: es la parte cuyo valor no depende del precio de ningún activo.`,
+    intv16_ans_liq_lead: (cash) => `El ${cash} de tu cartera está registrado como efectivo: es la parte cuyo valor no depende del precio de ningún activo.`,
     intv16_ans_liq_scope: 'Ese porcentaje se mide sobre tus inversiones. Tu patrimonio inmobiliario no entra en el cálculo, así que no es el peso de tu efectivo sobre todo lo que tienes.',
     intv16_ans_liq_coverage: (n) => `El cálculo cubre las posiciones que Aurix puede valorar; ${n === 1 ? 'una queda' : n + ' quedan'} fuera, así que el porcentaje describe la parte valorada y no el total registrado.`,
     intv16_ans_liq_limit: 'Aurix cuenta aquí lo que has registrado como efectivo. No puede saber si ese saldo está inmovilizado, comprometido o sujeto a alguna restricción, así que no equivale automáticamente a dinero disponible hoy.',
     // TOP-3. Nombres y peso CONJUNTO, agregado sin redondear. La consecuencia se
     // limita a lo demostrable: el peso dice de qué depende el VALOR, no qué
     // explicó el rendimiento ni cuánto riesgo aporta cada una.
-    intv16_ans_top3_lead: (n, names, pct) => `Tus ${n} mayores posiciones son ${names}, y juntas concentran el ${pct} de tu cartera financiera.`,
+    intv16_ans_top3_lead: (n, names, pct) => `Tus ${n} mayores posiciones son ${names}, y juntas concentran el ${pct} de tu cartera.`,
     intv16_ans_top3_mean: 'Eso significa que el valor de tu cartera se mueve sobre todo con ellas. Es una afirmación sobre el PESO, no sobre el rendimiento: Aurix no puede repartir tu resultado entre posiciones, así que esto no dice cuánto aportó cada una.',
     // CONCENTRACIÓN. Misma disciplina: qué implica el peso, sin fingir atribución.
-    intv16_ans_conc_lead: (name, pct) => `${name} concentra el ${pct} de tu cartera financiera, y es tu mayor posición individual.`,
+    intv16_ans_conc_lead: (name, pct) => `${name} concentra el ${pct} de tu cartera, y es tu mayor posición individual.`,
     intv16_ans_conc_mean: 'A ese peso, lo que le pase a esa posición se nota en el conjunto más que cualquier otra cosa que tengas. Es una lectura de exposición: no dice si la decisión es buena ni cuánto riesgo asumes.',
     intv16_list_and: 'y',
     // ── CHECKPOINT E · «¿QUÉ PUEDE SABER AURIX DE MÍ?» ERA DEMASIADO VAGA ──
@@ -7151,12 +7163,12 @@ const T = {
     intv5_structure_pending: 'Aurix necesita poder valorar todas tus posiciones para medir tu diversificación efectiva.',
     // Etiquetas SIN artículo: las de `intv4_cat_*` llevan artículo porque se
     // interpolan en frases ("tu exposición a la cripto"), y como rótulo suelto de
-    // una barra se leían mal ("la cripto 39%").
+    // una barra se leían mal ("la cripto 39\u202f%").
     // ── SPEC INT.06 ────────────────────────────────────────────────────────────
     intv6_r_effective_days: n => n === 1 ? 'el último día registrado' : `los últimos ${n} días registrados`,
     intv6_comp_title: 'Composición',
-    intv6_comp_legend: 'Peso de cada clase de activo sobre tu patrimonio invertible.',
-    intv6_comp_single: 'Todo tu patrimonio invertible está en una sola clase de activo.',
+    intv6_comp_legend: 'Peso de cada clase de activo sobre tu cartera.',
+    intv6_comp_single: 'Toda tu cartera está en una sola clase de activo.',
     intv6_memory_accruing: 'Aurix está acumulando tu historia patrimonial.',
     // M.03 D — historia SÍ, acontecimientos no: se dice lo que es verdad.
     // ── CHECKPOINT G · NI TELEMETRÍA NI «MEMORIA» ────────────────────────
@@ -7227,14 +7239,14 @@ const T = {
     // de numerador y denominador). La frase es por tanto más amplia que el cálculo
     // para un usuario con inmuebles. La cifra no se toca; la precisión la recupera
     // el análisis completo, que es donde vive el desglose.
-    intprev_f_conc:     (pct, name) => `El ${pct}% de tu cartera financiera depende de ${name}.`,
-    intprev_f_liq:      pct => `La liquidez representa el ${pct}% de tu cartera financiera.`,
+    intprev_f_conc:     (pct, name) => `El ${pct}\u202f% de tu cartera depende de ${name}.`,
+    intprev_f_liq:      pct => `La liquidez representa el ${pct}\u202f% de tu cartera.`,
     // §1 — los bloqueados no revelan NADA: ni título, ni categoría, ni cifra, ni
     // activo, ni juicio. Sólo CUÁNTOS hay, que es verificable y no es una promesa.
     // Y sin la palabra «Premium» en ningún sitio visible antes del clic.
     intprev_cta:        'Volver al Panel',
     intprev_cta_full:   'Ver mi análisis completo',
-    intprev_f_crypto:   pct => `Cripto representa cerca del ${pct}% de tu cartera financiera.`,
+    intprev_f_crypto:   pct => `Cripto representa cerca del ${pct}\u202f% de tu cartera.`,
     intprev_locked_t:   'Análisis bloqueado',
     intprev_locked_s:   'Se desbloquea con tu análisis completo',
     intprev_hold_empty_t: 'Aurix todavía no tiene con qué leer tu patrimonio',
@@ -7291,7 +7303,7 @@ const T = {
     wsh_fp_read_goal:      n => `Tu objetivo más cercano está a ${n} ${n === 1 ? 'año' : 'años'}.`,
     // §C — sin veredicto prescriptivo: el escenario que más proyecta es el que más
     // obliga a aportar, y decidir si eso conviene no es una consecuencia calculada.
-    wsh_fp_read_scenario:  pct => `Aportar más eleva la proyección un ${pct}% frente a no aportar nada.`,
+    wsh_fp_read_scenario:  pct => `Aportar más eleva la proyección un ${pct}\u202f% frente a no aportar nada.`,
     wsh_fp_read_reached:   'Ya has alcanzado uno de tus objetivos.',
     // WS.2 — Scenario Builder
     wsb_title:         'Simulador de escenarios',
@@ -7299,7 +7311,7 @@ const T = {
     wsb_back:          'Volver a Espacio',
     wsb_current_title: 'Escenario actual',
     wsb_current_note:  'Tu punto de partida, con datos reales de tu patrimonio.',
-    wsb_horizon:       'Horizonte 10 años · 6% anual',
+    wsb_horizon:       'Horizonte 10 años · 6\u202f% anual',
     wsb_metric_wealth: 'Patrimonio invertible',
     wsb_metric_liquidity: 'Liquidez',
     wsb_metric_topexp: 'Mayor exposición',
@@ -7459,7 +7471,7 @@ const T = {
     wsg_read_far:        'A este ritmo el objetivo se alcanza, pero más allá de cien años: sube la aportación o revisa la meta.',
     wsg_read_needsrate:  'Para calcular tu número FIRE hace falta la tasa de retirada que supones.',
     wsg_asm_norate:      'Sin rentabilidad supuesta: se proyecta sólo con lo que aportas.',
-    wsg_asm_rate:        'Rentabilidad supuesta: {r}% anual.',
+    wsg_asm_rate:        'Rentabilidad supuesta: {r}\u202f% anual.',
     wsg_state_ontrack: 'Vas por buen camino',
     wsg_state_behind:  'Necesitas aumentar el ritmo',
     wsg_state_reached: 'Objetivo alcanzado',
@@ -7589,7 +7601,7 @@ const T = {
     wsbud_limit:          'Has llegado al máximo de {m} categorías en este bloque.',
     wsbud_legend_label:   'Categorías de gasto',
     wsbud_leg_basis:      '% sobre el total de gastos',
-    wsbud_free_note:      '{a} sin asignar · {r}% de tus ingresos. No forma parte del reparto de gastos.',
+    wsbud_free_note:      '{a} sin asignar · {r}\u202f% de tus ingresos. No forma parte del reparto de gastos.',
     wsbud_free_note_nr:   '{a} sin asignar. No forma parte del reparto de gastos.',
     wsbud_empty:          'Añade tus gastos para ver el reparto',
     wsbud_empty_cta:      'Ir a gastos',
@@ -7611,7 +7623,7 @@ const T = {
     wsbud_scope_month:    'Solo {m}',
     wsbud_scope_base:     'Normal: {a}',
     wsbud_oneoff_title:   'Gastos puntuales',
-    wsbud_read_saved:     'Además, apartas {a} al mes en ahorro e inversión ({p}% de tus ingresos).',
+    wsbud_read_saved:     'Además, apartas {a} al mes en ahorro e inversión ({p}\u202f% de tus ingresos).',
     wsbud_oneoff_add:     'Puntual',
     wsbud_oneoff_hint:    'Un gasto de una sola vez, en su mes. Por ejemplo, el seguro de la casa.',
     wsbud_oneoff_ph:      'Seguro de la casa',
@@ -7795,13 +7807,13 @@ const T = {
     // §A/§B — los supuestos de una proyección, dichos por su nombre.
     wstool_res_initial:        'Capital inicial',
     wstool_asm_title:          'Supuestos de este cálculo',
-    wstool_asm_rate:           'Rentabilidad supuesta: {r}% anual',
+    wstool_asm_rate:           'Rentabilidad supuesta: {r}\u202f% anual',
     wstool_asm_conv_effective: 'Tasa anual efectiva',
     wstool_asm_conv_nominal:   'Tasa anual nominal con capitalización mensual',
     wstool_asm_timing_end:     'Aportación al final de cada mes',
     wstool_asm_timing_begin:   'Aportación al principio de cada mes',
-    wstool_asm_cost:           'Costes: {c}% anual sobre el capital ⇒ {n}% neto',
-    wstool_asm_infl:           'Inflación supuesta: {i}% anual constante',
+    wstool_asm_cost:           'Costes: {c}\u202f% anual sobre el capital ⇒ {n}\u202f% neto',
+    wstool_asm_infl:           'Inflación supuesta: {i}\u202f% anual constante',
     wstool_asm_real:           'En dinero de hoy: {v}',
     wstool_asm_missing:        'Hay campos sin rellenar: no se han tomado como cero, simplemente no se han supuesto.',
     wstool_res_interest:  'Crecimiento generado',
@@ -7845,16 +7857,16 @@ const T = {
     // opinión sobre las finanzas del usuario presentada como medición, y no hay
     // criterio documentado que los respalde. Se dice la proporción y su denominador.
     wstool_bud_na:            'no aplicable',
-    wstool_bud_read_neutral:  'Según tu presupuesto, te queda el {r}% de tus ingresos.',
+    wstool_bud_read_neutral:  'Según tu presupuesto, te queda el {r}\u202f% de tus ingresos.',
     wstool_bud_read_deficit:  'Según tu presupuesto, tus gastos superan tus ingresos en {d}.',
     wstool_bud_read_noincome: 'Sin ingresos declarados, la proporción de ahorro no se puede calcular.',
     wstool_bud_basis_title:   'Cómo se lee este presupuesto',
     wstool_bud_basis_plan:    'Son cifras de TU PRESUPUESTO, no un saldo bancario: Aurix no lee tu cuenta.',
     wstool_bud_basis_denom:   'La proporción de ahorro es sobre los INGRESOS declarados: (ingresos − gastos) / ingresos.',
     wstool_bud_basis_notcat:  'El disponible no es una categoría de gasto, así que no aparece en el reparto.',
-    wstool_bud_read_high: r => `Ahorras el ${r}% de tus ingresos. Margen sólido.`,
-    wstool_bud_read_mid:  r => `Ahorras el ${r}% de tus ingresos. Vas por buen camino.`,
-    wstool_bud_read_low:  r => `Ahorras el ${r}% de tus ingresos. Hay margen para mejorar.`,
+    wstool_bud_read_high: r => `Ahorras el ${r}\u202f% de tus ingresos. Margen sólido.`,
+    wstool_bud_read_mid:  r => `Ahorras el ${r}\u202f% de tus ingresos. Vas por buen camino.`,
+    wstool_bud_read_low:  r => `Ahorras el ${r}\u202f% de tus ingresos. Hay margen para mejorar.`,
     wstool_bud_read_none: 'No te queda margen este mes. Revisa los gastos mayores.',
     // WS.8 — Trade Journal tool
     wstool_save_journal:  'Guardar diario',
@@ -8065,15 +8077,15 @@ const T = {
     wsloan_ins_interest: pct => `El ${pct} del coste total serán intereses.`,
     wsnum_malformed:   'Número no válido. Usa una sola coma para los decimales.',
     wsnum_negative:    'No puede ser negativo.',
-    wsnum_over100:     'Debe estar entre 0 y 100 %.',
-    wsnum_unrealistic: 'Poco realista: más del 30 % al año.',
+    wsnum_over100:     'Debe estar entre 0 y 100\u202f%.',
+    wsnum_unrealistic: 'Poco realista: más del 30\u202f% al año.',
     wsnum_empty:       'Campo vacío: se calcula con 0.',
     wsnum_chars:       'Sólo cifras: sin letras ni símbolos.',
     wsnum_max_amount:  'Máximo 1.000.000.000.',
     wsnum_max_years:   'Máximo 100 años.',
     wsnum_stale:       'Los resultados no están actualizados: corrige los datos en rojo.',
     wsloan_ins_term:    (y, amt) => `Reducir ${y} años el plazo ahorra aproximadamente ${amt}.`,
-    // §G — «un punto porcentual», no «un 1 %»: la simulación suma 1 pp al tipo
+    // §G — «un punto porcentual», no «un 1\u202f%»: la simulación suma 1 pp al tipo
     // (3,5 → 4,5), no lo multiplica por 1,01. Son dos cosas distintas y la frase
     // anterior decía la que NO se calcula.
     // Cierre Workspace §8 — el ejemplo usa el TIPO ACTUAL del préstamo, no un 3,5 fijo.
@@ -8309,7 +8321,7 @@ const T = {
     monthlyIncome:     'Ingresos mensuales',
     totalMonthlyIncome:'Ingresos mensuales totales',
     noIncome:          'Sin ingresos',
-    reWhyExcluded:     'Tus inmuebles se muestran aparte y no suman a tu patrimonio invertible: su valor lo estimas tú, no cotiza y no se vende en un clic. Así el total refleja lo que puedes mover hoy.',
+    reWhyExcluded:     'Tus inmuebles se muestran aparte y no suman a tu cartera: su valor lo estimas tú, no cotiza y no se vende en un clic. Así el total refleja lo que puedes mover hoy.',
     // Insights misc strings
     defaultPortfolio:  'la cartera',
     oneAsset:          'un activo',
@@ -8321,9 +8333,9 @@ const T = {
     insightsHistory:   'Historial',
     insightsNoTx:      'Aún no hay transacciones',
     // Insights ambient (templated)
-    ambientDominant:    (name, pct) => `${name} ${pct}% de la cartera. Peso dominante.`,
-    ambientGains:       (name, pct) => `${name} +${pct}%. Beneficios sobre la mesa.`,
-    ambientCategory:    (label, pct) => `${label} ${pct}% de la cartera. Exposición alta.`,
+    ambientDominant:    (name, pct) => `${name} ${pct}\u202f% de tu cartera. Peso dominante.`,
+    ambientGains:       (name, pct) => `${name} +${pct}\u202f%. Beneficios sobre la mesa.`,
+    ambientCategory:    (label, pct) => `${label} ${pct}\u202f% de tu cartera. Exposición alta.`,
     ambientOpenPos:     count => `${count} posiciones abiertas. Distribución activa.`,
     // Insights empty-state pool
     insightsEmptyAdd:   'Añade activos para comenzar a recibir insights.',
@@ -8371,14 +8383,14 @@ const T = {
     wsExposureLabel:         'Exposición',
     wsVolatility:            'Volatilidad',
     wsTopAssetFallback:      'Activo principal',
-    wsConcentrationAbove:    (sym, pct) => `${sym} concentración por encima de ${pct}%`,
-    wsDominantWeight:        (sym, pct) => `${sym} peso dominante (${pct}%)`,
+    wsConcentrationAbove:    (sym, pct) => `${sym} concentración por encima de ${pct}\u202f%`,
+    wsDominantWeight:        (sym, pct) => `${sym} peso dominante (${pct}\u202f%)`,
     wsLowDiversification:    count => `Baja diversificación (${count} posiciones)`,
     wsDataPartial:           'Datos parciales: hay posiciones sin valorar',
     wsBalancedExposure:      'Exposición equilibrada',
-    wsCryptoExposureHigh:    pct => `Exposición cripto elevada (${pct}%)`,
-    wsCryptoExposureMid:     pct => `Exposición cripto ${pct}%`,
-    wsEquityWeight:          pct => `Peso renta variable ${pct}%`,
+    wsCryptoExposureHigh:    pct => `Exposición cripto elevada (${pct}\u202f%)`,
+    wsCryptoExposureMid:     pct => `Exposición cripto ${pct}\u202f%`,
+    wsEquityWeight:          pct => `Peso renta variable ${pct}\u202f%`,
     wsExposureNormal:        'Exposición dentro del rango normal',
     wsSensitivityIncreased:  'Sensibilidad de cartera elevada',
     wsModerateVolatility:    'Volatilidad moderada',
@@ -8442,9 +8454,9 @@ const T = {
     ws_diag_status_none:     'Liquidez limitada',
     ws_diag_status_ok:       'OK',
     ws_diag_ctx_div:         (n, c) => `${n} ${n === 1 ? 'activo' : 'activos'} · ${c} ${c === 1 ? 'categoría' : 'categorías'}`,
-    ws_diag_ctx_liq_none:    '0% registrado',
-    ws_diag_ctx_liq_pct:     pct => `${pct}% en liquidez`,
-    ws_diag_ctx_conc_top:    (ticker, pct) => `${ticker} ${pct}%`,
+    ws_diag_ctx_liq_none:    '0\u202f% registrado',
+    ws_diag_ctx_liq_pct:     pct => `${pct}\u202f% en liquidez`,
+    ws_diag_ctx_conc_top:    (ticker, pct) => `${ticker} ${pct}\u202f%`,
     ws_diag_ctx_conc_low:    'Reparto saludable',
     ws_diag_ctx_perf_initial:'Sin histórico suficiente',
     ws_diag_ctx_perf_strong: name => `${name} liderando`,
@@ -8503,11 +8515,11 @@ const T = {
     ws_intel_liq_none:       'Limitada',
     ws_intel_liq_none_sub:   'Sin margen inmediato',
     ws_intel_liq_thin:       'Ajustada',
-    ws_intel_liq_thin_sub:   pct => `${pct}% disponible · margen reducido`,
+    ws_intel_liq_thin_sub:   pct => `${pct}\u202f% disponible · margen reducido`,
     ws_intel_liq_ok:         'Equilibrada',
-    ws_intel_liq_ok_sub:     pct => `${pct}% disponible para nuevas decisiones`,
+    ws_intel_liq_ok_sub:     pct => `${pct}\u202f% disponible para nuevas decisiones`,
     ws_intel_liq_high:       'Alta',
-    ws_intel_liq_high_sub:   pct => `${pct}% sin desplegar`,
+    ws_intel_liq_high_sub:   pct => `${pct}\u202f% sin desplegar`,
     // concentration states (used in dimensions card)
     ws_intel_conc_low:       'Equilibrada',
     ws_intel_conc_mod:       'Moderada',
@@ -8521,12 +8533,12 @@ const T = {
     ws_intel_dim_diversification:     'Diversificación',
     ws_intel_dim_diversification_why: (n, c) => `Distribuyes capital entre ${n} ${n === 1 ? 'activo' : 'activos'} y ${c} ${c === 1 ? 'categoría' : 'categorías'}.`,
     ws_intel_dim_liquidity:           'Liquidez',
-    ws_intel_dim_liquidity_why_none:  '0% del patrimonio disponible inmediatamente.',
+    ws_intel_dim_liquidity_why_none:  '0\u202f% del patrimonio disponible inmediatamente.',
     // WORKSPACE-LIQUIDITY-LOGIC-1: aligned with the new liquidity hero
     // so card and headline read the same story.
-    ws_intel_dim_liquidity_why_pct:   pct => `Mantienes un ${pct}% en liquidez disponible.`,
+    ws_intel_dim_liquidity_why_pct:   pct => `Mantienes un ${pct}\u202f% en liquidez disponible.`,
     ws_intel_dim_concentration:       'Concentración',
-    ws_intel_dim_concentration_why:   (name, pct) => `${name} concentra el ${pct}% del peso total.`,
+    ws_intel_dim_concentration_why:   (name, pct) => `${name} concentra el ${pct}\u202f% del peso total.`,
     ws_intel_dim_concentration_why_none: 'Reparto sin un asset dominante.',
     ws_intel_dim_performance:         'Rendimiento',
     ws_intel_dim_performance_why_initial: 'Todavía no hay histórico suficiente para una lectura representativa.',
@@ -8539,13 +8551,13 @@ const T = {
     ws_intel_hero_single_explanation: 'Con una sola posición tu evolución total reproduce exactamente el movimiento de ese activo.',
     ws_intel_hero_single_hint:        'Diversificar reduce sorpresas y mejora resiliencia.',
     ws_intel_hero_conc_title:         name => `Concentración relevante en ${name}`,
-    ws_intel_hero_conc_summary:       (name, pct) => `${name} representa el ${pct}% de tu cartera.`,
+    ws_intel_hero_conc_summary:       (name, pct) => `${name} representa el ${pct}\u202f% de tu cartera.`,
     ws_intel_hero_conc_explanation:   'Una parte importante de tu rendimiento dependerá del movimiento de un único activo.',
     ws_intel_hero_conc_hint:          'Revisa el equilibrio cuando puedas.',
     ws_intel_hero_conc_mod_title:     name => `${name} pesa por encima del resto`,
-    ws_intel_hero_conc_mod_summary:   (name, pct) => `${name} representa el ${pct}% del total registrado.`,
+    ws_intel_hero_conc_mod_summary:   (name, pct) => `${name} representa el ${pct}\u202f% del total registrado.`,
     ws_intel_hero_crypto_title:       'Exposición elevada a cripto',
-    ws_intel_hero_crypto_summary:     pct => `Cripto representa el ${pct}% del patrimonio.`,
+    ws_intel_hero_crypto_summary:     pct => `Cripto representa el ${pct}\u202f% del patrimonio.`,
     ws_intel_hero_crypto_explanation: 'Las decisiones de mercado en cripto influirán más que las del resto de tu estructura.',
     // WORKSPACE-COHERENCE-1: every hero now answers qué pasa / por qué
     // importa / qué mirar después. Hint owns the third slot.
@@ -8559,7 +8571,7 @@ const T = {
     // frame it as concentration or dominance — we describe what it
     // enables (flexibility, opportunity, less forced selling).
     ws_intel_hero_liq_rel_title:      'Liquidez relevante',
-    ws_intel_hero_liq_rel_summary:    pct => `Mantienes un ${pct}% en liquidez disponible.`,
+    ws_intel_hero_liq_rel_summary:    pct => `Mantienes un ${pct}\u202f% en liquidez disponible.`,
     ws_intel_hero_liq_rel_explanation:'Una parte importante de tu patrimonio está disponible para oportunidades o imprevistos.',
     ws_intel_hero_liq_rel_hint:       'Esto aporta margen para nuevas decisiones y reduce necesidad de vender activos.',
     ws_intel_hero_resilient_title:    'Estructura equilibrada',
@@ -8583,21 +8595,21 @@ const T = {
     // stock — illiquid, long-term, stable in price. We talk about
     // liquidity and flexibility, never "overexposure".
     ws_intel_hero_re_title:           'Patrimonio apoyado en inmuebles',
-    ws_intel_hero_re_summary:         pct => `Los inmuebles representan ${pct}% de tu patrimonio.`,
+    ws_intel_hero_re_summary:         pct => `Los inmuebles representan ${pct}\u202f% de tu patrimonio.`,
     ws_intel_hero_re_explanation:     'Esto puede aportar estabilidad, pero reduce liquidez y flexibilidad si necesitas mover capital rápidamente.',
     ws_intel_hero_re_hint:            'Esta concentración es habitual cuando el patrimonio incluye vivienda o inmuebles de inversión.',
-    ws_intel_hero_re_liquid_hint:     (lpct, lval) => `Cartera líquida disponible: ${lpct}% (~${lval}).`,
+    ws_intel_hero_re_liquid_hint:     (lpct, lval) => `Cartera líquida disponible: ${lpct}\u202f% (~${lval}).`,
     // deep signals (institutional intelligence rows)
     ws_intel_signal_concentration:               'Concentración',
     ws_intel_signal_concentration_title:         name => `${name} domina el peso de la cartera`,
     ws_intel_signal_concentration_title_none:    'Reparto sin un líder claro',
-    ws_intel_signal_concentration_explanation:   (name, pct) => `Tu evolución total responderá especialmente a movimientos de ${name} (${pct}% del peso).`,
+    ws_intel_signal_concentration_explanation:   (name, pct) => `Tu evolución total responderá especialmente a movimientos de ${name} (${pct}\u202f% del peso).`,
     ws_intel_signal_concentration_explanation_none: 'Ningún activo concentra el rendimiento agregado.',
     // WORKSPACE-LIQUIDITY-LOGIC-1: framing for portfolios where cash is
     // present and the concentration narrative must read against the
     // invested subset rather than the full mix.
     ws_intel_signal_concentration_title_invested: name => `Entre los activos invertidos, ${name} es la mayor posición`,
-    ws_intel_signal_concentration_explanation_invested: (name, pct) => `${name} representa el ${pct}% de tu patrimonio (liquidez aparte).`,
+    ws_intel_signal_concentration_explanation_invested: (name, pct) => `${name} representa el ${pct}\u202f% de tu patrimonio (liquidez aparte).`,
     ws_intel_signal_diversification:              'Diversificación',
     ws_intel_signal_diversification_title_strong: 'Cobertura razonable entre categorías',
     ws_intel_signal_diversification_title_mid:    'Diversificación intermedia',
@@ -8605,9 +8617,9 @@ const T = {
     ws_intel_signal_diversification_explanation:  (n, c) => `Tu cartera incluye ${n} ${n === 1 ? 'activo' : 'activos'} repartidos entre ${c} ${c === 1 ? 'categoría' : 'categorías'}.`,
     ws_intel_signal_liquidity:                    'Liquidez',
     ws_intel_signal_liquidity_title_none:         'Sin reserva inmediata',
-    ws_intel_signal_liquidity_title_pct:          pct => `Reserva del ${pct}% del patrimonio`,
+    ws_intel_signal_liquidity_title_pct:          pct => `Reserva del ${pct}\u202f% del patrimonio`,
     ws_intel_signal_liquidity_explanation_none:   'Toda tu cartera está invertida; cualquier nueva decisión requiere reasignar.',
-    ws_intel_signal_liquidity_explanation_pct:    pct => `Mantienes ${pct}% en liquidez como margen de maniobra.`,
+    ws_intel_signal_liquidity_explanation_pct:    pct => `Mantienes ${pct}\u202f% en liquidez como margen de maniobra.`,
     ws_intel_signal_performance:                  'Rendimiento',
     // WORKSPACE-COHERENCE-1: clearer, less clinical framing.
     ws_intel_signal_performance_title_initial:    'Aún no hay histórico suficiente para una lectura fiable.',
@@ -8827,7 +8839,7 @@ const T = {
     pw_monthly:        'Mensual',
     pw_per_year:       'al año',
     pw_per_month:      'al mes',
-    pw_annual_note: (perMonth, pct) => `Solo ${perMonth} al mes · ahorras un ${pct}%`,
+    pw_annual_note: (perMonth, pct) => `Solo ${perMonth} al mes · ahorras un ${pct}\u202f%`,
     // Lo que se COBRA y cada cuánto, antes de pulsar: el total anual no puede confundirse con un precio mensual.
     pw_billed_year: (amount) => `Un único pago de ${amount} al año.`,
     pw_context:        (name) => `«${name}» forma parte de Premium.`,
@@ -9231,13 +9243,13 @@ const T = {
     // so the drill-down reads like a brief from an analyst, not a
     // dashboard widget.
     catHeroSummary: {
-      crypto:      pct => `Cripto representa el ${pct}% de tu patrimonio.`,
-      stock:       pct => `Acciones representan el ${pct}% de tu cartera.`,
-      etf:         pct => `Fondos y ETFs representan el ${pct}% de tu cartera.`,
-      metal:       pct => `Metales representan el ${pct}% de tu patrimonio.`,
-      real_estate: pct => `Inmuebles representan el ${pct}% de tu patrimonio.`,
-      cash:        pct => `Liquidez representa el ${pct}% de tu patrimonio.`,
-      other:       pct => `Otros activos representan el ${pct}% de tu patrimonio.`,
+      crypto:      pct => `Cripto representa el ${pct}\u202f% de tu patrimonio.`,
+      stock:       pct => `Acciones representan el ${pct}\u202f% de tu cartera.`,
+      etf:         pct => `Fondos y ETFs representan el ${pct}\u202f% de tu cartera.`,
+      metal:       pct => `Metales representan el ${pct}\u202f% de tu patrimonio.`,
+      real_estate: pct => `Inmuebles representan el ${pct}\u202f% de tu patrimonio.`,
+      cash:        pct => `Liquidez representa el ${pct}\u202f% de tu patrimonio.`,
+      other:       pct => `Otros activos representan el ${pct}\u202f% de tu patrimonio.`,
     },
     catHeroInsight: {
       cryptoTop:   name => `${name} concentra la mayor parte de tu exposición.`,
@@ -9258,7 +9270,7 @@ const T = {
     // canonical Spanish label for the lead holding — calmer + more
     // institutional than "Mayor", which colloquially sounds like "the
     // bigger one" rather than "the leading position".
-    catHeroPctChip:   pct => `${pct}% cartera`,
+    catHeroPctChip:   pct => `${pct}\u202f% cartera`,
     catHeroTopChip:   name => `Principal: ${name}`,
     // CATEGORY-HERO-PREMIUM-FINAL: institutional metadata rail labels.
     // The new caption+value structure replaces the flat chips so the
@@ -9268,8 +9280,8 @@ const T = {
     catHeroLabelTop:   'Principal',
     catHeroValueCount: n => String(n),
     // FINAL-MOBILE-POLISH-1 — consumer-premium chip units. Mobile
-    // collapses the enterprise "EXPOSICIÓN 13%" caption stack into
-    // a single inline phrase ("13% cartera", "2 activos") that
+    // collapses the enterprise "EXPOSICIÓN 13\u202f%" caption stack into
+    // a single inline phrase ("13\u202f% cartera", "2 activos") that
     // reads less like a dashboard and more like a premium investing
     // product. Desktop keeps the formal caption above the value.
     catHeroChipPctUnit:   'de tu cartera',
@@ -9354,7 +9366,7 @@ const T = {
     signalRealEstateBody:        'Tu patrimonio está muy apoyado en inmuebles.',
     signalRealEstateBodyMobile:  'Peso inmobiliario alto',
     signalRealEstateCta:         'Ver análisis',
-    signalRealEstateLiquidBody:  pct => `Cartera líquida disponible: ${pct}% del patrimonio.`,
+    signalRealEstateLiquidBody:  pct => `Cartera líquida disponible: ${pct}\u202f% del patrimonio.`,
     // SIGNAL-MOBILE-2: short copy used on viewports ≤640px so the
     // mobile signal bar never ellipses meaning away. Each kind has a
     // 1–3 word version that still conveys the awareness.
@@ -9388,9 +9400,9 @@ const T = {
     healthDisclaimer:            'Esto no es una recomendación financiera.',
     healthCtaWorkspace:          'Ver Espacio',
     healthCtaClose:              'Cerrar',
-    healthCtxConcentration:      (name, pct) => `${name} representa el ${pct}% de tu cartera.`,
-    healthCtxCrypto:             pct         => `Cripto representa el ${pct}% de tu cartera.`,
-    healthCtxCash:               pct         => `La liquidez representa el ${pct}% de tu cartera.`,
+    healthCtxConcentration:      (name, pct) => `${name} representa el ${pct}\u202f% de tu cartera.`,
+    healthCtxCrypto:             pct         => `Cripto representa el ${pct}\u202f% de tu cartera.`,
+    healthCtxCash:               pct         => `La liquidez representa el ${pct}\u202f% de tu cartera.`,
     healthCtxSingle:             (name, cat) => `Tu único activo es ${name} (${cat}). Añadir otro activo reduce la dependencia de un solo movimiento.`,
     healthCtxPerformance:        (name, ch)  => `Tu activo más fuerte es ${name} (${ch}). Está empujando el rendimiento del conjunto.`,
     healthCtxLoss:               (name, ch)  => `Tu activo más débil es ${name} (${ch}). Está bajo presión respecto al resto.`,
@@ -9411,9 +9423,9 @@ const T = {
     healthMetricLiquidityLabel:  'liquidez',
     healthMetricNone:            'sin',
     healthCardConcentrationTitle: 'Concentración',
-    healthCardConcentrationBody:  (name, pct) => `${name} representa el ${pct}% de tu cartera.`,
+    healthCardConcentrationBody:  (name, pct) => `${name} representa el ${pct}\u202f% de tu cartera.`,
     healthCardCategoryTitle:      'Categoría principal',
-    healthCardCategoryBody:       (label, pct) => `${label} representa el ${pct}% de tu cartera.`,
+    healthCardCategoryBody:       (label, pct) => `${label} representa el ${pct}\u202f% de tu cartera.`,
     healthCardDiversificationTitle: 'Diversificación',
     healthCardDiversificationBody:  (n, c) => `Tu portfolio tiene ${n} ${n === 1 ? 'activo' : 'activos'} y ${c} ${c === 1 ? 'categoría' : 'categorías'}.`,
     healthCardSingleBody:         (name) => `Tu única posición es ${name}. Añadir otro activo reduce la dependencia de un solo movimiento.`,
@@ -9425,7 +9437,7 @@ const T = {
     healthScoreExplainHigh:       'Tu cartera presenta riesgos importantes que conviene revisar.',
     healthCardLiquidityTitle:     'Liquidez',
     healthCardLiquidityBodyNone:  'No hay liquidez registrada.',
-    healthCardLiquidityBodyHigh:  pct => `Mantienes ${pct}% en liquidez.`,
+    healthCardLiquidityBodyHigh:  pct => `Mantienes ${pct}\u202f% en liquidez.`,
     healthCardPerformanceTitle:   'Rendimiento',
     healthCardPerformanceBody:    (name, ch) => `${name} (${ch}) está empujando el rendimiento.`,
     healthCardLossTitle:          'Presión',
@@ -9434,7 +9446,7 @@ const T = {
   },
   en: {
     // Summary
-    totalValue:      'Portfolio value',   // no «Net worth»: la cifra excluye inmuebles (patrimonio invertible)
+    totalValue:      'Portfolio value',   // no «Net worth»: la cifra excluye inmuebles (cartera)
     privHide:        'Hide amounts',
     rpt_week:        'Your weekly report',
     rpt_month:       'Your monthly report',
@@ -9446,7 +9458,7 @@ const T = {
     rpt_ret_m:       'Return this month',
     rpt_ret_none:    'Not yet certified for this period',
     rpt_ret_note:    'Excluding money you add or withdraw.',
-    rpt_value:       (a, b) => `Your investable wealth went from ${a} to ${b}.`,
+    rpt_value:       (a, b) => `Your portfolio went from ${a} to ${b}.`,
     rpt_flow_in:     x => `Net capital added in the period: ${x}.`,
     rpt_flow_out:    x => `Net capital withdrawn in the period: ${x}.`,
     rpt_changes:     'What changed most',
@@ -9467,8 +9479,8 @@ const T = {
     rpt_h_flat_act:   w => `A steady ${w ? 'week' : 'month'}, with decisions on your portfolio.`,
     rpt_h_none:       w => w ? 'Your week, in brief.' : 'Your month, in brief.',
     rpt_k_money:      'Where the change came from',
-    rpt_s_value:      (a, b) => `Your investable wealth went from ${a} to ${b}.`,
-    rpt_s_same:       a => `Your investable wealth held at ${a}.`,
+    rpt_s_value:      (a, b) => `Your portfolio went from ${a} to ${b}.`,
+    rpt_s_same:       a => `Your portfolio held at ${a}.`,
     rpt_a_mkt:        () => 'There were no net contributions or withdrawals, so the change reflects only how your investments performed.',
     rpt_a_calm:       () => 'No net contributions or withdrawals, and your investments were practically flat.',
     rpt_a_in_up:      (x, r) => `You added ${x} and, net of that contribution, your investments returned ${r}.`,
@@ -10301,11 +10313,11 @@ const T = {
     int_exec_illiquid:       'It combines liquid and illiquid assets: this adds stability, but reduces flexibility.',
     int_signals_title: 'Relevant signals',
     int_sig_concAsset_title:  'Single-asset concentration',
-    int_sig_concAsset_body:   (name, pct) => `${name} represents around ${pct}% of your investable wealth.`,
+    int_sig_concAsset_body:   (name, pct) => `${name} represents around ${pct}% of your portfolio.`,
     int_sig_concCat_title:    'Category concentration',
-    int_sig_concCat_body:     (label, pct) => `${label} concentrates around ${pct}% of your investable wealth.`,
+    int_sig_concCat_body:     (label, pct) => `${label} concentrates around ${pct}% of your portfolio.`,
     int_sig_crypto_title:     'High crypto exposure',
-    int_sig_crypto_body:      pct => `Crypto represents around ${pct}% of your investable wealth.`,
+    int_sig_crypto_body:      pct => `Crypto represents around ${pct}% of your portfolio.`,
     int_sig_realEstate_title: 'Real estate on record',
     int_sig_realEstate_body:  'Your real estate stays outside the investable-wealth analysis.',
     int_sig_highLiq_title:    'High liquidity',
@@ -10321,11 +10333,11 @@ const T = {
     int_sig_balanced_title:   'Balanced portfolio',
     int_sig_balanced_body:    'No meaningful concentrations were detected in your wealth.',
     int_drivers_title: 'Key drivers',
-    int_drivers_topAsset: (name, pct) => `Your largest position is ${name}, at ${pct}% of investable wealth.`,
-    int_drivers_topCat:   (label, pct) => `Your largest exposure is in ${label}, at ${pct}% of investable wealth.`,
-    int_drivers_top3:     pct => `${pct}% of your investable wealth depends on your 3 largest positions.`,
+    int_drivers_topAsset: (name, pct) => `Your largest position is ${name}, at ${pct}% of portfolio.`,
+    int_drivers_topCat:   (label, pct) => `Your largest exposure is in ${label}, at ${pct}% of portfolio.`,
+    int_drivers_top3:     pct => `${pct}% of your portfolio depends on your 3 largest positions.`,
     int_liq_title:     'Investable liquidity',
-    int_liq_immediate: pct => `Your immediate liquidity represents approximately ${pct}% of your investable wealth.`,
+    int_liq_immediate: pct => `Your immediate liquidity represents approximately ${pct}% of your portfolio.`,
     int_re_note:       'Real estate on record, kept outside the investable analysis.',
     int_liq_illiquid:  'A meaningful part of your wealth is held in less-liquid assets.',
     int_liq_cash:      'Cash',
@@ -10398,12 +10410,12 @@ const T = {
     intel_d_apparent:      (pos, eff) => `You hold ${pos} positions, but your weight is spread as if you held ${eff}.`,
     intel_h_apparent_top3: (n, names, rest) => rest === 1 ? `${names[0]}, ${names[1]} and ${names[2]} outweigh your other investment.` : `${names[0]}, ${names[1]} and ${names[2]} outweigh your other ${rest} investments combined.`,
     intel_h_apparent:      n => `You hold ${n} investments, but your invested money sits in just a few.`,
-    intv6_h_liquidity:     p => `${p} of your financial portfolio is in cash.`,
-    intv872_h_struct:      (n, p) => `${n} holds ${p} of your financial portfolio`,
+    intv6_h_liquidity:     p => `${p} of your portfolio is in cash.`,
+    intv872_h_struct:      (n, p) => `${n} holds ${p} of your portfolio`,
     intel_d_conc_rising:   pct => `Your main position now weighs ${pct}% and has crossed the concentration threshold.`,
     intel_d_capital:       'Your wealth rose on the cash you recorded, not on market return.',
     intel_d_intent:        pct => `You said preserving is your priority, and today one position weighs ${pct}%.`,
-    intel_d_liq_need:      (win, a, b, asof) => `You said you will need liquidity. Over ${win}, your cash went from ${a} to ${b} of your financial portfolio${asof}.`,
+    intel_d_liq_need:      (win, a, b, asof) => `You said you will need liquidity. Over ${win}, your cash went from ${a} to ${b} of your portfolio${asof}.`,
     intel_d_combined:      n => `${n} readings moved at the same time. Individually none stood out.`,
     intel_q_conc_intent:   name => `Is your position in ${name} an exposure you chose on purpose?`,
     intel_q_conc_why:      'The figure does not change. What changes is Aurix no longer flagging it as an oversight.',
@@ -10484,9 +10496,9 @@ const T = {
     intcc_band_limited:   'Limited',
     intcc_band_empty:     '—',
     intcc_hs_clean:       'Your portfolio shows solid diversification and balance.',
-    intcc_hs_conc1_high:  'A single position holds a large share of your investable wealth.',
+    intcc_hs_conc1_high:  'A single position holds a large share of your portfolio.',
     intcc_hs_conc1_mid:   'Your largest position carries a notable weight.',
-    intcc_hs_conc3_high:  'Your three largest positions hold almost all of your investable wealth.',
+    intcc_hs_conc3_high:  'Your three largest positions hold almost all of your portfolio.',
     intcc_hs_div_low:     'Your wealth is spread across very few categories.',
     intcc_hs_div_mid:     'Diversification across categories is still limited.',
     intcc_hs_crypto_high: 'Crypto exposure is high.',
@@ -10494,7 +10506,7 @@ const T = {
     intcc_hs_liq_zero:    'You hold no immediate liquidity.',
     intcc_hs_liq_low:     'Your immediate liquidity is very low.',
     intcc_hs_liq_idle:    'You hold a high proportion in cash.',
-    intcc_hs_single:      'Your investable wealth rests on a single position.',
+    intcc_hs_single:      'Your portfolio rests on a single position.',
     intcc_slv_title:   'Since your last visit',
     intcc_slv_empty:   'Aurix is building your wealth history. Soon you will see the most relevant changes here.',
     intcc_slv_more:    n => `+${n} more ${n === 1 ? 'change' : 'changes'}`,
@@ -10523,7 +10535,7 @@ const T = {
     intv19_h_tag_div:      'Limited diversification',
     intv19_h_tag_improve:  'Split could improve',
     intv19_h_tag_balanced: 'Balanced split',
-    intv18_health_cause: (name, pct) => `Today it is held back by ${name}, at ${pct} of your financial portfolio.`,
+    intv18_health_cause: (name, pct) => `Today it is held back by ${name}, at ${pct} of your portfolio.`,
     intv18_health_cause_declared: (name, pct) => `It is narrowed by ${name}, at ${pct}, and you told us that concentration is your own decision.`,
     intv7_axis_unavailable: 'no data',
     intv7_axis_span_days: (n) => `${n}d measured`,
@@ -10535,31 +10547,31 @@ const T = {
     intv7_stab_meaning: 'Stability = the percentage of its peak your portfolio kept at its worst moment, with contributions and withdrawals neutralised.',
     intcc_drivers_title: 'Key drivers',
     intcc_drv_explain_asset: name => `Your largest investment is ${name}.`,
-    intv6_drv_liquidity: pct => `Cash makes up ${pct} of your financial portfolio.`,
+    intv6_drv_liquidity: pct => `Cash makes up ${pct} of your portfolio.`,
     intv7_drv_liq_aside: pct => `Cash (${pct}) is left out of the ranking: it is not an investment.`,
     intcc_drv_explain_cash:  (name, pct) => `Your largest current position is cash in ${name} (${pct}%). It adds stability and the capacity to seize opportunities.`,
     intcc_drv_kind_eng:  'Exposure',
     intcc_drv_kind_liq:  'Liquidity',
     intcc_drv_none:      'Not enough positions yet to identify your key drivers.',
-    intv15_drv_dependency: (n, pct) => `Your ${n} largest investments hold ${pct} of your financial portfolio.`,
-    intv15_drv_category: (label, pct) => `By investment class, the largest is ${label}, at ${pct} of your financial portfolio.`,
+    intv15_drv_dependency: (n, pct) => `Your ${n} largest investments hold ${pct} of your portfolio.`,
+    intv15_drv_category: (label, pct) => `By investment class, the largest is ${label}, at ${pct} of your portfolio.`,
     intcc_explore_title: 'Explore your wealth',
     intcc_explore_hint:  'Tap a question to see the answer.',
     intcc_q_movers:        'What moves my wealth most?',
     intcc_q_concentration: 'Where am I concentrated?',
     intcc_q_liquidity:     'Do I have enough liquidity?',
     intcc_q_watch:         'What should I watch?',
-    intcc_x_movers:      (name, pct) => `Your largest market exposure is ${name}, at around ${pct}% of your investable wealth.`,
+    intcc_x_movers:      (name, pct) => `Your largest market exposure is ${name}, at around ${pct}% of your portfolio.`,
     intcc_x_movers_cash: (name, pct) => `Your largest current position is cash in ${name} (${pct}%). It adds stability and the capacity to seize opportunities, though it doesn't drive return.`,
     intcc_x_movers_none: 'Not enough positions yet to measure what moves your wealth.',
-    intcc_x_conc:        (name, pct) => `Your biggest concentration is in ${name}, at around ${pct}% of your investable wealth.`,
+    intcc_x_conc:        (name, pct) => `Your biggest concentration is in ${name}, at around ${pct}% of your portfolio.`,
     intcc_x_conc_ok:     "It doesn't look excessive if the rest is well distributed.",
     intcc_x_conc_high:   'Worth keeping in mind when weighing your overall balance.',
     intcc_x_conc_none:   'No notable concentration in a single position.',
-    intcc_x_liq_low:     pct => `Your liquidity is tight. It's around ${pct}% of your investable wealth, so it's worth watching.`,
-    intcc_x_liq_mid:     pct => `Your liquidity is moderate. It's around ${pct}% of your investable wealth.`,
-    intcc_x_liq_good:    pct => `Yes. Your immediate liquidity is around ${pct}% of your investable wealth — a comfortable level to react to opportunities or surprises.`,
-    intcc_x_liq_high:    pct => `Your liquidity is high. It's around ${pct}% of your investable wealth: it adds flexibility, though it may reduce growth exposure.`,
+    intcc_x_liq_low:     pct => `Your liquidity is tight. It's around ${pct}% of your portfolio, so it's worth watching.`,
+    intcc_x_liq_mid:     pct => `Your liquidity is moderate. It's around ${pct}% of your portfolio.`,
+    intcc_x_liq_good:    pct => `Yes. Your immediate liquidity is around ${pct}% of your portfolio — a comfortable level to react to opportunities or surprises.`,
+    intcc_x_liq_high:    pct => `Your liquidity is high. It's around ${pct}% of your portfolio: it adds flexibility, though it may reduce growth exposure.`,
     intcc_x_watch_none:  'No signals require special attention right now. Aurix will keep monitoring liquidity, concentration and diversification.',
     intcc_identity_title: 'Wealth profile',
     intcc_id_growth_t:     'Growth-oriented profile',
@@ -10584,13 +10596,13 @@ const T = {
     intcc_watch_clean: 'No priority signals right now. Aurix will keep watching liquidity, concentration and diversification.',
     intcc_watch_foot:  n => `${n} ${n === 1 ? 'area' : 'areas'} detected by Aurix Intelligence`,
     intcc_w_dep_t:    'Dependence on the main asset',
-    intcc_w_dep_b:    name => `A large part of your financial portfolio rests on ${name}.`,
+    intcc_w_dep_b:    name => `A large part of your portfolio rests on ${name}.`,
     intcc_w_liq_t:    'Reduced liquidity',
     intcc_w_liq_b:    'Your immediate liquidity is low relative to the rest of your wealth.',
     intcc_w_crypto_t: 'Crypto exposure',
-    intcc_w_crypto_b: pct => `Crypto is around ${pct}% of your financial portfolio.`,
+    intcc_w_crypto_b: pct => `Crypto is around ${pct}% of your portfolio.`,
     intcc_w_sector_t: 'Sector exposure',
-    intcc_w_sector_b: label => `${label} holds a relevant part of your investable wealth.`,
+    intcc_w_sector_b: label => `${label} holds a relevant part of your portfolio.`,
     intcc_w_div_t:    'Limited diversification',
     intcc_w_div_b:    'Your wealth is spread across very few categories.',
     intcc_timeline_title: 'Timeline',
@@ -10618,10 +10630,10 @@ const T = {
     intv6_k_eff_start: 'Spread at start', intv6_k_liq_start: 'Cash at start', intv6_k_liq_end: 'Cash at end',
     intv6_k_val_start: 'Starting value', intv6_k_val_end: 'Latest value', intv6_k_val_chg: 'Value change (incl. contributions)',
     intv875_k_ret: 'Return (excl. contributions)', intv875_ret_na: 'Not available',
-    intv876_h_value_up_ret: (l, p) => `${l}, your portfolio value rose, contributions included; without them, your return was ${p}.`,
-    intv876_h_value_down_ret: (l, p) => `${l}, your portfolio value fell, withdrawals included; without them, your return was ${p}.`,
-    intv876_h_value_up_nort: l => `${l}, your recorded portfolio value changed with contributions and withdrawals included. There is not enough data yet to tell how much was return.`,
-    intv876_h_value_down_nort: l => `${l}, your recorded portfolio value changed with contributions and withdrawals included. There is not enough data yet to tell how much was return.`,
+    intv876_h_value_up_ret: (l, p) => `${l}, the value rose; your return, excluding contributions and withdrawals, was ${p}.`,
+    intv876_h_value_down_ret: (l, p) => `${l}, the value fell; your return, excluding contributions and withdrawals, was ${p}.`,
+    intv876_h_value_up_nort: l => `${l}, the value changed with contributions and withdrawals included; the return can't be separated yet.`,
+    intv876_h_value_down_nort: l => `${l}, the value changed with contributions and withdrawals included; the return can't be separated yet.`,
     intv875_k_ret_help: 'What your investments gained or lost in this period, not counting money you added or withdrew.',
     intv22_h_liq_up: l => `${l}, cash took up more of your portfolio.`,
     intv22_h_liq_down: l => `${l}, cash took up less of your portfolio.`,
@@ -10651,7 +10663,7 @@ const T = {
     intv22_obs_note: n => `${n} recorded observations`,
     intv22_tip_obs: 'recorded observation',
     intv22_note_top: 'The percentage is the weight of the investment that led your portfolio at each observation.', intv22_note_return: '',
-    intv22_note_liquidity: 'It measures the weight of cash within your financial portfolio. Going up or down is neither good nor bad in itself.',
+    intv22_note_liquidity: 'It measures the weight of cash within your portfolio. Going up or down is neither good nor bad in itself.',
     intv22_note_value: 'It includes contributions and withdrawals: it is not return.',
     intv22_h_top_slight: (l, n) => `${l}, the weight of ${n}, your largest investment, barely changed.`,
     intv22_h_top_nearback: (l, n) => `${l}, the weight of ${n}, your largest investment, ended close to where it started after moving in between.`,
@@ -10669,7 +10681,7 @@ const T = {
     intv22_h_ret_back: l => `${l}, your investments ended where they started after moving in between, excluding contributions and withdrawals.`,
     intv22_note_effective: 'It is like holding that many positions of equal weight. It measures how your money is spread, not risk.',
     intv3_xq_split: (a, b) => `How much of my portfolio is in ${a} and ${b}?`,
-    intv3_xa_split: (t, a, pa, b, pb) => `${a} and ${b} together hold ${t} of your financial portfolio today.`,
+    intv3_xa_split: (t, a, pa, b, pb) => `${a} and ${b} together hold ${t} of your portfolio today.`,
     intv9_xa_split_ev: (a, pa, b, pb) => `${a}, ${pa}; ${b}, ${pb}.`,
     intv3_xq_cp: 'Am I spread across several investment classes, or do I still depend on a few investments?',
     intv3_xa_cp_both: (n, w3) => `Both at once: your invested money is in ${n} investment classes, but the weight still rests on your three largest investments.`,
@@ -10739,17 +10751,17 @@ const T = {
     intv21_today_mover_down: (n, p) => `${n}'s price fell ${p} in 24 h.`,
     intv21_today_mover_session_up: (n, p) => `${n}'s price rose ${p} in the last available session.`,
     intv21_today_mover_session_down: (n, p) => `${n}'s price fell ${p} in the last available session.`,
-    intv21_today_liq: p => `Cash is ${p} of your investable wealth.`,
-    intv21_today_liq_none: 'You have no cash recorded in your investable wealth.',
-    intv21_today_positions: n => `Your investable wealth is spread across ${n} ${n === 1 ? 'position' : 'positions'}.`,
+    intv21_today_liq: p => `Cash is ${p} of your portfolio.`,
+    intv21_today_liq_none: 'You have no cash recorded in your portfolio.',
+    intv21_today_positions: n => `Your portfolio is spread across ${n} ${n === 1 ? 'position' : 'positions'}.`,
     intv21_tags_aria: 'Key readings',
     intv3_tag_top3: p => `Top three investments: ${p}`,
     intv3_tag_class1: (c, p) => `${c}: ${p} of your portfolio`,
     intv3_tag_class2: (a, b, p) => `${a} and ${b}: ${p}`,
     intv3_tag_driver: n => `${n}, your portfolio's main move in 24 h`,
     intv51_tag_quote: (n, p, per) => `${n}: ${p} · ${per}`, intv51_p_24h: '24 h', intv51_p_session: 'last session',
-    intv51_today_weight: p => `${p} of your financial portfolio.`,
-    intv51_today_weight_tiny: 'Less than 0.1% of your financial portfolio.',
+    intv51_today_weight: p => `${p} of your portfolio.`,
+    intv51_today_weight_tiny: 'Less than 0.1% of your portfolio.',
     intv3_tag_quote: n => `${n} price`,
     intv3_tag_liq_up: w => `More weight in cash ${w}`,
     intv3_tag_liq_down: w => `Less weight in cash ${w}`,
@@ -10772,7 +10784,7 @@ const T = {
     intv21_evo_m_return: 'Return', intv21_evo_m_value: 'Value', intv21_evo_m_top: 'Largest position',
     intv21_evo_m_liquidity: 'Cash', intv21_evo_m_diversification: 'Diversification',
     intv21_evo_note_return: 'Cumulative return for the period, excluding contributions and withdrawals.',
-    intv21_evo_note_value: 'Value of your investable wealth. This is value, not return: it includes what you add or withdraw.',
+    intv21_evo_note_value: 'Value of your portfolio. This is value, not return: it includes what you add or withdraw.',
     intv21_evo_note_top: 'Weight of your largest position on each recorded date.',
     intv21_evo_note_liquidity: 'Weight of cash on each recorded date.',
     intv21_evo_note_diversification: 'How many equal-weight positions your spread amounts to on each recorded date.',
@@ -10789,26 +10801,38 @@ const T = {
     intv5_sim_lead: 'Choose a move and compare its effect on your main dependencies.',
     intv8_dep_kind: 'Dependency', intv8_dep_note: 'Uniform scenario on current weights; not a forecast.',
     intv8_dep_choose: 'Choose dependency',
-    intv5_sim_total: 'Your investable wealth would be', intv5_sim_total_now: 'Your investable wealth today:',
+    intv5_sim_total: 'Your portfolio would be', intv5_sim_total_now: 'Your portfolio today:',
     intv9_lead: 'Move the bar: simulate part of your portfolio rising or falling and see what everything would be worth.', intv9_cmp_title: 'Compare your three dependencies', intv9_row_w: w => `Weighs ${w}`, intv9_col_w: 'Weight', intv9_col_total: 'Moves your total', intv9_col_money: 'In money',
     intv9_sim_foot: 'This is a linear simulation on today’s weights, not a forecast.',
-    intv10_title: 'Your wealth, in other measures', intv10_lead: v => `What your investable wealth (${v}) is worth today, counted another way:`, intv10_gold_u: 'ounces of gold', intv10_gold_s: g => `about ${g} grams`, intv10_btc_u: 'bitcoin', intv10_btc_s: v => `1 bitcoin = ${v}`, intv10_spy_u: 'shares of an S&P 500 ETF', intv10_px: v => `at ${v} each`, intv10_foot: 'At today’s market prices: it changes every day.',
-    intv9_whatif_title: 'What if…?', intv9_today: 'Today', intv9_scenario: 'Scenario', intv9_presets: 'Quick moves', intv9_hero_now: 'Your investable wealth today', intv9_hero_from: v => `Your investable wealth would go from ${v} to`, intv9_hero_why_asset: (n, w, m, i, up) => `${n} is ${w} of your investable wealth: so a ${m} ${up ? 'rise' : 'fall'} in ${n} moves your total ${i}.`, intv9_hero_why_group: (n, w, m, i, up) => `Your three largest investments are ${w} of your investable wealth: so a ${m} ${up ? 'rise' : 'fall'} in them moves your total ${i}.`, intv9_hero_why_class: (n, w, m, i, up) => `${n} is ${w} of your investable wealth: so a ${m} ${up ? 'rise' : 'fall'} across ${n} moves your total ${i}.`,
+    intv23_day_calm: 'A calmer 24 h than usual for your portfolio.',
+    intv23_day_normal: 'A typical 24 h for your portfolio.',
+    intv23_day_busy: 'A busier 24 h than usual for your portfolio.',
+    intv23_day_typ: (p, n) => `A typical day for you moves ±${p} (${n} days, excluding contributions and withdrawals).`,
+    intv23_stable_line: (n, p, c) => `Stablecoin liquidity (${n}): ${p} of your portfolio, within ${c}.`,
+    intv23_and: ' and ',
+    intv23_rec_title: 'Your records',
+    intv23_rec_30d: 'Last 30 days · excluding contributions and withdrawals',
+    intv23_rec_ndays: n => `Over ${n} days with complete data · excluding contributions and withdrawals`,
+    intv23_rec_best: 'Your best day',
+    intv23_rec_run: 'Your best streak',
+    intv23_rec_run_v: n => `${n} days up`,
+    intv10_title: 'Your portfolio, in other measures', intv10_lead: v => `What your portfolio (${v}) is worth today, counted another way:`, intv10_gold_u: 'ounces of gold', intv10_gold_s: g => `about ${g} grams`, intv10_btc_u: 'bitcoin', intv10_btc_s: v => `1 bitcoin = ${v}`, intv10_spy_u: 'shares of an S&P 500 ETF', intv10_px: v => `at ${v} each`, intv10_foot: 'At today’s market prices: it changes every day.',
+    intv9_whatif_title: 'What if…?', intv9_today: 'Today', intv9_scenario: 'Scenario', intv9_presets: 'Quick moves', intv9_hero_now: 'Your portfolio today', intv9_hero_from: v => `Your portfolio would go from ${v} to`, intv9_hero_why_asset: (n, w, m, i, up) => `${n} is ${w} of your portfolio: so a ${m} ${up ? 'rise' : 'fall'} in ${n} moves your total ${i}.`, intv9_hero_why_group: (n, w, m, i, up) => `Your three largest investments are ${w} of your portfolio: so a ${m} ${up ? 'rise' : 'fall'} in them moves your total ${i}.`, intv9_hero_why_class: (n, w, m, i, up) => `${n} is ${w} of your portfolio: so a ${m} ${up ? 'rise' : 'fall'} across ${n} moves your total ${i}.`,
     intv5_sim_aria: 'Simulated move', intv5_sim_less: 'Down 5 points', intv5_sim_more: 'Up 5 points',
     intv5_if_top1_down: (n, p) => `If ${n} fell ${p}`, intv5_if_top1_up: (n, p) => `If ${n} rose ${p}`, intv5_if_top1_flat: n => `If ${n} did not change`,
     intv5_if_top3_down: (n, p) => `If your three largest investments fell ${p}`, intv5_if_top3_up: (n, p) => `If your three largest investments rose ${p}`, intv5_if_top3_flat: () => 'If your three largest investments did not change',
     intv5_if_class_down: (c, p) => `If everything you hold in ${c} fell ${p}`, intv5_if_class_up: (c, p) => `If everything you hold in ${c} rose ${p}`, intv5_if_class_flat: c => `If everything you hold in ${c} did not change`,
     intv21_scn_aria: 'Scenario',
     intv21_scn_opt_top1: 'Largest position', intv21_scn_opt_top3: 'Top three', intv21_scn_opt_class: 'Largest class',
-    intv21_scn_lead_top1: n => `If ${n} falls 10%, your investable wealth would drop by roughly:`,
-    intv21_scn_lead_top3: n => `If your three largest positions (${n}) fall 10%, your investable wealth would drop by roughly:`,
-    intv21_scn_lead_class: c => `If everything you hold in ${c} falls 10%, your investable wealth would drop by roughly:`,
-    intv21_scn_viz_aria: p => `Approximate impact: ${p} of your investable wealth.`,
-    intv21_scn_unit: 'of your investable wealth',
+    intv21_scn_lead_top1: n => `If ${n} falls 10%, your portfolio would drop by roughly:`,
+    intv21_scn_lead_top3: n => `If your three largest positions (${n}) fall 10%, your portfolio would drop by roughly:`,
+    intv21_scn_lead_class: c => `If everything you hold in ${c} falls 10%, your portfolio would drop by roughly:`,
+    intv21_scn_viz_aria: p => `Approximate impact: ${p} of your portfolio.`,
+    intv21_scn_unit: 'of your portfolio',
     intv21_scn_affected: 'Weight affected', intv21_scn_rest: 'Rest of the portfolio',
     intv21_scn_disclaimer: 'Hypothetical scenario, not a forecast.',
     intv21_xq_top2: (a, b) => `How much does my wealth depend on ${a} and ${b} together?`,
-    intv21_xa_top2: p => `Together they are ${p} of your investable wealth.`,
+    intv21_xa_top2: p => `Together they are ${p} of your portfolio.`,
     intv21_xq_conc_week: 'Has my concentration increased over the last week?',
     intv21_xq_conc_month: 'Has my concentration increased over the last month?',
     intv21_xq_conc_start: 'Has my concentration increased since the start?',
@@ -10822,7 +10846,7 @@ const T = {
     intv21_xa_top3: 'Aurix works it out with your current weights in “Dependencies and scenarios”, without assuming anything else would fall with them.',
     intv21_go_scen: 'See the scenario', intv21_go_evo: 'See it in Your evolution',
     intv21_xq_liq: 'How has my cash changed since the start?',
-    intv21_xa_liq: (a, b, d0, d1) => `It went from ${a} on ${d0} to ${b} on ${d1}, as a share of your investable wealth.`,
+    intv21_xa_liq: (a, b, d0, d1) => `It went from ${a} on ${d0} to ${b} on ${d1}, as a share of your portfolio.`,
     intv21_log_title: 'Aurix log',
     intv21_log_more: n => `Show ${n} more`,
     intv21_log_state_reviewed: 'Reviewed', intv21_log_state_recorded: 'Recorded',
@@ -10931,11 +10955,11 @@ const T = {
     intv4_cat_other: 'other assets',
     intv4_f_return: (pct, win) => `Your investable return was ${pct}% over ${win}`,
     intv4_f_return_pos: (pct, win) => `Your investments have generated a ${pct}% return over ${win}`,
-    intv4_f_level: amt => `Your financial portfolio is currently worth ${amt}`,
-    intv4_f_level_asof: (amt, at) => `As of ${at}, your financial portfolio was worth ${amt}`,
-    intv4_f_ath: amt => `Your investable wealth is at its high: ${amt}`,
-    intv4_f_level_up:   (amt, since) => `Change in your financial portfolio's recorded value since ${since}: +${amt}`,
-    intv4_f_level_down: (amt, since) => `Change in your financial portfolio's recorded value since ${since}: −${amt}`,
+    intv4_f_level: amt => `Your portfolio is currently worth ${amt}`,
+    intv4_f_level_asof: (amt, at) => `As of ${at}, your portfolio was worth ${amt}`,
+    intv4_f_ath: amt => `Your portfolio is at its high: ${amt}`,
+    intv4_f_level_up:   (amt, since) => `Change in your portfolio's recorded value since ${since}: +${amt}`,
+    intv4_f_level_down: (amt, since) => `Change in your portfolio's recorded value since ${since}: −${amt}`,
     intv4_f_op_recorded:  (asset, amt) => `Today you recorded ${asset} at a recorded cost of ${amt}`,
     intv4_f_op_bought:    (asset, amt) => `Today you bought ${asset} at a recorded cost of ${amt}`,
     intv4_f_op_recorded_na: asset => `Today you recorded ${asset} in your portfolio`,
@@ -10955,8 +10979,8 @@ const T = {
     intv4_f_ops_batch_mixed_recent: n => `You recorded ${n} operations in your portfolio in the last 24 hours`,
     intv4_f_ops_batch_out_nd:   n => `There ${n === 1 ? 'is 1 recent removal' : 'are ' + n + ' recent removals'} in your portfolio`,
     intv4_f_ops_batch_mixed_nd: n => `There ${n === 1 ? 'is 1 recent operation' : 'are ' + n + ' recent operations'} in your portfolio`,
-    intv4_why_recorded_operations_share: pct => `At their recorded cost, these operations are ${pct}% of your financial portfolio.`,
-    intv4_why_recorded_operation_share: pct => `At its recorded cost, this operation is ${pct}% of your financial portfolio.`,
+    intv4_why_recorded_operations_share: pct => `At their recorded cost, these operations are ${pct}% of your portfolio.`,
+    intv4_why_recorded_operation_share: pct => `At its recorded cost, this operation is ${pct}% of your portfolio.`,
     intv4_why_recorded_operation: 'The amount is the cost of the operation, not its current valuation.',
     intv4_f_prior_high: (amt, at) => `Your observed high is still the one from ${at}: ${amt}`,
     intv4_why_investable_level_change: 'It includes the cash movements you recorded, so it is not a return.',
@@ -10966,16 +10990,16 @@ const T = {
     intv4_f_cashmov_out:  amt => `You recorded a cash outflow of ${amt}`,
     intv4_f_cashmov_both: (inAmt, outAmt) => `You recorded cash inflows of ${inAmt} and outflows of ${outAmt}`,
     intv4_f_cashmov_nc: n => `You recorded ${n} cash ${n === 1 ? 'movement' : 'movements'}`,
-    intv4_f_cash: pct => `Cash is ${pct}% of your investable wealth`,
-    intv4_f_cash_move: (win, a, b, asof) => `Over ${win}, cash went from ${a} to ${b} of your investable wealth${asof || ''}`,
+    intv4_f_cash: pct => `Cash is ${pct}% of your portfolio`,
+    intv4_f_cash_move: (win, a, b, asof) => `Over ${win}, cash went from ${a} to ${b} of your portfolio${asof || ''}`,
     intv4_f_asof: at => `, as of ${at}`,
     intv4_when_today: 'today', intv4_when_asof: at => `as of ${at}`,
     intv4_f_expo_up: (cat, a, b, win) => `Over ${win}, your exposure to ${cat} rose from ${a} to ${b}`,
     intv4_f_expo_down: (cat, a, b, win) => `Over ${win}, your exposure to ${cat} fell from ${a} to ${b}`,
     intv4_f_expo_move: (cat, start, end, win) => `Your exposure to ${cat} went from ${start}% to ${end}% over ${win}`,
-    intv4_f_expo_diluted: (cat, start, end, driver, win) => `Your ${cat} has not fallen: the amount is unchanged, but over ${win} it went from ${start}% to ${end}% of your investable wealth because ${driver} grew`,
-    intv4_f_expo_diluted_nc: (cat, start, end, win) => `Your ${cat} has not fallen: the amount is unchanged, but over ${win} it went from ${start}% to ${end}% of your investable wealth`,
-    intv4_f_expo_diluted_mixed: (cat, start, end, win) => `Over ${win}, your ${cat} went from ${start}% to ${end}% of your investable wealth, and its amount has fallen too`,
+    intv4_f_expo_diluted: (cat, start, end, driver, win) => `Your ${cat} has not fallen: the amount is unchanged, but over ${win} it went from ${start}% to ${end}% of your portfolio because ${driver} grew`,
+    intv4_f_expo_diluted_nc: (cat, start, end, win) => `Your ${cat} has not fallen: the amount is unchanged, but over ${win} it went from ${start}% to ${end}% of your portfolio`,
+    intv4_f_expo_diluted_mixed: (cat, start, end, win) => `Over ${win}, your ${cat} went from ${start}% to ${end}% of your portfolio, and its amount has fallen too`,
     intv4_why_dilution: 'When one part of your wealth grows, the rest weighs less even if untouched. What changes is how much each part influences your result, not what you hold in it.',
     intv4_why_dilution_nc: 'What changes is how much each part influences your result, not what you hold in it. Aurix cannot determine what moved it with the evidence available.',
     intv4_f_pos_below_cost: (name, pct, w) => `${name} is ${pct}% below the cost you recorded and represents ${w}% of your wealth`,
@@ -10987,7 +11011,7 @@ const T = {
     intv4_gap_position_period_decline: 'Aurix does not store per-asset history yet, so it cannot separate a period decline from your loss since purchase.',
     intv4_gap_position_drawdown_from_peak: 'Aurix knows your portfolio\'s all-time high, but not yet each position\'s on its own.',
     intv4_gap_position_fx_attribution: 'Aurix does not store the exchange rate on your purchase date, so it cannot separate the currency part of a result.',
-    intv4_f_top1: (name, pct) => `${name} holds ${pct}% of your investable wealth`,
+    intv4_f_top1: (name, pct) => `${name} holds ${pct}% of your portfolio`,
     intv4_f_top3: pct => `Your three largest positions add up to ${pct}%`,
     intv4_f_eff: (n, eff) => `You hold ${n} positions, but given how they are weighted your effective diversification is about ${eff} equally weighted positions`,
     intv4_why_top_position: 'The more weight a single position carries, the more your wealth depends on what happens to it.',
@@ -11000,8 +11024,8 @@ const T = {
     intv4_why_data_coverage: 'Aurix would rather explain a limit than give you a figure it cannot prove.',
     intv4_w_eff: (n, eff) => `You hold ${n} positions, but your effective diversification is about ${eff}`,
     intv4_w_capital: (amt, pct) => `Your wealth grew, but not from return: you recorded ${amt} of cash and your investments returned ${pct}%`,
-    intv4_w_liqconc: (win, a, b, top, asof) => `Over ${win}, cash went from ${a} to ${b} of your investable wealth${asof || ''}. Your largest position weighs ${top}%`,
-    intv4_w_liqconc_ctx: (win, a, b, win2, c, d, top, asof) => `Over ${win}, cash went from ${a} to ${b} of your investable wealth; over ${win2}, from ${c} to ${d}${asof || ''}. Your largest position weighs ${top}%`,
+    intv4_w_liqconc: (win, a, b, top, asof) => `Over ${win}, cash went from ${a} to ${b} of your portfolio${asof || ''}. Your largest position weighs ${top}%`,
+    intv4_w_liqconc_ctx: (win, a, b, win2, c, d, top, asof) => `Over ${win}, cash went from ${a} to ${b} of your portfolio; over ${win2}, from ${c} to ${d}${asof || ''}. Your largest position weighs ${top}%`,
     intv4_w_multi: n => `${n} independent dimensions of your wealth improved at the same time`,
     intv4_q_q_performance: 'How much have my investments actually returned?',
     intv4_q_q_what_changed: 'What changed in my structure?',
@@ -11010,20 +11034,20 @@ const T = {
     intv4_q_q_diversification: 'Am I as diversified as it looks?',
     intv4_q_q_structure: 'How is my wealth split today?',
     intv4_q_q_historical: 'Where is my wealth against its own history?',
-    intv4_q_q_current_value: 'How much is my financial portfolio worth right now?',
+    intv4_q_q_current_value: 'How much is my portfolio worth right now?',
     intv15_qc_concentration: (name, pct) => `${name} is ${pct} of my portfolio: what does that concentration mean?`,
     intv15_qc_top3:   () => 'How much of my wealth depends on my three largest positions?',
     intv15_qc_liq_dir:   (pct) => `My cash is ${pct}: is it rising or falling?`,
     intv15_qc_liq_level: (pct) => `What does holding ${pct} of my wealth in cash mean?`,
     intv15_qc_changed: (d) => `What changed most in my wealth over the last ${d} days?`,
     intv15_qc_flows_vs_market: 'How much of my evolution comes from my contributions and how much from the market?',
-    intv16_ans_liq_lead: (cash) => `${cash} of your financial portfolio is recorded as cash: the part whose value does not depend on any asset price.`,
+    intv16_ans_liq_lead: (cash) => `${cash} of your portfolio is recorded as cash: the part whose value does not depend on any asset price.`,
     intv16_ans_liq_scope: 'That percentage is measured over your investments. Your property wealth is not part of the calculation, so it is not the weight of your cash over everything you own.',
     intv16_ans_liq_coverage: (n) => `The calculation covers the positions Aurix can value; ${n === 1 ? 'one is' : n + ' are'} outside it, so the percentage describes the valued part and not the full record.`,
     intv16_ans_liq_limit: 'Aurix counts here what you have recorded as cash. It cannot know whether that balance is locked, committed or otherwise restricted, so it does not automatically mean money available today.',
-    intv16_ans_top3_lead: (n, names, pct) => `Your ${n} largest positions are ${names}, and together they hold ${pct} of your financial portfolio.`,
+    intv16_ans_top3_lead: (n, names, pct) => `Your ${n} largest positions are ${names}, and together they hold ${pct} of your portfolio.`,
     intv16_ans_top3_mean: 'That means your portfolio value moves mainly with them. It is a statement about WEIGHT, not about return: Aurix cannot split your result across positions, so this does not say how much each one contributed.',
-    intv16_ans_conc_lead: (name, pct) => `${name} holds ${pct} of your financial portfolio, and it is your largest single position.`,
+    intv16_ans_conc_lead: (name, pct) => `${name} holds ${pct} of your portfolio, and it is your largest single position.`,
     intv16_ans_conc_mean: 'At that weight, whatever happens to that position shows in the whole more than anything else you hold. This is a reading of exposure: it does not say whether the decision is good or how much risk you are taking.',
     intv16_list_and: 'and',
     intv4_q_q_data_quality: 'How much of my wealth can Aurix analyse with the current data?',
@@ -11045,8 +11069,8 @@ const T = {
     // SPEC INT.06
     intv6_r_effective_days: n => n === 1 ? 'the last recorded day' : `the last ${n} recorded days`,
     intv6_comp_title: 'Composition',
-    intv6_comp_legend: 'Weight of each asset class in your investable wealth.',
-    intv6_comp_single: 'All of your investable wealth sits in a single asset class.',
+    intv6_comp_legend: 'Weight of each asset class in your portfolio.',
+    intv6_comp_single: 'All of your portfolio sits in a single asset class.',
     intv6_memory_accruing: 'Aurix is accumulating your wealth history.',
     // ── YOUR EVOLUTION · a real comparison or nothing ───────────────────────
     intv17_first_ref:  'Aurix is building your first historical reference.',
@@ -11077,11 +11101,11 @@ const T = {
     intprev_bridge_b:   'See how your wealth is built, how it is evolving, and what deserves your attention.',
     // §1 — the natural equivalent WITHOUT «investable» (see the ES note: same
     // trade-off, same reason, and these two keys are preview-only).
-    intprev_f_conc:     (pct, name) => `${pct}% of your financial portfolio depends on ${name}.`,
-    intprev_f_liq:      pct => `Liquidity represents ${pct}% of your financial portfolio.`,
+    intprev_f_conc:     (pct, name) => `${pct}% of your portfolio depends on ${name}.`,
+    intprev_f_liq:      pct => `Liquidity represents ${pct}% of your portfolio.`,
     intprev_cta:        'Back to Dashboard',
     intprev_cta_full:   'View my full analysis',
-    intprev_f_crypto:   pct => `Crypto is around ${pct}% of your financial portfolio.`,
+    intprev_f_crypto:   pct => `Crypto is around ${pct}% of your portfolio.`,
     intprev_locked_t:   'Locked analysis',
     intprev_locked_s:   'Unlocks with your full analysis',
     intprev_hold_empty_t: 'Aurix has nothing to read your wealth from yet',
@@ -12076,7 +12100,7 @@ const T = {
     monthlyIncome:     'Monthly income',
     totalMonthlyIncome:'Total monthly income',
     noIncome:          'No income',
-    reWhyExcluded:     'Your properties are shown apart and do not count towards your investable wealth: you estimate their value, they are not quoted and cannot be sold in a click. That way the total reflects what you can move today.',
+    reWhyExcluded:     'Your properties are shown apart and do not count towards your portfolio: you estimate their value, they are not quoted and cannot be sold in a click. That way the total reflects what you can move today.',
     // Insights misc strings
     defaultPortfolio:  'portfolio',
     oneAsset:          'one asset',
@@ -19194,7 +19218,7 @@ function _renderWealthLocationCard() {
           <div class="wl-loc-row-top">
             <span class="wl-loc-row-name">${_escapeWorkspaceText(name)}</span>
             ${typeLabel ? `<span class="wl-loc-row-type">${_escapeWorkspaceText(typeLabel)}</span>` : ''}
-            <span class="wl-loc-row-pct">${pct}%</span>
+            <span class="wl-loc-row-pct">${pct}${((typeof lang !== 'undefined' && lang === 'en') ? '%' : '\u202f%')}</span>
           </div>
           <div class="wl-loc-row-track" aria-hidden="true"><span class="wl-loc-row-bar" style="width:${barPct}%"></span></div>
           <span class="wl-loc-row-val">${_escapeWorkspaceText(val)}</span>
@@ -23458,7 +23482,7 @@ function _formatComputedValue(v, format) {
           ? _escapeWorkspaceText(formatDisplay(v, 'USD'))
           : v.toFixed(2);
       case 'percent':
-        return (v * 100).toFixed(2) + '%';
+        return (v * 100).toFixed(2) + ((typeof lang !== 'undefined' && lang === 'en') ? '%' : '\u202f%');
       case 'integer':
         return String(Math.trunc(v));
       case 'number':
@@ -23477,7 +23501,7 @@ function _formatComputedValue(v, format) {
     // AW-3: render allocation objects as "SYMBOL (xx.x%)" instead of raw JSON.
     if (v.symbol) {
       const pct = (typeof v.allocation === 'number')
-        ? ` (${((typeof _aurixPct1 === 'function') ? _aurixPct1(v.allocation * 100) : (v.allocation * 100).toFixed(1) + '%')})`
+        ? ` (${((typeof _aurixPct1 === 'function') ? _aurixPct1(v.allocation * 100) : (v.allocation * 100).toFixed(1) + ((typeof lang !== 'undefined' && lang === 'en') ? '%' : '\u202f%'))})`
         : '';
       return _escapeWorkspaceText(v.symbol + pct);
     }
@@ -27339,7 +27363,7 @@ function _wsProjViz(p) {
 function _wsProjMeta(p) {
   const r = p.results; if (!r) return '';
   if (p.type === 'compound_growth' && r.final != null) return _wsMoneyIn(r.final, _wsDocCurrencyOf(p));
-  if (p.type === 'monthly_budget' && r.saveRate != null) return r.saveRate + '%';
+  if (p.type === 'monthly_budget' && r.saveRate != null) return r.saveRate + ((typeof lang !== 'undefined' && lang === 'en') ? '%' : '\u202f%');
   if (p.type === 'trade_journal' && r.netProfit != null) return _wsJrnMoney(r.netProfit, r.currency, true);
   return '';
 }
@@ -29694,7 +29718,7 @@ function _wsbTwoWay() {
 function _wsbFmtPctInt(n) {
   const en = (typeof lang !== 'undefined' && lang === 'en');
   try { return new Intl.NumberFormat(en ? 'en-US' : 'es-ES', { useGrouping: 'always', maximumFractionDigits: 0 }).format(n) + (en ? '%' : '\u202f%'); }
-  catch (_) { return String(n) + '%'; }
+  catch (_) { return String(n) + ((typeof lang !== 'undefined' && lang === 'en') ? '%' : '\u202f%'); }
 }
 function _wsbTwoLineChartHtml(cmp) {
   const esc = _intccEsc;
@@ -29771,7 +29795,7 @@ function _wsbYl(y) {
 }
 // La rentabilidad que la BASE hereda, un solo owner para el render y el repintado al teclear.
 function _wsbInheritText(p) {
-  return `${_intccEsc(t('wsb_p_ret'))}: ${_intccEsc(_wsFormatInputNumber(p.ret))}% · ${_intccEsc(t('wsb2_common'))}`;
+  return `${_intccEsc(t('wsb_p_ret'))}: ${_intccEsc(_wsFormatInputNumber(p.ret))}${((typeof lang !== 'undefined' && lang === 'en') ? '%' : '\u202f%')} · ${_intccEsc(t('wsb2_common'))}`;
 }
 function _wsbShortMoney(v) {
   const n = Number(v);
@@ -29897,7 +29921,7 @@ function _wsbImpactInnerHtml(cmp) {
       </div>
       <div class="wsb-impact-uplift">
         <span class="wsb-impact-delta">${spread >= 0 ? '+' : '−'}${esc(_wsbMoney(Math.abs(spread)))}</span>
-        ${spreadPct != null ? `<span class="wsb-impact-pct">${spreadPct >= 0 ? '+' : '−'}${(typeof _wsbFmtPctInt === 'function') ? _wsbFmtPctInt(Math.abs(spreadPct)) : Math.abs(spreadPct) + '%'}</span>`
+        ${spreadPct != null ? `<span class="wsb-impact-pct">${spreadPct >= 0 ? '+' : '−'}${(typeof _wsbFmtPctInt === 'function') ? _wsbFmtPctInt(Math.abs(spreadPct)) : Math.abs(spreadPct) + ((typeof lang !== 'undefined' && lang === 'en') ? '%' : '\u202f%')}</span>`
                             : `<span class="wsb-impact-pct is-na">${esc(t('wsb_pct_na'))}</span>`}
         <span class="wsb-impact-cap">${esc(t('wsb_impact_spread'))}</span>
       </div>`;
@@ -30032,7 +30056,7 @@ function _wsbTwoWayOutHtml(cmp) {
     return `<p class="wsb-note is-warn">${esc(String(t('wsb2_suspended') || '').replace('{w}', what))}</p>`;
   }
   const sign = cmp.diff >= 0 ? '+' : '−';
-  const pct = cmp.diffPct == null ? t('wsb_pct_na') : (cmp.diff >= 0 ? '+' : '−') + Math.abs(Math.round(cmp.diffPct)) + '%';
+  const pct = cmp.diffPct == null ? t('wsb_pct_na') : (cmp.diff >= 0 ? '+' : '−') + Math.abs(Math.round(cmp.diffPct)) + ((typeof lang !== 'undefined' && lang === 'en') ? '%' : '\u202f%');
   return `
     <div class="wsb2-out">
       <div class="wsb2-ends">
@@ -30274,7 +30298,7 @@ function _renderScenarioBuilder() {
 
   // Baseline metrics (only render the ones we actually have).
   const blMetrics = [`<div class="wsb-bl-metric"><span class="wsb-bl-val">${esc(bl.wealthFmt)}</span><span class="wsb-bl-label">${esc(t('wsb_metric_wealth'))}</span></div>`];
-  if (bl.liq != null) blMetrics.push(`<div class="wsb-bl-metric"><span class="wsb-bl-val">${bl.liq}%</span><span class="wsb-bl-label">${esc(t('wsb_metric_liquidity'))}</span></div>`);
+  if (bl.liq != null) blMetrics.push(`<div class="wsb-bl-metric"><span class="wsb-bl-val">${bl.liq}${((typeof lang !== 'undefined' && lang === 'en') ? '%' : '\u202f%')}</span><span class="wsb-bl-label">${esc(t('wsb_metric_liquidity'))}</span></div>`);
   if (bl.top) blMetrics.push(`<div class="wsb-bl-metric"><span class="wsb-bl-val">${esc(bl.top.name)} · ${bl.top.pct}%</span><span class="wsb-bl-label">${esc(t('wsb_metric_topexp'))}</span></div>`);
 
   const cards = _wsbCardsHtml(cmp);
@@ -30456,7 +30480,7 @@ function _wspOutputsHtml(initial, monthly, years, ret) {
     <div class="wsb-card">
       <div class="wsb-card-head">
         <p class="wsb-card-name">${esc(s.name)}</p>
-        <span class="wsb-pill is-${esc(s.tone)}">${Math.round(s.rate * 100)}%</span>
+        <span class="wsb-pill is-${esc(s.tone)}">${Math.round(s.rate * 100)}${((typeof lang !== 'undefined' && lang === 'en') ? '%' : '\u202f%')}</span>
       </div>
       <div class="wsb-card-rows">
         <div class="wsb-row"><span>${esc(t('wsp_sum_final'))}</span><b>${esc(formatBase(s.finalWealth))}</b></div>
@@ -30493,7 +30517,7 @@ function _wspOnInput() {
   const setLbl = (k, v) => { const el = root.querySelector('[data-wsp-label="' + k + '"]'); if (el) el.textContent = v; };
   setLbl('monthly', formatBase(monthly));
   setLbl('years', t('wsp_unit_years')(years));
-  setLbl('return', ret + '%');
+  setLbl('return', ret + ((typeof lang !== 'undefined' && lang === 'en') ? '%' : '\u202f%'));
   const out = root.querySelector('[data-wsp-out]');
   if (out) out.innerHTML = _wspOutputsHtml(_wspInitialWealth(), monthly, years, ret);
 }
@@ -30521,7 +30545,7 @@ function _renderWealthProjection() {
         <div class="wsp-inputs">
           ${field('monthly', t('wsp_in_monthly'), formatBase(inp.monthly), 0, 2000, 50)}
           ${field('years',   t('wsp_in_years'),   t('wsp_unit_years')(inp.years), 1, 40, 1)}
-          ${field('return',  t('wsp_in_return'),  inp.ret + '%', 0, 12, 0.5)}
+          ${field('return',  t('wsp_in_return'),  inp.ret + ((typeof lang !== 'undefined' && lang === 'en') ? '%' : '\u202f%'), 0, 12, 0.5)}
         </div>
       </section>
 
@@ -30575,7 +30599,7 @@ function _ws4Templates() {
         { k: 'alloc',      label: t('ws4_f_alloc'),      def: 70,    min: 0, max: 100,    step: 5,    unit: '%' },
       ],
       compute: v => { const annual = (v.monthly || 0) * 12; const cov = v.annualGoal > 0 ? Math.round(annual / v.annualGoal * 100) : 0;
-        return { rows: [ { label: t('ws4_r_annualcontrib'), value: eur(annual) }, { label: t('ws4_r_coverage'), value: v.annualGoal > 0 ? cov + '%' : '—' }, { label: t('ws4_r_allocsplit'), value: (v.alloc || 0) + '% / ' + (100 - (v.alloc || 0)) + '%' } ],
+        return { rows: [ { label: t('ws4_r_annualcontrib'), value: eur(annual) }, { label: t('ws4_r_coverage'), value: v.annualGoal > 0 ? cov + ((typeof lang !== 'undefined' && lang === 'en') ? '%' : '\u202f%') : '—' }, { label: t('ws4_r_allocsplit'), value: (v.alloc || 0) + ((typeof lang !== 'undefined' && lang === 'en') ? '%' : '\u202f%') + ' / ' + (100 - (v.alloc || 0)) + ((typeof lang !== 'undefined' && lang === 'en') ? '%' : '\u202f%') } ],
           reading: cov >= 100 ? t('ws4_read_inv_hi') : cov >= 50 ? t('ws4_read_inv_mid') : t('ws4_read_inv_lo') }; } },
     budget: { name: t('wsh_ws_budget'), sub: t('ws4_sub_budget'),
       fields: [
@@ -30583,7 +30607,7 @@ function _ws4Templates() {
         { k: 'expenses', label: t('ws4_f_expenses'), def: 1800, min: 0, max: 20000, step: 100, unit: '€' },
       ],
       compute: v => { const sav = (v.income || 0) - (v.expenses || 0); const rate = v.income > 0 ? Math.round(sav / v.income * 100) : 0;
-        return { rows: [ { label: t('ws4_r_savings'), value: eur(sav) }, { label: t('ws4_r_savingsrate'), value: v.income > 0 ? rate + '%' : '—' }, { label: t('ws4_r_investcap'), value: eur(Math.max(0, sav) * 12) } ],
+        return { rows: [ { label: t('ws4_r_savings'), value: eur(sav) }, { label: t('ws4_r_savingsrate'), value: v.income > 0 ? rate + ((typeof lang !== 'undefined' && lang === 'en') ? '%' : '\u202f%') : '—' }, { label: t('ws4_r_investcap'), value: eur(Math.max(0, sav) * 12) } ],
           reading: rate >= 20 ? t('ws4_read_bud_hi') : rate >= 5 ? t('ws4_read_bud_mid') : t('ws4_read_bud_lo') }; } },
     property: { name: t('wsh_ws_property'), sub: t('ws4_sub_property'),
       fields: [
@@ -30608,7 +30632,7 @@ function _ws4Templates() {
         { k: 'liquidity',   label: t('ws4_f_liquidity'),   def: 0, min: 0, max: 10000000, step: 1000, unit: '€', sync: r => r.liquidity },
       ],
       compute: v => { const inv = Math.max(0, (v.totalWealth || 0) - (v.liquidity || 0)); const lp = v.totalWealth > 0 ? Math.round((v.liquidity || 0) / v.totalWealth * 100) : 0;
-        return { rows: [ { label: t('ws4_r_invested'), value: eur(inv) }, { label: t('ws4_r_liqpct'), value: v.totalWealth > 0 ? lp + '%' : '—' }, { label: t('ws4_r_total'), value: eur(v.totalWealth || 0) } ],
+        return { rows: [ { label: t('ws4_r_invested'), value: eur(inv) }, { label: t('ws4_r_liqpct'), value: v.totalWealth > 0 ? lp + ((typeof lang !== 'undefined' && lang === 'en') ? '%' : '\u202f%') : '—' }, { label: t('ws4_r_total'), value: eur(v.totalWealth || 0) } ],
           reading: lp >= 50 ? t('ws4_read_nw_hi') : lp >= 10 ? t('ws4_read_nw_mid') : t('ws4_read_nw_lo') }; } },
     fire: { name: t('wsh_ws_fire'), sub: t('ws4_sub_fire'),
       fields: [
@@ -30633,7 +30657,7 @@ function _ws4Templates() {
         const prog = needed > 0 ? Math.round(cur / needed * 100) : 0;
         const yrs = _ws4FireYears(cur, _wsNum(v.monthly) || 0, needed, v.ret);
         return { rows: [ { label: t('ws4_r_needed'), value: eur(needed) },
-                         { label: t('ws4_r_progress'), value: needed > 0 ? prog + '%' : '—' },
+                         { label: t('ws4_r_progress'), value: needed > 0 ? prog + ((typeof lang !== 'undefined' && lang === 'en') ? '%' : '\u202f%') : '—' },
                          { label: t('ws4_r_years'), value: prog >= 100 ? t('ws4_done') : (yrs == null ? t('ws4_r_noyears') : t('wsp_unit_years')(yrs)) } ],
                  reading: prog >= 100 ? t('ws4_read_fire_done')
                         : (yrs == null ? t('ws4_read_fire_nosol') : t('ws4_read_fire_dep')) }; } },
@@ -30810,7 +30834,7 @@ function _renderWorkspaceDetail() {
 
   const syncCtx = isSync
     ? (real.hasReal
-        ? `<p class="ws4-sync-ctx">${esc(t('ws4_sync_ctx')(formatBase(real.wealth), real.liqPct + '%'))}</p>`
+        ? `<p class="ws4-sync-ctx">${esc(t('ws4_sync_ctx')(formatBase(real.wealth), real.liqPct + ((typeof lang !== 'undefined' && lang === 'en') ? '%' : '\u202f%')))}</p>`
         : `<p class="ws4-sync-ctx is-empty">${esc(t('ws4_sync_none'))}</p>`)
     : '';
 
@@ -31135,7 +31159,7 @@ function _wsgPreviewHtml(prog) {
   const sm = _wsgStateMeta(prog.state);
   const span = (prog.months != null && prog.state !== 'reached') ? _wsgSpan(prog.months) : null;
   const rows = [
-    { label: t('wsh_goal_progress'), value: prog.target > 0 ? prog.pct + '%' : '—' },
+    { label: t('wsh_goal_progress'), value: prog.target > 0 ? prog.pct + ((typeof lang !== 'undefined' && lang === 'en') ? '%' : '\u202f%') : '—' },
     { label: t('wsg_r_years'), value: prog.state === 'reached' ? t('ws4_done') : (span != null ? span : '—') },
   ];
   if (prog.requiredMonthly != null) rows.push({ label: t('wsg_r_required'), value: formatBase(prog.requiredMonthly) + t('ws4_permonth') });
@@ -31371,7 +31395,7 @@ function _wsgCardOutHtml(g, prog) {
     </div>
     <div class="wsg-progress is-${esc(prog.state)}">
       <div class="wsg-bar-track"><span class="wsg-bar-fill" style="width:${prog.pct}%"></span></div>
-      <span class="wsg-pct">${prog.pct}%</span>
+      <span class="wsg-pct">${prog.pct}${((typeof lang !== 'undefined' && lang === 'en') ? '%' : '\u202f%')}</span>
     </div>
     <div class="ws4-rows">
       ${rows.map(r => `<div class="ws4-row"><span class="ws4-row-label">${esc(r.label)}</span><b class="ws4-row-val">${esc(r.value)}</b></div>`).join('')}
@@ -31563,7 +31587,7 @@ function _renderGoals() {
     const _okT = Number.isFinite(Number(prog.target)) && Number(prog.target) > 0;
     const kpis = [
       { k: t('wsg_k_progress'), v: _okT ? (_wsgMoney(g, prog.current) + ' / ' + _wsgMoney(g, prog.target)) : '' },
-      { k: '', v: _okT ? (prog.pct + '%') : '' },
+      { k: '', v: _okT ? (prog.pct + ((typeof lang !== 'undefined' && lang === 'en') ? '%' : '\u202f%')) : '' },
       // Alcanzado: no hay fecha que estimar (el motor devuelve el año en curso como relleno). Se dice
       // el estado y, si lo hay, el excedente; una fecha de consecución real no existe en el documento.
       prog.state === 'reached'
@@ -33388,7 +33412,7 @@ function _wsBudgetBreakHtml(inp, res) {
   const pen = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10.6 3.2l2.2 2.2-6.9 6.9-2.8.6.6-2.8z"/></svg>';
   const li = list.map(r => {
     const v = val.get(r.id) || 0, name = _wsBudgetRowName(r), money = _wsMoney(v);
-    const pct = res.expenses > 0 ? Math.round(v / res.expenses * 100) + '%' : '';
+    const pct = res.expenses > 0 ? Math.round(v / res.expenses * 100) + ((typeof lang !== 'undefined' && lang === 'en') ? '%' : '\u202f%') : '';
     return `<li class="wsbud-br${_wsBudSel === r.id ? ' is-sel' : ''}" data-wsbud-br="${esc(r.id)}">`
       + `<i class="wsbud-br-dot" style="background:${esc(r.color)}" aria-hidden="true"></i>`
       + `<button type="button" class="wsbud-br-n" data-wsbud-edit="${esc(r.id)}" data-wsbud-focus="name" aria-label="${esc(String(t('wsbud_name_aria')).replace('{n}', name))}">${esc(name)}${r.oneoff ? `<span class="wsbud-br-tag">${esc(t('wsbud_oneoff_tag'))}</span>` : (r.kind === 'saving' || r.kind === 'invest') ? `<span class="wsbud-br-tag is-${r.kind}">${esc(t('wsbud_kind_' + r.kind))}</span>` : ''}</button>`
@@ -33562,7 +33586,7 @@ function _wsBudgetOutHtml(inp) {
 function _wsBudgetHelpHtml(inp) {
   const esc = _intccEsc;
   const res = calculateMonthlyBudget(inp);
-  const rateTxt = res.saveRate == null ? t('wstool_bud_na') : Math.round(res.saveRate) + '%';
+  const rateTxt = res.saveRate == null ? t('wstool_bud_na') : Math.round(res.saveRate) + ((typeof lang !== 'undefined' && lang === 'en') ? '%' : '\u202f%');
   return `
     <details class="wstool-asm wsbud-basis">
       <summary class="wstool-asm-sum">${esc(t('wstool_bud_basis_title'))}</summary>
@@ -34296,7 +34320,7 @@ function _wsJrnPct(v) {
   const n = Number(v);
   const s = (Math.round(n * 10) / 10).toFixed(1);
   const sep = (typeof lang !== 'undefined' && lang === 'en') ? '.' : ',';
-  return (n >= 0 ? '+' : '') + s.replace('.', sep) + '%';
+  return (n >= 0 ? '+' : '') + s.replace('.', sep) + ((typeof lang !== 'undefined' && lang === 'en') ? '%' : '\u202f%');
 }
 // ── LA DIVISA QUE RECIBE, NO LA BASE ────────────────────────────────────────
 // Esta función ACEPTABA una divisa y la IGNORABA: siempre formateaba con
@@ -34467,7 +34491,7 @@ function _wsJrnSummaryHtml(res) {
       </div>
       <div class="wsjrn-sum-grid">
         <div class="wstool-res-cell"><span class="wstool-res-v ${res.avgReturn == null ? '' : (res.avgReturn >= 0 ? 'is-up' : 'is-down')}">${esc(hasClosed ? _wsJrnPct(res.avgReturn) : '—')}</span><span class="wstool-res-k">${esc(t('wsjrn_sum_avg'))}</span></div>
-        <div class="wstool-res-cell"><span class="wstool-res-v">${esc(hasClosed ? Math.round(res.winRate) + '%' : '—')}</span><span class="wstool-res-k">${esc(t('wsjrn_sum_winrate'))}</span></div>
+        <div class="wstool-res-cell"><span class="wstool-res-v">${esc(hasClosed ? Math.round(res.winRate) + ((typeof lang !== 'undefined' && lang === 'en') ? '%' : '\u202f%') : '—')}</span><span class="wstool-res-k">${esc(t('wsjrn_sum_winrate'))}</span></div>
         ${/* §27 — «Mejor operación» NO es una cifra: es un TICKER más un porcentaje, dos cosas
               con un espacio de verdad entre ellas. La primitiva de métrica prohíbe romper una
               cifra porque entre un importe y su moneda no hay punto de corte legítimo; aquí sí
@@ -35669,7 +35693,7 @@ function _wsRecvSummaryHtml(r) {
       ${/* §H — la barra se blindó y la etiqueta DE AL LADO se quedó sin blindar:
             `Math.round(null)` es 0 y publicaba «0% cobrado» sobre facturas sin
             importe. El mismo hunk, dos líneas. */''}
-      <div class="wsrecv-sumbar-row"><span class="wsrecv-sumbar-lbl">${esc(r.porcentajeCobrado == null ? t('wstool_bud_na') : Math.round(r.porcentajeCobrado) + '%')} ${esc(t('wsrecv_kpi_collected').toLowerCase())} · ${r.count} ${esc(t('wsrecv_unit'))}</span>${r.numeroVencidos ? `<span class="wsrecv-overdue-badge">${esc(t('wsrecv_overdue_badge')(r.numeroVencidos))}</span>` : ''}</div>
+      <div class="wsrecv-sumbar-row"><span class="wsrecv-sumbar-lbl">${esc(r.porcentajeCobrado == null ? t('wstool_bud_na') : Math.round(r.porcentajeCobrado) + ((typeof lang !== 'undefined' && lang === 'en') ? '%' : '\u202f%'))} ${esc(t('wsrecv_kpi_collected').toLowerCase())} · ${r.count} ${esc(t('wsrecv_unit'))}</span>${r.numeroVencidos ? `<span class="wsrecv-overdue-badge">${esc(t('wsrecv_overdue_badge')(r.numeroVencidos))}</span>` : ''}</div>
     </div>`;
 }
 const _WSRECV_ICON = {
@@ -35874,7 +35898,7 @@ function _wsLoanPct(v) { const s = (Math.round(v * 100) / 100).toString(); retur
 // anillo redondeaba 39,6 % a «40 %» y la frase decía «más del 40 %», que era falso).
 function _wsLoanSharePct(v) {
   try { return new Intl.NumberFormat((typeof lang !== 'undefined' && lang === 'en') ? 'en-GB' : 'es-ES', { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(v) + ((typeof lang !== 'undefined' && lang === 'en') ? '%' : '\u202f%'); }
-  catch (_) { return (Math.round(v * 10) / 10) + '%'; }
+  catch (_) { return (Math.round(v * 10) / 10) + ((typeof lang !== 'undefined' && lang === 'en') ? '%' : '\u202f%'); }
 }
 function _wsLoanDonutHtml(res) {
   const esc = _intccEsc;
@@ -35894,7 +35918,7 @@ function _wsLoanInsights(res) {
   if (costInterestPct >= 30) out.push(t('wsloan_ins_interest')(_wsLoanSharePct(costInterestPct)));
   if (res.years > 5) { const less = calculateLoan({ principal: res.principal, rate: res.annual, years: res.years - 5 }); const saved = res.totalInterest - less.totalInterest; if (saved > 0) out.push(t('wsloan_ins_term')(5, _wsMoney(saved))); }
   const up = calculateLoan({ principal: res.principal, rate: res.annual + 1, years: res.years }); const diff = up.base - res.base; if (diff > 0) {
-    const pct = v => { try { return new Intl.NumberFormat((typeof lang !== 'undefined' && lang === 'en') ? 'en-GB' : 'es-ES', { maximumFractionDigits: 2 }).format(v) + '%'; } catch (_) { return String(v) + '%'; } };
+    const pct = v => { try { return new Intl.NumberFormat((typeof lang !== 'undefined' && lang === 'en') ? 'en-GB' : 'es-ES', { maximumFractionDigits: 2 }).format(v) + ((typeof lang !== 'undefined' && lang === 'en') ? '%' : '\u202f%'); } catch (_) { return String(v) + ((typeof lang !== 'undefined' && lang === 'en') ? '%' : '\u202f%'); } };
     out.push(t('wsloan_ins_rate')(_wsMoney(diff), pct(res.annual), pct(res.annual + 1)));
   }
   return out.slice(0, 3);
@@ -37575,7 +37599,7 @@ function updateDonut() {
         <span class="legend-dot" style="background:${m.color}"></span>
         <span class="legend-label">${m.label}</span>
       </span>
-      <span class="legend-percent">${((typeof _aurixPct1 === 'function') ? _aurixPct1(pct) : (pct).toFixed(1) + '%')}</span>
+      <span class="legend-percent">${((typeof _aurixPct1 === 'function') ? _aurixPct1(pct) : (pct).toFixed(1) + ((typeof lang !== 'undefined' && lang === 'en') ? '%' : '\u202f%'))}</span>
     </div>`;
   }).join('');
 
@@ -38054,7 +38078,7 @@ function _dshComputeInsights() {
 function _dshBuildCompoHtml() {
   const dist = (typeof getInvestableDistribution === 'function') ? getInvestableDistribution() : null;
   const invShare = _dshInvestableShare();
-  const centerVal = Number.isFinite(invShare) ? `${((typeof _aurixPct1 === 'function') ? _aurixPct1(invShare) : (invShare).toFixed(1) + '%')}` : '—';
+  const centerVal = Number.isFinite(invShare) ? `${((typeof _aurixPct1 === 'function') ? _aurixPct1(invShare) : (invShare).toFixed(1) + ((typeof lang !== 'undefined' && lang === 'en') ? '%' : '\u202f%'))}` : '—';
 
   if (!dist || !dist.length) {
     return `<div class="perf-donut perf-donut--empty">
@@ -38138,7 +38162,7 @@ function _dshPaintPerfSnapshot(root, doCountUp) {
     const ins = _dshComputeInsights();
     const block = (name, desc, subHtml) =>
       `<div class="perf-block"><span class="perf-block-name">${name}</span><span class="perf-block-desc">${desc}</span>${subHtml}</div>`;
-    const pctSub = v => `<span class="perf-block-sub ${v >= 0 ? 'pos' : 'neg'}">${v >= 0 ? '+' : ''}${v.toFixed(2)}%</span>`;
+    const pctSub = v => `<span class="perf-block-sub ${v >= 0 ? 'pos' : 'neg'}">${v >= 0 ? '+' : ''}${v.toFixed(2)}${((typeof lang !== 'undefined' && lang === 'en') ? '%' : '\u202f%')}</span>`;
     const blocks = [];
     if (ins) {
       if (ins.best) blocks.push(block(ins.best.name, t('insBest'), pctSub(ins.best.ch)));
@@ -38146,7 +38170,7 @@ function _dshPaintPerfSnapshot(root, doCountUp) {
         const c = ins.contributor.contribBase;
         blocks.push(block(ins.contributor.name, t('insContributor'), `<span class="perf-block-sub ${c >= 0 ? 'pos' : 'neg'}">${c >= 0 ? '+' : ''}${_dshMoneyCompact(c)}</span>`));
       }
-      if (ins.exposure) blocks.push(block(ins.exposure.name, t('insExposure'), `<span class="perf-block-sub perf-block-neutral">${((typeof _aurixPctDigits === 'function') ? _aurixPctDigits(ins.exposure.pct, 1) : (ins.exposure.pct).toFixed(1))}%</span>`));
+      if (ins.exposure) blocks.push(block(ins.exposure.name, t('insExposure'), `<span class="perf-block-sub perf-block-neutral">${((typeof _aurixPctDigits === 'function') ? _aurixPctDigits(ins.exposure.pct, 1) : (ins.exposure.pct).toFixed(1))}${((typeof lang !== 'undefined' && lang === 'en') ? '%' : '\u202f%')}</span>`));
       if (ins.worst) blocks.push(block(ins.worst.name, t('insWorst'), pctSub(ins.worst.ch)));
     }
     const insightsHtml = blocks.length ? `<div class="perf-insights-grid">${blocks.join('')}</div>` : '';
@@ -59912,7 +59936,7 @@ function renderAurixMobileDonutLite() {
           return '<div class="legend-item" data-idx="' + i + '">' +
             '<span class="legend-left"><span class="legend-dot" style="background:' + meta.color + '"></span>' +
             '<span class="legend-label">' + label + '</span></span>' +
-            '<span class="legend-percent">' + ((typeof _aurixPct1 === 'function') ? _aurixPct1((d.pct > 0 ? d.pct : 0)) : ((d.pct > 0 ? d.pct : 0)).toFixed(1) + '%') + '</span></div>';
+            '<span class="legend-percent">' + ((typeof _aurixPct1 === 'function') ? _aurixPct1((d.pct > 0 ? d.pct : 0)) : ((d.pct > 0 ? d.pct : 0)).toFixed(1) + ((typeof lang !== 'undefined' && lang === 'en') ? '%' : '\u202f%')) + '</span></div>';
         }).join('');
       }
     } catch (_) {}
@@ -62320,7 +62344,7 @@ function _aurixCategoryPerfUpdateHeader(panel, type) {
   changeEl.className = 'category-perf-change is-' + tone + (agg.state === 'partial' ? ' is-partial' : '');
   const absText = (typeof formatBase === 'function') ? formatBase(Math.abs(abs)) : Math.abs(abs).toFixed(2);
   const partialTag = (agg.state === 'partial') ? ' · ' + t('categoryPerfPartial') : '';
-  changeEl.textContent = `${sign}${absText} (${sign}${((typeof _aurixPctDigits === 'function') ? _aurixPctDigits(Math.abs(pct), 2) : (Math.abs(pct)).toFixed(2))}%)${partialTag}`;
+  changeEl.textContent = `${sign}${absText} (${sign}${((typeof _aurixPctDigits === 'function') ? _aurixPctDigits(Math.abs(pct), 2) : (Math.abs(pct)).toFixed(2))}${((typeof lang !== 'undefined' && lang === 'en') ? '%' : '\u202f%')})${partialTag}`;
 }
 
 function _aurixCategoryPerfApplyRange(range) {
@@ -63108,7 +63132,7 @@ function _aurixMktRenderHead(vm, opts) {
       changeEl.hidden = false;
     } else {
       const v = Number(pr.change.value);
-      changeEl.textContent = (typeof safeChange === 'function') ? safeChange(v) : (v.toFixed(2) + '%');
+      changeEl.textContent = (typeof safeChange === 'function') ? safeChange(v) : (v.toFixed(2) + ((typeof lang !== 'undefined' && lang === 'en') ? '%' : '\u202f%'));
       changeEl.className = 'mkt-prv-change ' + (v > 0.005 ? 'is-up' : v < -0.005 ? 'is-down' : 'is-flat');
       // El SPEC pide marcar internamente el origen: directo de la fuente vs derivado.
       changeEl.setAttribute('data-change-state', pr.change.state);
@@ -64958,7 +64982,7 @@ function formatGoldTs() {
 function formatGoldChange(pct) {
   if (pct === null || pct === undefined) return null;
   const sign = pct >= 0 ? '+' : '';
-  return `${sign}${pct.toFixed(2)}% today`;
+  return `${sign}${pct.toFixed(2)}${((typeof lang !== 'undefined' && lang === 'en') ? '%' : '\u202f%')} today`;
 }
 
 function goldChangeCls(pct) {
@@ -66416,7 +66440,7 @@ function updateCategoryCards() {
         // only, never a participation %/bar.
         if (!dist.nonInvestable) {
           const wLbl = card.querySelector('.cat-card-weight-label');
-          if (wLbl) wLbl.textContent = `${t('catWeightLabel')} · ${((typeof _aurixPct1 === 'function') ? _aurixPct1(dist.pct) : (dist.pct).toFixed(1) + '%')}`;
+          if (wLbl) wLbl.textContent = `${t('catWeightLabel')} · ${((typeof _aurixPct1 === 'function') ? _aurixPct1(dist.pct) : (dist.pct).toFixed(1) + ((typeof lang !== 'undefined' && lang === 'en') ? '%' : '\u202f%'))}`;
           const wFill = card.querySelector('.cat-card-bar-fill');
           if (wFill) wFill.style.width = `${Math.max(0, Math.min(100, Number(dist.pct) || 0)).toFixed(1)}%`;
         }
@@ -66533,7 +66557,7 @@ function updateCategoryCards() {
     // not investable, so they don't compete in the distribution.
     const weight = (isEmpty || dist.nonInvestable) ? '' :
       `<div class="cat-card-weight" aria-hidden="true">
-        <span class="cat-card-weight-label">${t('catWeightLabel')} · ${((typeof _aurixPct1 === 'function') ? _aurixPct1(dist.pct) : (dist.pct).toFixed(1) + '%')}</span>
+        <span class="cat-card-weight-label">${t('catWeightLabel')} · ${((typeof _aurixPct1 === 'function') ? _aurixPct1(dist.pct) : (dist.pct).toFixed(1) + ((typeof lang !== 'undefined' && lang === 'en') ? '%' : '\u202f%'))}</span>
         <div class="cat-card-bar"><span class="cat-card-bar-fill" style="width:${allocPct.toFixed(1)}%;background:${m.color}"></span></div>
       </div>`;
     const emptySub  = isEmpty ? `<span class="cat-card-pct">${t('emptyCatSub')}</span>` : '';
@@ -67034,7 +67058,7 @@ function renderDetailHero(type, typeAssets) {
 
   _setMeta('.detail-hero-meta-item.is-pct',
            'catHeroLabelPct',
-           `${Math.round(allocPct)}%`,
+           `${Math.round(allocPct)}${((typeof lang !== 'undefined' && lang === 'en') ? '%' : '\u202f%')}`,
            portfolioTotal > 0,
            typeof pctUnitVal === 'string' ? pctUnitVal : '');
   _setMeta('.detail-hero-meta-item.is-count',
@@ -67757,16 +67781,16 @@ function isSameIdea(a, b) {
 const TOPIC_BUILDERS = {
   // ── Structure: how the portfolio is organized ──
   concentration_asset: {
-    es: { msgs: [d => `${d.name} representa el ${d.pct}% de la cartera.`, d => `${d.name} al ${d.pct}% — activo dominante en la cartera.`] },
-    en: { msgs: [d => `${d.name} represents ${d.pct}% of portfolio.`, d => `${d.name} at ${d.pct}% — dominant position.`] },
+    es: { msgs: [d => `${d.name} representa el ${d.pct}${((typeof lang !== 'undefined' && lang === 'en') ? '%' : '\u202f%')} de la cartera.`, d => `${d.name} al ${d.pct}${((typeof lang !== 'undefined' && lang === 'en') ? '%' : '\u202f%')} — activo dominante en la cartera.`] },
+    en: { msgs: [d => `${d.name} represents ${d.pct}${((typeof lang !== 'undefined' && lang === 'en') ? '%' : '\u202f%')} of portfolio.`, d => `${d.name} at ${d.pct}${((typeof lang !== 'undefined' && lang === 'en') ? '%' : '\u202f%')} — dominant position.`] },
   },
   concentration_category: {
-    es: { msgs: [d => `${d.label} representa el ${d.pct}% del capital invertido.`, d => `El ${d.pct}% de la cartera está concentrado en ${d.label}.`] },
-    en: { msgs: [d => `${d.label} represents ${d.pct}% of invested capital.`, d => `${d.pct}% of portfolio concentrated in ${d.label}.`] },
+    es: { msgs: [d => `${d.label} representa el ${d.pct}${((typeof lang !== 'undefined' && lang === 'en') ? '%' : '\u202f%')} del capital invertido.`, d => `El ${d.pct}${((typeof lang !== 'undefined' && lang === 'en') ? '%' : '\u202f%')} de la cartera está concentrado en ${d.label}.`] },
+    en: { msgs: [d => `${d.label} represents ${d.pct}${((typeof lang !== 'undefined' && lang === 'en') ? '%' : '\u202f%')} of invested capital.`, d => `${d.pct}${((typeof lang !== 'undefined' && lang === 'en') ? '%' : '\u202f%')} of portfolio concentrated in ${d.label}.`] },
   },
   concentration_confidence: {
-    es: { msgs: [d => `Cartera en +${d.pnl}% con ${d.name} al ${d.pct}%.`, d => `${d.name} al ${d.pct}% mientras la cartera sube un ${d.pnl}%.`] },
-    en: { msgs: [d => `Portfolio up ${d.pnl}% with ${d.name} at ${d.pct}%.`, d => `${d.name} at ${d.pct}% as portfolio gains ${d.pnl}%.`] },
+    es: { msgs: [d => `Cartera en +${d.pnl}${((typeof lang !== 'undefined' && lang === 'en') ? '%' : '\u202f%')} con ${d.name} al ${d.pct}${((typeof lang !== 'undefined' && lang === 'en') ? '%' : '\u202f%')}.`, d => `${d.name} al ${d.pct}${((typeof lang !== 'undefined' && lang === 'en') ? '%' : '\u202f%')} mientras la cartera sube un ${d.pnl}${((typeof lang !== 'undefined' && lang === 'en') ? '%' : '\u202f%')}.`] },
+    en: { msgs: [d => `Portfolio up ${d.pnl}${((typeof lang !== 'undefined' && lang === 'en') ? '%' : '\u202f%')} with ${d.name} at ${d.pct}${((typeof lang !== 'undefined' && lang === 'en') ? '%' : '\u202f%')}.`, d => `${d.name} at ${d.pct}${((typeof lang !== 'undefined' && lang === 'en') ? '%' : '\u202f%')} as portfolio gains ${d.pnl}${((typeof lang !== 'undefined' && lang === 'en') ? '%' : '\u202f%')}.`] },
   },
   concentration_signature: {
     es: { msgs: [d => `${d.name} es el activo principal entre ${d.count} posición${d.count !== 1 ? 'es' : ''}.`] },
@@ -67787,48 +67811,48 @@ const TOPIC_BUILDERS = {
 
   // ── Performance: what is happening ──
   performance_gain: {
-    es: { msgs: [d => `${d.name} sube un ${d.pct}% desde tu entrada.`, d => `${d.name} acumula +${d.pct}% sobre tu precio de coste.`, d => `${d.name} genera +${d.pct}% en rentabilidad bruta.`] },
+    es: { msgs: [d => `${d.name} sube un ${d.pct}${((typeof lang !== 'undefined' && lang === 'en') ? '%' : '\u202f%')} desde tu entrada.`, d => `${d.name} acumula +${d.pct}${((typeof lang !== 'undefined' && lang === 'en') ? '%' : '\u202f%')} sobre tu precio de coste.`, d => `${d.name} genera +${d.pct}${((typeof lang !== 'undefined' && lang === 'en') ? '%' : '\u202f%')} en rentabilidad bruta.`] },
     en: { msgs: [d => `${d.name} up ${d.pct}% from your entry.`, d => `${d.name} at +${d.pct}% on cost basis.`, d => `${d.name} generating +${d.pct}% gross return.`] },
   },
   performance_runup: {
-    es: { msgs: [d => `${d.name} sube un ${d.pct}% en ${d.days} días.`, d => `${d.name} lleva ${d.pct}% de ganancia en ${d.days} días.`, d => `${d.name} +${d.pct}% en ${d.days} días desde la primera entrada.`] },
-    en: { msgs: [d => `${d.name} up ${d.pct}% in ${d.days} days.`, d => `${d.name} carrying ${d.pct}% gain over ${d.days} days.`, d => `${d.name} +${d.pct}% in ${d.days} days from first entry.`] },
+    es: { msgs: [d => `${d.name} sube un ${d.pct}${((typeof lang !== 'undefined' && lang === 'en') ? '%' : '\u202f%')} en ${d.days} días.`, d => `${d.name} lleva ${d.pct}${((typeof lang !== 'undefined' && lang === 'en') ? '%' : '\u202f%')} de ganancia en ${d.days} días.`, d => `${d.name} +${d.pct}${((typeof lang !== 'undefined' && lang === 'en') ? '%' : '\u202f%')} en ${d.days} días desde la primera entrada.`] },
+    en: { msgs: [d => `${d.name} up ${d.pct}${((typeof lang !== 'undefined' && lang === 'en') ? '%' : '\u202f%')} in ${d.days} days.`, d => `${d.name} carrying ${d.pct}${((typeof lang !== 'undefined' && lang === 'en') ? '%' : '\u202f%')} gain over ${d.days} days.`, d => `${d.name} +${d.pct}${((typeof lang !== 'undefined' && lang === 'en') ? '%' : '\u202f%')} in ${d.days} days from first entry.`] },
   },
   performance_stabilization: {
-    es: { msgs: [d => `${d.name} en +${d.pct}% sin cambios en ${d.days} días.`, d => `${d.name} mantiene +${d.pct}% sin nuevas operaciones en ${d.days} días.`] },
-    en: { msgs: [d => `${d.name} at +${d.pct}%, no changes in ${d.days} days.`, d => `${d.name} holding +${d.pct}% with no trades in ${d.days} days.`] },
+    es: { msgs: [d => `${d.name} en +${d.pct}${((typeof lang !== 'undefined' && lang === 'en') ? '%' : '\u202f%')} sin cambios en ${d.days} días.`, d => `${d.name} mantiene +${d.pct}${((typeof lang !== 'undefined' && lang === 'en') ? '%' : '\u202f%')} sin nuevas operaciones en ${d.days} días.`] },
+    en: { msgs: [d => `${d.name} at +${d.pct}${((typeof lang !== 'undefined' && lang === 'en') ? '%' : '\u202f%')}, no changes in ${d.days} days.`, d => `${d.name} holding +${d.pct}${((typeof lang !== 'undefined' && lang === 'en') ? '%' : '\u202f%')} with no trades in ${d.days} days.`] },
   },
   performance_growth_driver: {
-    es: { msgs: [d => `${d.name} genera el ${d.pct}% del crecimiento total de la cartera.`, d => `${d.name} aporta ${d.pct} de cada 100 puntos de rentabilidad.`] },
-    en: { msgs: [d => `${d.name} drives ${d.pct}% of total portfolio growth.`, d => `${d.name} accounts for ${d.pct} of every 100 return points.`] },
+    es: { msgs: [d => `${d.name} genera el ${d.pct}${((typeof lang !== 'undefined' && lang === 'en') ? '%' : '\u202f%')} del crecimiento total de la cartera.`, d => `${d.name} aporta ${d.pct} de cada 100 puntos de rentabilidad.`] },
+    en: { msgs: [d => `${d.name} drives ${d.pct}${((typeof lang !== 'undefined' && lang === 'en') ? '%' : '\u202f%')} of total portfolio growth.`, d => `${d.name} accounts for ${d.pct} of every 100 return points.`] },
   },
 
   // ── Risk: why it matters ──
   risk_unrealized: {
-    es: { msgs: [d => `${d.name} lleva +${d.pct}% en ganancias sin consolidar.`, d => `+${d.pct}% en ${d.name} sin toma de beneficios.`, d => `${d.name} acumula +${d.pct}% no realizados. Posición abierta.`] },
-    en: { msgs: [d => `${d.name} carrying +${d.pct}% in unrealized gains.`, d => `+${d.pct}% in ${d.name} with no profit taken.`, d => `${d.name} at +${d.pct}% unrealized. Position open.`] },
+    es: { msgs: [d => `${d.name} lleva +${d.pct}${((typeof lang !== 'undefined' && lang === 'en') ? '%' : '\u202f%')} en ganancias sin consolidar.`, d => `+${d.pct}${((typeof lang !== 'undefined' && lang === 'en') ? '%' : '\u202f%')} en ${d.name} sin toma de beneficios.`, d => `${d.name} acumula +${d.pct}${((typeof lang !== 'undefined' && lang === 'en') ? '%' : '\u202f%')} no realizados. Posición abierta.`] },
+    en: { msgs: [d => `${d.name} carrying +${d.pct}${((typeof lang !== 'undefined' && lang === 'en') ? '%' : '\u202f%')} in unrealized gains.`, d => `+${d.pct}${((typeof lang !== 'undefined' && lang === 'en') ? '%' : '\u202f%')} in ${d.name} with no profit taken.`, d => `${d.name} at +${d.pct}${((typeof lang !== 'undefined' && lang === 'en') ? '%' : '\u202f%')} unrealized. Position open.`] },
   },
   risk_asset_dominates: {
-    es: { msgs: [d => `El ${d.pct}% del capital en ${d.name} concentra el riesgo de cartera.`, d => `${d.name} al ${d.pct}% — un único activo domina la exposición.`, d => `Con ${d.name} al ${d.pct}%, la cartera carece de diversificación.`] },
-    en: { msgs: [d => `${d.pct}% in ${d.name} concentrates portfolio risk in one position.`, d => `${d.name} at ${d.pct}% — a single asset dominates exposure.`, d => `At ${d.pct}% in ${d.name}, the portfolio lacks diversification.`] },
+    es: { msgs: [d => `El ${d.pct}${((typeof lang !== 'undefined' && lang === 'en') ? '%' : '\u202f%')} del capital en ${d.name} concentra el riesgo de cartera.`, d => `${d.name} al ${d.pct}${((typeof lang !== 'undefined' && lang === 'en') ? '%' : '\u202f%')} — un único activo domina la exposición.`, d => `Con ${d.name} al ${d.pct}${((typeof lang !== 'undefined' && lang === 'en') ? '%' : '\u202f%')}, la cartera carece de diversificación.`] },
+    en: { msgs: [d => `${d.pct}${((typeof lang !== 'undefined' && lang === 'en') ? '%' : '\u202f%')} in ${d.name} concentrates portfolio risk in one position.`, d => `${d.name} at ${d.pct}${((typeof lang !== 'undefined' && lang === 'en') ? '%' : '\u202f%')} — a single asset dominates exposure.`, d => `At ${d.pct}${((typeof lang !== 'undefined' && lang === 'en') ? '%' : '\u202f%')} in ${d.name}, the portfolio lacks diversification.`] },
   },
   risk_runup_open: {
-    es: { msgs: [d => `${d.name} +${d.pct}% en ${d.days} días sin consolidar ganancias.`, d => `${d.name} sube ${d.pct}% en ${d.days} días con posición abierta.`] },
-    en: { msgs: [d => `${d.name} +${d.pct}% in ${d.days} days with no gains locked in.`, d => `${d.name} up ${d.pct}% over ${d.days} days, position open.`] },
+    es: { msgs: [d => `${d.name} +${d.pct}${((typeof lang !== 'undefined' && lang === 'en') ? '%' : '\u202f%')} en ${d.days} días sin consolidar ganancias.`, d => `${d.name} sube ${d.pct}${((typeof lang !== 'undefined' && lang === 'en') ? '%' : '\u202f%')} en ${d.days} días con posición abierta.`] },
+    en: { msgs: [d => `${d.name} +${d.pct}${((typeof lang !== 'undefined' && lang === 'en') ? '%' : '\u202f%')} in ${d.days} days with no gains locked in.`, d => `${d.name} up ${d.pct}${((typeof lang !== 'undefined' && lang === 'en') ? '%' : '\u202f%')} over ${d.days} days, position open.`] },
   },
   liquidity_low: {
-    es: { msgs: [d => `Liquidez al ${d.pct}%. Reserva muy reducida.`, d => `Solo un ${d.pct}% en liquidez. Capital casi totalmente invertido.`] },
-    en: { msgs: [d => `Liquidity at ${d.pct}%. Very thin reserve.`, d => `Only ${d.pct}% in liquidity. Capital almost fully deployed.`] },
+    es: { msgs: [d => `Liquidez al ${d.pct}${((typeof lang !== 'undefined' && lang === 'en') ? '%' : '\u202f%')}. Reserva muy reducida.`, d => `Solo un ${d.pct}${((typeof lang !== 'undefined' && lang === 'en') ? '%' : '\u202f%')} en liquidez. Capital casi totalmente invertido.`] },
+    en: { msgs: [d => `Liquidity at ${d.pct}${((typeof lang !== 'undefined' && lang === 'en') ? '%' : '\u202f%')}. Very thin reserve.`, d => `Only ${d.pct}${((typeof lang !== 'undefined' && lang === 'en') ? '%' : '\u202f%')} in liquidity. Capital almost fully deployed.`] },
   },
 
   // ── Decision: what to consider ──
   decision_low_liquidity: {
-    es: { msgs: [d => `Tu liquidez actual es del ${d.pct}%. Margen de maniobra reducido.`, d => `Solo un ${d.pct}% en liquidez. Capacidad de reacción limitada.`, d => `Con ${d.pct}% en liquidez, las nuevas oportunidades son difíciles de aprovechar.`] },
-    en: { msgs: [d => `Liquidity at ${d.pct}%. Reduced room to maneuver.`, d => `Only ${d.pct}% in liquidity. Limited reaction capacity.`, d => `At ${d.pct}% liquidity, new opportunities are harder to act on.`] },
+    es: { msgs: [d => `Tu liquidez actual es del ${d.pct}${((typeof lang !== 'undefined' && lang === 'en') ? '%' : '\u202f%')}. Margen de maniobra reducido.`, d => `Solo un ${d.pct}${((typeof lang !== 'undefined' && lang === 'en') ? '%' : '\u202f%')} en liquidez. Capacidad de reacción limitada.`, d => `Con ${d.pct}${((typeof lang !== 'undefined' && lang === 'en') ? '%' : '\u202f%')} en liquidez, las nuevas oportunidades son difíciles de aprovechar.`] },
+    en: { msgs: [d => `Liquidity at ${d.pct}${((typeof lang !== 'undefined' && lang === 'en') ? '%' : '\u202f%')}. Reduced room to maneuver.`, d => `Only ${d.pct}${((typeof lang !== 'undefined' && lang === 'en') ? '%' : '\u202f%')} in liquidity. Limited reaction capacity.`, d => `At ${d.pct}${((typeof lang !== 'undefined' && lang === 'en') ? '%' : '\u202f%')} liquidity, new opportunities are harder to act on.`] },
   },
   decision_unrealized_open: {
-    es: { msgs: [d => `Tienes +${d.pct}% en ganancias no realizadas en ${d.name}.`, d => `${d.name} lleva +${d.pct}% sin salida definida.`, d => `Las ganancias de ${d.name} (+${d.pct}%) siguen abiertas.`] },
-    en: { msgs: [d => `You have +${d.pct}% unrealized gains in ${d.name}.`, d => `${d.name} at +${d.pct}% with no exit taken.`, d => `${d.name} gains (+${d.pct}%) remain unrealized.`] },
+    es: { msgs: [d => `Tienes +${d.pct}${((typeof lang !== 'undefined' && lang === 'en') ? '%' : '\u202f%')} en ganancias no realizadas en ${d.name}.`, d => `${d.name} lleva +${d.pct}${((typeof lang !== 'undefined' && lang === 'en') ? '%' : '\u202f%')} sin salida definida.`, d => `Las ganancias de ${d.name} (+${d.pct}${((typeof lang !== 'undefined' && lang === 'en') ? '%' : '\u202f%')}) siguen abiertas.`] },
+    en: { msgs: [d => `You have +${d.pct}${((typeof lang !== 'undefined' && lang === 'en') ? '%' : '\u202f%')} unrealized gains in ${d.name}.`, d => `${d.name} at +${d.pct}${((typeof lang !== 'undefined' && lang === 'en') ? '%' : '\u202f%')} with no exit taken.`, d => `${d.name} gains (+${d.pct}${((typeof lang !== 'undefined' && lang === 'en') ? '%' : '\u202f%')}) remain unrealized.`] },
   },
 
   // ── Behavior: patterns you show ──
@@ -67849,20 +67873,20 @@ const TOPIC_BUILDERS = {
     en: { msgs: [d => d.name ? `${d.count} trades in 3 days, mostly in ${d.name}.` : `${d.count} trades in the last 3 days.`, d => d.name ? `High activity: ${d.count} ops in 3 days, led by ${d.name}.` : `${d.count} operations logged in 3 days.`] },
   },
   activity_inactivity: {
-    es: { msgs: [d => d.name ? `${d.name} en +${d.pct}% sin operaciones en ${d.days} días.` : `Sin operaciones en ${d.days} días. Cartera en +${d.pct}%.`, d => d.name ? `Llevas ${d.days} días sin ajustar ${d.name} (+${d.pct}%).` : `${d.days} días sin actividad. Rentabilidad: +${d.pct}%.`] },
-    en: { msgs: [d => d.name ? `${d.name} at +${d.pct}%, no trades in ${d.days} days.` : `No trades in ${d.days} days. Portfolio at +${d.pct}%.`, d => d.name ? `${d.days} days without touching ${d.name} (+${d.pct}%).` : `${d.days} days inactive. Return: +${d.pct}%.`] },
+    es: { msgs: [d => d.name ? `${d.name} en +${d.pct}${((typeof lang !== 'undefined' && lang === 'en') ? '%' : '\u202f%')} sin operaciones en ${d.days} días.` : `Sin operaciones en ${d.days} días. Cartera en +${d.pct}${((typeof lang !== 'undefined' && lang === 'en') ? '%' : '\u202f%')}.`, d => d.name ? `Llevas ${d.days} días sin ajustar ${d.name} (+${d.pct}${((typeof lang !== 'undefined' && lang === 'en') ? '%' : '\u202f%')}).` : `${d.days} días sin actividad. Rentabilidad: +${d.pct}${((typeof lang !== 'undefined' && lang === 'en') ? '%' : '\u202f%')}.`] },
+    en: { msgs: [d => d.name ? `${d.name} at +${d.pct}${((typeof lang !== 'undefined' && lang === 'en') ? '%' : '\u202f%')}, no trades in ${d.days} days.` : `No trades in ${d.days} days. Portfolio at +${d.pct}${((typeof lang !== 'undefined' && lang === 'en') ? '%' : '\u202f%')}.`, d => d.name ? `${d.days} days without touching ${d.name} (+${d.pct}${((typeof lang !== 'undefined' && lang === 'en') ? '%' : '\u202f%')}).` : `${d.days} days inactive. Return: +${d.pct}${((typeof lang !== 'undefined' && lang === 'en') ? '%' : '\u202f%')}.`] },
   },
   activity_accumulation: {
     es: { msgs: [d => `${d.name} construido en ${d.count} compras distintas.`, d => `${d.count} entradas en ${d.name} a distintos precios.`] },
     en: { msgs: [d => `${d.name} built across ${d.count} separate buys.`, d => `${d.count} entries in ${d.name} at different prices.`] },
   },
   activity_decision: {
-    es: { msgs: [d => `El ${d.ratioPct}% de tus compras recientes fueron en tendencia alcista.`, d => `${d.ratioPct} de cada 100 compras se realizaron durante subidas.`] },
-    en: { msgs: [d => `${d.ratioPct}% of your recent buys were during uptrends.`, d => `${d.ratioPct} out of 100 buys happened during price rises.`] },
+    es: { msgs: [d => `El ${d.ratioPct}${((typeof lang !== 'undefined' && lang === 'en') ? '%' : '\u202f%')} de tus compras recientes fueron en tendencia alcista.`, d => `${d.ratioPct} de cada 100 compras se realizaron durante subidas.`] },
+    en: { msgs: [d => `${d.ratioPct}${((typeof lang !== 'undefined' && lang === 'en') ? '%' : '\u202f%')} of your recent buys were during uptrends.`, d => `${d.ratioPct} out of 100 buys happened during price rises.`] },
   },
   activity_wow_buys: {
-    es: { msgs: [d => d.gain !== null ? `${d.name} comprado ${d.count} veces. Posición en +${d.gain}%.` : `${d.name} en ${d.count} entradas distintas.`] },
-    en: { msgs: [d => d.gain !== null ? `${d.name} bought ${d.count} times. Position at +${d.gain}%.` : `${d.name} across ${d.count} separate entries.`] },
+    es: { msgs: [d => d.gain !== null ? `${d.name} comprado ${d.count} veces. Posición en +${d.gain}${((typeof lang !== 'undefined' && lang === 'en') ? '%' : '\u202f%')}.` : `${d.name} en ${d.count} entradas distintas.`] },
+    en: { msgs: [d => d.gain !== null ? `${d.name} bought ${d.count} times. Position at +${d.gain}${((typeof lang !== 'undefined' && lang === 'en') ? '%' : '\u202f%')}.` : `${d.name} across ${d.count} separate entries.`] },
   },
   activity_narrative_buys: {
     es: { msgs: [d => `${d.name} — ${d.count} compras registradas.`] },
@@ -67877,8 +67901,8 @@ const TOPIC_BUILDERS = {
     en: { msgs: [d => d.name ? `${d.txCount} trades logged. ${d.name} primary position.` : `${d.txCount} total trades logged.`] },
   },
   behavior_holding: {
-    es: { msgs: [d => `${d.name} en +${d.pct}% sin operaciones en ${d.days} días.`, d => `Llevas ${d.days} días sin ajustar ${d.name} (+${d.pct}%).`] },
-    en: { msgs: [d => `${d.name} at +${d.pct}%, not touched in ${d.days} days.`, d => `${d.days} days holding ${d.name} at +${d.pct}% without changes.`] },
+    es: { msgs: [d => `${d.name} en +${d.pct}${((typeof lang !== 'undefined' && lang === 'en') ? '%' : '\u202f%')} sin operaciones en ${d.days} días.`, d => `Llevas ${d.days} días sin ajustar ${d.name} (+${d.pct}${((typeof lang !== 'undefined' && lang === 'en') ? '%' : '\u202f%')}).`] },
+    en: { msgs: [d => `${d.name} at +${d.pct}${((typeof lang !== 'undefined' && lang === 'en') ? '%' : '\u202f%')}, not touched in ${d.days} days.`, d => `${d.days} days holding ${d.name} at +${d.pct}${((typeof lang !== 'undefined' && lang === 'en') ? '%' : '\u202f%')} without changes.`] },
   },
 };
 
@@ -68762,7 +68786,7 @@ function renderMarketTickerStrip(data) {
     if (chg === null) return `<span>${item.symbol}</span>`;
     const cls  = chg >= 0 ? 't-up' : 't-down';
     const sign = chg >= 0 ? '+' : '';
-    return `${item.symbol}&nbsp;<span class="${cls}">${sign}${chg.toFixed(1)}%</span>`;
+    return `${item.symbol}&nbsp;<span class="${cls}">${sign}${chg.toFixed(1)}${((typeof lang !== 'undefined' && lang === 'en') ? '%' : '\u202f%')}</span>`;
   }).join('&ensp;·&ensp;');
 }
 
@@ -72513,7 +72537,7 @@ function _aurixIntPreviewFactText(f) {
     const m = /(\d+(?:[.,]\d+)?)\s*%/.exec(text);
     if (typeof tpl !== 'function' || !m) return text;
     const out = tpl(m[1]);
-    return (typeof out === 'string' && out.indexOf(m[1] + '%') !== -1) ? out : text;
+    return (typeof out === 'string' && /\s?%/.test(out.slice(out.indexOf(m[1]) + m[1].length, out.indexOf(m[1]) + m[1].length + 2))) ? out : text;
   } catch (_) { return text; }
 }
 function _aurixIntelligencePreviewHTML() {
@@ -72717,6 +72741,7 @@ function _aurixIntelScheduleRefresh() {
       if (!ph || !ph.classList.contains('tab-placeholder--intel')) { _intelRefreshSig = null; return; }
       const screen = ph.querySelector('.aurix-intelligence-screen'); if (!screen) return;
       const sig = _aurixIntelMaterialSig();
+      try { _intv23DaysMemo = null; } catch (_) {}   // F3 · la firma compara con la serie actual
       // También los bloques que esperaban SU fuente (Explora / Tu evolución en carga) o
       // que retiraron valor y rentabilidad por historia sin certificar: en cuanto la
       // espera termina, se repintan sin depender de un render ajeno.
@@ -72730,7 +72755,11 @@ function _aurixIntelScheduleRefresh() {
         || (!!screen.querySelector('.intv21-evo[data-mem-held="1"]') && typeof _intv22MemSettled === 'function' && _intv22MemSettled())
         || (!!screen.querySelector('.intcc-explore[data-hist-held="1"]') && typeof _intv7ExploreUnsettled === 'function' && !_intv7ExploreUnsettled())
         || (!!screen.querySelector('.intv21-evo[data-liq-wait="1"]') && typeof _aurixLineageColumnSeen !== 'undefined' && !!_aurixLineageColumnSeen)
-        || (!!screen.querySelector('[data-ret-wait="1"]') && typeof _intv12RetReady === 'function' && _intv12RetReady());
+        || (!!screen.querySelector('[data-ret-wait="1"]') && typeof _intv12RetReady === 'function' && _intv12RetReady())
+        // F3 · los récords salen de la serie flow-neutral, que se completa al llegar historia y
+        // flujos: si su lectura ya no es la pintada, se repinta (un tick de precio no la mueve).
+        || (!!screen.querySelector('.aurix-intcc[data-f3-sig]') && typeof _intv23Sig === 'function'
+            && screen.querySelector('.aurix-intcc[data-f3-sig]').getAttribute('data-f3-sig') !== _intv23Sig());
       const changed = _intelRefreshSig != null && sig != null && sig !== _intelRefreshSig;
       if (_intelRefreshSig == null) _intelRefreshSig = sig;
       if (!hydrated && !changed) return;
@@ -72871,9 +72900,9 @@ function buildPortfolioSignals(snap, liq) {
   const tcat = snap.topCategory;
 
   if (tia && tia.pctTotal >= 60)
-    push('watch', 'concAsset', t('int_sig_concAsset_body')(tia.name, tia.pctTotal), tia.pctTotal + '%');
+    push('watch', 'concAsset', t('int_sig_concAsset_body')(tia.name, tia.pctTotal), tia.pctTotal + ((typeof lang !== 'undefined' && lang === 'en') ? '%' : '\u202f%'));
   if (tcat && tcat.pctTotal >= 60)
-    push('watch', 'concCat', t('int_sig_concCat_body')(tcat.label, tcat.pctTotal), tcat.pctTotal + '%');
+    push('watch', 'concCat', t('int_sig_concCat_body')(tcat.label, tcat.pctTotal), tcat.pctTotal + ((typeof lang !== 'undefined' && lang === 'en') ? '%' : '\u202f%'));
   if (snap.cryptoPct >= 40)
     push('watch', 'crypto', t('int_sig_crypto_body')(snap.cryptoPct), snap.cryptoPct + '%');
   // INT.1R: real estate is NEVER a watch and NEVER carries its gross %. It is a
@@ -72881,9 +72910,9 @@ function buildPortfolioSignals(snap, liq) {
   if (liq && liq.hasRE)
     push('info', 'realEstate', t('int_sig_realEstate_body'), null);
   if (liq && liq.cashPct >= 40)
-    push('info', 'highLiq', t('int_sig_highLiq_body')(liq.cashPct), liq.cashPct + '%');
+    push('info', 'highLiq', t('int_sig_highLiq_body')(liq.cashPct), liq.cashPct + ((typeof lang !== 'undefined' && lang === 'en') ? '%' : '\u202f%'));
   else if (liq && liq.cashPct <= 3)
-    push('info', 'lowLiq', t('int_sig_lowLiq_body')(liq.cashPct), liq.cashPct + '%');
+    push('info', 'lowLiq', t('int_sig_lowLiq_body')(liq.cashPct), liq.cashPct + ((typeof lang !== 'undefined' && lang === 'en') ? '%' : '\u202f%'));
 
   const diversified = snap.categoryCount >= 3 &&
     (!tcat || tcat.pctTotal < 45) && (!tia || tia.pctTotal < 40);
@@ -72996,7 +73025,7 @@ function _renderPremiumIntelligence() {
             <div class="int-driver-row">
               <span class="int-driver-name">${esc(it.name)}</span>
               <span class="int-driver-track" aria-hidden="true"><span class="int-driver-bar" style="width:${Math.max(2, Math.min(100, it.pct))}%"></span></span>
-              <span class="int-driver-pct">${esc(it.pctLabel || (it.pct + '%'))}</span>
+              <span class="int-driver-pct">${esc(it.pctLabel || (it.pct + ((typeof lang !== 'undefined' && lang === 'en') ? '%' : '\u202f%')))}</span>
             </div>`).join('')}
         </div>` : ''}
     </section>`;
@@ -73016,7 +73045,7 @@ function _renderPremiumIntelligence() {
           <div class="int-liq-row is-${r.key}">
             <span class="int-liq-label">${esc(r.label)}</span>
             <span class="int-liq-track" aria-hidden="true"><span class="int-liq-bar" style="width:${Math.max(2, Math.min(100, r.pct))}%"></span></span>
-            <span class="int-liq-pct">${r.pct}%</span>
+            <span class="int-liq-pct">${r.pct}${((typeof lang !== 'undefined' && lang === 'en') ? '%' : '\u202f%')}</span>
           </div>`).join('')}
       </div>
       ${liq.hasRE ? `<p class="int-liq-re-note">${esc(t('int_re_note'))}</p>` : ''}
@@ -74362,28 +74391,28 @@ const _INTV4_MEMORY_WINDOW_ORDER = Object.freeze(
 // es verdad tanto si hay inmueble como si no, y nunca sobreafirma el total.
 const _INTV4_PERIMETER = Object.freeze({
   es: Object.freeze([
-    Object.freeze(['Tu rendimiento invertible fue', 'El rendimiento de tu cartera financiera fue']),
+    Object.freeze(['Tu rendimiento invertible fue', 'El rendimiento de tu cartera fue']),
     Object.freeze(['Tu patrimonio invertible es de', 'Tus inversiones suman']),
     Object.freeze(['Tu patrimonio invertible está', 'Tus inversiones están']),
     Object.freeze(['Tu patrimonio invertible ha', 'Tus inversiones han']),
-    Object.freeze(['del patrimonio invertible', 'de tu cartera financiera']),
-    Object.freeze(['de tu patrimonio invertible', 'de tu cartera financiera']),
-    Object.freeze(['tu patrimonio invertible', 'tu cartera financiera']),
-    Object.freeze(['el patrimonio invertible', 'la cartera financiera']),
-    Object.freeze(['patrimonio invertible', 'cartera financiera']),
+    Object.freeze(['del patrimonio invertible', 'de tu cartera']),
+    Object.freeze(['de tu patrimonio invertible', 'de tu cartera']),
+    Object.freeze(['tu patrimonio invertible', 'tu cartera']),
+    Object.freeze(['el patrimonio invertible', 'la cartera']),
+    Object.freeze(['patrimonio invertible', 'cartera']),
     Object.freeze(['rendimiento invertible', 'rendimiento de tus inversiones']),
-    Object.freeze(['liquidez invertible', 'liquidez de tu cartera financiera']),
+    Object.freeze(['liquidez invertible', 'liquidez de tu cartera']),
   ]),
   en: Object.freeze([
-    Object.freeze(['Your investable return was', 'The return of your financial portfolio was']),
+    Object.freeze(['Your investable return was', 'The return of your portfolio was']),
     Object.freeze(['Your investable wealth is at its high', 'Your investments are at their high']),
     Object.freeze(['Your investable wealth is up', 'Your investments are up']),
     Object.freeze(['Your investable wealth is down', 'Your investments are down']),
     Object.freeze(['Your investable wealth is', 'Your investments add up to']),
-    Object.freeze(['of your investable wealth', 'of your financial portfolio']),
-    Object.freeze(['your investable wealth', 'your financial portfolio']),
-    Object.freeze(['the investable wealth', 'the financial portfolio']),
-    Object.freeze(['investable wealth', 'financial portfolio']),
+    Object.freeze(['of your investable wealth', 'of your portfolio']),
+    Object.freeze(['your investable wealth', 'your portfolio']),
+    Object.freeze(['the investable wealth', 'the portfolio']),
+    Object.freeze(['investable wealth', 'portfolio']),
     Object.freeze(['investable return', 'return of your investments']),
   ]),
 });
@@ -76017,7 +76046,7 @@ function _intv19Evolution(core, alreadyPublished, hoyKeys) {
       .find(([f, m]) => ok(f, m));
     if (pick) {
       const f = pick[0], v = Number(f.value);
-      const pct = (v > 0 ? '+' : '') + _intv4Num(v, 2) + '%';
+      const pct = (v > 0 ? '+' : '') + _intv4Num(v, 2) + ((typeof lang !== 'undefined' && lang === 'en') ? '%' : '\u202f%');
       const txt = _intv4T('intv19_evo_ret', pct, _intccDate(f.window.startAt));
       if (txt) items.push({ family: 'return', key: f.semanticKey, period: String(f.window.range || ''), txt: txt });
     }
@@ -77157,6 +77186,25 @@ function _aurixGapsBySurface(core) {
 //
 // Con UNA sola posición no se publica dependencia: «tu mayor posición concentra el
 // X %» es la fila que ya está encima, y repetirla es el ruido que el §12 prohíbe.
+// F3 · STABLECOINS COMO LIQUIDEZ, EN SU PROPIA LÍNEA (decisión del founder 2026-12-22).
+// Re-decide a propósito el contrato V6 («una stablecoin sólo lo es si el sistema la
+// clasifica así»): la identidad sale del PROVEEDOR (`coinId`), nunca del nombre o del
+// ticker, en una lista cerrada de stablecoins de dólar colateralizadas. Es una línea
+// INFORMATIVA: la stablecoin sigue en Cripto para Salud, Factores, ¿Y si…? y el gráfico
+// (revisión financiera: sacarla sólo de un sitio contaba el mismo dinero dos veces). Si
+// la cotización se sale de ±2 % del dólar (depeg) o aún no hay precios, no se publica.
+const _INTV23_STABLE_IDS = { 'usd-coin': 1, 'tether': 1, 'dai': 1, 'paypal-usd': 1, 'first-digital-usd': 1, 'true-usd': 1, 'paxos-standard': 1 };
+function _intv23Stablecoins(W0) {
+  const W = W0 || _intv21Weights();
+  if (!W || !(W.total > 0) || (typeof _aurixPricesReady !== 'undefined' && !_aurixPricesReady)) return null;
+  const rows = (W.rows || []).filter(r => r.type === 'crypto' && r.a && _INTV23_STABLE_IDS[String(r.a.coinId || '')]);
+  if (!rows.length) return null;
+  for (const r of rows) { const q = Number(r.a.qty); if (!(q > 0) || Math.abs(r.usd / q - 1) > 0.02) return null; }
+  const w = rows.reduce((t, r) => t + r.w, 0) * 100;
+  if (!(w >= 0.5)) return null;
+  const names = Array.from(new Set(rows.map(r => String(r.a.ticker || r.a.marketSymbol || r.name).toUpperCase())));
+  return { w, names, label: _intv4T('intv23_stable_line', names.join(_intv4T('intv23_and')), _intv21Pct(w, 1), _intv21ClassLabel('crypto')) };
+}
 function _intv5DriversHtml(snap, esc, limitLine, hero) {
   // V6 · el ranking es de POSICIONES INVERTIDAS (contrato único) y lo calcula su OWNER
   // (`_intv6InvestedDrivers`); la card sólo publica. La liquidez sale del ranking y, si
@@ -77200,7 +77248,7 @@ function _intv5DriversHtml(snap, esc, limitLine, hero) {
               <span class="intcc-drv-rank">${i + 1}</span>
               <span class="intcc-drv-name">${esc(it.name)}${/* F2 · el ranking es de INVERSIONES (V6): «Exposición» salía igual en cada fila y no decía nada. Sólo se marca la liquidez. */ _intccIsMonetary(it.type) ? `<span class="intcc-drv-kind">${esc(_intv4T('intcc_drv_kind_liq'))}</span>` : ''}</span>
               <span class="intcc-drv-track" aria-hidden="true"><span class="intcc-drv-bar" style="width:${Math.max(3, Math.min(100, it.pct))}%"></span></span>
-              <span class="intcc-drv-pct" data-pct-raw="${esc(String(it.pctRaw == null ? '' : it.pctRaw))}">${esc(it.pctLabel || (it.pct + '%'))}</span>
+              <span class="intcc-drv-pct" data-pct-raw="${esc(String(it.pctRaw == null ? '' : it.pctRaw))}">${esc(it.pctLabel || (it.pct + ((typeof lang !== 'undefined' && lang === 'en') ? '%' : '\u202f%')))}</span>
             </li>`).join('')}
         </ol>
         ${/* §8 — los dos factores que la lista NO dice: de cuánto depende el
@@ -77214,6 +77262,8 @@ function _intv5DriversHtml(snap, esc, limitLine, hero) {
              catLine ? `<li class="intv15-drv-factor" data-factor="category">${esc(catLine)}</li>` : ''].filter(Boolean).slice(0, 2).join('')}
         </ul>` : ''}`
         : `${liqLine ? `<p class="intv6-drv-liq">${esc(liqLine)}</p>` : ''}<p class="intcc-empty-body">${esc(_intv4T('intcc_drv_none'))}</p>`}
+      ${(() => { let sc = null; try { sc = _intv23Stablecoins(); } catch (_) { sc = null; }
+        return sc ? `<p class="intv23-drv-stable" data-stable-w="${esc(String(+sc.w.toFixed(4)))}">${esc(sc.label)}</p>` : ''; })()}
       ${limitLine ? `<p class="intcc-drv-limit">${esc(limitLine)}</p>` : ''}
     </section>`;
 }
@@ -78486,7 +78536,7 @@ function _intv14CmpAxisHtml(mine, other, esc) {
   const H = 180, PAD_Y = 14;
   const topPct = (v) => ((PAD_Y + (1 - (v - lo) / (hi - lo)) * (H - PAD_Y * 2)) / H) * 100;
   const fmt = (v) => { const r = Math.round((v - 100) * 100) / 100;
-    return (r >= 0 ? '+' : '−') + _intv4Num(Math.abs(r), 2) + ' %'; };
+    return (r >= 0 ? '+' : '−') + _intv4Num(Math.abs(r), 2) + ((typeof lang !== 'undefined' && lang === 'en') ? '%' : '\u202f%'); };
   // El origen común sólo se rotula si está DENTRO de la banda visible: fuera
   // de ella sería una etiqueta apuntando a una línea que no se dibuja.
   // SPEC CIERRE · el origen es una REFERENCIA, no una medición: se rotula «Inicio»
@@ -79010,7 +79060,7 @@ const _INTV21_SEL = Object.freeze({
   movers: '.intv21-movers', scenarios: '.intv21-scen', log: '.intv21-log',
 });
 function _intv21Read() {
-  const def = { hidden: {}, shown: {}, evoMetric: null, evoWin: null, scen: null, explore22: null, deps: null };
+  const def = { hidden: {}, shown: {}, evoMetric: null, evoWin: null, scen: null, explore22: null, deps: null, discSeen: {} };
   try {
     const o = (typeof _aurixIntelReadOwned === 'function') ? _aurixIntelReadOwned(_INTV21_KEY, {}) : null;
     if (!o) return def;
@@ -79020,7 +79070,10 @@ function _intv21Read() {
     // Dependencias elegidas: sólo IDENTIDADES (`a:<id>` · `g:top3` · `c:<clase>`), nunca cifras.
     // Una identidad inválida sólo anula SU hueco, nunca toda la selección.
     const deps = (Array.isArray(o.deps) && o.deps.length <= 3) ? o.deps.map(k => (typeof k === 'string' && k.length <= 120 && /^(a|g|c):./.test(k)) ? k : null) : null;
-    return { hidden: obj(o.hidden), shown: obj(o.shown), evoMetric: str(o.evoMetric), evoWin: str(o.evoWin), scen: str(o.scen), explore22: ex, deps };
+    // F3 · días (clave local AAAAMMDD) en que el titular ya mostró el descubrimiento vigente; sólo el último.
+    const ds = obj(o.discSeen), dk = Object.keys(ds).slice(-1)[0];
+    const discSeen = (dk && dk.length <= 120 && Array.isArray(ds[dk])) ? { [dk]: ds[dk].filter(Number.isFinite).slice(-5) } : {};
+    return { hidden: obj(o.hidden), shown: obj(o.shown), evoMetric: str(o.evoMetric), evoWin: str(o.evoWin), scen: str(o.scen), explore22: ex, deps, discSeen };
   } catch (_) { return def; }
 }
 function _intv21Write(patch) {
@@ -79038,7 +79091,7 @@ function _intv21Fixed(v, dp) {
 function _intv21Pct(v, dp, signed) {
   const n = Number(v);
   if (!Number.isFinite(n)) return '';
-  const body = _intv21Fixed(n, dp) + '%';
+  const body = _intv21Fixed(n, dp) + ((typeof lang !== 'undefined' && lang === 'en') ? '%' : '\u202f%');
   if (!signed) return (n < 0 ? '−' : '') + body;
   return (n > 0 ? '+' : (n < 0 ? '−' : '')) + body;
 }
@@ -81202,6 +81255,133 @@ function _intv8DepBlockHtml(d, slot, esc) {
           <div class="intv5-sim-bar" role="img" data-sim-bar><span class="intv5-sim-zero"></span><span class="intv5-sim-fill"></span></div>
         </div>`;
 }
+// ── F3 · TU DÍA Y TUS RÉCORDS ────────────────────────────────────────────────
+// UNA fuente: el índice TWR flow-neutral de `_aurixInvestablePerformance('30d')` (sin
+// inmueble, aportaciones y retiradas neutralizadas). Revisión financiera PRE 2026-12-22:
+//  · días naturales completos (hoy, a medias, no entra), unidos sólo si son consecutivos
+//    y con hueco ≤ 36 h; la ventana de 30 días cae entera en la cadencia de 15 min;
+//  · un récord es una estadística de EXTREMOS: elige justo el escalón de capital no
+//    registrado que el control de saltos deja pasar. Con 15 min hay evidencia: una
+//    subida de mercado se reparte, un escalón cae en UN intervalo. Si un intervalo hace
+//    más de la mitad del día, ese día no es comprobable y el récord no se publica;
+//  · el valor máximo NO se publica: los snapshots no guardan el tipo de cambio de su
+//    momento y, con base EUR, saldría un máximo que el usuario nunca tuvo.
+const _INTV23_MIN_TYPICAL_DAYS = 14;   // «tu normal» exige dos semanas de días completos
+const _INTV23_MIN_RECORD_DAYS = 7;     // un récord, una semana
+const _INTV23_TYPICAL_FLOOR = 0.05;    // % · por debajo, lo típico es ruido y no se clasifica
+const _INTV23_FLAT = 0.005;            // % · un día sin cotización (fin de semana en bolsa)
+function _intv23DayKey(ts) { const d = new Date(ts); return d.getFullYear() * 1e4 + (d.getMonth() + 1) * 100 + d.getDate(); }
+let _intv23DaysMemo = null;
+function _intv23Days() {
+  // Un pintado lo pide varias veces (frase, récords, firma): se reutiliza durante 1,5 s.
+  const _t = Date.now();
+  if (_intv23DaysMemo && _t - _intv23DaysMemo.at < 1500) return _intv23DaysMemo.v;
+  const v = _intv23DaysCompute();
+  _intv23DaysMemo = { at: _t, v };
+  return v;
+}
+function _intv23DaysCompute() {
+  let p = null;
+  try { p = (typeof _aurixInvestablePerformance === 'function') ? _aurixInvestablePerformance('30d') : null; } catch (_) { p = null; }
+  if (!p || !p.valid || !p.index || !Array.isArray(p.index.timestamps)) return null;
+  const ts = p.index.timestamps, vs = p.index.values, today = _intv23DayKey(_intv21Now());
+  const closes = [];
+  for (let i = 0; i < ts.length; i++) {
+    if (!Number.isFinite(ts[i]) || !(vs[i] > 0)) return null;
+    const k = _intv23DayKey(ts[i]), last = closes[closes.length - 1];
+    // El intervalo que cruza la medianoche pertenece al día nuevo.
+    const step = i > 0 ? Math.abs(Math.log(vs[i] / vs[i - 1])) : 0;
+    if (last && last.k === k) { last.ts = ts[i]; last.v = vs[i]; last.step = Math.max(last.step, step); }
+    else closes.push({ k, ts: ts[i], v: vs[i], step });
+  }
+  const days = [];
+  for (let i = 1; i < closes.length; i++) {
+    const a = closes[i - 1], b = closes[i];
+    if (b.k === today) continue;
+    const nx = new Date(a.ts); nx.setDate(nx.getDate() + 1);
+    if (_intv23DayKey(nx.getTime()) !== b.k || b.ts - a.ts > 36 * 3600e3) continue;
+    const lr = Math.log(b.v / a.v);
+    days.push({ ts: b.ts, k: b.k, r: (b.v / a.v - 1) * 100, unverified: Math.abs(lr) > 0 && b.step > 0.5 * Math.abs(lr) && Math.abs(lr) > 0.01 });
+  }
+  return { days, perf: p };
+}
+function _intv23ShortDate(ts) {
+  try { return new Date(ts).toLocaleDateString((typeof lang !== 'undefined' && lang === 'en') ? 'en-US' : 'es-ES', { day: 'numeric', month: 'short' }); }
+  catch (_) { return ''; }
+}
+// «TU NORMAL» · la rentabilidad 24 h es la MISMA que publica «Lo que importa hoy» (su
+// item `ret_24h` o la historia 24H del Core, el mismo owner). La frase no la repite: dice
+// cómo es el día frente a la mediana de |r| de los días completos, que no está en ningún
+// otro sitio. Sin base, no hay frase.
+function _intv23Daily(ret24) {
+  if (!Number.isFinite(ret24)) return null;
+  const D = _intv23Days();
+  if (!D || D.days.length < _INTV23_MIN_TYPICAL_DAYS || D.days.some(d => d.unverified)) return null;
+  const abs = D.days.map(d => Math.abs(d.r)).sort((a, b) => a - b), m = abs.length >> 1;
+  const typ = abs.length % 2 ? abs[m] : (abs[m - 1] + abs[m]) / 2;
+  if (!(typ >= _INTV23_TYPICAL_FLOOR)) return null;
+  const ratio = Math.abs(ret24) / typ;
+  const kind = ratio < 0.5 ? 'calm' : (ratio > 1.5 ? 'busy' : 'normal');
+  return { kind, typical: typ, days: D.days.length,
+    title: _intv4T('intv23_day_' + kind),
+    sub: _intv4T('intv23_day_typ', _intv21Pct(typ, 2), D.days.length) };
+}
+// TUS RÉCORDS · mejor día y mejor racha al alza, de la misma serie y del mismo periodo.
+function _intv23Records() {
+  const D = _intv23Days();
+  if (!D || D.days.length < _INTV23_MIN_RECORD_DAYS) return null;
+  const days = D.days, out = [];
+  const ranked = days.filter(d => d.r > 0).sort((a, b) => b.r - a.r);
+  const best = ranked[0];
+  // Fail closed: un día no comprobable por encima del mejor, o un empate al redondeo, y no hay récord.
+  if (best && !best.unverified && best.r >= _INTV23_TYPICAL_FLOOR && !(ranked[1] && ranked[1].r.toFixed(2) === best.r.toFixed(2))) {
+    out.push({ id: 'best_day', label: _intv4T('intv23_rec_best'), value: _intv21Pct(best.r, 2, true), when: _intv23ShortDate(best.ts), raw: +best.r.toFixed(4) });
+  }
+  // Racha: días seguidos al alza. Un día plano (sin cotización) ni suma ni rompe; un hueco,
+  // un día a la baja o uno no comprobable, sí rompe.
+  let run = 0, bestRun = 0, bestEnd = null, prevK = null;
+  days.forEach(d => {
+    const nx = prevK ? (() => { const x = new Date(d.ts); x.setDate(x.getDate() - 1); return _intv23DayKey(x.getTime()); })() : null;
+    if (prevK && nx !== prevK) run = 0;
+    prevK = d.k;
+    if (d.unverified || d.r < -_INTV23_FLAT) { run = 0; return; }
+    if (d.r <= _INTV23_FLAT) return;
+    run += 1;
+    if (run > bestRun || (run === bestRun && run > 0)) { bestRun = run; bestEnd = d.ts; }
+  });
+  if (!out.length) return null;   // sin un «mejor día» comprobable, no hay franja
+  if (bestRun >= 3) out.push({ id: 'best_run', label: _intv4T('intv23_rec_run'), value: _intv4T('intv23_rec_run_v', bestRun), when: _intv23ShortDate(bestEnd), raw: bestRun });
+  if (!out.length) return null;
+  // Un extremo sólo se afirma sobre lo OBSERVADO: «Últimos 30 días» exige tener casi todos sus días
+  // completos (≥ 27 de 29); si no, se dice sobre cuántos días con datos se ha medido.
+  const period = days.length >= 27 ? _intv4T('intv23_rec_30d') : _intv4T('intv23_rec_ndays', days.length);
+  return { items: out, period, days: days.length };
+}
+function _intv23Sig() {
+  try {
+    const R = _intv23Records(), D = _intv23Days();
+    // La frase depende de la base (días completos y si alguno no es comprobable), no sólo del récord.
+    const base = D ? D.days.length + ':' + D.days.filter(d => d.unverified).length : '-';
+    return (R ? R.items.map(i => i.id + '=' + i.raw).join('|') + '|' + R.period : '') + '#' + base;
+  } catch (_) { return ''; }
+}
+function _intv23RecordsHtml(esc) {
+  let R = null;
+  try { R = _intv23Records(); } catch (_) { R = null; }
+  if (!R) return '';
+  return `
+    <section class="intcc-card intv23-rec" data-rec="${esc(R.items.map(i => i.id).join(','))}" data-rec-days="${R.days}">
+      <h3 class="intcc-card-title">${esc(_intv4T('intv23_rec_title'))}</h3>
+      <p class="intv23-rec-period">${esc(R.period)}</p>
+      <ul class="intv23-rec-list">${R.items.map(i => `
+        <li class="intv23-rec-item" data-rec-id="${esc(i.id)}" data-rec-raw="${esc(String(i.raw))}">
+          <span class="intv23-rec-lab">${esc(i.label)}</span>
+          <strong class="intv23-rec-val">${esc(i.value)}</strong>
+          <span class="intv23-rec-when">${esc(i.when)}</span>
+        </li>`).join('')}
+      </ul>
+    </section>`;
+}
 function _intv22ScenarioHtml(W, esc) {
   const sc = _intv21Scenarios(W);
   if (!sc.length) return '';
@@ -81337,14 +81517,19 @@ function _intv9HeroPaint(card, v, base, animate) {
   const subj = b.querySelector('[data-sim-subject]');
   // v913 · QUE SE ENTIENDA A LA PRIMERA (founder: «39.000 $, ¿el qué?»): la pregunta, qué es la cifra
   // («tu cartera pasaría de X a»), la cifra, la diferencia, y POR QUÉ en una frase (peso × movimiento).
-  q('[data-hero-k]').textContent = v === 0 ? '' : (subj ? subj.textContent : '');
+  // F3 · con 0 % la tarjeta NO encoge (saltaba ~100 px en móvil): la pregunta y el porqué
+  // conservan su última lectura y se ocultan sin dejar de ocupar su sitio.
+  hero.classList.toggle('is-zero', v === 0);
+  if (v !== 0 || !q('[data-hero-k]').textContent) q('[data-hero-k]').textContent = v === 0 ? '' : (subj ? subj.textContent : '');
   q('[data-hero-l]').textContent = (v === 0 || !ok) ? _intv4T('intv9_hero_now') : _intv4T('intv9_hero_from', _intv4Money(base));
   const chip = q('[data-hero-delta]');
-  chip.textContent = (ok && v !== 0) ? ((money > 0 ? '+' : '−') + _intv4Money(Math.abs(money)) + ' (' + (impact > 0 ? '+' : '−') + _intv21Pct(Math.abs(impact), 1) + ')') : '';
+  // Con 0 % la cápsula conserva su última lectura y sólo se oculta (`.is-zero`): si se vaciara,
+  // la fila de la cifra pasaría de dos líneas a una y la tarjeta encogería.
+  if (!(v === 0 && ok && chip.textContent)) chip.textContent = (ok && v !== 0) ? ((money > 0 ? '+' : '−') + _intv4Money(Math.abs(money)) + ' (' + (impact > 0 ? '+' : '−') + _intv21Pct(Math.abs(impact), 1) + ')') : '';
   chip.hidden = !chip.textContent;
   const depName = ((b.querySelector('.intv8-dep-name') || {}).textContent || b.getAttribute('data-label') || '').trim();
   const kind = b.getAttribute('data-copy') || 'top1';
-  q('[data-hero-w]').textContent = v === 0 ? '' : _intv4T('intv9_hero_why_' + (kind === 'top3' ? 'group' : (kind === 'class' ? 'class' : 'asset')),
+  if (v !== 0 || !q('[data-hero-w]').textContent) q('[data-hero-w]').textContent = v === 0 ? '' : _intv4T('intv9_hero_why_' + (kind === 'top3' ? 'group' : (kind === 'class' ? 'class' : 'asset')),
     depName, _intv21Pct(w * 100, 1), _intv21Pct(Math.abs(v), 0), _intv21Pct(Math.abs(impact), 1), v > 0);   // data-w es fracción (0–1)
   const totEl = q('[data-hero-total]');
   const fmt = x => _intv4Money(x);
@@ -81434,6 +81619,8 @@ function _intv10UnitsHtml(esc) {
 }
 
 function _renderIntelligenceCommandCenter() {
+  // F3 · cada pintado lee la serie de ESTE momento (el memo sólo comparte dentro del pintado).
+  try { _intv23DaysMemo = null; } catch (_) {}
   const snap = (typeof _aurixHealthSnapshot === 'function') ? _aurixHealthSnapshot() : null;
   const esc  = _intccEsc;
 
@@ -81637,6 +81824,48 @@ function _renderIntelligenceCommandCenter() {
   const _coreHero = Object.assign({}, core, { findingsAll: ((core && core.findingsAll) || []).filter(fd =>
     !_intv17IsHoyEvent(fd, _hoyEv, _activeIds.has(String(fd.findingId || fd.eventId || fd.semanticKey)))) });
   const reading = _intv5Reading(_coreHero, score, snap, intel, findingCount);
+  // F3 · FRASE DEL DÍA. Sólo cuando la bandeja no tiene nada pendiente (sus estados mandan):
+  // el titular genérico («Todo revisado», «Sin novedades») pasa a decir cómo es el día
+  // frente a lo habitual del propio usuario. Exige que «Lo que importa hoy» publique la
+  // rentabilidad 24 h (la cifra vive allí, un dato, un sitio). Sin base, nada cambia.
+  let _daily23 = null;
+  // UN DESCUBRIMIENTO NO ES NOTICIA PARA SIEMPRE. El titular lo publica los dos primeros días
+  // en que se ve; desde el tercero cede la cabecera a la frase del día (si la hay) y pasa a su
+  // card de Descubrimientos, donde sigue publicado. Nada se calla: sólo cambia de sitio.
+  let _discRot23 = false;
+  try {
+    const _dd = (reading.intelState === 'discovery' && intel && intel.discoveries && intel.discoveries[0]) || null;
+    // Sólo rota si el descubrimiento SIGUE publicado: o Factores ya cuenta su raíz, o la card
+    // de Descubrimientos lo va a pintar (mismos filtros que `_intv9DiscoveriesHtml`).
+    const _root = _dd && (typeof _AURIX_INTEL_DIM_ROOT !== 'undefined') ? _AURIX_INTEL_DIM_ROOT[_dd.dimension] : null;
+    const _mRoots = mattersSel.map(st => st.causalRoot);
+    const _keeps = !!_dd && ((_root && skipRoots.indexOf(_root) !== -1)
+      || (Array.isArray(_dd.evidence) && _dd.evidence.length > 0 && !!_intelDiscoveryText(_dd) && skipRoots.concat(_mRoots).indexOf(_root) === -1));
+    const _d0 = (_dd && _keeps) ? String(_dd.id || '') : '';
+    if (_d0 && typeof _intv23DayKey === 'function') {
+      const _st = _intv21Read(), _today = _intv23DayKey(_intv21Now());
+      const _seen = (_st.discSeen && Array.isArray(_st.discSeen[_d0])) ? _st.discSeen[_d0] : [];
+      if (_seen.indexOf(_today) === -1) _intv21Write({ discSeen: { [_d0]: _seen.concat([_today]).slice(-5) } });
+      _discRot23 = _seen.filter(d => d !== _today).length >= 2;
+    }
+  } catch (_) { _discRot23 = false; }
+  // `structure` también cede: su titular («X, Y y Z pesan más…») es un NIVEL que ya publican
+  // Salud y Factores y se repetía igual cada día; el encargo lo sustituye por esta frase.
+  if (['all_reviewed', 'no_news', 'monitoring', 'stable', 'structure'].indexOf(reading.intelState) !== -1 || _discRot23) {
+    const _r23 = _todayHead21.find(x => x.factId === 'ret_24h');
+    const _s23 = mattersSel.find(st => st && st.causalRoot === _AURIX_CAUSAL_ROOT.INVESTABLE_RETURN
+      && String((st.window && st.window.range) || '').toUpperCase() === '24H');
+    const _v23 = _r23 ? Number(_r23.value) : (_s23 ? Number(_s23.value) : NaN);
+    try { _daily23 = (typeof _intv23Daily === 'function') ? _intv23Daily(_v23) : null; } catch (_) { _daily23 = null; }
+    if (_daily23) {
+      const _partial23 = ((intel && intel.context && intel.context.fields) || {}).wealth_coverage;
+      reading.title = _daily23.title;
+      reading.sub = _daily23.sub + ((_partial23 && _partial23.value === 'partial') ? ' ' + _intv4T('intel_ctx_partial') : '');
+      reading.daily = _daily23.kind;
+      // El descubrimiento deja de ser del hero: Descubrimientos lo vuelve a publicar.
+      if (reading.intelState === 'discovery') reading.intelState = 'daily';
+    }
+  }
   const chips   = _intv5Chips(core, score, intel);
   // La lista de la card de Salud en móvil imprime un «✓» por fila, así que sólo
   // puede contener CONFIRMACIONES VERIFICADAS. El contexto declarado por el usuario
@@ -81754,7 +81983,7 @@ function _renderIntelligenceCommandCenter() {
   const tagsMobileHtml = _tagsOf21(_tags21.filter(t2 => _healthLabels21.indexOf(String(t2.label).toLowerCase()) === -1), esc);
   const seeChangesMobileHtml = seeChanges('mobile');
   const heroHtml = `
-    <section class="intcc-hero is-${esc(reading.state)} is-tone-${esc(score.tone)}"
+    <section class="intcc-hero is-${esc(reading.state)} is-tone-${esc(score.tone)}"${reading.daily ? ` data-daily="${esc(reading.daily)}"` : ''}
              data-state="${esc(reading.state)}"
              data-intel-state="${esc(reading.intelState)}"
              data-review-pending="${findingCount}"
@@ -81777,7 +82006,9 @@ function _renderIntelligenceCommandCenter() {
         ${/* F2 (founder 14-12) RE-DECIDE §6: «la nota asusta y no enseña». UNA línea con el motivo —la
               MISMA lectura que ya publica la Salud móvil (`_intccHealthReading`, misma magnitud que la
               cifra, sin umbrales nuevos)—; sin etiquetas y nunca sobre una cifra provisional. */''}
-        ${(!_healthWait && score && score.score != null) ? (() => { const r = _intccHealthReading(score, intel); return r.read ? `<p class="intcc-hero-health-why" data-health-read="${esc(r.code)}">${esc(r.read)}</p>` : ''; })() : ''}
+        ${/* F3 · mientras Salud espera los precios, el hueco del motivo se RESERVA: al llegar, la
+              cabecera ya no crece (empujaba 65 px toda la página). */''}
+        ${(!_healthWait && score && score.score != null) ? (() => { const r = _intccHealthReading(score, intel); return r.read ? `<p class="intcc-hero-health-why" data-health-read="${esc(r.code)}">${esc(r.read)}</p>` : ''; })() : (_healthWait ? '<p class="intcc-hero-health-why is-reserve" aria-hidden="true"></p>' : '')}
         ${/* ── §6 · NADA DEBAJO DEL ESTADO ──────────────────────────────────
               Se pintaban hasta DOS textos más: el detalle de disponibilidad y la
               nota de contexto («Marcaste esta concentración como deliberada»).
@@ -81811,7 +82042,7 @@ function _renderIntelligenceCommandCenter() {
   // cards take over. Same engines, same numbers — only the arrangement differs.
   const mHeroHtml = `
     <section class="intcc-card intcc-m-card intcc-m-hero is-${esc(reading.state)}"
-             data-intel-state="${esc(reading.intelState)}"
+             data-intel-state="${esc(reading.intelState)}"${reading.daily ? ` data-daily="${esc(reading.daily)}"` : ''}
              data-review-pending="${findingCount}">
       <div class="intcc-m-hero-text" data-has-question="${intelQHtml ? '1' : '0'}">
         <h3 class="intcc-card-title">${esc(t('intcc_eyebrow'))}</h3>
@@ -82010,6 +82241,7 @@ function _renderIntelligenceCommandCenter() {
   const _mHeroOut21 = mHeroHtml.replace('<!--intv21:history:mobile-->', _hist21('mobile'));
   return `
     <div class="aurix-intcc aurix-intv5 aurix-intv6 aurix-intv21"${(typeof _intv12RetWait !== 'undefined' && _intv12RetWait) ? ' data-ret-wait="1"' : ''}
+         data-f3-sig="${esc((typeof _intv23Sig === 'function') ? _intv23Sig() : '')}"
          data-tags="${_tags21.length}"
          data-changed-state="${esc(changed.state)}"
          data-changed-evidence="${changed.evidence ? '1' : '0'}"
@@ -82036,6 +82268,7 @@ function _renderIntelligenceCommandCenter() {
       ${changedHtml}
       ${discoveryHtml}
       ${logHtml}
+      ${(typeof _intv23RecordsHtml === 'function') ? _intv23RecordsHtml(esc) : ''}
       ${/* CHECKPOINT J — el pie publica SÓLO la advertencia de producto. La
             limitación técnica que colgaba aquí se ha ido a la card de Factores,
             que es el análisis que limita. */''}
@@ -82444,7 +82677,7 @@ if (!_intv14CmpWired) {
     // El signo se imprime aparte para que el separador decimal del locale lo
     // ponga `_intv4Num` sobre la MAGNITUD y no sobre un número con signo.
     const retOf = (v) => Math.round((v - 100) * 100) / 100;
-    const fmtRet = (v) => (retOf(v) >= 0 ? '+' : '−') + _intv4Num(Math.abs(retOf(v)), 2) + ' %';
+    const fmtRet = (v) => (retOf(v) >= 0 ? '+' : '−') + _intv4Num(Math.abs(retOf(v)), 2) + ((typeof lang !== 'undefined' && lang === 'en') ? '%' : '\u202f%');
     const rows = ['<span class="intv14-cmp-tip-when">' + _intccEsc(_intccDate(ts)) + '</span>',
       '<span class="intv14-cmp-tip-row"><em>' + _intccEsc(_intv4T('cmp_tip_mine'))
         + '</em><b>' + _intccEsc(fmtRet(mv)) + '</b></span>'];
@@ -83403,7 +83636,7 @@ function render(animate = false) {
 
     const change24   = asset.change24h;
     const changeHtml = (!isCash && typeof change24 === 'number')
-      ? `<span class="change ${change24 >= 0 ? 'up' : 'down'}">${change24 >= 0 ? '▲' : '▼'} ${((typeof _aurixPctDigits === 'function') ? _aurixPctDigits(Math.abs(change24), 2) : (Math.abs(change24)).toFixed(2))}%</span>`
+      ? `<span class="change ${change24 >= 0 ? 'up' : 'down'}">${change24 >= 0 ? '▲' : '▼'} ${((typeof _aurixPctDigits === 'function') ? _aurixPctDigits(Math.abs(change24), 2) : (Math.abs(change24)).toFixed(2))}${((typeof lang !== 'undefined' && lang === 'en') ? '%' : '\u202f%')}</span>`
       : '';
     const flashClass = (asset.prevPrice != null && asset.prevPrice !== asset.price)
       ? (asset.price > asset.prevPrice ? 'flash-up' : 'flash-down')
@@ -83490,7 +83723,7 @@ function render(animate = false) {
     if (pnlData) {
       const pSign = pnlData.abs >= 0 ? '+' : '−';
       const pCls  = pnlData.abs >= 0 ? 'up' : 'down';
-      pnlHtml = `<span class="asset-pnl ${pCls}">${pSign}${formatBase(Math.abs(pnlData.abs))} (${pSign}${((typeof _aurixPctDigits === 'function') ? _aurixPctDigits(Math.abs(pnlData.pct), 1) : (Math.abs(pnlData.pct)).toFixed(1))}%)</span>`;
+      pnlHtml = `<span class="asset-pnl ${pCls}">${pSign}${formatBase(Math.abs(pnlData.abs))} (${pSign}${((typeof _aurixPctDigits === 'function') ? _aurixPctDigits(Math.abs(pnlData.pct), 1) : (Math.abs(pnlData.pct)).toFixed(1))}${((typeof lang !== 'undefined' && lang === 'en') ? '%' : '\u202f%')})</span>`;
     }
 
     const actionsHtml = isRE
@@ -83528,7 +83761,7 @@ function render(animate = false) {
       const darChangeCls  = typeof change24 === 'number'
         ? (change24 > 0.005 ? 'up' : change24 < -0.005 ? 'down' : 'flat') : '';
       const darChangeHtml = (!isCash && darChangeCls)
-        ? `<span class="dar-change ${darChangeCls}" data-lab="${escHtml(t('darChangeLabel'))}">${change24 >= 0 ? '+' : '−'}${((typeof _aurixPctDigits === 'function') ? _aurixPctDigits(Math.abs(change24), 2) : (Math.abs(change24)).toFixed(2))}%</span>`
+        ? `<span class="dar-change ${darChangeCls}" data-lab="${escHtml(t('darChangeLabel'))}">${change24 >= 0 ? '+' : '−'}${((typeof _aurixPctDigits === 'function') ? _aurixPctDigits(Math.abs(change24), 2) : (Math.abs(change24)).toFixed(2))}${((typeof lang !== 'undefined' && lang === 'en') ? '%' : '\u202f%')}</span>`
         : '';
 
       const qtyStr = (() => {
@@ -83568,8 +83801,8 @@ function render(animate = false) {
         <div class="dar-right">
           <div class="dar-value ${isCash ? '' : flashClass}" data-lab="${escHtml(t('darValueLabel'))}"${(!isCash && prevValueBase != null) ? ` data-from="${prevValueBase.toFixed(6)}" data-to="${valueBase.toFixed(6)}"` : ''}>${primaryValueText}</div>
           ${cashIsCrossCurrency ? `<span class="dar-fx">≈ ${formatBase(valueBase)}</span>` : ''}
-          ${pnlData ? `<span class="dar-pnl ${pnlData.abs >= 0 ? 'up' : 'down'}" data-lab="${escHtml(t('darPnlLabel'))}"><span class="dar-metric-label">${t('darPnlLabel')}: </span>${pnlData.abs >= 0 ? '+' : '−'}${formatBase(Math.abs(pnlData.abs))} (${pnlData.abs >= 0 ? '+' : '−'}${((typeof _aurixPctDigits === 'function') ? _aurixPctDigits(Math.abs(pnlData.pct), 1) : (Math.abs(pnlData.pct)).toFixed(1))}%)</span>` : ''}
-          ${categoryValue > 0 ? `<span class="dar-cat-pct" data-lab="${escHtml(t('darWeightShort'))}"><span class="dar-metric-label">${t('darWeightLabel')}: </span>${((typeof _aurixPctDigits === 'function') ? _aurixPctDigits((valueBase / categoryValue) * 100, 1) : ((valueBase / categoryValue) * 100).toFixed(1))}%</span>` : ''}
+          ${pnlData ? `<span class="dar-pnl ${pnlData.abs >= 0 ? 'up' : 'down'}" data-lab="${escHtml(t('darPnlLabel'))}"><span class="dar-metric-label">${t('darPnlLabel')}: </span>${pnlData.abs >= 0 ? '+' : '−'}${formatBase(Math.abs(pnlData.abs))} (${pnlData.abs >= 0 ? '+' : '−'}${((typeof _aurixPctDigits === 'function') ? _aurixPctDigits(Math.abs(pnlData.pct), 1) : (Math.abs(pnlData.pct)).toFixed(1))}${((typeof lang !== 'undefined' && lang === 'en') ? '%' : '\u202f%')})</span>` : ''}
+          ${categoryValue > 0 ? `<span class="dar-cat-pct" data-lab="${escHtml(t('darWeightShort'))}"><span class="dar-metric-label">${t('darWeightLabel')}: </span>${((typeof _aurixPctDigits === 'function') ? _aurixPctDigits((valueBase / categoryValue) * 100, 1) : ((valueBase / categoryValue) * 100).toFixed(1))}${((typeof lang !== 'undefined' && lang === 'en') ? '%' : '\u202f%')}</span>` : ''}
           ${darChangeHtml}
           <div class="dar-actions">${darActionsHtml}</div>
         </div>`;
@@ -86574,7 +86807,7 @@ function _buildGoldContextLine() {
     ? (t('gold_purity_max') || 'highest purity')
     : ((typeof t('gold_purity_approx') === 'function')
        ? t('gold_purity_approx')(Math.round(purity * 100))
-       : `${Math.round(purity * 100)}%`);
+       : `${Math.round(purity * 100)}${((typeof lang !== 'undefined' && lang === 'en') ? '%' : '\u202f%')}`);
   const fn = t('gold_summary_context');
   return (typeof fn === 'function') ? fn(`${karat}K`, qtyText, purityText) : '';
 }
@@ -88278,7 +88511,7 @@ function openAssetDetailModal(assetId) {
   if (pnl) {
     const sign = pnl.abs >= 0 ? '+' : '';
     // v876 · P2-06 — el % con el mismo convenio que el Panel (−, y espacio fino en español).
-    pnlEl.textContent = `${sign}${formatBase(pnl.abs)} (${(typeof _dshFmtPct === 'function') ? _dshFmtPct(pnl.pct).raw : ((pnl.pct < 0 ? '−' : sign) + Math.abs(pnl.pct).toFixed(2) + '%')})`;
+    pnlEl.textContent = `${sign}${formatBase(pnl.abs)} (${(typeof _dshFmtPct === 'function') ? _dshFmtPct(pnl.pct).raw : ((pnl.pct < 0 ? '−' : sign) + Math.abs(pnl.pct).toFixed(2) + ((typeof lang !== 'undefined' && lang === 'en') ? '%' : '\u202f%'))})`;
     pnlEl.className = 'ad-value ' + (pnl.abs >= 0 ? 'ad-value--pos' : 'ad-value--neg');
     pnlRow.style.display = '';
   } else {
@@ -88687,11 +88920,11 @@ function renderAssetDetail() {
   if (glEl) {
     if (p.gainLoss && a.type !== 'real_estate') {
       const pos = p.gainLoss.abs.base >= 0;
-      glEl.textContent = `${pos ? '+' : '−'}${formatBase(Math.abs(p.gainLoss.abs.base))} (${pos ? '+' : '−'}${((typeof _aurixPctDigits === 'function') ? _aurixPctDigits(Math.abs(p.gainLoss.pct || 0), 1) : (Math.abs(p.gainLoss.pct || 0)).toFixed(1))}%)`;
+      glEl.textContent = `${pos ? '+' : '−'}${formatBase(Math.abs(p.gainLoss.abs.base))} (${pos ? '+' : '−'}${((typeof _aurixPctDigits === 'function') ? _aurixPctDigits(Math.abs(p.gainLoss.pct || 0), 1) : (Math.abs(p.gainLoss.pct || 0)).toFixed(1))}${((typeof lang !== 'undefined' && lang === 'en') ? '%' : '\u202f%')})`;
       glEl.className   = 'ad2-v ' + (pos ? 'up' : 'down');
     } else { glEl.textContent = '—'; glEl.className = 'ad2-v'; }
   }
-  if ($('adsWeight')) $('adsWeight').textContent = (p.weightInCategory != null) ? ((typeof _aurixPctDigits === 'function') ? _aurixPctDigits(p.weightInCategory, 1) : (p.weightInCategory).toFixed(1)) + '%' : '—';
+  if ($('adsWeight')) $('adsWeight').textContent = (p.weightInCategory != null) ? ((typeof _aurixPctDigits === 'function') ? _aurixPctDigits(p.weightInCategory, 1) : (p.weightInCategory).toFixed(1)) + ((typeof lang !== 'undefined' && lang === 'en') ? '%' : '\u202f%') : '—';
   const hist = $('adsHistory');
   if (hist) {
     const evs = (WL && WL.eventsForAsset) ? WL.eventsForAsset(id).slice().reverse() : [];
@@ -91120,7 +91353,7 @@ function _ws2Money(n) {
   const sym = (typeof baseCurrency !== 'undefined' && baseCurrency === 'EUR') ? '€' : '$';
   return sym + Math.round(n).toLocaleString('es-ES');
 }
-function _ws2Pct(n) { return Number.isFinite(n) ? (n.toFixed(1) + '%') : '—'; }
+function _ws2Pct(n) { return Number.isFinite(n) ? (n.toFixed(1) + ((typeof lang !== 'undefined' && lang === 'en') ? '%' : '\u202f%')) : '—'; }
 
 function _ws2ComputeCompound(s) {
   const P = +s.capital || 0, PMT = +s.monthly || 0, annual = +s.rate || 0, Y = Math.max(0, Math.min(60, +s.years || 0));
@@ -93141,7 +93374,7 @@ const marketStore = (() => {
         const usd = data[a.id].usd;
         const ch  = data[a.id].usd_24h_change;
         a.price    = usd != null ? '$' + usd.toLocaleString('en-US', { maximumFractionDigits: 0 }) : '—';
-        a.change   = ch  != null ? (ch >= 0 ? '+' : '') + ch.toFixed(2) + '%' : '—';
+        a.change   = ch  != null ? (ch >= 0 ? '+' : '') + ch.toFixed(2) + ((typeof lang !== 'undefined' && lang === 'en') ? '%' : '\u202f%') : '—';
         a.positive = ch  != null ? ch >= 0 : null;
       });
     } catch {}
@@ -94103,7 +94336,7 @@ function _mktHistoryApplyToRow(item, range, entry, gen) {
         cell.classList.toggle('is-up',   v > 0);
         cell.classList.toggle('is-down', v < 0);
         cell.classList.toggle('is-flat', v === 0);
-        const txt = (typeof safeChange === 'function') ? safeChange(v) : (v.toFixed(2) + '%');
+        const txt = (typeof safeChange === 'function') ? safeChange(v) : (v.toFixed(2) + ((typeof lang !== 'undefined' && lang === 'en') ? '%' : '\u202f%'));
         if (cell.textContent !== txt) cell.textContent = txt;
       }
     }
@@ -98255,9 +98488,13 @@ function _aurixPctNum(raw) {
   if (v < 1)  return '<1';
   return String(Math.round(v));
 }
+// «67 %» · UNA regla de porcentaje en todo el producto (decisión 2026-12-22): en español,
+// espacio fino que no se parte (norma, y la que ya usaban Panel y Workspace); en inglés, sin
+// espacio. Va EN LÍNEA en cada formateador (no como helper) porque los harnesses ejecutan
+// funciones sueltas y una dependencia nueva las rompería.
 function _aurixPctLabel(raw) {
   const nPart = _aurixPctNum(raw);
-  return (nPart === null) ? '—' : nPart + '%';
+  return (nPart === null) ? '—' : nPart + ((typeof lang !== 'undefined' && lang === 'en') ? '%' : '\u202f%');
 }
 // EL SIGNO ES PARTE DEL DATO. Una rentabilidad publicada sin él deja «4,8 %» y
 // «−4,8 %» con la misma cara, y el eje de Crecimiento necesita justamente esa
@@ -98629,7 +98866,7 @@ function _aurixWorkspaceIntelligence() {
       tone:  divTone,
     },
     liquidity: {
-      value: `${cashPct}%`,
+      value: `${cashPct}${((typeof lang !== 'undefined' && lang === 'en') ? '%' : '\u202f%')}`,
       state: liqState,
       sub:   liqSub,
       tone:  liqTone,
@@ -99002,7 +99239,7 @@ function _aurixHealthCards(snap, max) {
   // Performance momentum
   if (snap.bestAsset && snap.bestAsset.change24h > 15) {
     const sign = snap.bestAsset.change24h >= 0 ? '+' : '';
-    const ch = `${sign}${snap.bestAsset.change24h.toFixed(1)}%`;
+    const ch = `${sign}${snap.bestAsset.change24h.toFixed(1)}${((typeof lang !== 'undefined' && lang === 'en') ? '%' : '\u202f%')}`;
     cards.push({
       title: t('healthCardPerformanceTitle'),
       body:  (t('healthCardPerformanceBody'))(snap.bestAsset.name, ch),
@@ -99012,7 +99249,7 @@ function _aurixHealthCards(snap, max) {
 
   // Loss pressure
   if (snap.worstAsset && snap.worstAsset.change24h < -12) {
-    const ch = `${snap.worstAsset.change24h.toFixed(1)}%`;
+    const ch = `${snap.worstAsset.change24h.toFixed(1)}${((typeof lang !== 'undefined' && lang === 'en') ? '%' : '\u202f%')}`;
     cards.push({
       title: t('healthCardLossTitle'),
       body:  (t('healthCardLossBody'))(snap.worstAsset.name, ch),
@@ -99028,7 +99265,7 @@ function _aurixHealthContext(signal, snap) {
   const t24 = (asset) => {
     if (typeof asset.change24h !== 'number') return '';
     const sign = asset.change24h >= 0 ? '+' : '';
-    return `${sign}${asset.change24h.toFixed(1)}%`;
+    return `${sign}${asset.change24h.toFixed(1)}${((typeof lang !== 'undefined' && lang === 'en') ? '%' : '\u202f%')}`;
   };
   const typeLabel = (type) => {
     const meta = (typeof TYPE_META !== 'undefined' && TYPE_META[type]) || null;

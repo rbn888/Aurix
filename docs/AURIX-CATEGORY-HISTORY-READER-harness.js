@@ -334,7 +334,7 @@ console.log('\n6-BIS · A stale end point can never be "the last 24H/7D":');
 }
 
 // ── 7 · The denominator ──────────────────────────────────────────────────────
-console.log('\n7 · Denominator = investable wealth (total − real_estate):');
+console.log('\n7 · Denominator = portfolio (total − real_estate):');
 {
   const r = row(0, { crypto: 6000, liquidity: 1000, real_estate: 3000 });
   const v = validate(r);
@@ -345,7 +345,7 @@ console.log('\n7 · Denominator = investable wealth (total − real_estate):');
   ok('7.3 the denominator is NOT total_value_usd', v.point.investableValue !== v.point.totalValue);
   ok('7.4 the contract states the denominator explicitly in code',
     /total\s*-\s*realEstate/.test(READER_CODE));
-  ok('7.5 never Σ asset_values as a stand-in for investable wealth',
+  ok('7.5 never Σ asset_values as a stand-in for portfolio',
     !/asset_values|assetValues/.test(READER_CODE));
 }
 

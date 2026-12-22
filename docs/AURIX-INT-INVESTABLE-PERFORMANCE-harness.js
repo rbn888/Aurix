@@ -307,7 +307,7 @@ console.log('\nF/G · real-estate revaluation / removal ⇒ investable return IN
 // ════════════════════════════════════════════════════════════════════════════
 // H · CURRENCY — one conversion, never two
 // ════════════════════════════════════════════════════════════════════════════
-console.log('\nH · cash/FX inside investable wealth, no double conversion:');
+console.log('\nH · cash/FX inside portfolio, no double conversion:');
 {
   // Escenario COHERENTE: el depósito de 2.000 tiene su escalón en la serie, como
   // exige la sección O. Con el input anterior (subida de 500) el caso comparaba

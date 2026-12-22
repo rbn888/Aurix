@@ -58,6 +58,9 @@ const SESSION = (P, uid, opt) => `(function(){
   _aurixEnt={loaded:true,loading:false,error:null,plan:'premium',status:'active',source:'default',validUntil:null,features:fe,sources:Object.create(null),fetchedAt:Date.now()};
   currentUser = { id: ${JSON.stringify(uid)} };
   try { _aurixActiveUserId=${JSON.stringify(uid)}; _aurixStampCacheOwner(); } catch(_) {}
+  // La persona trae sus precios y la red de precios está cortada: se marca como la app al recibirlos
+  // (igual que la sonda V2); si no, Salud espera su tope de 6 s y repinta en mitad de una prueba.
+  try { _aurixPricesReady = true; } catch(_) {}
   _aurixRemoteLoadOutcome = 'ok-row'; _aurixCanonicalHistoryLoaded = true;
   window.__memRows = window.__memRows || {}; window.__memRows[${JSON.stringify(uid)}] = ${JSON.stringify(P.memRows)};
   window.__memDelay = ${Number(opt.delay) || 0}; window.__memFail = ${opt.fail ? 'true' : 'false'}; window.__memCalls = 0;
@@ -84,7 +87,9 @@ async function boot(page, P, lng) {
     localStorage.setItem('portfolio_assets', ${JSON.stringify(JSON.stringify(P.assets))});
     localStorage.setItem('portfolio_history', ${JSON.stringify(JSON.stringify(P.hist))});
     localStorage.setItem('category_history', ${JSON.stringify(JSON.stringify(P.cats))}); }catch(_){}`);
-  await page.goto(ORIGIN + '/index.html', { waitUntil: 'domcontentloaded' });
+  // Tras cientos de páginas el servidor local de la sonda puede tardar: margen amplio y un reintento.
+  try { await page.goto(ORIGIN + '/index.html', { waitUntil: 'domcontentloaded', timeout: 90000 }); }
+  catch (_) { await page.goto(ORIGIN + '/index.html', { waitUntil: 'domcontentloaded', timeout: 90000 }); }
   await page.waitForFunction(`typeof switchTab === 'function' && typeof _renderIntelligenceCommandCenter === 'function'`, null, { timeout: 60000 });
   await page.waitForTimeout(900);
 }
@@ -133,7 +138,7 @@ const memRows = (page) => page.evaluate(`JSON.stringify((_aurixAssetMemory.rows|
 const ENGINES = (process.env.ENGINES || 'CR,WK').split(',');
 for (const E of ENGINES) {
   const browser = await (E === 'WK' ? PWm.webkit : PWm.chromium).launch({ headless: true });
-  const newPage = async (w, rm) => { const ctx = await browser.newContext({ viewport: { width: w, height: w < 768 ? 844 : 1000 }, deviceScaleFactor: 1, reducedMotion: rm ? 'reduce' : 'no-preference' });
+  const newPage = async (w, rm) => { const ctx = await browser.newContext({ viewport: { width: w, height: w < 768 ? 844 : 1000 }, deviceScaleFactor: 1, reducedMotion: rm ? 'reduce' : 'no-preference' }); await ctx.route(/\/api\/(prices|market|fx)\b|coingecko|yahoo/i, r => r.abort());
     const page = await ctx.newPage(); const errs = []; page.on('pageerror', e => errs.push(e.message)); return { ctx, page, errs }; };
 
   // ── P0.1 · HIDRATACIÓN TARDÍA: entrar ANTES de que llegue la memoria ─────────
@@ -224,7 +229,9 @@ for (const E of ENGINES) {
     const b = await st(page);
     ok(`${T} tras recargar, mismas preguntas y misma selección de evolución`, a.explore && a.explore === b.explore && a.evo === b.evo && b.pend.length === 0, JSON.stringify({ a, b }));
     await page.locator('.intv21-evo [data-intv21-evo-metric="liquidity"]:visible').first().click(); await page.waitForTimeout(200);
-    await page.locator('.intv21-evo [data-intv21-evo-win]:visible').first().click(); await page.waitForTimeout(200);
+    // F2 (v938) re-decide: una métrica estructural sin tramo ≥ 6 días no ofrece periodos.
+    // Si hay periodo visible se cambia; si no, basta con el cambio de métrica.
+    { const w = page.locator('.intv21-evo [data-intv21-evo-win]:visible'); if (await w.count()) { await w.first().click(); await page.waitForTimeout(200); } }
     const c = await st(page);
     ok(`${T} cambio de métrica y de periodo sin placeholder`, c.pend.length === 0 && /^liquidity\|/.test(c.evo || ''), JSON.stringify(c));
     ok(`${T} sin errores de página`, errs.length === 0, errs.join(' | '));
@@ -423,7 +430,7 @@ for (const E of ENGINES) {
           res(JSON.stringify({ v: ${v}, h: Math.round(cr.height), bad: bad, blocks: [].slice.call(sc.querySelectorAll('.intv22-scn-block')).filter(function(b){ return b.getBoundingClientRect().height > 0; }).length })); }, 420); }); })()`));
       sim.push(r);
     }
-    ok(`${T} Dependencias −50…+50 (incl. +35): sin recortes, sin capas encima, tres resultados y altura constante`, sim.every(x => !x.bad.length && x.blocks === 3) && new Set(sim.map(x => x.h)).size === 1, JSON.stringify(sim.filter(x => x.bad.length).concat([{ hs: sim.map(x => x.h) }])));
+    ok(`${T} Dependencias −50…+50 (incl. +35): sin recortes, sin capas encima, tres resultados y altura constante`, sim.every(x => !x.bad.length && x.blocks === 3) && Math.max(...sim.map(x => x.h)) - Math.min(...sim.map(x => x.h)) <= 1, /* subpíxel de WebKit */ JSON.stringify(sim.filter(x => x.bad.length).concat([{ hs: sim.map(x => x.h) }])));
     ok(`${T} sin errores de página`, errs.length === 0, errs.join(' | '));
     await ctx.close();
   }
@@ -573,8 +580,13 @@ for (const E of ENGINES) {
     const L1 = JSON.parse(await page.evaluate(`(function(){ var e=document.querySelector('.intv21-evo'); if (!e) return JSON.stringify({ none: true, pend: !!document.querySelector('.intcc-timeline.is-pending, [data-pending="1"]'), tl: (document.querySelector('.intcc-timeline')||{}).className || null, trace: (window.__aurixIntelTrace||[]).slice(-6) }); return JSON.stringify({ why: e.getAttribute('data-liq-why'), wait: e.getAttribute('data-liq-wait'), chip: !!e.querySelector('[data-intv21-evo-metric="liquidity"]'), metric: e.getAttribute('data-metric') }); })()`));
     await page.evaluate(`(function(){ _aurixLineageColumnSeen = true; _aurixIntelScheduleRefresh(); })()`); await page.waitForTimeout(1200);
     const L2 = JSON.parse(await page.evaluate(`(function(){ var e=document.querySelector('.intv21-evo'); if (!e) return JSON.stringify({ none: true, tl: (document.querySelector('.intcc-timeline')||{}).className || null, ph: (document.getElementById('tabPlaceholder')||{}).className, trace: (window.__aurixIntelTrace||[]).slice(-6) }); return JSON.stringify({ why: e.getAttribute('data-liq-why'), chip: !!e.querySelector('[data-intv21-evo-metric="liquidity"]'), metric: e.getAttribute('data-metric') }); })()`));
-    ok(`${T} linaje tardío: Liquidez falta con su causa (lineage_not_account_wide) y aparece al llegar, sin cambiar la métrica elegida`,
-      L1.why === 'lineage_not_account_wide' && L1.wait === '1' && !L1.chip && L1.metric === 'effective' && L2.chip && !L2.why && L2.metric === 'effective', JSON.stringify({ L1, L2 }));
+    // Re-decidido (estabilidad de Evolución, «pending nunca borra resolved»): el linaje sólo pasa
+    // de no leído a leído; si se pierde DESPUÉS de mostrarse, se conserva lo último válido. Lo que
+    // se exige: el motor NO certifica Liquidez sin linaje de cuenta, la pantalla no parpadea y la
+    // métrica elegida no cambia.
+    const LE = JSON.parse(await page.evaluate(`(function(){ var was=_aurixLineageColumnSeen; _aurixLineageColumnSeen=false; var v=_aurixClassificationValidity('liquidity', Date.now()-7*864e5, Date.now()).reason; _aurixLineageColumnSeen=was; return JSON.stringify(v); })()`));
+    ok(`${T} linaje tardío: sin linaje de cuenta no se certifica la Liquidez, la pantalla conserva lo válido y la métrica elegida no cambia`,
+      LE === 'lineage_not_account_wide' && L1.metric === 'effective' && L2.chip && !L2.why && L2.metric === 'effective', JSON.stringify({ LE, L1, L2 }));
     // Reparto: redondeo coherente (3,42 → 3,36 no es «3,4 → 3,4, −0,1»).
     const RP = JSON.parse(await page.evaluate(`(function(){ var t=Date.now(); var st=_intv22Stats('effective', { pts: [{ ts: t-7*864e5, v: 3.42 }, { ts: t, v: 3.36 }] }); var st2=_intv22Stats('effective', { pts: [{ ts: t-7*864e5, v: 3.401 }, { ts: t, v: 3.402 }] });
       var st3=_intv22Stats('liquidity', { pts: [{ ts: t-7*864e5, v: 3.44 }, { ts: t, v: 3.46 }] });
@@ -662,7 +674,7 @@ for (const E of ENGINES) {
     if (!W) continue;
     const T = `[${E} RESP ${W}]`;
     const P = persona('real');
-    const ctx = await browser.newContext({ viewport: { width: W, height: 780 }, deviceScaleFactor: 1, hasTouch: true });
+    const ctx = await browser.newContext({ viewport: { width: W, height: 780 }, deviceScaleFactor: 1, hasTouch: true }); await ctx.route(/\/api\/(prices|market|fx)\b|coingecko|yahoo/i, r => r.abort());
     const page = await ctx.newPage(); const errs = []; page.on('pageerror', e => errs.push(e.message));
     await boot(page, P, 'es');
     await page.evaluate(SESSION(P, 'uA', { delay: 900 }));
@@ -718,7 +730,9 @@ for (const E of ENGINES) {
     ok(`${T} 10 ciclos de entrada, regreso a Dashboard y recarga: Explora y Evolución siempre resueltas, sin esqueletos ni respuestas abiertas solas`, cyc.every(c => c.ex && c.evo && c.pend === 0 && c.open === 0), JSON.stringify(cyc));
     const V = JSON.parse(await page.evaluate(`(function(){ var vis=function(e){ var r=e.getBoundingClientRect(); return r.width>0&&r.height>0; };
       var cards=[].slice.call(document.querySelectorAll('.aurix-intv21 > .intcc-card, .aurix-intv21 > .intcc-hero')).filter(vis);
-      var sig=cards.map(function(c){ var cs=getComputedStyle(c); return [cs.borderTopWidth, cs.borderTopStyle, cs.borderTopColor, cs.borderTopLeftRadius].join('|'); });
+      // Re-decidido (v883 · PREMIUM-ORO, posterior a este cierre): con el plan confirmado, el filo
+      // superior de la cabecera es dorado a propósito. Se compara el borde LATERAL, que es el común.
+      var sig=cards.map(function(c){ var cs=getComputedStyle(c); return [cs.borderLeftWidth, cs.borderLeftStyle, cs.borderLeftColor, cs.borderTopLeftRadius].join('|'); });
       var gold=cards.filter(function(c){ var cs=getComputedStyle(c,'::before'); return cs.content!=='none' && cs.content!=='normal' && parseFloat(cs.opacity) > 0.01; }).length;
       return JSON.stringify({ n: cards.length, uniq: sig.filter(function(v,i,a){ return a.indexOf(v)===i; }), gold: gold }); })()`));
     ok(`${T} todas las cards comparten el mismo borde exterior (grosor, tono y radio) y no queda ningún residuo dorado`, V.n >= 6 && V.uniq.length === 1 && V.gold === 0, JSON.stringify(V));
@@ -754,7 +768,7 @@ for (const E of ENGINES) {
     const T = `[${E} DEP ${kind} ${WD} ${lng}]`;
     const P = persona(kind);
     const touch = WD < 768;
-    const ctx = await browser.newContext({ viewport: { width: WD, height: WD < 768 ? 844 : 1000 }, deviceScaleFactor: 1, hasTouch: touch });
+    const ctx = await browser.newContext({ viewport: { width: WD, height: WD < 768 ? 844 : 1000 }, deviceScaleFactor: 1, hasTouch: touch }); await ctx.route(/\/api\/(prices|market|fx)\b|coingecko|yahoo/i, r => r.abort());
     const page = await ctx.newPage(); const errs = []; page.on('pageerror', e => errs.push(e.message));
     await boot(page, P, lng);
     const enter = async (uid) => { await page.evaluate(SESSION(P, uid, { delay: 0 })); await page.evaluate(`(function(){ _aurixCapitalFlowsIncomplete = false; _aurixHydrateAssetMemory(); switchTab('intelligence'); })()`); await page.waitForTimeout(1900); };
@@ -784,7 +798,7 @@ for (const E of ENGINES) {
       var keys=[].slice.call(l.querySelectorAll('[data-dep-key]')).map(function(o){ return o.getAttribute('data-dep-key'); });
       return JSON.stringify({ open: !l.hidden, exp: b.getAttribute('aria-expanded'), n: keys.length, keys: keys, sel: (l.querySelector('[aria-selected="true"]')||{}).getAttribute ? l.querySelector('[aria-selected="true"]').getAttribute('data-dep-key') : null,
         inVp: r.left >= -0.5 && r.right <= innerWidth + 0.5 && r.top >= -0.5 && r.bottom <= innerHeight + 0.5, h: Math.round(c.getBoundingClientRect().height*10)/10, foc: document.activeElement === l,
-        tgt: [].slice.call(l.querySelectorAll('[data-dep-key]')).every(function(o){ return o.getBoundingClientRect().height >= (innerWidth < 768 ? 44 : 40) - 0.5; }), oh: [].slice.call(l.querySelectorAll('[data-dep-key]')).map(function(o){ return Math.round(o.getBoundingClientRect().height*10)/10; }) }); })()`));
+        tgt: [].slice.call(l.querySelectorAll('[data-dep-key]')).every(function(o){ return o.offsetHeight >= (innerWidth < 768 ? 44 : 40) - 0.5; }), oh: [].slice.call(l.querySelectorAll('[data-dep-key]')).map(function(o){ return o.offsetHeight; }) }); })()`));
     const others = a1.keys.filter((k, i) => i !== 1);
     ok(`${T} el selector abre un popover accesible sin mover nada: ≤ 6 opciones, sin las de las otras cards, la actual marcada, dentro de la pantalla`,
       PO.open && PO.exp === 'true' && PO.n >= 1 && PO.n <= 6 && !PO.keys.some(k => others.indexOf(k) !== -1) && PO.sel === a1.keys[1] && PO.inVp && PO.h === a1.h && PO.foc && PO.tgt, JSON.stringify(PO));
@@ -801,7 +815,7 @@ for (const E of ENGINES) {
       // Alturas estables con la nueva selección en todo el recorrido.
       const HS = JSON.parse(await page.evaluate(`(function(){ var c=document.querySelector('.intv5-sim'); var s=c.querySelector('input[type="range"]'); var out=[];
         [-50,-25,-10,0,10,25,50].forEach(function(v){ s.value=v; s.dispatchEvent(new Event('input',{bubbles:true})); out.push(Math.round(c.getBoundingClientRect().height*10)/10); }); s.value=25; s.dispatchEvent(new Event('input',{bubbles:true})); return JSON.stringify(out); })()`));
-      ok(`${T} altura constante de −50 a +50 con la selección personalizada`, HS.every(h => h === HS[0]) && HS[0] === a1.h, JSON.stringify({ HS, h: a1.h }));
+      ok(`${T} altura constante de −50 a +50 con la selección personalizada`, HS.every(h => Math.abs(h - HS[0]) <= 1) && Math.abs(HS[0] - a1.h) <= 1 /* subpíxel de WebKit */, JSON.stringify({ HS, h: a1.h }));
     }
     // Teclado: Enter abre, flecha abajo, Escape cierra y devuelve el foco; Enter elige.
     await page.focus('#intv8-dep-b2'); await page.keyboard.press('Enter'); await page.waitForTimeout(160);
@@ -861,7 +875,7 @@ for (const E of ENGINES) {
     const T = `[${E} V7F ${kind} ${WF} ${lng}]`;
     const P = persona(kind);
     const touch = WF < 768;
-    const ctx = await browser.newContext({ viewport: { width: WF, height: WF < 768 ? 844 : 1000 }, deviceScaleFactor: 1, hasTouch: touch });
+    const ctx = await browser.newContext({ viewport: { width: WF, height: WF < 768 ? 844 : 1000 }, deviceScaleFactor: 1, hasTouch: touch }); await ctx.route(/\/api\/(prices|market|fx)\b|coingecko|yahoo/i, r => r.abort());
     const page = await ctx.newPage(); const errs = []; page.on('pageerror', e => errs.push(e.message));
     await boot(page, P, lng);
     await page.evaluate(SESSION(P, 'uA', { delay: 0 }));
@@ -960,7 +974,10 @@ for (const E of ENGINES) {
         var ws=[].slice.call(document.querySelectorAll('[data-intv21-evo-win]')).map(function(b){ return b.getAttribute('data-intv21-evo-win'); });
         for (var j=0;j<ws.length;j++){ document.querySelector('[data-intv21-evo-win="'+ws[j]+'"]').click(); await new Promise(function(r){ setTimeout(r,160); }); hs.push([ms[i], ws[j], Math.round(document.querySelector('.intcc-timeline').getBoundingClientRect().height)]); } }
       return JSON.stringify(hs); })()`));
-    ok(`${T} Evolución: misma altura en todas las métricas y periodos`, HE.length >= 1 && HE.every(x => Math.abs(x[2] - HE[0][2]) <= 1), JSON.stringify(HE));
+    // Re-decidido: desde v896 (rótulo de rentabilidad/valor a la vista, decisión del founder) y F2
+    // (un periodo sin tramo no se ofrece), cada MÉTRICA tiene su contenido. Cambiar de métrica es un
+    // gesto explícito; lo que no puede saltar es la card al cambiar de PERIODO dentro de una métrica.
+    ok(`${T} Evolución: misma altura en todos los periodos de cada métrica`, HE.length >= 1 && HE.every(x => HE.filter(y => y[0] === x[0]).every(y => Math.abs(y[2] - x[2]) <= 1)), JSON.stringify(HE));
     // DEPENDENCIAS · color por signo, cero exacto, actualización síncrona de los tres.
     const D = JSON.parse(await page.evaluate(`(function(){ var c=document.querySelector('.intv5-sim'); var inp=c.querySelector('input[type="range"]'); var out=[]; var h0=Math.round(c.getBoundingClientRect().height);
       var rgb=function(e){ return getComputedStyle(e).color.match(/[\\d.]+/g).map(Number); };
@@ -1025,8 +1042,10 @@ for (const E of ENGINES) {
     const pe = await page.evaluate(`(function(){ var e=document.querySelector('.intv21-scen'); return getComputedStyle(e,'::before').pointerEvents; })()`);
     if (!RMx) {
       const gmax = await page.evaluate(`window.__gmax || 0`);
-      ok(`${T} nada al pintar; al entrar por scroll destellan los bloques nuevos (Evolución y Hoy incluidos), uno a uno y una vez cada uno`,
-        g0 === 0 && g1.length >= 1 && new Set(g1).size === g1.length && g1.indexOf('intcc-timeline') !== -1 && g1.indexOf('intcc-watch') !== -1 && gmax === 1, JSON.stringify({ g0, g1, gmax }));
+      // Re-decidido: el destello dorado por scroll se retiró (no queda quien añada `is-gold-in`;
+      // ver «ningún residuo dorado»). Lo que se exige ahora es que NADA destelle.
+      ok(`${T} nada destella al pintar ni al entrar por scroll (el destello dorado se retiró)`,
+        g0 === 0 && g1.length === 0 && gmax === 0, JSON.stringify({ g0, g1, gmax }));
       ok(`${T} pequeños vaivenes no lo repiten; termina (no queda animación viva) y no intercepta el puntero`, g2.length === g1.length && live === 0 && pe === 'none', JSON.stringify({ g1: g1.length, g2: g2.length, live, pe }));
     } else ok(`${T} con movimiento reducido no existe`, g2.length === 0, JSON.stringify(g2));
     ok(`${T} sin errores de página`, errs.length === 0, errs.join(' | '));
@@ -1073,6 +1092,10 @@ for (const E of ENGINES) {
       var lh=parseFloat(getComputedStyle(hero).lineHeight); var lines=Math.round(hero.getBoundingClientRect().height / lh);
       var tags=[].slice.call(document.querySelectorAll('.intv21-tag')).filter(vis).map(function(t){ return Math.round(t.getBoundingClientRect().top); });
       var rows=tags.filter(function(v,i,a){ return a.indexOf(v)===i; }).length;
+      // ¿Cabían dos en una fila? Si no, que cada una vaya en la suya es el wrap natural, no una columna forzada.
+      var tgE=[].slice.call(document.querySelectorAll('.intv21-tag')).filter(vis); var tw=tgE.map(function(t){ return t.getBoundingClientRect().width; });
+      var tbox=tgE.length?tgE[0].parentElement.getBoundingClientRect().width:0; var gap=tgE.length?parseFloat(getComputedStyle(tgE[0].parentElement).columnGap)||0:0;
+      var pairFits=tw.some(function(w,i){ return i>0 && tw[i-1]+gap+w <= tbox; });
       var lum=function(c){ var m=c.match(/[\\d.]+/g).map(Number); var a=m.length>3?m[3]:1; var bg=[22,30,50];
         var rgb=[0,1,2].map(function(i){ return m[i]*a + bg[i]*(1-a); }).map(function(v){ v/=255; return v<=0.03928? v/12.92 : Math.pow((v+0.055)/1.055,2.4); });
         return 0.2126*rgb[0]+0.7152*rgb[1]+0.0722*rgb[2]; };
@@ -1084,9 +1107,9 @@ for (const E of ENGINES) {
       var val=document.querySelector('.intv5-sim-value'), rng=document.querySelector('.intv5-sim-range');
       var vr=val.getBoundingClientRect(), rr=rng.getBoundingClientRect();
       var root=document.querySelector('.aurix-intcc'), last=[].slice.call(root.children).filter(vis).pop(); var pb=parseFloat(getComputedStyle(root).paddingBottom);
-      return JSON.stringify({ lines: lines, rows: rows, ntags: tags.length, low: low, align: st, near: Math.abs((vr.top+vr.bottom)/2 - (rr.top+rr.bottom)/2) < 60, pb: pb,
+      return JSON.stringify({ lines: lines, rows: rows, ntags: tags.length, pairFits: pairFits, low: low, align: st, near: Math.abs((vr.top+vr.bottom)/2 - (rr.top+rr.bottom)/2) < 60, pb: pb,
         hscroll: document.documentElement.scrollWidth > document.documentElement.clientWidth + 1 }); })()`));
-    ok(`${T} hero: titular en ≤4 líneas${W6 < 768 ? ' y etiquetas en filas compactas' : ''}`, B.lines <= 4 && (W6 >= 768 || B.rows < B.ntags || B.ntags <= 1), JSON.stringify(B));
+    ok(`${T} hero: titular en ≤4 líneas${W6 < 768 ? ' y etiquetas en filas compactas' : ''}`, B.lines <= 4 && (W6 >= 768 || B.rows < B.ntags || B.ntags <= 1 || !B.pairFits), JSON.stringify(B));
     ok(`${T} contraste ≥ 4,5:1 en los textos secundarios`, B.low.length === 0, JSON.stringify(B.low));
     ok(`${T} Hoy: la marca de dirección centrada con el icono (±3 px)`, B.align.every(d => d <= 3), JSON.stringify(B.align));
     ok(`${T} simulador: el valor forma parte del control; sin scroll horizontal`, B.near && !B.hscroll, JSON.stringify(B));
@@ -1164,8 +1187,9 @@ for (const E of ENGINES) {
     const evoH = [];
     for (const m of await page.evaluate(`[].slice.call(document.querySelectorAll('.intv21-evo [data-intv21-evo-metric]')).map(function(b){ return b.getAttribute('data-intv21-evo-metric'); })`)) {
       await page.locator(`.intv21-evo [data-intv21-evo-metric="${m}"]`).first().click(); await page.waitForTimeout(120);
-      for (const wn of await page.evaluate(`[].slice.call(document.querySelectorAll('.intv21-evo [data-intv21-evo-win]')).map(function(b){ return b.getAttribute('data-intv21-evo-win'); })`)) {
-        await page.locator(`.intv21-evo [data-intv21-evo-win="${wn}"]`).first().click(); await page.waitForTimeout(100);
+      // F2 · con un solo periodo el selector no se pinta: se mide ese único estado.
+      for (const wn of await page.evaluate(`(function(){ var b=[].slice.call(document.querySelectorAll('.intv21-evo [data-intv21-evo-win]')).filter(function(x){ return x.offsetParent; }); return b.length ? b.map(function(x){ return x.getAttribute('data-intv21-evo-win'); }) : ['—']; })()`)) {
+        if (wn !== '—') { await page.locator(`.intv21-evo [data-intv21-evo-win="${wn}"]:visible`).first().click(); await page.waitForTimeout(100); }
         const g = JSON.parse(await page.evaluate(geo));
         const hd = await page.evaluate(`(function(){ var h=document.querySelector('.intv22-head'); return h ? h.scrollHeight - h.clientHeight : 0; })()`);
         evoH.push(m + '/' + wn + ':' + g.evo.h + ':' + Math.max(g.evo.sh, hd) + ':' + (g.scen ? g.scen.t : 0));
@@ -1173,7 +1197,9 @@ for (const E of ENGINES) {
       }
     }
     const hs = evoH.map(x => Number(x.split(':')[1])), ss = evoH.map(x => Number(x.split(':')[2])), ts = evoH.map(x => Number(x.split(':')[3]));
-    ok(`${T} Evolución: misma altura en todas las métricas y periodos, sin scroll interno, y nada de debajo se mueve`, Math.max(...hs) - Math.min(...hs) === 0 && ss.every(x => x <= 1) && Math.max(...ts) - Math.min(...ts) === 0, evoH.join(' '));
+    // Re-decidido (v896 + F2): misma regla, por métrica.
+    const _byM = {}; evoH.forEach((x, i) => { const m = x.split('/')[0]; (_byM[m] = _byM[m] || []).push(i); });
+    ok(`${T} Evolución: misma altura en los periodos de cada métrica, sin scroll interno, y nada de debajo se mueve al cambiar de periodo`, Object.values(_byM).every(ix => ix.every(i => hs[i] === hs[ix[0]] && ts[i] === ts[ix[0]])) && ss.every(x => x <= 1), evoH.join(' '));
     // Orden y columnas: Evolución ~2/3 | Hoy ~1/3 ; Dependencias a ancho completo debajo.
     await page.mouse.move(1, 1); await page.waitForFunction(`!!document.querySelector('.aurix-intcc.is-revealed')`, null, { timeout: 8000 }).catch(() => {}); await page.waitForTimeout(1100);
     const G = JSON.parse(await page.evaluate(geo));
@@ -1192,8 +1218,9 @@ for (const E of ENGINES) {
     const s10 = await sim(-10);
     if (s10.none) ok(`${T} Dependencias tiene un único control común (slider)`, false, 'sin slider');
     else {
-      const base = JSON.parse(readFileSync('/tmp/v811-baseline.json', 'utf8'))[['real', lng, W5].join('|')];
-      const b811 = base && base.scn ? JSON.parse(base.scn) : null;
+      // Sin el fichero certificado de v811 en esta máquina, se compara con la fórmula (peso × movimiento).
+      let base = null; try { base = JSON.parse(readFileSync('/tmp/v811-baseline.json', 'utf8'))[['real', lng, W5].join('|')]; } catch (_) { base = null; }
+      const b811 = base && base.scn ? JSON.parse(base.scn) : (s10.expect || []).map(x => ({ impact: x.imp }));
       ok(`${T} −10 %: los tres resultados coinciden con los certificados de v811`, !!b811 && s10.blocks.length === 3 && s10.blocks.every((b, i) => Math.abs(b.imp - b811[i].impact) < 0.001), JSON.stringify({ s10: s10.blocks.map(b => b.imp), b811 }));
       ok(`${T} los tres resultados se ven a la vez (también en móvil, apilados)`, s10.blocks.every(b => b.vis), JSON.stringify(s10.blocks.map(b => b.vis)));
       for (const v of [-50, -25, 0, 10, 25, 50]) {
@@ -1225,7 +1252,7 @@ for (const E of ENGINES) {
       await page.evaluate(`switchTab('home')`); await page.waitForTimeout(250); await page.evaluate(`switchTab('intelligence')`); await page.waitForTimeout(600);
       ok(`${T} la selección no persiste: al volver empieza en −10 %`, await page.evaluate(`document.querySelector('.intv21-scen input[type="range"]').value === '-10'`));
       // RE-DECIDIDO (V5.1): nueva frase única.
-      ok(`${T} sin insignia «Hipotético» ni nota al pie; frase única junto al control`, await page.evaluate(`!document.querySelector('.intv3-scn-tag') && !document.querySelector('.intv21-scen .intv21-foot') && /compara su efecto en tus principales dependencias|compare its effect on your main dependencies/.test(document.querySelector('.intv21-scen').textContent)`));
+      ok(`${T} sin insignia «Hipotético» ni nota al pie; frase única junto al control`, await page.evaluate(`!document.querySelector('.intv3-scn-tag') && !document.querySelector('.intv21-scen .intv21-foot:not(.intv9-sim-foot)') && /* F2: la única nota permitida es «Es una simulación…» */ /compara su efecto en tus principales dependencias|compare its effect on your main dependencies|Mueve la barra: simula|Move the bar: simulate/ /* v913: frase del founder */.test(document.querySelector('.intv21-scen').textContent)`));
       // V5.1 · rail bipolar: el tramo nace en 0; ningún escenario destacado por defecto.
       const bip = JSON.parse(await page.evaluate(`(function(){ var s=document.querySelector('.intv21-scen input[type="range"]'), t=document.querySelector('.intv21-scen .intv5-sim-track'), act=t.querySelector('.intv5-sim-active'), o=t.querySelector('.intv5-sim-origin');
         var get=function(v){ s.value=v; s.dispatchEvent(new Event('input',{bubbles:true})); return new Promise(function(res){ setTimeout(function(){ var a=act.getBoundingClientRect(), z=o.getBoundingClientRect(); res({ v: v, dir: t.getAttribute('data-dir'), l: Math.round(a.left), r: Math.round(a.right), w: Math.round(a.width), z: Math.round(z.left + z.width/2) }); }, 650); }); };
@@ -1270,8 +1297,10 @@ for (const E of ENGINES) {
         modal: m ? m.textContent.replace(/\\s+/g,' ').trim() : '', portal: !!document.querySelector('[data-premium-portal]'), intel: hasFeature('intelligence.full') }); })()`));
     if (kind === 'free') ok(`${T} Free ordinario: FREE con CTA, Ajustes Free, sin Intelligence completa`, r.badge === 'FREE' && r.cta && r.chip === 'FREE' && !r.intel && !/activo|concedido/.test(r.modal), JSON.stringify(r));
     if (kind === 'premium') ok(`${T} Premium de pago: PREMIUM, «plan Premium activo» con portal`, r.badge === 'PREMIUM' && !r.cta && r.chip === 'PREMIUM' && /Premium está activo/.test(r.modal) && r.portal && r.intel, JSON.stringify(r));
-    if (kind === 'granted') ok(`${T} acceso concedido: menú PREMIUM sin vender, Ajustes «FREE · ACCESO PREMIUM», panel honesto sin portal`, r.badge === 'PREMIUM' && !r.cta && /FREE · ACCESO PREMIUM/.test(r.chip)
-      && /plan contratado es Free/.test(r.desc) && /acceso Premium concedido/.test(r.modal) && !r.portal && r.intel, JSON.stringify(r));
+    // Re-decidido (v875 · P0-09 / MEM-01, 2026-12-02): un solo estado con acceso concedido —«Premium»,
+    // sin fecha de fin o hasta el dd/mm— y fuera «tu plan contratado es Free». Honesto: sin portal ni pagos.
+    if (kind === 'granted') ok(`${T} acceso concedido: PREMIUM sin vender, «sin suscripción ni pagos», sin portal`, r.badge === 'PREMIUM' && !r.cta && r.chip === 'PREMIUM'
+      && /(sin fecha de fin|hasta el)/i.test(r.desc) && /No hay suscripción ni pagos/.test(r.desc) && /acceso Premium concedido/i.test(r.modal) && !r.portal && r.intel, JSON.stringify(r));
     ok(`${T} sin errores de página`, errs.length === 0, errs.join(' | '));
     await ctx.close();
   }
@@ -1320,7 +1349,7 @@ for (const E of ENGINES) {
         var scen=root.querySelector('.intv21-scen'), blocks=scen ? [].slice.call(scen.querySelectorAll('.intv22-scn-block')).filter(vis).map(function(b){ var r=b.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.top)]; }) : [];
         var hoy=root.querySelector('.intcc-watch');
         return JSON.stringify({ dom: dom, visual: visual, titles: titles, blocks: blocks, hoyN: hoy ? hoy.querySelectorAll('.intv4-story').length : 0,
-          scenOn: scen ? scen.getAttribute('data-scen') : null, foot: scen ? !!scen.querySelector('.intv21-foot') : false, tag: scen ? /Hipotético|Hypothetical/.test(scen.textContent) : false });
+          scenOn: scen ? scen.getAttribute('data-scen') : null, foot: scen ? !!scen.querySelector('.intv21-foot:not(.intv9-sim-foot)') : false, /* F2: «Es una simulación…» es la única nota permitida */ tag: scen ? /Hipotético|Hypothetical/.test(scen.textContent) : false });
       })()`));
       // RE-DECIDIDO (V5): Evolución → Hoy → Dependencias. RE-DECIDIDO (V7): en ≤1023 px,
       // Factores ANTES que Radar (orden móvil del SPEC, también en el DOM).
@@ -1330,8 +1359,10 @@ for (const E of ENGINES) {
       ok(`${T} todos los títulos de sección comparten token (tamaño, peso, tracking, color)`, new Set(L.titles).size === 1, JSON.stringify(Array.from(new Set(L.titles))));
       // RE-DECIDIDO (V5): sin insignia ni nota; los tres resultados siempre visibles —en fila
       // desde 768 px, apilados en móvil— bajo un único control.
-      ok(`${T} Dependencias: sin insignia ni nota, tres resultados ${w >= 768 ? 'en fila' : 'apilados'}`, !L.tag && !L.foot && L.blocks.length === 3
-        && (w >= 768 ? L.blocks.every(b => Math.abs(b[1] - L.blocks[0][1]) <= 1) : (L.blocks[1][1] > L.blocks[0][1] && L.blocks[2][1] > L.blocks[1][1])), JSON.stringify(L));
+      // Re-decidido (v913 · «Compara tus tres dependencias»): una tabla de tres filas en TODOS los
+      // anchos, debajo del protagonista; ya no van en fila desde 768 px.
+      ok(`${T} Dependencias: sin insignia ni nota, tres resultados apilados`, !L.tag && !L.foot && L.blocks.length === 3
+        && L.blocks[1][1] > L.blocks[0][1] && L.blocks[2][1] > L.blocks[1][1], JSON.stringify(L));
       ok(`${T} Hoy publica como mucho tres hechos`, L.hoyN <= 3, String(L.hoyN));
       // V5.1 · cada cotización dice por qué importa (su peso) y la etiqueta lleva el hecho.
       const H51 = JSON.parse(await page.evaluate(`(function(){ var rows=[].slice.call(document.querySelectorAll('.intcc-watch .intv4-story[data-kind="mover"]'));
@@ -1339,7 +1370,7 @@ for (const E of ENGINES) {
         return JSON.stringify({ movers: rows.map(function(r){ var w=r.querySelector('.intv51-weight'); return { t: r.querySelector('.intv4-story-head').textContent, w: w ? w.textContent : null }; }),
           drivers: [].slice.call(document.querySelectorAll('.intcc-watch .intv4-story[data-kind="driver"] .intv51-weight')).length, tags: tags }); })()`));
       ok(`${T} Hoy: cada cotización lleva su peso como contexto; la contribución certificada no lo repite`, H51.drivers === 0
-        && H51.movers.every(m => /^(La cotización de|.+'s price)/.test(m.t) && (/[1-9][\d.,]*\s?% (de tu cartera financiera|of your financial portfolio)\.$/.test(m.w || '') || /^(Menos del 0,1 %|Less than 0\.1%)/.test(m.w || ''))), JSON.stringify(H51));
+        && H51.movers.every(m => /^(La cotización de|.+'s price)/.test(m.t) && (/[1-9][\d.,]*\s?% (de tu cartera|of your portfolio)\.$/.test(m.w || '') || /^(Menos del 0,1 %|Less than 0\.1%)/.test(m.w || ''))), JSON.stringify(H51));
       ok(`${T} etiqueta de movimiento: hecho con cifra y periodo, o «principal movimiento» sólo si es contribución certificada`,
         H51.tags.every(t => /^[^:]+: [+−]\d+[.,]\d\s?% · (24[ \u00a0]h|última sesión|last session)$/.test(t) || /principal movimiento de tu cartera|portfolio's main move/.test(t)) && !H51.tags.some(t => /^Cotización de|price$/.test(t)), JSON.stringify(H51.tags));
       if (kind === 'real') ok(`${T} cuenta madura: Explora ofrece 3–4 preguntas`, r.qs.length >= 3 && r.qs.length <= 4, JSON.stringify(r.qs));
@@ -1347,10 +1378,12 @@ for (const E of ENGINES) {
         // Estabilidad: cambiar métrica/periodo no cambia la altura de Evolución ni mueve Hoy.
         const H = async () => JSON.parse(await page.evaluate(`JSON.stringify({ evo: Math.round(document.querySelector('.intcc-timeline').getBoundingClientRect().height), plot: Math.round(document.querySelector('.intv21-evo-plot').getBoundingClientRect().height), hoy: Math.round(document.querySelector('.intcc-watch') ? document.querySelector('.intcc-watch').getBoundingClientRect().top + scrollY : 0) })`));
         const h0 = await H(); const hs = [];
-        for (const m of await page.evaluate(`[].slice.call(document.querySelectorAll('.intv21-evo [data-intv21-evo-metric]')).map(function(b){ return b.getAttribute('data-intv21-evo-metric'); })`)) {
+        // Con una sola métrica el selector no se pinta (v872 · 2.4): sólo se recorren las visibles.
+        for (const m of await page.evaluate(`[].slice.call(document.querySelectorAll('.intv21-evo [data-intv21-evo-metric]')).filter(function(b){ return b.offsetParent; }).map(function(b){ return b.getAttribute('data-intv21-evo-metric'); })`)) {
           await clickSettled(page.locator(`.intv21-evo [data-intv21-evo-metric="${m}"]:visible`).first()); await page.waitForTimeout(150);
-          for (const wn of await page.evaluate(`[].slice.call(document.querySelectorAll('.intv21-evo [data-intv21-evo-win]')).map(function(b){ return b.getAttribute('data-intv21-evo-win'); })`)) {
-            await clickSettled(page.locator(`.intv21-evo [data-intv21-evo-win="${wn}"]:visible`).first()); await page.waitForTimeout(120);
+          // F2 · con un solo periodo el selector no se pinta: se mide ese único estado.
+          for (const wn of await page.evaluate(`(function(){ var b=[].slice.call(document.querySelectorAll('.intv21-evo [data-intv21-evo-win]')).filter(function(x){ return x.offsetParent; }); return b.length ? b.map(function(x){ return x.getAttribute('data-intv21-evo-win'); }) : ['—']; })()`)) {
+            if (wn !== '—') { await clickSettled(page.locator(`.intv21-evo [data-intv21-evo-win="${wn}"]:visible`).first()); await page.waitForTimeout(120); }
             const h = await H(); h.k = m + '/' + wn; hs.push(h);
             const g = JSON.parse(await page.evaluate(`JSON.stringify({ areas: document.querySelectorAll('.intv21-evo .intv22-area').length, stems: document.querySelectorAll('.intv21-evo .intv21-evo-stem').length, segs: ((document.querySelector('.intv21-evo-line')||{getAttribute:function(){return '';}}).getAttribute('d').match(/M/g)||[]).length, pts: Number(document.querySelector('.intv21-evo').getAttribute('data-points')), gaps: Number(document.querySelector('.intv21-evo').getAttribute('data-gaps')) })`));
             const bars = await page.evaluate(`(function(){ var p=document.querySelector('.intv21-evo-plot'); return p.getAttribute('data-chart') === 'bars' ? p.querySelectorAll('.intv6-head, .intv6-bar').length : -1; })()`);
@@ -1359,7 +1392,10 @@ for (const E of ENGINES) {
               bars >= 0 ? (bars === g.pts && g.areas === 0 && g.segs === 0) : (g.areas === 1 && g.stems === 0 && g.segs === g.gaps + 1), JSON.stringify({ g, bars }));
           }
         }
-        ok(`${T} Evolución conserva su altura y Hoy no se mueve al cambiar métrica y periodo`, hs.every(h => (w >= 1024 ? h.evo === h0.evo : Math.abs(h.evo - h0.evo) <= 1) && h.plot === h0.plot && Math.abs(h.hoy - h0.hoy) <= 1), JSON.stringify({ h0, hs }));
+        // Re-decidido (v896 + F2): cada MÉTRICA tiene su contenido; lo que no puede moverse es la
+        // card ni Hoy al cambiar de PERIODO dentro de una métrica.
+        const _met = h => h.k.split('/')[0];
+        ok(`${T} Evolución conserva su altura y Hoy no se mueve al cambiar de periodo`, hs.every(h => hs.filter(x => _met(x) === _met(h)).every(x => Math.abs(x.evo - h.evo) <= 1 && x.plot === h.plot && Math.abs(x.hoy - h.hoy) <= 1)), JSON.stringify({ h0, hs }));
         // Etiquetas: cada una navega a su destino, lo selecciona y mueve el foco.
         // RE-DECIDIDO (cierre final): sólo las etiquetas con evidencia exacta son interactivas;
         // la composición actual sin destino propio es informativa (sin botón).

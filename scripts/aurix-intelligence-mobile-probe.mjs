@@ -203,6 +203,13 @@ const MEASURE = `(function(){
         var kc = k.getAttribute('class') || '';
         if (k.getAttribute('aria-hidden') === 'true' || /glow|ring|halo|orb-/.test(kc)) return;
         var kr = k.getBoundingClientRect();
+        // Re-decidido (radar como figura): los rótulos de vértice se posicionan en absoluto
+        // FUERA del lienzo por diseño. Lo que no pueden es salirse de SU tarjeta.
+        var ab = k; while (ab && ab !== e && getComputedStyle(ab).position !== 'absolute') ab = ab.parentElement;
+        if (ab && ab !== e && k.closest('.intcc-card')) {
+          var crd = k.closest('.intcc-card').getBoundingClientRect();
+          if (kr.left >= crd.left - 1 && kr.right <= crd.right + 1) return;
+        }
         var outBy = Math.max(kr.right - cr, cl - kr.left);
         if (outBy > 1 && outBy > worst) { worst = outBy; culprit = kc.slice(0, 40); }
       });
@@ -323,9 +330,12 @@ for (const [ENG, launcher] of [['CR', chromium], ['WK', webkit]]) {
     const m2 = css.match(new RegExp('\\.' + sel + '\\s*\\{[^}]*font-size:\\s*([\\d.]+)px'));
     return { sel, fs: m2 ? parseFloat(m2[1]) : null };
   });
-  ok('CSS · el texto del radar no encoge por debajo de lo ya medido (9,5 / 8 px)',
-    radarSizes[0].fs >= 9.5 && radarSizes[1].fs >= 8,
-    JSON.stringify(radarSizes));
+  // Re-decidido: la cifra del radar se retiró (`.intcc-radar-val` ya no existe) y la etiqueta
+  // toma su tamaño de `--rl-fs`, que se declara por tramo. Se exige el MENOR de los tramos.
+  const rlFs = (css.match(/--rl-fs:\s*([\d.]+)px/g) || []).map(x => parseFloat(x.replace(/[^\d.]/g, '')));
+  ok('CSS · el texto del radar no encoge por debajo de lo ya medido (9,5 px)',
+    /\.intcc-radar-label\s*\{[^}]*font-size:\s*var\(--rl-fs\)/.test(css) && rlFs.length > 0 && Math.min.apply(null, rlFs) >= 9.5,
+    JSON.stringify({ radarSizes, rlFs }));
 
   ok('CSS · el área táctil del hero se amplía sin caja propia',
     /height:\s*44px/.test(block) && !/background|border(?!-radius)|box-shadow/.test(block),

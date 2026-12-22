@@ -232,18 +232,18 @@ ok('0.5 sin «mientras», «ya» ni «porque»: la concentración es un hecho SE
 ok('0.6 EN equivalente', /Over the last 7 days, cash went from 33\.0\s?% to 30\.0\s?%/.test(wEn)
   && /over the last 30 days, from 3\.0\s?% to 30\.0\s?%/.test(wEn) && NO_JARGON(wEn) && NO_CAUSAL(wEn), wEn);
 const t30 = factTxt(f30, 'es'), t7 = factTxt(f7, 'es');
-ok('0.7 el hecho de 30D: «En los últimos 30 días, la liquidez pasó del 3,0 % al 30,0 % de tu cartera financiera» (el perímetro lo nombra `_intv4Perimeter`)',
-  /^En los últimos 30 días, la liquidez pasó del 3,0\s?% al 30,0\s?% de tu cartera financiera$/.test(t30), t30);
+ok('0.7 el hecho de 30D: «En los últimos 30 días, la liquidez pasó del 3,0 % al 30,0 % de tu cartera» (el perímetro lo nombra `_intv4Perimeter`)',
+  /^En los últimos 30 días, la liquidez pasó del 3,0\s?% al 30,0\s?% de tu cartera$/.test(t30), t30);
 ok('0.8 el de 7D, con la misma forma: direcciones opuestas, ventanas explícitas',
   /^En los últimos 7 días, la liquidez pasó del 33,0\s?% al 30,0\s?%/.test(t7), t7);
-ok('0.9 EN de los hechos', /^Over the last 30 days, cash went from 3\.0\s?% to 30\.0\s?% of your financial portfolio$/.test(factTxt(f30, 'en')),
+ok('0.9 EN de los hechos', /^Over the last 30 days, cash went from 3\.0\s?% to 30\.0\s?% of your portfolio$/.test(factTxt(f30, 'en')),
   factTxt(f30, 'en'));
 ok('0.10 ninguna clave de copy con «pp» sobrevive para estos hechos (retiradas en los dos idiomas)',
   ['es', 'en'].every(l => DICT[l].intv4_f_cash_up === undefined && DICT[l].intv4_f_cash_down === undefined
     && DICT[l].intv4_f_liq_better === undefined));
 const disc = run('_intv4DiscoveryHtml(' + JSON.stringify(cap) + ', ' + esc + ', [], [])', makeCtx({ lang: 'es' }));
 ok('0.11 la superficie «Puede que no hayas visto esto» publica la frase nueva',
-  /data-wow="wow_liquidity_down_while_concentrated"/.test(disc) && strip(disc).indexOf(wEs) >= 0, strip(disc));
+  /data-wow="wow_liquidity_down_while_concentrated"/.test(disc) && strip(disc).indexOf(wEs.replace(/\s+/g, ' ')) >= 0, strip(disc)); // `strip` colapsa el espacio fino del «%»
 
 // ════════════════════════════════════════════════════════════════════════════
 // 1 · MISMO PERIODO, DIRECCIONES CONTRADICTORIAS ⇒ NO SE PUBLICA EL DERIVADO
@@ -301,7 +301,7 @@ console.log('\n3 · Precisión adaptativa compartida con «Tu evolución»:');
   const P = (a, b) => run('_intv4PctPair(' + a + ',' + b + ')', ctx);
   const p1 = P(30.01, 30.04);
   ok('3.1 extremos que a 1 decimal se leen iguales pasan a 2 (nunca «30,0 % → 30,0 %» con un cambio)',
-    !!p1 && p1.a === '30,01%' && p1.b === '30,04%', JSON.stringify(p1));
+    !!p1 && p1.a === '30,01\u202f%' && p1.b === '30,04\u202f%', JSON.stringify(p1));
   ok('3.2 sin diferencia publicable (ni a 2 decimales) ⇒ no hay comparación', P(30.001, 30.003) === null);
   ok('3.3 extremos no finitos ⇒ no hay comparación (no se inventan cifras)', P('null', 30) === null && P(30, 'NaN') === null);
   const ff = JSON.parse(JSON.stringify(f7)); ff.values.startPct = 30.01; ff.values.endPct = 30.04; ff.value = 0.03; ff.values.deltaPp = 0.03;
@@ -482,7 +482,7 @@ console.log('\n9 · El extremo histórico se fecha cuando no coincide con el dat
   const disc = (vals) => run('_intelDiscoveryText(' + JSON.stringify({ code: 'liquidity_fell_while_need_declared', values: vals }) + ')', ctx);
   const dn = disc({ cashPct: 29, changePp: -3, window: '7D', startPct: 33, endPct: 30, endAt: endTs });
   ok('9.10 necesidad declarada: los DOS extremos de la misma deriva, sin «puntos», y fecha si el vivo difiere',
-    /^Dijiste que vas a necesitar liquidez\. En los últimos 7 días, tu liquidez pasó del 33,0\s?% al 30,0\s?% de tu cartera financiera, según el dato del /.test(dn)
+    /^Dijiste que vas a necesitar liquidez\. En los últimos 7 días, tu liquidez pasó del 33,0\s?% al 30,0\s?% de tu cartera, según el dato del /.test(dn)
     && !/puntos|\bpp\b/.test(dn), dn);
   ok('9.11 …sin extremos no hay comparación (no se mezcla el delta con el vivo)',
     disc({ cashPct: 29, changePp: -3, window: '7D' }) === '');
@@ -503,20 +503,20 @@ console.log('\n10 · Sin «pp/puntos» narrativos y con el universo correcto:');
       !/\bpp\b|puntos|points/.test(D.intv21_today_driver_up('Bitcoin') + D.intv21_today_driver_down('Bitcoin')));
     ok('10.2 ' + l + ' · concentración en Evolución y Explora: extremos, no «puntos»',
       !/puntos|points/.test(D.intv19_evo_conc_up('1 sept', '35,0%', '30,0%', '') + D.intv21_xa_conc_up('35,0%', '30,0%', '1 sept', ''))
-      && /35,0%.*30,0%/.test(D.intv19_evo_conc_up('1 sept', '35,0%', '30,0%', '')));
-    ok('10.3 ' + l + ' · portada Free: el porcentaje se dice sobre la cartera financiera (su denominador real)',
-      /cartera financiera|financial portfolio/.test(D.intprev_f_conc(40, 'BTC')) && /cartera financiera|financial portfolio/.test(D.intprev_f_liq(12)));
+      && /35,0\s?%.*30,0\s?%/.test(D.intv19_evo_conc_up('1 sept', '35,0%', '30,0%', '')));
+    ok('10.3 ' + l + ' · portada Free: el porcentaje se dice sobre la cartera (su denominador real)',
+      /cartera|portfolio/.test(D.intprev_f_conc(40, 'BTC')) && /cartera|portfolio/.test(D.intprev_f_liq(12)));
   });
-  ok('10.4 los avisos que la portada Free puede publicar nombran la cartera financiera (su denominador es el invertible)',
+  ok('10.4 los avisos que la portada Free puede publicar nombran la cartera (su denominador es el invertible)',
     ['es', 'en'].every(l => { const d = {}; ['intcc_w_dep_b', 'intcc_w_crypto_b'].forEach(k => {
       const st = keyOccurrences(k)[l === 'en' ? 1 : 0]; const body = app.slice(st, app.indexOf('\n', st)).replace(/,\s*$/, '');
       Object.assign(d, (new Function('return ({ ' + body + ' });'))()); });
-      return /cartera financiera|financial portfolio/.test(d.intcc_w_dep_b('BTC')) && /cartera financiera|financial portfolio/.test(d.intcc_w_crypto_b(40))
+      return /cartera|portfolio/.test(d.intcc_w_dep_b('BTC')) && /cartera|portfolio/.test(d.intcc_w_crypto_b(40))
         && !/invertible|investable/.test(d.intcc_w_dep_b('BTC') + d.intcc_w_crypto_b(40)); }));
   const ctx = makeCtx({ lang: 'es' }), ctxEn = makeCtx({ lang: 'en' });
   const all = [t30, t7, wEs, factTxt(f30, 'en'), wEn];
-  ok('10.5 ninguna frase publicada de liquidez dice «patrimonio invertible» (el perímetro la nombra «cartera financiera»)',
-    all.every(x => !/patrimonio invertible|investable wealth/.test(x)));
+  ok('10.5 ninguna frase publicada de liquidez usa jerga de perímetro («invertible», «financiera»)',
+    all.every(x => !/invertible|investable|financiera|financial/.test(x)));
   ok('10.6 «hoy» de Explora se resuelve por la fecha del dato, en los dos idiomas',
     run('_intv4When(' + (NOW - 2 * DAY) + ')', ctxEn).indexOf('as of ') === 0);
 }

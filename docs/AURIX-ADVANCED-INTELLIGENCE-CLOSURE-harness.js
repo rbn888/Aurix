@@ -1314,7 +1314,7 @@ console.log('\n§11 · radar · cinco puntos y figura cerrada');
         && !/intcc-radar-legend|intcc-radar-leg-item/.test(hUnk)
         && /<svg class="intcc-radar-svg[^>]*aria-hidden="true"/.test(hUnk)
         && !/<text/.test(hUnk)
-        && count(hUnk, /style="left:[\d.]+%;top:[\d.]+%(?:;--rl-k:[\d.]+;--rl-c:[\d.]+)?"/g) === 5
+        && count(hUnk, /style="left:[\d.]+\s?%;top:[\d.]+\s?%(?:;--rl-k:[\d.]+;--rl-c:[\d.]+)?"/g) === 5
         && hUnk.indexOf('>40%<') === -1 && hUnk.indexOf('>60%<') === -1; })(),
     JSON.stringify((hUnk.match(/class="intcc-radar-vlabel"[\s\S]{0,160}/) || [])[0] || null));
   ok('11.9 el ciclo se traza entero: cinco segmentos, ninguno punteado',
@@ -1359,7 +1359,7 @@ console.log('\n§11 · radar · cinco puntos y figura cerrada');
       // evidencia —Crecimiento— a media banda, nunca al mínimo.
       const r0 = radiusOf(h, 'liquidity'), r14 = radiusOf(h, 'diversification');
       const rg = radiusOf(h, 'growth');
-      return zero && small && !/>0%</.test(h) && !/sin datos/.test(h)
+      return zero && small && !/>0\s?%</.test(h) && !/sin datos/.test(h)
         && r0 !== null && r14 !== null && rg !== null
         && r14 > r0 + 0.03 && rg > r0 + 0.10
         && count(h, /class="intcc-radar-label"/g) === 5
@@ -1384,7 +1384,7 @@ console.log('\n§11 · radar · cinco puntos y figura cerrada');
         && /data-svg-certified="0"/.test(h)
         // Sin ninguna evidencia el polígono es REGULAR: no insinúa un perfil.
         && rr.every(x => x !== null && Math.abs(x - rr[0]) < 0.01)
-        && !/sin datos/.test(h) && !/>0%</.test(h); })(),
+        && !/sin datos/.test(h) && !/>0\s?%</.test(h); })(),
     JSON.stringify(RADAR({}, DIMS(['diversification', 'stability', 'liquidity', 'growth', 'concentration'])).slice(0, 160)));
   ok('11.16 la zona central excluida NO forma parte de la retícula medible',
     (() => { const src0 = fnSrc('_intccRadarSvg');
@@ -1466,7 +1466,7 @@ console.log('\n§11 · radar · cinco puntos y figura cerrada');
   // afirmación de que no hay nada.
   ok('11.23b el eje de liquidez no rotula un CERO que no es cero',
     (() => { const r = run('_intv7RadarAxes()', makeCtx(LIQ_SUB1));
-      return r.display && r.display.liquidity === '<1%' && Number(r.values.liquidity) > 0; })(),
+      return r.display && r.display.liquidity === '<1\u202f%' && Number(r.values.liquidity) > 0; })(),
     JSON.stringify((() => { const r = run('_intv7RadarAxes()', makeCtx(LIQ_SUB1));
       return { d: r.display, v: r.values.liquidity }; })()));
   // Retirada la cifra del radar, el formateador canónico sigue siendo el que
@@ -1475,8 +1475,8 @@ console.log('\n§11 · radar · cinco puntos y figura cerrada');
   ok('11.23c …y el OWNER sigue distinguiendo el cero real, aunque el radar no lo rotule',
     (() => { const r = run('_intv7RadarAxes()', makeCtx(CUENTA_A));
       const h = render(CUENTA_A).html;
-      return r.display && r.display.liquidity === '0%'
-        && !/>0%</.test(h) && count(h, /class="intcc-radar-val"/g) === 0; })(),
+      return r.display && r.display.liquidity === '0\u202f%'
+        && !/>0\s?%</.test(h) && count(h, /class="intcc-radar-val"/g) === 0; })(),
     JSON.stringify((() => { const r = run('_intv7RadarAxes()', makeCtx(CUENTA_A));
       return r.display; })()));
   // ════════════════════════════════════════════════════════════════════════
@@ -1518,7 +1518,7 @@ console.log('\n§11 · radar · cinco puntos y figura cerrada');
   // Ya no se publica NINGUNA, y esto es lo que lo demuestra por el caso que más
   // costaba: el valor está disponible en la entrada y aun así no aparece.
   ok('11.25c …y ninguna cifra del owner llega a la figura',
-    !/2,2 \/ 7/.test(ACC) && !/>31%</.test(ACC) && !/>7%</.test(ACC)
+    !/2,2 \/ 7/.test(ACC) && !/>31\s?%</.test(ACC) && !/>7\s?%</.test(ACC)
     && !/\d/.test((ACC.match(/<b class="intcc-radar-label">[^<]*<\/b>/g) || []).join('')));
   ok('11.25d ningún marcador en el centro ni en el vértice exterior',
     (() => { const rs = [...ACC.matchAll(/class="intcc-radar-dot[^"]*" cx="([\d.]+)" cy="([\d.]+)"/g)]
@@ -1558,7 +1558,7 @@ console.log('\n§11 · radar · cinco puntos y figura cerrada');
     JSON.stringify({ viewBox: (ACC.match(/viewBox="[^"]*"/) || [''])[0],
       frac: +((2 * R * Math.sin(72 * Math.PI / 180)) / Number((ACC.match(/viewBox="[^ ]+ [^ ]+ ([\d.]+)/) || [, 1])[1])).toFixed(3) }));
   ok('11.26b …y en móvil el SVG ya no está capado por debajo de su card',
-    /\.intcc-radar-svg \{ max-width: 100%; \}/.test(css)
+    /\.intcc-radar-svg \{ max-width: 100\s?%; \}/.test(css)
     && !/\.intcc-radar-svg \{ max-width: 280px; \}/.test(css));
   ok('11.26c la retícula son como mucho cinco anillos, y ninguna línea va partida',
     count(ACC, /class="intcc-radar-ring/g) <= 5
@@ -1634,11 +1634,11 @@ console.log('\n§12 · factores principales');
   const drv = section(rA.html, 'intcc-drivers');
   ok('12.1 un peso positivo pequeño NO se publica como 0 %',
     (() => { const pcts = attrs(drv, 'class="intcc-drv-pct"[^>]*>([^<]+)<');
-      return pcts.length === 3 && pcts.indexOf('0%') === -1 && pcts.indexOf('&lt;1%') !== -1; })(),
+      return pcts.length === 3 && pcts.indexOf('0\u202f%') === -1 && pcts.indexOf('&lt;1\u202f%') !== -1; })(),
     JSON.stringify(attrs(drv, 'class="intcc-drv-pct"[^>]*>([^<]+)<')));
   ok('12.2 un CERO real sí imprime 0 %',
     (() => { const c = makeCtx({});
-      return run('_intccPctLabel(0)', c) === '0%' && run('_intccPctLabel(-0)', c) === '0%'; })());
+      return run('_intccPctLabel(0)', c) === '0\u202f%' && run('_intccPctLabel(-0)', c) === '0\u202f%'; })());
   ok('12.3 y un dato ausente no se convierte en cero',
     (() => { const c = makeCtx({}); return run('_intccPctLabel(null)', c) === '—'
       && run('_intccPctLabel(NaN)', c) === '—'; })());
@@ -1671,7 +1671,7 @@ console.log('\n§12 · factores principales');
   const PCTN = (v) => run('_aurixPctNum(' + JSON.stringify(v) + ')', _pctCtx);
   const PCTL = (v) => run('_aurixPctLabel(' + JSON.stringify(v) + ')', _pctCtx);
   ok('12.7 el formateador distingue los cuatro casos: 0 · sub-1 % · 1 % · >1 %',
-    PCTL(0) === '0%' && PCTL(0.2494) === '<1%' && PCTL(1) === '1%' && PCTL(11.57) === '12%'
+    PCTL(0) === '0\u202f%' && PCTL(0.2494) === '<1\u202f%' && PCTL(1) === '1\u202f%' && PCTL(11.57) === '12\u202f%'
     && PCTN(0) === '0' && PCTN(0.2494) === '<1' && PCTN(1) === '1' && PCTN(11.57) === '12',
     JSON.stringify([PCTL(0), PCTL(0.2494), PCTL(1), PCTL(11.57)]));
   ok('12.7a …y un dato AUSENTE no se convierte en un cero real',
@@ -1697,7 +1697,7 @@ console.log('\n§12 · factores principales');
       const cw = ((core0.ledger.facts) || []).find(x => x.semanticKey === 'cash_weight');
       const txt = cw ? run('_intv4FactText(' + JSON.stringify(cw) + ')', c) : '';
       const dash = run('_aurixPctLabel(_aurixHealthSnapshot().cashPct)', c);
-      return radar === '<1%' && dash === '<1%' && /el <1% de tu cartera financiera/.test(txt)
+      return radar === '<1\u202f%' && dash === '<1\u202f%' && /el <1\s?% de tu cartera/.test(txt)
         && Number(cw.value) > 0 && Number(cw.value) < 1; })(),
     JSON.stringify((() => { const c = makeCtx(LIQ_SUB1);
       const core0 = run('_aurixIntelligenceCore({})', c);
@@ -1707,8 +1707,8 @@ console.log('\n§12 · factores principales');
                fact: cw ? { value: cw.value, txt: run('_intv4FactText(' + JSON.stringify(cw) + ')', c) } : null }; })()));
   ok('12.7f un CERO REAL sigue diciendo 0 % en las tres',
     (() => { const h = render(CUENTA_A).html; const t0 = textOf(h);
-      return /0%/.test(h) && /el 0% de tu cartera/.test(t0)
-        && PCTL(0) === '0%'; })(),
+      return /0\s?%/.test(h) && /el 0\s?% de tu cartera/.test(t0)
+        && PCTL(0) === '0\u202f%'; })(),
     (textOf(render(CUENTA_A).html).match(/[^.]{0,40}liquidez es el[^.]{0,30}/i) || [''])[0]);
   ok('12.6 la sección habla de PATRIMONIO, no repite «invertible»',
     !/invertible/i.test(textOf(drv)) && !/investable/i.test(textOf(section(render(Object.assign({}, CUENTA_A, { lang: 'en' })).html, 'intcc-drivers'))),
@@ -1984,12 +1984,12 @@ console.log('\n§20 · lenguaje de producto');
   // patrimonio. Y el assert no podía verlo porque todas sus fixtures tienen
   // `realEstatePct: 0` — fosilizaba como contrato justo el caso que no ejercita,
   // que es la lección repetida de este proyecto. §16 da la salida explícita: «si es
-  // necesario preservar el perímetro: El rendimiento de tu cartera financiera fue…».
+  // necesario preservar el perímetro: El rendimiento de tu cartera fue…».
   ok('20.5 el rendimiento retira el adjetivo INTERNO pero conserva el PERÍMETRO',
     (() => { const es = run("_intv4T('intv4_f_return', '-2,58', 'las últimas 24 h')", makeCtx({ lang: 'es' }));
       const en = run("_intv4T('intv4_f_return', '-2.58', 'the last 24h')", makeCtx({ lang: 'en' }));
       return !/invertible/.test(es) && !/investable/.test(en)
-        && /cartera financiera/.test(es) && /financial portfolio/.test(en)
+        && /cartera/.test(es) && /portfolio/.test(en)
         && !/^Tu rendimiento fue/.test(es) && !/^Your return was/.test(en); })(),
     JSON.stringify([run("_intv4T('intv4_f_return', '-2,58', 'las últimas 24 h')", makeCtx({ lang: 'es' })),
                     run("_intv4T('intv4_f_return', '-2.58', 'the last 24h')", makeCtx({ lang: 'en' }))]));
@@ -3343,7 +3343,7 @@ console.log('\nSC · §6 · comparador de rentabilidad');
       && /\.intv14-cmp-opt \{ min-height: 44px; \}/.test(css)
       && /button\.intv14-cmp-panel-x \{[^}]*min-height: 44px/.test(css.replace(/\n/g, ' ')));
     ok('I3.9 ESCRITORIO popover anclado; MÓVIL hoja inferior con safe-area y scroll propio',
-      /\.intv14-cmp-panel \{[^}]*position: absolute[^}]*top: calc\(100% \+ 8px\)[^}]*right: 0/.test(css.replace(/\n/g, ' '))
+      /\.intv14-cmp-panel \{[^}]*position: absolute[^}]*top: calc\(100\s?% \+ 8px\)[^}]*right: 0/.test(css.replace(/\n/g, ' '))
       && /\.intv14-cmp-panel \{[^}]*position: fixed[^}]*inset: auto 0 0 0/.test(css.replace(/\n/g, ' '))
       && /env\(safe-area-inset-bottom/.test(css)
       && /\.intv14-cmp-list \{[^}]*overflow-y: auto/.test(css.replace(/\n/g, ' ')));
@@ -3428,7 +3428,7 @@ console.log('\nSC · §6 · comparador de rentabilidad');
     /tip\.classList\.toggle\('is-right', frac > 0\.5\)/.test(app)
     // El ancho es el que HACE que el volteo baste: anclado a la izquierda su
     // borde llega a `50% + ancho`, así que con 48 % el peor caso cabe.
-    && /\.intv14-cmp-tip \{[\s\S]*?max-width: min\(240px, 48%\)/.test(css)
+    && /\.intv14-cmp-tip \{[\s\S]*?max-width: min\(240px, 48\s?%\)/.test(css)
     && /\.intv14-cmp-tip\.is-right \{ transform: translateX\(-10px\); \}/.test(css));
   ok('I7.10 …y NO intercepta el puntero, así que no tapa el dato de forma permanente',
     /\.intv14-cmp-tip \{[^}]*pointer-events: none/.test(css.replace(/\n/g, ' '))
@@ -3478,12 +3478,12 @@ console.log('\nSC · §6 · comparador de rentabilidad');
       (() => { const n = (ax.match(/intv14-cmp-axis-t/g) || []).length;
         // El origen es una REFERENCIA (cierre de lanzamiento): se rotula «Inicio», sin «+0 %».
         return n === 3 && /is-base/.test(ax)
-          && /\+4 %/.test(ax) && /−2,5 %/.test(ax) && /Inicio/.test(ax) && !/\+0 %/.test(ax); })(),
+          && /\+4\s%/.test(ax) && /−2,5\s%/.test(ax) && /Inicio/.test(ax) && !/\+0\s%/.test(ax); })(),
       ax.replace(/<[^>]+>/g, '|').slice(0, 160));
     ok('I8.1b sin comparador y sin pérdidas, el suelo ES el origen: ni duplicado ni «+0 %» que parezca una medición',
       (() => { const up = [{ ts: T_0, value: 100 }, { ts: T_0 + D1, value: 104 }];
         const a2 = run('_intv14CmpAxisHtml(' + JSON.stringify(up) + ', null, _intccEsc)', c);
-        return (a2.match(/intv14-cmp-axis-t/g) || []).length === 2 && /Inicio/.test(a2) && !/\+0 %/.test(a2); })());
+        return (a2.match(/intv14-cmp-axis-t/g) || []).length === 2 && /Inicio/.test(a2) && !/\+0\s%/.test(a2); })());
     ok('I8.2 …tres y no más: informan sin saturar',
       (run('_intv14CmpAxisHtml(' + JSON.stringify(mine) + ', null, _intccEsc)', c)
         .match(/intv14-cmp-axis-t/g) || []).length <= 3);
@@ -4021,8 +4021,8 @@ console.log('\nDC · K · responsive · 390 / 834 / 1440');
   ok('K.3 la hoja del selector respeta el área segura inferior',
     /padding: 12px 12px calc\(12px \+ env\(safe-area-inset-bottom, 0px\)\)/.test(mob));
   ok('K.4 el gráfico y el radar se adaptan sin ancho fijo',
-    /\.intv14-cmp-svg \{ display: block; width: 100%;/.test(css)
-    && /\.intv14-cmp-plot \{ width: 100%;/.test(css));
+    /\.intv14-cmp-svg \{ display: block; width: 100\s?%;/.test(css)
+    && /\.intv14-cmp-plot \{ width: 100\s?%;/.test(css));
   ok('K.5 ninguna card de Intelligence introduce `overflow-x: scroll`',
     !/\.aurix-intcc[^{]*\{[^}]*overflow-x:\s*(scroll|auto)/.test(css.replace(/\n/g, ' ')));
   ok('K.6 el hero móvil crece con su contenido (sin alto fijo ni truncado)',

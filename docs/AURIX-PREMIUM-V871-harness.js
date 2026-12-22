@@ -52,7 +52,7 @@ console.log('A — un solo relato vivo por estado:');
     attention: [{ id: 'ai_concentration_top_position', severity: 'worth_reviewing' }], memory: { persisting } });
   const r1 = ctx.read(core, { band: 'weight_uneven' }, null, intel([]), 0);
   ok('«Estable» + nivel estático: el titular NO es «requiere atención», es el hecho que explica la cifra',
-     r1.title === 'intv872_h_struct|Oro|64%' && r1.intelState === 'structure', r1.title);
+     r1.title.replace(/\u202f/g, '') === 'intv872_h_struct|Oro|64%' /* F3 · «%» con espacio fino en ES */ && r1.intelState === 'structure', r1.title);
   const r2 = ctx.read(core, { band: 'weight_uneven' }, null, intel(['ai_concentration_top_position']), 0);
   ok('el mismo titular con el ancla ya vista (antes pasaba a «sin novedades»): recargar no lo cambia', r2.title === r1.title, r2.title);
   const r3 = ctx.read(core, { band: 'weight_in_few' }, null, intel([]), 0);
@@ -72,7 +72,7 @@ console.log('A — un solo relato vivo por estado:');
   ctx.complete = true;
   ctx.U = { invested: [{ name: 'Oro', w: 0.3 }], liquidity: { w: 0.7 } };
   ok('si la liquidez pesa más que la mayor inversión, se dice como liquidez',
-     ctx.read(core, { band: 'weight_uneven' }, null, intel([]), 0).title === 'intv6_h_liquidity|70%');
+     ctx.read(core, { band: 'weight_uneven' }, null, intel([]), 0).title.replace(/\u202f/g, '') === 'intv6_h_liquidity|70%');
   ctx.U = { invested: [], liquidity: { w: 0 } };
   ok('sin pesos certificados cae a la lectura de Salud (no inventa una cifra)', ctx.read(core, { band: 'weight_uneven' }, null, intel([]), 0).title === 'lectura de salud');
   // Doble redondeo: 3,84999 → toFixed(4) = 3,8500 → 3,9 en la etiqueta; 3,8 en «Hoy».
@@ -198,7 +198,7 @@ console.log('\nD — un solo idioma en cada interfaz:');
 console.log('\nE — consistencia visual:');
 {
   ok('la cabecera de Espacio usa la caja común (sin padding a todo el ancho)',
-     /body\.workspace-active:not\(\.ws-cover\) \.header \{\s*padding-left: 0;\s*padding-right: 0;\s*margin-left: auto;\s*margin-right: auto;\s*width: calc\(100% - 2 \* var\(--space-6\)\);/.test(css)
+     /body\.workspace-active:not\(\.ws-cover\) \.header \{\s*padding-left: 0;\s*padding-right: 0;\s*margin-left: auto;\s*margin-right: auto;\s*width: calc\(100\s?% - 2 \* var\(--space-6\)\);/.test(css)
      && /body\.workspace-active:not\(\.ws-cover\) \.header \{ max-width: calc\(1280px - 2 \* var\(--space-6\)\); \}/.test(css)
      && !/body\.workspace-active:not\(\.ws-cover\) \.header \{\s*padding-left: clamp/.test(css));
   ok('los cuatro enlaces de Ayuda sin subrayado (un solo estilo)', /\n\.settings-action \{ text-decoration: none; \}/.test(css));

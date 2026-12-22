@@ -157,6 +157,7 @@ const answerGeom = (page, id) => page.evaluate(`(function(){
     position: cs.position, zIndex: cs.zIndex, overflow: cs.overflow,
     insideCard: ab.t >= cb.t - 1 && ab.b <= cb.b + 1 && ab.l >= cb.l - 1 && ab.r <= cb.r + 1,
     clipped: a.scrollHeight > a.clientHeight + 1,
+    more: !!(item && item.classList.contains('is-more')),
     expanded: a.getAttribute('aria-hidden'),
     btnExpanded: btn ? btn.getAttribute('aria-expanded') : null,
     focus: document.activeElement ? (document.activeElement.getAttribute('data-intcc-q') || document.activeElement.className) : null,
@@ -194,8 +195,11 @@ for (const [ENG, launcher] of [['CR', chromium], ['WK', webkit]]) {
         JSON.stringify({ position: g.position, z: g.zIndex }));
       ok(`${tag} «${id}» cabe dentro de su tarjeta`, g.insideCard === true,
         JSON.stringify({ ans: g.ans, card: g.card }));
-      ok(`${tag} «${id}» no recorta su contenido`, g.clipped === false,
-        JSON.stringify({ overflow: g.overflow }));
+      // Re-decidido (cierre visual de Explora): la respuesta se superpone con la altura
+      // exterior fija y desplaza SÓLO su cuerpo. Recortar sin aviso sigue prohibido; con
+      // el degradado `is-more` que anuncia que hay más, es el diseño.
+      ok(`${tag} «${id}» no recorta su contenido sin anunciarlo`, g.clipped === false || g.more === true,
+        JSON.stringify({ overflow: g.overflow, more: g.more }));
       // Y NO SE REPITE A SÍ MISMA: ninguna línea puede estar ya contenida en
       // otra anterior de la misma respuesta (dos owners, la misma frase).
       const dup = await page.evaluate(`(function(){
@@ -322,7 +326,11 @@ for (const [ENG, launcher] of [['CR', chromium], ['WK', webkit]]) {
       ok(`${tag} ${where} · el recuento del hero = acuses pendientes abajo`,
         claims === st.pendingAcks, JSON.stringify({ hero: claims, pendientes: st.pendingAcks }));
     };
-    ok(`${tag} hay al menos un cambio que acusar`, (s0.pendingAcks || 0) >= 1, JSON.stringify(s0));
+    // Re-decidido (founder, 2026-09-30): el acontecimiento que ya titula «Lo que importa hoy»
+    // no se repite en «Qué ha cambiado», así que puede no quedar nada que acusar. Lo que no
+    // puede pasar es que haya un cambio y no se publique en ninguno de los dos sitios.
+    const chState = await page.evaluate(`(document.querySelector('.aurix-intcc')||{getAttribute:function(){return null}}).getAttribute('data-changed-state')`);
+    ok(`${tag} hay un cambio que acusar o ya lo publica «Hoy»`, (s0.pendingAcks || 0) >= 1 || chState === 'intv4_changed_all_published', JSON.stringify({ s0, chState }));
     coherent(s0, 'inicio');
 
     if ((s0.pendingAcks || 0) >= 1) {

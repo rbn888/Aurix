@@ -31,6 +31,6 @@ ok('en captura, antes del despachador: lo que bloquea NO llega al cálculo', /do
 ok('un número mal escrito no se «formatea» al salir', /if \(v && v\.block\) e\.stopImmediatePropagation\(\);   \/\/ no se «formatea»/.test(src));
 ok('avisos bajo la rejilla, con el nombre del campo (no descolocan las celdas)', /ws4-num-hints/.test(fn('_wsNumIssueHint')) && /name \+ ': '/.test(fn('_wsNumIssueHint')));
 ok('v876 resultados atenuados con un dato bloqueado (owner único)', /_wsNumStaleSync\(el\)/.test(fn('_wsNumIssueHint')) && /data-ws-stale/.test(fn('_wsNumStaleSync')));
-ok('textos es/en', /wsnum_over100:     'Debe estar entre 0 y 100 %\.'/.test(src) && /wsnum_over100:     'Must be between 0 and 100%\.'/.test(src));
+ok('textos es/en', /wsnum_over100:     'Debe estar entre 0 y 100(?: |\\u202f)%\.'/.test(src) && /wsnum_over100:     'Must be between 0 and 100%\.'/.test(src));
 console.log('\n' + (fail ? 'FAIL' : 'PASS') + ' — ' + pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);
