@@ -310,6 +310,17 @@ ok('1.9 original: días 0, 1, 8 … 50 desde el pago',
   ok('10.2 recargar no reinicia: a las 47 h queda 1 h', mid.open && mid.remaining === H);
   ok('10.3 a las 48 h la invitación caduca de verdad', !F.invitation(T0, T0 + 48 * H, 'open').open);
   ok('10.5 ventana configurable (p. ej. 24 h) sin cambiar la regla', F.invitation(T0, T0 + 23 * H, 'open', 24).open && !F.invitation(T0, T0 + 24 * H, 'open', 24).open);
+  const L = F.createLedger();
+  for (let i = 0; i < 4; i++) F.hold(L, 'p' + i, T0);
+  const so = F.seatOffer(L, T0);
+  ok('10.6 con 4 ocupadas se ofrece la plaza 5 de 20 (número real)', so.number === 5 && so.capacity === 20 && so.remaining === 16);
+  for (let i = 4; i < 20; i++) F.hold(L, 'p' + i, T0);
+  ok('10.7 sin cupo no se ofrece ningún número', F.seatOffer(L, T0) === null);
+  F.expireHolds(L, T0 + F.HOLD_MS);
+  ok('10.8 al caducar retenciones, el número vuelve a ser el real', F.seatOffer(L, T0 + F.HOLD_MS).number === 1);
+  ok('10.9 duración de 10 h: abierta a las 9 h 59 min y cerrada a las 10 h exactas',
+     F.invitation(T0, T0 + 10 * H - 60000, 'open', 10).open && !F.invitation(T0, T0 + 10 * H, 'open', 10).open &&
+     F.invitation(T0, T0 + 10 * H - 60000, 'open', 10).remaining === 60000);
   ok('10.4 sin plazas no hay invitación aunque queden horas', !F.invitation(T0, T0 + H, 'complete').open && !F.invitation(T0, T0 + H, 'all_reserved').open);
 }
 

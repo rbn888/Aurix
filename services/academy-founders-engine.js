@@ -363,6 +363,14 @@
     return { open: ledgerState === 'open' && now < until, until: until, remaining: Math.max(0, until - now), first: false };
   }
 
+  // Plaza que se le ofrece: la siguiente libre de la tanda abierta («Plaza 5 de 20»). Es el número REAL de
+  // ocupación (confirmadas, reservas y retenciones vigentes) + 1; sin cupo, no hay número que ofrecer.
+  function seatOffer(L, now) {
+    var cap = capacity(L), occ = occupancy(L, now).total;
+    if (occ >= cap) return null;
+    return { number: occ + 1, capacity: cap, remaining: cap - occ };
+  }
+
   function cohortCopy(state) {
     if (state === 'open') return null;
     if (state === 'all_reserved') return 'Todas las plazas están reservadas por ahora';
@@ -378,7 +386,7 @@
     grace: grace, firstPaymentAt: firstPaymentAt,
     resolve: resolve, choose: choose,
     catalogTotal: catalogTotal, offerHeadline: offerHeadline, cohortCopy: cohortCopy,
-    INVITE_MS: INVITE_MS, invitation: invitation
+    INVITE_MS: INVITE_MS, invitation: invitation, seatOffer: seatOffer
   };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.AurixFounders = api;

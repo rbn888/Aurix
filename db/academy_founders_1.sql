@@ -20,7 +20,8 @@ create table academy.cohorts (
   tanda       int primary key check (tanda between 1 and 10),
   capacity    int not null check (capacity > 0),
   opened_at   timestamptz,
-  alerted_at  timestamptz                     -- aviso interno «quedan 2» (18 de 20), una sola vez
+  alerted_at  timestamptz,                    -- aviso interno «quedan 2» (18 de 20), una sola vez
+  invite_hours int not null default 48 check (invite_hours between 1 and 168)  -- duración de la oferta personal (la decide Rubén)
 );
 insert into academy.cohorts (tanda, capacity, opened_at) values (1, 20, null), (2, 50, null), (3, 100, null), (4, 200, null);
 
@@ -109,7 +110,8 @@ begin
   end if;
 
   -- La invitación de 48 h caducada no se puede reclamar (la escasez es real, no decorativa).
-  if exists (select 1 from academy.offer_views where user_id = v_user and first_seen_at + interval '48 hours' <= now()) then
+  if exists (select 1 from academy.offer_views where user_id = v_user
+              and first_seen_at + make_interval(hours => (select invite_hours from academy.cohorts where tanda = v_tanda)) <= now()) then
     return 'invitation_expired';
   end if;
 
@@ -142,6 +144,27 @@ begin
 end $$;
 revoke all on function academy.offer_first_seen() from public, anon;
 grant execute on function academy.offer_first_seen() to authenticated;
+
+-- Lo que pinta el cartel: hasta cuándo vale SU oferta (hora del servidor), y qué plaza se le ofrece («5 de 20»).
+-- Sólo lectura de agregados: nunca expone quién ocupa las plazas.
+create or replace function academy.offer_status() returns table (invite_until timestamptz, seat_number int, capacity int, state text)
+language plpgsql stable security definer set search_path = academy, pg_temp as $$
+declare v_user uuid := auth.uid(); v_tanda int; v_cap int; v_hours int; v_occ int; v_seen timestamptz;
+begin
+  if v_user is null then raise exception 'not_authenticated' using errcode = '28000'; end if;
+  select c.tanda, c.capacity, c.invite_hours into v_tanda, v_cap, v_hours from academy.cohorts c
+   where c.opened_at is not null order by c.tanda desc limit 1;
+  select first_seen_at into v_seen from academy.offer_views where user_id = v_user;
+  v_occ := academy.occupancy();
+  invite_until := case when v_seen is null then null else v_seen + make_interval(hours => v_hours) end;
+  capacity := v_cap;
+  seat_number := case when v_tanda is null or v_occ >= v_cap then null else v_occ + 1 end;
+  state := case when v_tanda is null then 'closed' when v_occ >= v_cap then 'full'
+                when invite_until is not null and invite_until <= now() then 'expired' else 'open' end;
+  return next;
+end $$;
+revoke all on function academy.offer_status() from public, anon;
+grant execute on function academy.offer_status() to authenticated;
 
 -- Las transiciones reserve / confirm / release / lose las hace SÓLO el webhook (service_role), con el
 -- pago conciliado de la misma suscripción. Ninguna está concedida a `authenticated`.

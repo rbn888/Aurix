@@ -126,7 +126,25 @@
   .cta { transition: transform .12s ease, filter .12s ease; }
   .cta:hover { filter: brightness(1.05); }
   .cta:active { transform: scale(.985); }
-  .countdown { justify-content: space-between; padding: 12px 16px; }
+  /* Bloque de urgencia: plaza real + reloj en tres cifras, explícito. */
+  .urgency { display: grid; gap: 0; border-radius: 16px; overflow: hidden; border: 1px solid rgba(var(--gold), .38);
+             background: linear-gradient(180deg, rgba(var(--gold), .09), rgba(var(--gold), .02)); }
+  .seats { padding: 12px 14px 12px; border-bottom: 1px solid rgba(var(--gold), .20); }
+  .seats-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap; margin-bottom: 9px; }
+  .seats-head b { font-size: 15px; font-weight: 800; color: rgb(var(--gold)); }
+  .seats-head span { font-size: 12.5px; font-weight: 600; color: var(--text-2); }
+  .seats-bar { display: grid; grid-template-columns: repeat(20, minmax(0, 1fr)); gap: 3px; }
+  .seats-bar i { height: 7px; border-radius: 2px; background: rgba(255,255,255,.10); }
+  .seats-bar i.taken { background: rgba(var(--gold), .45); }
+  .seats-bar i.yours { background: rgb(var(--gold)); box-shadow: 0 0 10px rgba(var(--gold), .8); }
+  .countdown { display: grid !important; justify-items: center; gap: 6px; padding: 12px 14px 12px !important; border: 0 !important; border-radius: 0 !important; background: transparent !important; }
+  .cd-head { font-size: 12px; font-weight: 750; letter-spacing: .08em; text-transform: uppercase; color: #d8e2f6; }
+  .cd-units { display: flex; align-items: flex-start; gap: 8px; }
+  .cd-units div { display: grid; justify-items: center; min-width: 58px; padding: 6px 4px 4px; border-radius: 10px; background: rgba(4,6,12,.55); border: 1px solid rgba(var(--gold), .22); }
+  .cd-units b { font-size: 28px; line-height: 1; font-weight: 820; color: rgb(var(--gold)); font-variant-numeric: tabular-nums; }
+  .cd-units span { margin-top: 3px; font-size: 10.5px; font-weight: 650; letter-spacing: .06em; text-transform: uppercase; color: var(--text-3); }
+  .cd-units i { font-style: normal; font-size: 24px; font-weight: 800; color: rgba(var(--gold), .6); padding-top: 4px; }
+  .cd-note { margin: 0; font-size: 12px; color: var(--text-2); text-align: center; }
   @media (min-width: 700px) { .card { width: 460px; padding: 28px 28px 20px; } .card h1 { font-size: 30px; } }
   @media (max-width: 380px) { .card { padding: 20px 16px 14px; gap: 14px; } .syllabus { column-gap: 10px; } }
 
@@ -176,6 +194,8 @@
   <label><input type="checkbox" id="pilot"> Curso en la prueba <span class="flag">(pendiente de Rubén · apagado)</span></label>
   <label><input type="checkbox" id="sell" checked> Compra individual habilitada</label>
   <button type="button" id="resetClock">Reiniciar reloj de la simulación</button>
+  <label>Duración <select id="hours"><option value="48">48 h</option><option value="24">24 h</option><option value="12">12 h</option><option value="10">10 h</option></select></label>
+  <label>Ocupadas <select id="occ"><option value="0">0</option><option value="4" selected>4</option><option value="12">12</option><option value="18">18</option></select></label>
   <label>Plazas <select id="cohort"><option value="open">Abierta</option><option value="all_reserved">Todas reservadas</option><option value="complete">Tanda completa</option></select></label>
 </div>
 <main class="stage"><article class="card" id="card" tabindex="-1" aria-live="polite"></article></main>
@@ -186,7 +206,7 @@
   'use strict';
   var F = window.AurixFounders, D = F.DAY;
   var NOW = Date.UTC(2027, 0, 25, 9, 0, 0);                    // 25-01-2027 10:00 Madrid
-  var S = { annual: true, pilot: false, sell: true, cohort: 'open', course: null, waiver: false, screen: 'welcome' };
+  var S = { annual: true, pilot: false, sell: true, hours: 48, occupied: 4, cohort: 'open', course: null, waiver: false, screen: 'welcome' };
   var $ = function (id) { return document.getElementById(id); };
   var fmtDate = function (t) { return new Intl.DateTimeFormat('es-ES', { timeZone: 'Europe/Madrid', day: 'numeric', month: 'long' }).format(new Date(t)); };
   var fmtDT = function (t) { return new Intl.DateTimeFormat('es-ES', { timeZone: 'Europe/Madrid', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }).format(new Date(t)) + ' (hora de Madrid)'; };
@@ -202,13 +222,25 @@
     if (t == null) { t = Date.now(); try { localStorage.setItem(SEEN_KEY, String(t)); } catch (e) {} }
     return t;
   }
+  // Reloj en tres cifras (horas · min · seg). La hora de inicio y la duración vienen del servidor en producción.
+  function parts(ms) { var t = Math.max(0, Math.floor(ms / 1000)), p = function (n) { return (n < 10 ? '0' : '') + n; };
+    return [p(Math.floor(t / 3600)), p(Math.floor(t / 60) % 60), p(t % 60)]; }
+  function clockHtml(ms) { var x = parts(ms);
+    return '<div class="cd-units" aria-hidden="true"><div><b id="cdH">' + x[0] + '</b><span>horas</span></div><i>:</i>' +
+           '<div><b id="cdM">' + x[1] + '</b><span>min</span></div><i>:</i><div><b id="cdS">' + x[2] + '</b><span>seg</span></div></div>'; }
+  function paintClock(ms) { var x = parts(ms); document.getElementById('cdH').textContent = x[0];
+    document.getElementById('cdM').textContent = x[1]; document.getElementById('cdS').textContent = x[2];
+    if (ms <= 0 && S.screen === 'founders') show('founders'); }
+  function seatOffer() {
+    var L = F.createLedger(); for (var i = 0; i < S.occupied; i++) F.hold(L, 'o' + i, Date.now());
+    return F.seatOffer(L, Date.now());
+  }
   function hms(ms) {
     var s = Math.max(0, Math.floor(ms / 1000)), p = function (n) { return (n < 10 ? '0' : '') + n; };
     return p(Math.floor(s / 3600)) + ':' + p(Math.floor(s / 60) % 60) + ':' + p(s % 60);
   }
   setInterval(function () {
-    var el = document.getElementById('cd');
-    if (el && S.firstSeen != null) el.textContent = hms(F.invitation(S.firstSeen, Date.now(), S.cohort).remaining);
+    if (document.getElementById('cdH') && S.firstSeen != null) paintClock(F.invitation(S.firstSeen, Date.now(), S.cohort, S.hours).remaining);
   }, 1000);
   function legal() {
     return '<p class="legal">0 € hoy. Método de pago necesario. Desde el ' + fmtDate(TRIAL_END) + ', ' + price() + ' cada ' + period() +
@@ -254,7 +286,9 @@
       // El reloj NO se reinicia: la primera vista se guarda (en producción, en el servidor con su hora:
       // academy.offer_first_seen(); aquí, en el navegador para la simulación) y se reutiliza siempre.
       if (S.firstSeen == null) S.firstSeen = firstSeenStore();
-      var inv = F.invitation(S.firstSeen, Date.now(), S.cohort);
+      var inv = F.invitation(S.firstSeen, Date.now(), S.cohort, S.hours);
+      var so = seatOffer();
+      if (!so) return SCREENS.noseat();
       if (!inv.open) return SCREENS.expired();
       var seal = h.key === 'value' ? '<b>+700 €</b><span>en cursos</span>' : '<b>Todos</b><span>los cursos</span>';
       var p = S.annual ? '69,99 €/año' : '7,99 €/mes';
@@ -279,7 +313,14 @@
           '<li>' + ic('shield') + '<span><b>Ventajas exclusivas de Founder</b>Tu insignia y todo lo que está por llegar</span></li>' +
         '</ul>' +
         '<ol class="syllabus" aria-label="Cursos incluidos">' + F.CATALOG.map(function (c) { return '<li><span>' + c.name + '</span></li>'; }).join('') + '</ol>' +
-        '<div class="countdown" role="timer" aria-label="Tiempo que queda de oferta"><span>La oferta caduca en</span><b id="cd">' + hms(inv.remaining) + '</b></div>' +
+        '<section class="urgency" aria-label="Plazas y tiempo de la oferta">' +
+          '<div class="seats"><div class="seats-head"><b>Plaza ' + so.number + ' de ' + so.capacity + '</b><span>Solo ' + so.capacity + ' plazas de fundador</span></div>' +
+          '<div class="seats-bar" aria-hidden="true">' + Array.apply(null, Array(so.capacity)).map(function (_, i) {
+            return '<i class="' + (i < so.number - 1 ? 'taken' : i === so.number - 1 ? 'yours' : '') + '"></i>'; }).join('') + '</div></div>' +
+          '<div class="countdown" role="timer" aria-label="Tu oferta termina en ' + parts(inv.remaining).join(':') + '">' +
+            '<div class="cd-head">Tu oferta exclusiva termina en</div>' + clockHtml(inv.remaining) +
+            '<p class="cd-note">Cuando llegue a cero, esta oferta desaparece para siempre.</p></div>' +
+        '</section>' +
         btn('stripe', 'Consíguelo ya', 'cta') + btn('free', 'Ahora no') +
         '<details class="terms"><summary>Condiciones</summary><p>Prueba de 30 días: hoy 0 €. Desde el ' + fmtDate(TRIAL_END) + ', ' + p +
           ' con renovación automática; si cancelas antes, no se cobra. ' + calendarLines().join(' ') +
@@ -407,6 +448,8 @@
   $('pilot').onchange = function (e) { S.pilot = e.target.checked; S.course = null; show(S.screen); };
   $('sell').onchange = function (e) { S.sell = e.target.checked; show(S.screen); };
   $('resetClock').onclick = function () { try { localStorage.removeItem(SEEN_KEY); } catch (e) {} S.firstSeen = null; show(S.screen); };
+  $('hours').onchange = function (e) { S.hours = Number(e.target.value); show(S.screen); };
+  $('occ').onchange = function (e) { S.occupied = Number(e.target.value); show(S.screen); };
   $('cohort').onchange = function (e) { S.cohort = e.target.value; show(S.screen); };
   $('card').addEventListener('change', function (e) { if (e.target.id === 'waiver') { S.waiver = e.target.checked; show('buyone'); } });
   $('card').addEventListener('click', function (e) {

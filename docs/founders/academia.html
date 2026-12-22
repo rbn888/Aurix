@@ -67,9 +67,13 @@
            background: linear-gradient(180deg, rgba(var(--gold), .12), rgba(var(--gold), .03)); border: 1px solid rgba(var(--gold), .45); }
   .offer h3 { margin: 0; font-size: 20px; font-weight: 800; color: var(--text-bright); text-wrap: balance; }
   .offer p { margin: 0; color: var(--text-2); font-size: 14px; }
-  .timer { display: inline-flex; align-self: center; justify-self: center; align-items: baseline; gap: 8px; }
-  .timer span { font-size: 13px; color: #d8e2f6; font-weight: 650; }
-  .timer b { font-size: 22px; font-weight: 820; color: rgb(var(--gold)); font-variant-numeric: tabular-nums; letter-spacing: .02em; }
+  .timer { display: grid; justify-items: center; gap: 2px; padding: 10px 12px; border-radius: 14px; background: rgba(4,6,12,.45); border: 1px solid rgba(var(--gold), .25); }
+  .timer small { font-size: 12px; color: var(--text-2); }
+  .seatline { display: flex; justify-content: center; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+  .seatline b { font-size: 15px; font-weight: 800; color: rgb(var(--gold)); }
+  .seatline span { font-size: 12.5px; color: var(--text-2); font-weight: 600; }
+  .timer span { font-size: 11.5px; letter-spacing: .08em; text-transform: uppercase; color: #d8e2f6; font-weight: 650; }
+  .timer b { font-size: 28px; font-weight: 820; color: rgb(var(--gold)); font-variant-numeric: tabular-nums; letter-spacing: .02em; }
   .cta { min-height: 52px; width: 100%; border-radius: 14px; cursor: pointer; font-size: 16.5px; font-weight: 780; color: #15130d;
          border: 1px solid rgba(var(--gold), .6); background: linear-gradient(110deg, #f0d9a6, #d9b475); box-shadow: 0 12px 30px -12px rgba(var(--gold), .6); }
   .state { padding: 14px 16px; border-radius: 16px; background: var(--cell); border: 1px solid var(--line); display: flex; gap: 12px; align-items: center; }
@@ -85,7 +89,7 @@
   .course:hover { border-color: rgba(var(--gold), .35); }
   .course .ic { width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center;
                 background: linear-gradient(145deg, rgba(var(--gold), .20), rgba(var(--gold), .04)); border: 1px solid rgba(var(--gold), .32); }
-  .course .ic .tile-gem { width: 14px; height: 14px; }
+  .course .ic { font-size: 14px; font-weight: 820; color: rgb(var(--gold)); font-variant-numeric: tabular-nums; letter-spacing: .02em; }
   .course b { display: block; color: var(--text-bright); font-size: 15.5px; line-height: 1.25; }
   .course small { display: block; margin-top: 3px; color: var(--text-3); font-size: 12.5px; }
   .badge { font-size: 11.5px; font-weight: 750; padding: 4px 9px; border-radius: 999px; white-space: nowrap; }
@@ -137,6 +141,7 @@
   'use strict';
   var F = window.AurixFounders, DATA = window.AURIX_ACADEMY_CATALOG, D = F.DAY;
   var NOW = Date.now(), firstSeen = null;
+  var SEAT = { number: 5, capacity: 20 };        // simulación: 4 plazas ocupadas; en producción, academy.offer_status()
   var who = 'free', route = 'panel', courseId = null;
   var LOCK = '<svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M5 7V5a3 3 0 0 1 6 0v2h.5A1.5 1.5 0 0 1 13 8.5v5A1.5 1.5 0 0 1 11.5 15h-7A1.5 1.5 0 0 1 3 13.5v-5A1.5 1.5 0 0 1 4.5 7H5Zm1.5 0h3V5a1.5 1.5 0 0 0-3 0v2Z"/></svg>';
   var LOGO = '<svg viewBox="0 0 64 64" aria-hidden="true"><defs><radialGradient id="b" cx="32" cy="10" r="62" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#17264a"/><stop offset="1" stop-color="#05070f"/></radialGradient><linearGradient id="s" x1="18" y1="16" x2="46" y2="48" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#e3f0ff"/><stop offset="1" stop-color="#3f8cff"/></linearGradient></defs><rect width="64" height="64" fill="url(#b)"/><path d="M20 45 L31 19 a1.6 1.6 0 0 1 3 0 L45 45" fill="none" stroke="url(#s)" stroke-width="5.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
@@ -183,7 +188,9 @@
     return '<div class="offer"><span class="eyebrow" style="justify-self:center">Enhorabuena · Eres de los 20 primeros</span>' +
       '<h3>Te regalamos Aurix Academy con tu Premium</h3>' +
       '<p>' + h.text + ' · Acceso a todos los cursos</p>' +
-      '<div class="timer" role="timer"><span>La oferta caduca en</span><b id="cd">' + hms(inv.remaining) + '</b></div>' +
+      '<div class="seatline"><b>Plaza ' + SEAT.number + ' de ' + SEAT.capacity + '</b><span>Solo ' + SEAT.capacity + ' plazas de fundador</span></div>' +
+      '<div class="timer" role="timer" aria-label="Tu oferta termina en ' + hms(inv.remaining) + '"><span>Tu oferta exclusiva termina en</span><b id="cd">' + hms(inv.remaining) + '</b>' +
+      '<small>Cuando llegue a cero, desaparece para siempre.</small></div>' +
       '<button type="button" class="cta" data-a="claim">Consíguelo ya</button></div>';
   }
 
@@ -196,9 +203,9 @@
     },
     academy: function () {
       var r = F.resolve(account(), NOW, {});
-      var cards = F.CATALOG.map(function (x) { return x.id; }).map(function (id) {
+      var cards = F.CATALOG.map(function (x) { return x.id; }).map(function (id, n) {
         var c = DATA[id], meta = F.CATALOG.filter(function (x) { return x.id === id; })[0];
-        return '<button type="button" class="course" data-a="course:' + id + '"><span class="ic"><span class="tile-gem"></span></span>' +
+        return '<button type="button" class="course" data-a="course:' + id + '"><span class="ic">' + (n < 9 ? '0' : '') + (n + 1) + '</span>' +
           '<span><b>' + meta.name + '</b><small>' + c.level + ' · ' + c.lessons + ' lecciones · ' + dur(c.minutes) + '</small></span>' + badge(id, r) + '</button>';
       }).join('');
       return { top: '<button type="button" class="back" data-a="panel">‹ Panel</button><h1>Aurix Academy</h1>',
