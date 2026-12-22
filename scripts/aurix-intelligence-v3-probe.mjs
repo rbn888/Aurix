@@ -1365,8 +1365,9 @@ for (const E of ENGINES) {
       // desde 768 px, apilados en móvil— bajo un único control.
       // Re-decidido (v913 · «Compara tus tres dependencias»): una tabla de tres filas en TODOS los
       // anchos, debajo del protagonista; ya no van en fila desde 768 px.
-      ok(`${T} Dependencias: sin insignia ni nota, tres resultados apilados`, !L.tag && !L.foot && L.blocks.length === 3
-        && L.blocks[1][1] > L.blocks[0][1] && L.blocks[2][1] > L.blocks[1][1], JSON.stringify(L));
+      // RE-DECIDIDO (v942): tres pastillas en fila desde 1024 px; apiladas por debajo.
+      ok(`${T} Dependencias: sin insignia ni nota, tres resultados ${w >= 1024 ? 'en fila' : 'apilados'}`, !L.tag && !L.foot && L.blocks.length === 3
+        && (w >= 1024 ? L.blocks.every(b => Math.abs(b[1] - L.blocks[0][1]) <= 1) : (L.blocks[1][1] > L.blocks[0][1] && L.blocks[2][1] > L.blocks[1][1])), JSON.stringify(L));
       ok(`${T} Hoy publica como mucho tres hechos`, L.hoyN <= 3, String(L.hoyN));
       // V5.1 · cada cotización dice por qué importa (su peso) y la etiqueta lleva el hecho.
       const H51 = JSON.parse(await page.evaluate(`(function(){ var rows=[].slice.call(document.querySelectorAll('.intcc-watch .intv4-story[data-kind="mover"]'));

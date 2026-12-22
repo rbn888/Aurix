@@ -35342,7 +35342,7 @@ body.aurix-skeleton #totalValue.skeleton::after { display: none; }   /* una sola
 .aurix-intcc .intv9-whatif .intv9-hero-why { margin: 2px 0 0; font-size: 12.5px; color: rgba(200,212,236,0.74); }
 .aurix-intcc .intv9-whatif .intv22-scn-block .intv9-row-w { display: none; }
 .aurix-intcc .intv9-whatif .intv22-scn-block.is-hero { border-color: rgba(120,170,255,0.62); background: rgba(90,140,255,0.10); box-shadow: inset 0 0 0 1px rgba(120,170,255,0.18); }
-@media (min-width: 768px) {
+@media (min-width: 1024px) {
   .aurix-intcc .intv9-whatif .intv22-scn-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
   .aurix-intcc .intv9-whatif .intv22-scn-block { grid-template-columns: minmax(0, 1fr) auto; column-gap: 10px; row-gap: 4px; padding: 12px 14px; }
   .aurix-intcc .intv9-whatif .intv22-scn-block .intv8-dep-head { grid-column: 1 / -1; grid-row: 1; }
@@ -35350,7 +35350,8 @@ body.aurix-skeleton #totalValue.skeleton::after { display: none; }   /* una sola
   .aurix-intcc .intv9-whatif .intv22-scn-block .intv21-scn-val { font-size: 17px; }
   .aurix-intcc .intv9-whatif .intv22-scn-block .intv5-sim-money { grid-column: 2; grid-row: 2; font-size: 13.5px; }
 }
-@media (max-width: 767px) {
+@media (max-width: 1023px) {
+  .aurix-intcc .intv9-whatif .intv22-scn-block { grid-template-columns: minmax(0, 1fr) auto; padding: 10px 12px; }
   .aurix-intcc .intv9-whatif .intv22-scn-block .intv8-dep-head { grid-column: 1; grid-row: 1 / span 2; align-self: center; }
   .aurix-intcc .intv9-whatif .intv22-scn-block .intv22-scn-impact { grid-column: 2; grid-row: 1; justify-self: end; }
   .aurix-intcc .intv9-whatif .intv22-scn-block .intv5-sim-money { grid-column: 2; grid-row: 2; justify-self: end; font-size: 13px; font-weight: 600; }
