@@ -78,8 +78,10 @@ console.log('A — un solo relato vivo por estado:');
   // Doble redondeo: 3,84999 → toFixed(4) = 3,8500 → 3,9 en la etiqueta; 3,8 en «Hoy».
   const chg = 3.84999;
   ok('la causa del 3,8 / 3,9 existía: redondear el valor ya recortado no da lo mismo', ctx.pct(+chg.toFixed(4), 1, true) !== ctx.pct(chg, 1, true));
-  ok('la etiqueta del Hero usa la cifra publicada por «Hoy» (pctText), redondeada una sola vez',
-     /pctText: _intv21Pct\(chg, 1, true\)/.test(app) && /mv\.pctText \|\| _intv21Pct\(mv\.value, 1, true\)/.test(fnSrc('_intv22HeroTags')));
+  // RE-DECIDIDO (F2, founder 14-12 «un dato, un sitio»): el Hero ya NO repite el movimiento del día; la cifra
+  // se publica UNA vez, en «Hoy», redondeada una sola vez (pctText).
+  ok('el movimiento del día se publica una vez (Hoy, pctText) y el Hero no lo repite',
+     /pctText: _intv21Pct\(chg, 1, true\)/.test(app) && !/tags\.push\(\{ id: 'tag_move'/.test(fnSrc('_intv22HeroTags')));
   const ctxT = { lang: 'es', lastRefreshAt: new Date(2026, 11, 1, 19, 40).getTime(), t: k => k === 'updatedNow' ? (h => 'Actualizado a las ' + h) : k, _intccEsc: s => s };
   vm.createContext(ctxT); vm.runInContext(fnSrc('_intv872AsOfHtml') + '; this.f = _intv872AsOfHtml;', ctxT);
   ok('la lectura publica «Actualizado a las HH:MM» con la hora y el texto del Panel', /Actualizado a las 19:40/.test(ctxT.f(s => s)), ctxT.f(s => s));
