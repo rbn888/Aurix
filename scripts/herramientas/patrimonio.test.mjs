@@ -12,7 +12,7 @@ function cerca(real, esperado) {
 }
 
 // Combinaciones imposibles que una ficha rechaza A PROPÓSITO, con su mensaje (no un cálculo roto).
-const imposibles = {'peso-inversion-cartera': /no puede valer más que la cartera completa/};
+const imposibles = {'peso-inversion-cartera': /no puede valer más que la cartera completa/, 'coste-total-dos-prestamos': /no te dan el mismo importe/};
 for (const ficha of patrimonio) {
   test(ficha.slug+' admite el ejemplo y las combinaciones de extremos declarados', () => {
     const probar = datos => {
@@ -102,4 +102,14 @@ test('peso de una inversión: el ejemplo del encargo y sus supuestos', () => {
   assert.deepEqual(r(12486.5, 0, 10).slice(0, 2), [0, 0]);
   cerca(r(100, 100, -100)[3], 0);
   assert.throws(() => r(100, 100.01, 0), /no puede valer más que la cartera completa/);
+});
+
+test('dos préstamos: coste en dinero, cuota más baja que cuesta más, pago final sin contarlo dos veces', () => {
+  const r = (...d) => resolver('D20', ...d).map(f => f[1]);
+  assert.deepEqual(r(10000,320,36,200,0, 10000,260,48,100,0), [1720,2580,11720,12580,860]);
+  assert.deepEqual(r(10000,250,36,0,1500, 10000,300,36,0,0), [500,800,10500,10800,300]);   // pago final una vez
+  assert.deepEqual(r(10000,300,36,0,0, 10000,300,36,0,0).slice(0,2), [800,800]);
+  assert.throws(() => r(10000,320,36,0,0, 9000,290,36,0,0), /no te dan el mismo importe/);
+  const t = resolver('D20',10000,320,36,200,0,10000,260,48,100,0).map(f => f[0]).join(' ');
+  assert.doesNotMatch(t, /TAE|anual|tasa/i);
 });

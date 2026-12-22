@@ -28,6 +28,15 @@ export const HERRAMIENTAS = [
       { d: 'coma decimal escrita con el teclado', v: { 0: '12486,5' }, ver: ['37 %', '12.948,50'], teclado: true },
     ],
     invalidos: [{ 1: 13000 }, { 0: 0 }, { 2: -101 }, { 1: -1 }, { 2: '' }] },
+  { slug: 'coste-total-dos-prestamos', ruta: '/herramientas/comparar/coste-total-dos-prestamos/', h1: '¿Qué préstamo cuesta menos en total?',
+    entrantes: ['/es/calculadoras/prestamo-personal/', '/es/calculadoras/tae-prestamo/', '/mx/calculadoras/cat-credito-cuotas-fijas/', '/pe/calculadoras/tcea-prestamo-cuotas-fijas/', '/cl/calculadoras/cae-credito-consumo/', '/herramientas/'],
+    inicial: ['La oferta A', '860,00', '1.720,00', '2.580,00'],
+    casos: [
+      { d: 'pago final de A, una sola vez', v: { 1: 250, 4: 1500, 6: 300, 7: 36, 8: 0, 3: 0 }, ver: ['La oferta A', '500,00', '800,00', '10.500,00'] },
+      { d: 'iguales', v: { 6: 320, 7: 36, 8: 200 }, ver: ['Salen prácticamente igual'] },
+      { d: 'decimales con coma', v: { 1: '320,5' }, ver: ['1.738,00'], teclado: true },
+    ],
+    invalidos: [{ 5: 9000 }, { 2: 0 }, { 2: 1.5 }, { 1: '' }, { 0: 0 }] },
 ];
 
 const browsers = [['chromium', chromium], ['webkit', webkit]];

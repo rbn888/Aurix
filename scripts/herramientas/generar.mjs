@@ -148,6 +148,7 @@ ${script}
 // Comparadores de dos o tres opciones: el veredicto sólo reordena filas ya calculadas.
 const comparadores = {
   'alquilar-o-comprar': {filas:[0,1], nombres:['comprar','alquilar'], mejor:'menor'},
+  'coste-total-dos-prestamos': {filas:[0,1], nombres:['la oferta A','la oferta B'], mejor:'menor'},
   'coche-financiado-o-contado': {filas:[0,1], nombres:['financiar','pagar al contado'], mejor:'menor'},
   'coche-electrico-o-gasolina': {filas:[0,1], nombres:['el coche eléctrico','el de combustión'], mejor:'menor'},
   'renting-o-compra': {filas:[0,1], nombres:['comprar','el renting'], mejor:'menor', sufijo:' al mes de uso'},
@@ -185,6 +186,13 @@ const PILOTOS = {
     edicion: '22 de diciembre de 2026',
   },
   // AUR-032 · Intervención 6 · sexta herramienta (después de Peso).
+  'coste-total-dos-prestamos': {
+    tituloSeo: 'Comparar el coste total de dos préstamos | Aurix',
+    titulo: '¿Qué préstamo cuesta menos en total?',
+    supuestos: 'Supuestos: las dos ofertas te dan el mismo importe y tienen cuotas constantes. Cada gasto pagado aparte se suma una sola vez (si un seguro ya va dentro de la cuota, no lo repitas). El resultado es un coste en dinero, no una tasa anual.',
+    cta: 'Guardar y comparar mis préstamos',
+    edicion: '22 de diciembre de 2026',
+  },
   'sumar-mismo-etf-dos-brokeres': {
     tituloSeo: 'Cómo sumar el mismo ETF en dos brókeres | Aurix',
     edicion: '22 de diciembre de 2026',
@@ -266,6 +274,12 @@ const hermanas = [
 const CONTEXTO = {
   'comparar-comisiones-brokers': ['I22', 'Reunir las posiciones de dos brókeres'],
   'comisiones-brokers-apps-inversion-latinoamerica': ['I22', 'Reunir las posiciones de dos brókeres'],
+  // AUR-033 · préstamo personal (ES) y cuota fija (PE, MX, CL) → comparar el coste total de dos ofertas.
+  'prestamo-personal': ['D20', 'Comparar el coste total de dos préstamos'],
+  'tae-prestamo': ['D20', 'Comparar el coste total de dos préstamos'],
+  'cat-credito-cuotas-fijas': ['D20', 'Comparar el coste total de dos préstamos'],
+  'tcea-prestamo-cuotas-fijas': ['D20', 'Comparar el coste total de dos préstamos'],
+  'cae-credito-consumo': ['D20', 'Comparar el coste total de dos préstamos'],
 };
 function relacionadas(p) {
   const explicitas = (p.relacionados||[]).map(id=>porId.get(id)).filter(Boolean);
