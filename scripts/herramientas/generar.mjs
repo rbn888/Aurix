@@ -20,7 +20,13 @@ const assets = hub + 'assets/';
 const metodologia = hub + 'metodologia/';
 const paises = {ES:'España', MX:'México', CO:'Colombia', CL:'Chile', AR:'Argentina', PE:'Perú'};
 const tipos = {calculadoras:'Calculadoras', comparar:'Comparadores', fiscalidad:'Fiscalidad e indicadores', conversores:'Conversores y diagnósticos', guias:'Guías', plantillas:'Plantillas'};
-const catalogo = [...comunes, ...interactivas, ...cartera, ...guias, ...educacion, ...espana, ...regiones, ...plantillas, ...adicionales];
+// AUR-036 · Publicación por fases: las fichas RETENIDAS no se generan (ni página, ni sitemap, ni enlaces hacia ellas).
+// Vaciar el conjunto publica la fase siguiente. Un enlace contextual hacia una ficha retenida se omite; hacia una
+// inexistente, sigue siendo un error.
+const RETENIDAS = new Set(['sumar-mismo-etf-dos-brokeres', 'calendario-vencimientos', 'cierre-mensual-cartera', 'exposicion-indirecta']);
+const todas = [...comunes, ...interactivas, ...cartera, ...guias, ...educacion, ...espana, ...regiones, ...plantillas, ...adicionales];
+const retenidosIds = new Set(todas.filter(p => RETENIDAS.has(p.slug)).flatMap(p => p.ids));
+const catalogo = todas.filter(p => !RETENIDAS.has(p.slug));
 const rutas = new Set();
 const porId = new Map();
 const esc = valor => String(valor).replace(/(\d) %/g, '$1\u00a0%').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
@@ -351,7 +357,7 @@ for (const p of catalogo) {
   const titularMetodo = p.calcular?'Cómo se calcula':p.interactiva?'Cómo funciona':p.descarga?'Cómo funciona la plantilla':'Cómo interpretarlo';
   const util = !!(p.calcular || p.descarga || p.interactiva);
   const ctx = CONTEXTO[p.slug] && porId.get(CONTEXTO[p.slug][0]);
-  if (CONTEXTO[p.slug] && !ctx) throw Error('Contexto sin destino: ' + p.slug);
+  if (CONTEXTO[p.slug] && !ctx && !retenidosIds.has(CONTEXTO[p.slug][0])) throw Error('Contexto sin destino: ' + p.slug);
   const profundo = editorial(p.articulo)+editorial(p.preguntas);
   const articulo = util
     ? '<section class="how"><h2>'+titularMetodo+'</h2><p>'+esc(p.metodo)+'</p></section>'
