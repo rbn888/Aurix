@@ -39,10 +39,9 @@ function renewed(A, P, until) {
 }
 
 // ── 1. Catálogo y textos derivados ───────────────────────────────────────────────────────────────
-ok('1.1 diez cursos anunciados, nueve disponibles; el 10 es Finanzas personales «Próximamente»', F.CATALOG.length === 10 &&
-   F.AVAILABLE.length === 9 && F.CATALOG[9].id === 'finanzas' && F.CATALOG[9].upcoming === true);
-ok('1.1b un curso «Próximamente» no suma al valor ni se puede elegir',
-   F.catalogTotal(F.CATALOG) === 711 && F.resolve(paidAccount(T0), T0 + 1, PILOT).choices.eligible.indexOf('finanzas') === -1);
+ok('1.1 diez cursos; el 10 es Finanzas personales', F.CATALOG.length === 10 && F.CATALOG[9].id === 'finanzas');
+ok('1.1b Finanzas personales se puede elegir; sin precio fijado no infla el valor',
+   F.catalogTotal() === 711 && F.resolve(paidAccount(T0), T0 + 1, PILOT).choices.eligible.indexOf('finanzas') !== -1);
 ok('1.2 suma aritmética 711 €', F.catalogTotal() === 711);
 ok('1.3 dos cursos de iniciación: Cripto básico y Empezar a invertir',
    F.CATALOG.filter(c => c.initiation).map(c => c.id).sort().join() === 'basico,inversion');
@@ -52,12 +51,12 @@ ok('1.5 con los nueve a la venta se dice «Más de 700 € en cursos»',
    F.offerHeadline({ purchasable: true }).text === 'Más de 700 € en cursos');
 ok('1.6 si la suma baja a 700 € o menos, vuelve al texto de acceso',
    F.offerHeadline({ purchasable: true, catalog: F.CATALOG.map(c => Object.assign({}, c, { price: 70 })) }).key === 'access');
-ok('1.7 si falta un curso a la venta, no hay cifra',
-   F.offerHeadline({ purchasable: true, catalog: F.CATALOG.slice(1) }).key === 'access');
-ok('1.8 piloto: el noveno se habilita 49 días después del primer pago',
-   F.SCHEDULES.piloto.trialChoices + F.SCHEDULES.piloto.offsets.length === 9 && F.SCHEDULES.piloto.offsets[7] === 49);
-ok('1.9 original: días 0, 1, 8 … 50 desde el pago',
-   F.SCHEDULES.original.offsets.join() === '0,1,8,15,22,29,36,43,50');
+ok('1.7 un curso sin precio no suma: la cifra sale sólo de precios fijados',
+   F.catalogTotal(F.CATALOG.slice(0, 9)) === F.catalogTotal(F.CATALOG));
+ok('1.8 piloto: el décimo se habilita 56 días después del primer pago',
+   F.SCHEDULES.piloto.trialChoices + F.SCHEDULES.piloto.offsets.length === 10 && F.SCHEDULES.piloto.offsets[8] === 56);
+ok('1.9 original: días 0, 1, 8 … 57 desde el pago',
+   F.SCHEDULES.original.offsets.join() === '0,1,8,15,22,29,36,43,50,57');
 
 // ── 2. Libro de plazas y tandas ──────────────────────────────────────────────────────────────────
 {
@@ -143,27 +142,27 @@ ok('1.9 original: días 0, 1, 8 … 50 desde el pago',
   ok('3.8 primer pago: fundador con la segunda elección', r.state === 'founder' && r.choices.available === 1);
   ok('3.9 la siguiente se abre a los 7 días exactos (24 h × 7)', r.choices.next === P + 7 * D);
   // Elige cada semana.
-  const order = ['basico', 'riesgo', 'psicologia', 'fiscalidad', 'fundamental', 'tecnico', 'metodo', 'avanzado'];
+  const order = ['basico', 'riesgo', 'psicologia', 'fiscalidad', 'fundamental', 'tecnico', 'metodo', 'avanzado', 'finanzas'];
   order.forEach((id, i) => { const x = F.choose(A, id, P + F.SCHEDULES.piloto.offsets[i] * D + 1, PILOT); if (x.ok) A = x.account; });
-  r = F.resolve(A, P + 48 * D, PILOT);
-  ok('3.10 a los 48 días hay 8 de 9 cursos', Object.keys(r.courses).length === 8);
-  r = F.resolve(A, P + 49 * D + 2, PILOT);
-  ok('3.11 a los 49 días se abren los nueve', Object.keys(r.courses).length === 9 && r.choices.next === null);
-  ok('3.12 el mensual necesita más de una cuota (49 > 30 días)', 49 > 30);
+  r = F.resolve(A, P + 55 * D, PILOT);
+  ok('3.10 a los 55 días hay 9 de 10 cursos', Object.keys(r.courses).length === 9);
+  r = F.resolve(A, P + 56 * D + 2, PILOT);
+  ok('3.11 a los 56 días se abren los diez', Object.keys(r.courses).length === 10 && r.choices.next === null);
+  ok('3.12 el mensual necesita más de una cuota (56 > 30 días)', 56 > 30);
 }
 {
   // Adelanta el pago sin haber elegido: dos elecciones acumuladas.
   const P = T0 + 3 * D;
   const r = F.resolve(paidAccount(P), P + 1000, PILOT);
   ok('3.13 adelantar el pago sin elegir acumula dos elecciones', r.choices.available === 2);
-  ok('3.14 tras pagar ya puede elegir cualquier curso', r.choices.eligible.length === 9);
+  ok('3.14 tras pagar ya puede elegir cualquier curso', r.choices.eligible.length === 10);
 }
 {
   // Si ya compró los dos de iniciación, en la prueba elige otro que no tenga.
   const A = trialAccount({ purchases: [{ courseId: 'basico' }, { courseId: 'inversion' }] });
   const r = F.resolve(A, T0 + H, PILOT);
   ok('3.15 con los dos de iniciación comprados puede elegir una alternativa', r.choices.available === 1 &&
-     r.choices.eligible.indexOf('basico') === -1 && r.choices.eligible.length === 7);
+     r.choices.eligible.indexOf('basico') === -1 && r.choices.eligible.length === 8);
 }
 {
   // Una compra no consume elección y lo comprado no se puede elegir.
@@ -195,8 +194,8 @@ ok('1.9 original: días 0, 1, 8 … 50 desde el pago',
   let A = renewed(paidAccount(P), P, P + 60 * D);
   ok('4.2 original: una elección al pagar', F.resolve(A, P + 1, {}).choices.available === 1);
   ok('4.3 original: otra al día siguiente', F.resolve(A, P + D, {}).choices.available === 2);
-  ok('4.4 original: nueve a los 50 días', F.resolve(A, P + 50 * D, {}).choices.available === 9 &&
-     F.resolve(A, P + 50 * D - 1, {}).choices.available === 8);
+  ok('4.4 original: diez a los 57 días', F.resolve(A, P + 57 * D, {}).choices.available === 10 &&
+     F.resolve(A, P + 57 * D - 1, {}).choices.available === 9);
   A = Object.assign({}, A, { schedule: 'original' });
   ok('4.5 una cuenta con calendario original no cambia aunque se encienda el piloto',
      F.resolve(A, P + 1, PILOT).schedule === 'original' && F.resolve(A, P + 1, PILOT).choices.available === 1);

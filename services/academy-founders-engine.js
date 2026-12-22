@@ -30,19 +30,18 @@
     { id: 'tecnico',     name: 'Análisis técnico',         price: 79,  initiation: false },
     { id: 'metodo',      name: 'Inversor con método',      price: 129, initiation: false },
     { id: 'avanzado',    name: 'Cripto avanzado',          price: 149, initiation: false },
-    // Curso 10 (decisión de Rubén, 22-12): anunciado y AÚN SIN CONTENIDO en Academy. Se muestra como
-    // «Próximamente»; no cuenta en el valor «+700 €», no se compra y no se puede elegir hasta que exista.
-    { id: 'finanzas',    name: 'Finanzas personales',      price: null, initiation: false, upcoming: true }
+    // Curso 10 (decisión de Rubén, 22-12). Precio aún sin fijar: mientras sea null no suma al valor anunciado.
+    { id: 'finanzas',    name: 'Finanzas personales',      price: null, initiation: false }
   ];
-  var AVAILABLE = CATALOG.filter(function (c) { return !c.upcoming; });
+  var AVAILABLE = CATALOG;
   var COURSE_IDS = AVAILABLE.map(function (c) { return c.id; });
 
   // Calendarios: desfase (días desde el PRIMER PAGO) de cada elección que abre el pago.
-  //   piloto   → 1 curso de iniciación en la prueba + 8 elecciones: P, P+7 … P+49 (el noveno a los 49 días).
-  //   original → 0 en la prueba + 9 elecciones: P, P+1, P+8 … P+50.
+  //   piloto   → 1 curso de iniciación en la prueba + 9 elecciones: P, P+7 … P+56 (el décimo a los 56 días).
+  //   original → 0 en la prueba + 10 elecciones: P, P+1, P+8 … P+57.
   var SCHEDULES = {
-    piloto:   { trialChoices: 1, offsets: [0, 7, 14, 21, 28, 35, 42, 49] },
-    original: { trialChoices: 0, offsets: [0, 1, 8, 15, 22, 29, 36, 43, 50] }
+    piloto:   { trialChoices: 1, offsets: [0, 7, 14, 21, 28, 35, 42, 49, 56] },
+    original: { trialChoices: 0, offsets: [0, 1, 8, 15, 22, 29, 36, 43, 50, 57] }
   };
 
   // Tandas acumuladas: 20 → 50 → 100 → 200. Sólo Rubén abre la siguiente (`openTandas`).
@@ -342,14 +341,14 @@
 
   // ── OFERTA ─────────────────────────────────────────────────────────────────────────────────────
   // «Más de 700 € en cursos» sólo si los nueve se pueden COMPRAR de verdad por separado y suman más de 700 €.
-  // Sólo cursos que existen y se venden: uno «Próximamente» nunca suma al valor anunciado.
-  function catalogTotal(catalog) { return (catalog || AVAILABLE).reduce(function (s, c) { return s + (c.upcoming ? 0 : c.price); }, 0); }
+  // Suma sólo precios fijados: un curso sin precio todavía no infla el valor anunciado.
+  function catalogTotal(catalog) { return (catalog || CATALOG).reduce(function (s, c) { return s + (typeof c.price === 'number' ? c.price : 0); }, 0); }
 
   function offerHeadline(opts) {
     opts = opts || {};
-    var cat = opts.catalog || AVAILABLE;
+    var cat = opts.catalog || CATALOG;
     var total = catalogTotal(cat);
-    var sellable = opts.purchasable === true && cat.filter(function (c) { return !c.upcoming; }).length === AVAILABLE.length;
+    var sellable = opts.purchasable === true;
     if (sellable && total > 700) return { key: 'value', text: 'Más de 700 € en cursos', total: total };
     return { key: 'access', text: 'Acceso a todos los cursos de Aurix Academy', total: total };
   }
