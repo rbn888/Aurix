@@ -66,6 +66,14 @@ create table academy.purchases (
   unique (user_id, course_id, edition)          -- no cobrar dos veces la misma edición
 );
 
+-- Invitación personal de 48 h: la PRIMERA vez que el servidor muestra la oferta a la cuenta. Una fila por cuenta,
+-- con la hora del servidor; nunca se actualiza, así que recargar, volver mañana u otro dispositivo no reinician el reloj.
+create table academy.offer_views (
+  user_id       uuid primary key references auth.users(id) on delete cascade,
+  first_seen_at timestamptz not null default now()
+);
+
+alter table academy.offer_views enable row level security;
 alter table academy.cohorts   enable row level security;
 alter table academy.seats     enable row level security;
 alter table academy.choices   enable row level security;
@@ -81,7 +89,7 @@ language sql stable security definer set search_path = academy, pg_temp as $$
 $$;
 
 -- Retención antes de abrir Stripe. Serializa con un bloqueo de la fila de la tanda: dos peticiones a la vez
--- por la última plaza dan un único derecho. Devuelve 'ok' | 'already' | 'former_founder' | 'all_reserved'.
+-- por la última plaza dan un único derecho. Devuelve 'ok' | 'already' | 'former_founder' | 'invitation_expired' | 'all_reserved'.
 create or replace function academy.founder_hold() returns text
 language plpgsql volatile security definer set search_path = academy, pg_temp as $$
 declare
@@ -100,6 +108,11 @@ begin
     if v_seat.status = 'hold' and v_seat.hold_until > now() then return 'already'; end if;
   end if;
 
+  -- La invitación de 48 h caducada no se puede reclamar (la escasez es real, no decorativa).
+  if exists (select 1 from academy.offer_views where user_id = v_user and first_seen_at + interval '48 hours' <= now()) then
+    return 'invitation_expired';
+  end if;
+
   v_occ := academy.occupancy();
   if v_occ >= v_cap then return 'all_reserved'; end if;
 
@@ -115,6 +128,20 @@ begin
 end $$;
 revoke all on function academy.founder_hold() from public, anon;
 grant execute on function academy.founder_hold() to authenticated;
+
+-- Devuelve la primera vista de la oferta (y la crea si no existe). Idempotente: dos pestañas a la vez obtienen la
+-- MISMA hora. El cliente calcula la cuenta atrás con este valor; nunca con su propio reloj de inicio.
+create or replace function academy.offer_first_seen() returns timestamptz
+language plpgsql volatile security definer set search_path = academy, pg_temp as $$
+declare v_user uuid := auth.uid(); v_at timestamptz;
+begin
+  if v_user is null then raise exception 'not_authenticated' using errcode = '28000'; end if;
+  insert into academy.offer_views (user_id) values (v_user) on conflict (user_id) do nothing;
+  select first_seen_at into v_at from academy.offer_views where user_id = v_user;
+  return v_at;
+end $$;
+revoke all on function academy.offer_first_seen() from public, anon;
+grant execute on function academy.offer_first_seen() to authenticated;
 
 -- Las transiciones reserve / confirm / release / lose las hace SÓLO el webhook (service_role), con el
 -- pago conciliado de la misma suscripción. Ninguna está concedida a `authenticated`.

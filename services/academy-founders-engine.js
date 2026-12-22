@@ -355,9 +355,11 @@
   //   · al caducar, esa cuenta ya no puede reclamar la plaza por esta vía;
   //   · «Eres de los 20 primeros» sólo mientras la tanda esté abierta.
   var INVITE_MS = 48 * HOUR;
-  function invitation(firstSeenAt, now, ledgerState) {
-    if (num(firstSeenAt) == null) return { open: ledgerState === 'open', until: null, remaining: INVITE_MS, first: true };
-    var until = firstSeenAt + INVITE_MS;
+  // `hours` permite probar una ventana más agresiva (24 h…) sin tocar la regla; por defecto, 48 h.
+  function invitation(firstSeenAt, now, ledgerState, hours) {
+    var win = num(hours) != null && hours > 0 ? hours * HOUR : INVITE_MS;
+    if (num(firstSeenAt) == null) return { open: ledgerState === 'open', until: null, remaining: win, first: true };
+    var until = firstSeenAt + win;
     return { open: ledgerState === 'open' && now < until, until: until, remaining: Math.max(0, until - now), first: false };
   }
 

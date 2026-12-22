@@ -309,6 +309,7 @@ ok('1.9 original: días 0, 1, 8 … 50 desde el pago',
   const mid = F.invitation(T0, T0 + 47 * H, 'open');
   ok('10.2 recargar no reinicia: a las 47 h queda 1 h', mid.open && mid.remaining === H);
   ok('10.3 a las 48 h la invitación caduca de verdad', !F.invitation(T0, T0 + 48 * H, 'open').open);
+  ok('10.5 ventana configurable (p. ej. 24 h) sin cambiar la regla', F.invitation(T0, T0 + 23 * H, 'open', 24).open && !F.invitation(T0, T0 + 24 * H, 'open', 24).open);
   ok('10.4 sin plazas no hay invitación aunque queden horas', !F.invitation(T0, T0 + H, 'complete').open && !F.invitation(T0, T0 + H, 'all_reserved').open);
 }
 

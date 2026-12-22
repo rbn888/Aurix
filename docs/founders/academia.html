@@ -175,13 +175,15 @@
     if (r.state === 'trial_reserved') return '<div class="state"><span class="dot"></span><div><b>Tu plaza de fundador está reservada</b><br><span>Tus cursos se abren el ' +
       fmtDate(NOW + 20 * D) + '.</span></div></div>';
     if (cohort() !== 'open') return '<div class="state"><div><b>' + F.cohortCopy(cohort()) + '</b><br><span>Muy pronto podrás comprar cada curso por separado.</span></div></div>';
-    if (firstSeen == null) firstSeen = Date.now();                        // en producción: primera vista guardada en el servidor
+    // Misma primera vista que el embudo: el reloj es UNO por cuenta y no se reinicia al volver otro día.
+    if (firstSeen == null) { try { firstSeen = Number(localStorage.getItem('aurix_founders_sim_first_seen')) || null; } catch (e) {}
+      if (firstSeen == null) { firstSeen = Date.now(); try { localStorage.setItem('aurix_founders_sim_first_seen', String(firstSeen)); } catch (e) {} } }
     var inv = F.invitation(firstSeen, Date.now(), cohort());
     var h = F.offerHeadline({ purchasable: true });
     return '<div class="offer"><span class="eyebrow" style="justify-self:center">Enhorabuena · Eres de los 20 primeros</span>' +
       '<h3>Te regalamos Aurix Academy con tu Premium</h3>' +
-      '<p>' + h.text + ' · 9 cursos completos</p>' +
-      '<div class="timer" role="timer"><span>Tu plaza te espera</span><b id="cd">' + hms(inv.remaining) + '</b></div>' +
+      '<p>' + h.text + ' · Acceso a todos los cursos</p>' +
+      '<div class="timer" role="timer"><span>La oferta caduca en</span><b id="cd">' + hms(inv.remaining) + '</b></div>' +
       '<button type="button" class="cta" data-a="claim">Consíguelo ya</button></div>';
   }
 
@@ -189,7 +191,7 @@
     panel: function () {
       return { top: LOGO + '<h1>Panel</h1>',
         body: '<div class="ghost">Tu patrimonio</div>' +
-          '<button type="button" class="entry" data-a="academy"><span class="gem"><i></i></span><span><b>Aurix Academy</b><span>9 cursos para invertir con criterio</span></span><em>›</em></button>' +
+          '<button type="button" class="entry" data-a="academy"><span class="gem"><i></i></span><span><b>Aurix Academy</b><span>Cursos para invertir con criterio</span></span><em>›</em></button>' +
           '<div class="ghost">Intelligence · Lo que importa</div>' };
     },
     academy: function () {
@@ -202,8 +204,8 @@
       return { top: '<button type="button" class="back" data-a="panel">‹ Panel</button><h1>Aurix Academy</h1>',
         body: '<section class="hero"><span class="eyebrow">Aurix Academy</span><h2>Aprende a invertir con lo que tienes hoy</h2>' +
           '<p>Del primer ahorro al análisis de una empresa. Con ejemplos, ejercicios y un proyecto por curso.</p>' +
-          '<div class="stats"><div><b>9</b><span>cursos</span></div><div><b>' + totals.l + '</b><span>lecciones</span></div>' +
-          '<div><b>' + totals.q + '</b><span>preguntas</span></div><div><b>' + Math.round(totals.m / 60) + ' h</b><span>de lectura</span></div></div></section>' +
+          '<div class="stats"><div><b>' + totals.l + '</b><span>lecciones</span></div>' +
+          '<div><b>' + totals.q + '</b><span>preguntas</span></div><div><b>' + Math.round(totals.m / 60) + ' h</b><span>de lectura</span></div><div><b>✓</b><span>certificados</span></div></div></section>' +
           offerBlock(r) + '<div class="sec">Los cursos</div><div class="list">' + cards + '</div>' };
     },
     course: function () {
