@@ -27,15 +27,16 @@ begin
   if v_user is null then raise exception 'not_authenticated' using errcode = '28000'; end if;
   if (academy.access_of(v_user)->'courses') = '{}'::jsonb then return 'no_course'; end if;
   if v_u !~ '^[A-Za-z0-9_]{5,32}$' then return 'invalid_username'; end if;
+  if exists (select 1 from academy.community where user_id = v_user and status = 'aprobada') then return 'already_approved'; end if;
   insert into academy.community (user_id, username) values (v_user, v_u)
-  on conflict (user_id) do update set username = excluded.username, status = 'pendiente', requested_at = now(), resolved_at = null
-   where academy.community.status <> 'aprobada';
+  on conflict (user_id) do update set username = excluded.username, status = 'pendiente', requested_at = now(), resolved_at = null;
   return 'ok';
 end $$;
 
 create or replace function public.aurix_academy_community_resolve(p_user uuid, p_approve boolean, p_link text) returns text
 language plpgsql volatile security definer set search_path = academy, pg_temp as $$
 begin
+  if p_approve and coalesce(p_link, '') !~ '^https://t\.me/' then return 'link_required'; end if;   -- aprobar exige el enlace personal
   update academy.community set status = case when p_approve then 'aprobada' else 'rechazada' end,
          invite_link = case when p_approve then p_link else null end, resolved_at = now()
    where user_id = p_user;
