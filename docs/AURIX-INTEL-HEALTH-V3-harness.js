@@ -82,20 +82,34 @@ const realW = [29, 22, 18, 7, 5, 4, 4, 3, 2, 2, 2, 1.5, 1.5];
 
 // 7 · Una sola inversión (con liquidez al lado) y fondos.
 { const r = H([1], { liquidityW: 0.6 }); ok('60 % liquidez + una inversión ⇒ «una sola posición», anillo 0 (sobre tus inversiones)', r.state === 'single_position' && r.ring === 0 && !r.fundLimited); }
-{ const r = H([1], { anyFund: true, topIsFund: true, maxNonFundTotalPct: 0 }); ok('un único fondo/ETF ⇒ marcado como límite de fondo (sin juicio)', r.state === 'single_position' && r.fundLimited === true); }
-{ const r = H([70, 20, 10], { anyFund: true, topIsFund: true, maxNonFundTotalPct: 20 }); ok('pocas inversiones, dependencia de fondos (ninguna otra ≥ 25 %) ⇒ sin juicio', r.state === 'weight_in_few' && r.fundLimited === true, JSON.stringify([r.state, r.ring])); }
+{ const r = H([1], { anyFund: true, topIsFund: true, maxNonFundInvPct: 0 }); ok('un único fondo/ETF ⇒ marcado como límite de fondo (sin juicio)', r.state === 'single_position' && r.fundLimited === true); }
+{ const r = H([70, 20, 10], { anyFund: true, topIsFund: true, maxNonFundInvPct: 20 }); ok('pocas inversiones, dependencia de fondos (ninguna otra ≥ 25 %) ⇒ sin juicio', r.state === 'weight_in_few' && r.fundLimited === true, JSON.stringify([r.state, r.ring])); }
 // REVIEW · [alto] un ETF del 1 % no puede apagar el juicio sobre un 98 % en BTC.
-{ const r = H([98, 1, 1], { anyFund: true, topIsFund: false, maxNonFundTotalPct: 98 }); ok('BTC 98 % + AAPL 1 % + ETF 1 % ⇒ SÍ se juzga (la dependencia es BTC, no el fondo)', r.state === 'weight_in_few' && r.fundLimited === false, JSON.stringify([r.state, r.ring, r.fundLimited])); }
+{ const r = H([98, 1, 1], { anyFund: true, topIsFund: false, maxNonFundInvPct: 98 }); ok('BTC 98 % + AAPL 1 % + ETF 1 % ⇒ SÍ se juzga (la dependencia es BTC, no el fondo)', r.state === 'weight_in_few' && r.fundLimited === false, JSON.stringify([r.state, r.ring, r.fundLimited])); }
 // REVIEW · [medio] dos fondos al 50/50 siguen la misma regla que tres.
-{ const r = H([50, 50], { anyFund: true, topIsFund: true, maxNonFundTotalPct: 0 }); ok('dos fondos 50/50 ⇒ sin juicio, igual que con tres', r.state === 'two_positions' && r.fundLimited === true); }
+{ const r = H([50, 50], { anyFund: true, topIsFund: true, maxNonFundInvPct: 0 }); ok('dos fondos 50/50 ⇒ sin juicio, igual que con tres', r.state === 'two_positions' && r.fundLimited === true); }
 // REVIEW 2 · el fondo mayor por poco no puede silenciar a otra posición material.
-{ const r = H([51, 49], { anyFund: true, topIsFund: true, maxNonFundTotalPct: 49 }); ok('VWCE 51 % + BTC 49 % ⇒ SÍ se juzga (BTC es material)', r.fundLimited === false); }
-{ const r = H([40, 35, 25], { anyFund: true, topIsFund: true, maxNonFundTotalPct: 35 }); ok('ETF 40 / BTC 35 / ETH 25 ⇒ SÍ se juzga', r.fundLimited === false); }
-{ const a = H([50, 50], { anyFund: true, topIsFund: true, maxNonFundTotalPct: 50 }), b = H([50, 50], { anyFund: true, topIsFund: false, maxNonFundTotalPct: 50 });
+{ const r = H([51, 49], { anyFund: true, topIsFund: true, maxNonFundInvPct: 49 }); ok('VWCE 51 % + BTC 49 % ⇒ SÍ se juzga (BTC es material)', r.fundLimited === false); }
+{ const r = H([40, 35, 25], { anyFund: true, topIsFund: true, maxNonFundInvPct: 35 }); ok('ETF 40 / BTC 35 / ETH 25 ⇒ SÍ se juzga', r.fundLimited === false); }
+{ const a = H([50, 50], { anyFund: true, topIsFund: true, maxNonFundInvPct: 50 }), b = H([50, 50], { anyFund: true, topIsFund: false, maxNonFundInvPct: 50 });
   ok('empate exacto fondo/acción: el resultado no depende del orden de alta', a.fundLimited === b.fundLimited && a.fundLimited === false); }
 { const c = mk({ _intv6Universe: () => ({ W: { total: 1000 }, invested: [{ usd: 510, a: { type: 'etf' } }, { usd: 490, a: { type: 'crypto' } }], liquidity: { usd: 0, w: 0, rows: [] } }) });
-  const m = c.MIX(); ok('el universo real calcula la mayor no-fondo sobre el total (49 %)', Math.abs(m.maxNonFundTotalPct - 49) < 1e-9 && m.anyFund === true); }
-{ const r = H(Array(10).fill(10), { anyFund: true, topIsFund: true, maxNonFundTotalPct: 10 }); ok('con fondos y BIEN repartido no se toca nada (sólo «una», «dos» y «pocas»)', r.state === 'weight_spread' && r.fundLimited === false); }
+  const m = c.MIX(); ok('el universo real calcula la mayor no-fondo sobre lo invertido (49 %)', Math.abs(m.maxNonFundInvPct - 49) < 1e-9 && m.anyFund === true); }
+// REVIEW 3 · invariancia: un depósito grande de efectivo no cambia el juicio sobre fondos.
+{ const st = (cash) => { const tot = 100000 + cash;
+    const c = mk({ _intv6Universe: () => ({ W: { total: tot }, invested: [{ usd: 50000, a: { type: 'etf' } }, { usd: 50000, a: { type: 'crypto' } }], liquidity: { usd: cash, w: cash / tot, rows: [] } }) });
+    const r = c.H(DIV(3), SNAP(3), null, null); return [r.state, r.ring, r.fundLimited]; };
+  const a = st(0), b = st(400000);
+  ok('VWCE 50 k + BTC 50 k, con y sin 400 k de efectivo ⇒ mismo estado, anillo y juicio (BTC se juzga)', JSON.stringify(a) === JSON.stringify(b) && a[2] === false, JSON.stringify([a, b])); }
+{ const st = (cash) => { const tot = 100000 + cash;
+    const c = mk({ _intv6Universe: () => ({ W: { total: tot }, invested: [{ usd: 30000, a: { type: 'etf' } }, { usd: 60000, a: { type: 'crypto' } }, { usd: 10000, a: { type: 'crypto' } }], liquidity: { usd: cash, w: cash / tot, rows: [] } }) });
+    const r = c.H(DIV(4), SNAP(4), null, null); return [r.state, r.ring, r.fundLimited]; };
+  ok('ETF 30 / BTC 60 / ETH 10 con 0 % y 70 % de efectivo ⇒ mismo juicio', JSON.stringify(st(0)) === JSON.stringify(st(233333.34)) && st(0)[2] === false); }
+{ const st = (cash) => { const tot = 100000 + cash;
+    const c = mk({ _intv6Universe: () => ({ W: { total: tot }, invested: [{ usd: 80000, a: { type: 'etf' } }, { usd: 20000, a: { type: 'stock' } }], liquidity: { usd: cash, w: cash / tot, rows: [] } }) });
+    const r = c.H(DIV(3), SNAP(3), null, null); return [r.state, r.fundLimited]; };
+  ok('ETF 80 % + acción 20 % ⇒ dependencia de fondos, sin juicio, con o sin efectivo', st(0)[1] === true && JSON.stringify(st(0)) === JSON.stringify(st(900000))); }
+{ const r = H(Array(10).fill(10), { anyFund: true, topIsFund: true, maxNonFundInvPct: 10 }); ok('con fondos y BIEN repartido no se toca nada (sólo «una», «dos» y «pocas»)', r.state === 'weight_spread' && r.fundLimited === false); }
 // REVIEW · [medio] «Concentración elevada» del modelo (cuenta la liquidez) sólo si la mayor es una inversión.
 {
   const model = { concentration: { topWeightPct: 60 } };

@@ -46320,7 +46320,7 @@ const _AURIX_INTEL_HEALTH_BANDS = Object.freeze({ few: 40, spread: 60 });
 // SALUD V3 · el reparto de las INVERSIONES (sin liquidez) sobre el MISMO universo que
 // Factores. Sólo pesos: el guard de valoración lo aplica `_aurixIntelHealth` con `div`.
 function _aurixIntelInvestedMix() {
-  const out = { available: false, n: 0, effectiveN: null, hhi: null, liquidityW: null, anyFund: false, topIsFund: false, topTotalPct: null, maxNonFundTotalPct: null };
+  const out = { available: false, n: 0, effectiveN: null, hhi: null, liquidityW: null, anyFund: false, topIsFund: false, topTotalPct: null, maxNonFundInvPct: null };
   // Sin el owner del universo (llamadores puros) se dice: `_aurixIntelHealth` cae a `div`.
   if (typeof _intv6Universe !== 'function') return Object.assign(out, { noUniverse: true });
   try {
@@ -46337,16 +46337,17 @@ function _aurixIntelInvestedMix() {
       // La dependencia que se juzga es la MAYOR inversión: sólo si ÉSA es un fondo deja de juzgarse.
       out.topIsFund = isFund(top);
       out.topTotalPct = top.usd / U.W.total * 100;
-      // La mayor inversión que NO es un fondo, sobre el total (el denominador del umbral de
-      // materialidad `_AURIX_FACT_MATERIAL.concentrationPct`). Independiente del orden de alta.
-      out.maxNonFundTotalPct = rows.filter(r => !isFund(r)).reduce((m, r) => Math.max(m, r.usd / U.W.total * 100), 0);
+      // La mayor inversión que NO es un fondo, sobre LO INVERTIDO —el mismo universo que el
+      // anillo—, para que ingresar o retirar efectivo no cambie el juicio. Independiente del
+      // orden de alta.
+      out.maxNonFundInvPct = tot > 0 ? rows.filter(r => !isFund(r)).reduce((m, r) => Math.max(m, r.usd / tot * 100), 0) : null;
     }
     if (rows.length && tot > 0) {
       let hhi = 0; for (const r of rows) { const w = r.usd / tot; hhi += w * w; }
       if (hhi > 0 && Number.isFinite(hhi)) { out.hhi = +hhi.toFixed(6); out.effectiveN = 1 / hhi; }
     }
     return out;
-  } catch (_) { return { available: false, n: 0, effectiveN: null, hhi: null, liquidityW: null, anyFund: false, topIsFund: false, topTotalPct: null, maxNonFundTotalPct: null }; }
+  } catch (_) { return { available: false, n: 0, effectiveN: null, hhi: null, liquidityW: null, anyFund: false, topIsFund: false, topTotalPct: null, maxNonFundInvPct: null }; }
 }
 function _aurixIntelHealth(div, snap, model, ctx, mix0) {
   const out = { metric: 'weight_dispersion', metricVersion: 3, state: 'no_positions',
@@ -46419,11 +46420,13 @@ function _aurixIntelHealth(div, snap, model, ctx, mix0) {
     // FONDOS / ETF (condición de la revisión): un fondo reparte por dentro y Aurix no ve
     // su contenido. «Una», «dos» o «pocas» dejan de JUZGARSE (tono neutro, sin «Débil»/«A
     // vigilar») sólo si la dependencia es de FONDOS: hay alguno y NINGUNA inversión que no
-    // sea un fondo alcanza el umbral de materialidad certificado (25 % de la cartera). Así
-    // VWCE 51 % + BTC 49 % sí se juzga (BTC es material) y no decide el orden de alta
-    // (revisión REVIEW, dos pasadas). La cifra no cambia.
-    out.fundLimited = !!mix.anyFund && Number.isFinite(mix.maxNonFundTotalPct)
-      && mix.maxNonFundTotalPct < _AURIX_FACT_MATERIAL.concentrationPct
+    // sea un fondo pesa el 25 % o más DE LO INVERTIDO. DECLARADO: es el número de
+    // `_AURIX_FACT_MATERIAL.concentrationPct` (certificado sobre la cartera total) aplicado
+    // aquí sobre lo invertido, a propósito: el juicio vive en el universo del anillo y no
+    // puede moverse con la liquidez. VWCE 51 % + BTC 49 % sí se juzga y no decide el orden
+    // de alta (revisión REVIEW, tres pasadas). La cifra no cambia.
+    out.fundLimited = !!mix.anyFund && Number.isFinite(mix.maxNonFundInvPct)
+      && mix.maxNonFundInvPct < _AURIX_FACT_MATERIAL.concentrationPct
       && (out.state === 'single_position' || out.state === 'two_positions' || out.state === 'weight_in_few');
     // «Concentración elevada» sale del modelo, cuyo `topWeightPct` cuenta la liquidez: sólo
     // vale para Salud si la posición mayor ES una inversión (si es efectivo, V3 no lo puntúa).
