@@ -35355,3 +35355,9 @@ body.aurix-skeleton #totalValue.skeleton::after { display: none; }   /* una sola
 /* Presupuesto vacío: ceros neutros hasta que haya una cifra declarada. */
 .aurix-wsh .wsbud-top[data-wsbud-empty] .wsbud-kpi b,
 .aurix-wsh .wsbud-top[data-wsbud-empty] .wsbud-kpi b.is-pos { color: var(--text-muted, #8b96ab); }
+.aurix-wsh .wsx-more + .wsrecv-form-foot .wsh-cta,
+.aurix-wsh .wsx-more + .wsre-form-foot .wsh-cta,
+.aurix-wsh .wsx-more + .wsjrn-form-foot .wsh-cta { margin-top: 0; }
+.aurix-wsh .wsx-more + .wsrecv-form-foot,
+.aurix-wsh .wsx-more + .wsre-form-foot,
+.aurix-wsh .wsx-more + .wsjrn-form-foot { margin-top: 10px; }

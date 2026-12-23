@@ -7735,7 +7735,7 @@ const T = {
     wsx_more_re:          'Foto, ciudad, fecha, hipoteca y notas',
     wsx_more_recv:        'Lo ya cobrado y notas',
     wsx_more_jrn:         'Tipo, divisa, comisión y notas',
-    wsx_cv_eye_tool:      'Herramienta · al instante',
+    wsx_cv_eye_tool:      'Herramienta',
     wsx_cv_meta_tpl:      'Se guarda · En tu Panel',
     wsx_cv_meta_tool:     'Resultado al instante',
     wsx_cv_p_re:          'Tus inmuebles, su valor y su rentabilidad, en un solo sitio.',
@@ -11557,7 +11557,7 @@ const T = {
     wsx_more_re:          'Photo, city, date, mortgage and notes',
     wsx_more_recv:        'Already collected and notes',
     wsx_more_jrn:         'Type, currency, fee and notes',
-    wsx_cv_eye_tool:      'Tool · instant',
+    wsx_cv_eye_tool:      'Tool',
     wsx_cv_meta_tpl:      'Saved · On your Dashboard',
     wsx_cv_meta_tool:     'Instant result',
     wsx_cv_p_re:          'Your properties, their value and their yield, in one place.',
@@ -29344,7 +29344,9 @@ function _renderWorkspaceHome(metrics) {
         const ms = _wsPlanMetrics(p);
         if (!ms.length) return null;
         // En Cobros manda lo PENDIENTE (lo que aún te deben); lo cobrado es historia.
-        const k = p.type === 'receivables_app' ? (ms.find(x => x.k === t('wspl_m_pending')) || ms[0]) : ms[0];
+        let k = p.type === 'receivables_app' ? (ms.find(x => x.k === t('wspl_m_pending')) || ms[0]) : ms[0];
+        // …y en ámbar si parte de lo pendiente ya está vencido (el mismo aviso que dentro).
+        if (k && p.type === 'receivables_app' && ms.some(x => x.tone === 'warn')) k = Object.assign({}, k, { tone: 'warn' });
         return k && k.v && k.v !== '—' ? k : null;
       } catch (_) { return null; }
     };
