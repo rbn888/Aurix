@@ -35317,3 +35317,38 @@ body.aurix-skeleton #totalValue.skeleton::after { display: none; }   /* una sola
   color: rgba(214,226,248,0.92); background: rgba(92,156,255,0.07); border: 1px solid rgba(92,156,255,0.18); }
 /* F3 · ¿Y si…? a 0 %: la lectura se oculta sin colapsar (altura constante en todo el recorrido). */
 .intv9-hero.is-zero [data-hero-k], .intv9-hero.is-zero [data-hero-w], .intv9-hero.is-zero [data-hero-delta] { visibility: hidden; }
+
+/* ══ ESPACIO · SEGUNDA PASADA ═════════════════════════════════════════════════════════════════
+   «abierto ahora» se pintaba con el canal SECUNDARIO del acento, que en teal es coral y en green
+   ámbar: un documento abierto parecía un aviso. Se pinta con el acento de la capacidad. El
+   marcador de la fila era un chevron de 16 px, más grande que el texto que acompaña. */
+.wssi.is-current .wssi-meta { color: rgb(var(--ws-a, 74,130,240)); }
+.wssi-chev { width: 9px; height: 9px; margin: 0 6px 4px 6px; border-right-width: 1.8px; border-bottom-width: 1.8px; }
+.wssi[open] > .wssi-sum .wssi-chev { margin-bottom: -4px; }
+/* El botón de alta queda pegado a «Más detalles», no a 60 px de él. */
+.aurix-wsh .wsx-more { margin-bottom: 0; }
+.aurix-wsh .wsx-more + .wsrecv-form-foot,
+.aurix-wsh .wsx-more + .wsre-form-foot,
+.aurix-wsh .wsx-more + .wsjrn-form-foot { margin-top: 4px; }
+/* El marcador del historial de cobros era un «›» de 12 px casi invisible. */
+.aurix-wsh details.wsrecv-hist > summary::after { font-size: 18px; line-height: 1; width: 16px; text-align: center; }
+/* Mi espacio · la cifra principal del documento bajo el nombre de su capacidad. */
+.wsh-mse2-kpi { display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 8px; margin: 3px 0 2px; min-width: 0; }
+.wsh-mse2-kpi i { font-style: normal; font-size: 12px; color: var(--text-muted, #8b96ab); }
+.wsh-mse2-kpi b { font-size: 15px; font-weight: 700; color: var(--text-bright, #fff); font-variant-numeric: tabular-nums; }
+.wsh-mse2-kpi.is-pos b { color: #5fd9a0; }
+.wsh-mse2-kpi.is-neg b { color: var(--status-negative-text, #ff8a8a); }
+.wsh-mse2-kpi.is-warn b { color: #f0b860; }
+.aurix-wsh .wsg-mine-row { grid-column: 1 / -1; margin-top: -4px; }
+/* El atajo de cartera de un objetivo guardado habla y se ve igual que el de Interés compuesto y el
+   de crear objetivo: un solo gesto, un solo aspecto. */
+.aurix-wsh .wsg-usereal { display: inline-flex; align-items: center; min-height: 36px; padding: 0 12px; position: relative;
+  color: #d6e4ff; background: rgba(77,141,255,0.10); border: 1px dashed rgba(120,165,255,0.45); }
+.aurix-wsh .wsg-usereal::after { content: ''; position: absolute; inset: -4px 0; }
+/* La tabla de amortización se pliega con el MISMO desplegable que «Qué préstamo se está simulando»
+   (antes: un «▸» de texto de 12 px, el único de su clase en Espacio). */
+.wsloan-amort.wstool-asm { border-top: 0; padding-top: 0; margin-top: 10px; }
+.wsloan-amort.wstool-asm > summary::before { content: none; }
+.wsloan-amort.wstool-asm > :not(summary) { margin-left: 14px; margin-right: 14px; }
+.wsloan-amort.wstool-asm[open] { padding-bottom: 12px; }
+.wsloan-yr > summary .wsloan-yr-n::before { content: '›'; font-size: 17px; line-height: 1; width: 16px; text-align: center; color: rgba(159,194,255,0.62); vertical-align: -1px; }
