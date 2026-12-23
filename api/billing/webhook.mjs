@@ -254,6 +254,54 @@ function paymentBreakdownOf(o) {
 }
 // AURIX-BREAKDOWN:END
 
+// ── AURIX FOUNDERS · plaza ligada al cobro ─────────────────────────────────
+// La plaza la RETIENE el usuario (academy.founder_hold) antes de ir a Stripe; aquí sólo avanza
+// con hechos firmados por Stripe. academy.founder_transition decide y rechaza lo que no toca, así
+// que llamar sin plaza o dos veces es inocuo ('no_seat' / 'refused_…'). Sólo un fallo de
+// transporte devuelve error (⇒ 500 y Stripe reintenta; el resto del evento ya es idempotente).
+//   suscripción creada/actualizada en trialing|active → reserved (desde hold)
+//   invoice.paid con importe > 0                       → confirmed (misma suscripción, desde reserved)
+//   suscripción borrada                                → lost (si era confirmed) o released (si no)
+// Un past_due NO toca la plaza: el margen de 48 h lo marcan los reintentos de Stripe, que acaban
+// cancelando la suscripción si el cobro no entra.
+// Interruptor: APAGADO por defecto. Sólo se enciende (AURIX_FOUNDERS_WEBHOOK=1 en Vercel) cuando
+// academy_founders_public_1.sql esté aplicada: sin la función, cada evento devolvería 500 y Stripe
+// reintentaría todos los cobros.
+const foundersOn = () => String(process.env.AURIX_FOUNDERS_WEBHOOK || '').trim() === '1';
+export async function founderStep(event, o, rpc) {
+  // QUIÉN: el customer de Stripe, resuelto en la base de datos con nuestro mapeo (como el resto del
+  // webhook). Nunca la metadata, que no decide a quién se concede nada.
+  const customer = idOf(o.customer);
+  if (!customer) return { ok: true, outcome: 'no_user' };
+  const call = async (to, sub, at, reason) => {
+    const r = await rpc('aurix_founders_transition', { p_provider: PROVIDER, p_customer: customer, p_to: to, p_subscription: sub, p_at: at, p_reason: reason || null });
+    if (!r.ok) throw new Error('founder_transition_' + r.status);
+    return (await r.json().catch(() => null)) || 'unknown';
+  };
+  try {
+    if (event.type === 'customer.subscription.created' || event.type === 'customer.subscription.updated') {
+      if (!['trialing', 'active'].includes(o.status) || typeof o.id !== 'string') return { ok: true, outcome: 'skip' };
+      return { ok: true, outcome: await call('reserved', o.id, iso(o.trial_end) || iso(event.created)) };
+    }
+    if (event.type === 'invoice.paid') {
+      const sub = idOf(o.subscription) || idOf(o.parent && o.parent.subscription_details && o.parent.subscription_details.subscription);
+      if (!sub || !(intOf(o.amount_paid) > 0)) return { ok: true, outcome: 'skip' };
+      const at = iso(o.status_transitions && o.status_transitions.paid_at) || iso(event.created);
+      return { ok: true, outcome: await call('confirmed', sub, at) };
+    }
+    if (event.type === 'customer.subscription.deleted') {
+      const at = iso(o.canceled_at) || iso(event.created);
+      const lost = await call('lost', o.id || null, at, 'canceled');
+      if (lost === 'ok' || lost === 'no_seat' || lost === 'no_user') return { ok: true, outcome: lost };
+      return { ok: true, outcome: await call('released', o.id || null, at, 'trial_canceled') };
+    }
+    return { ok: true, outcome: 'skip' };
+  } catch (e) {
+    console.error('[billing/webhook] founder step failed', (e && e.message) || e);
+    return { ok: false };
+  }
+}
+
 async function recordPaymentEvent(event, rpc, stripeKey) {
   const o = (event.data && event.data.object) || {};
   const base = {
@@ -335,6 +383,10 @@ async function recordPaymentEvent(event, rpc, stripeKey) {
         const detail = await rb.text().catch(() => '');
         console.error('[billing/webhook] breakdown failed', rb.status, safeDetail(detail));
         return json({ ok: false, error: 'breakdown_failed' }, 500);
+      }
+      if (foundersOn()) {
+        const fs = await founderStep(event, o, rpc);
+        if (!fs.ok) return json({ ok: false, error: 'founder_failed' }, 500);
       }
     }
     return json({ ok: true, outcome });
@@ -473,6 +525,10 @@ export default async function handler(request) {
     }
     const out = await r.json().catch(() => null);
     const outcome = (out && out.outcome) || 'applied';
+    if (foundersOn() && (outcome === 'applied' || outcome === 'duplicate')) {
+      const fs = await founderStep(event, o, rpc);
+      if (!fs.ok) return json({ ok: false, error: 'founder_failed' }, 500);
+    }
     // A REFUSAL is final: 200, so Stripe stops retrying an event that can never
     // apply (an unmapped price, an unknown customer). The reason is in the ledger.
     return json({ ok: true, outcome });
