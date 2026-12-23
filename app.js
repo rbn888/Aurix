@@ -8898,6 +8898,10 @@ const T = {
     pw_unavailable:    'La compra todavía no está disponible. Vuelve en unos minutos.',
     pw_problem_title:  'Hay un problema con tu suscripción',
     pw_past_due_note:  'No hemos podido cobrar tu último pago. Actualiza tu método de pago o cancela desde el portal.',
+    pw_grace_until:    (day, time) => `No hemos podido cobrar tu último pago. Actualízalo antes del ${day}, a las ${time}, para no perder Premium.`,
+    pw_grace_soon:     'No hemos podido cobrar tu último pago. Actualízalo cuanto antes para no perder Premium.',
+    pw_grace_cta:      'Actualizar pago',
+    pw_grace_close:    'Cerrar aviso',
     pw_canceled_note:  'Tu suscripción está cancelada. Puedes revisarla o reactivarla desde el portal.',
     pw_err_already:    'Ya tienes una suscripción activa. Gestiónala desde tu plan.',
     // ── QUÉ OBTIENE EL USUARIO AL SUSCRIBIRSE ──────────────────────────────
@@ -12641,6 +12645,10 @@ const T = {
     pw_unavailable:    'Purchasing is not available yet. Please check back in a few minutes.',
     pw_problem_title:  'There is a problem with your subscription',
     pw_past_due_note:  "We couldn't take your last payment. Update your payment method or cancel from the portal.",
+    pw_grace_until:    (day, time) => `We couldn't take your last payment. Update it before ${day} at ${time} to keep Premium.`,
+    pw_grace_soon:     "We couldn't take your last payment. Update it as soon as possible to keep Premium.",
+    pw_grace_cta:      'Update payment',
+    pw_grace_close:    'Dismiss',
     pw_canceled_note:  'Your subscription is cancelled. You can review or restart it from the portal.',
     pw_err_already:    'You already have an active subscription. Manage it from your plan.',
     pw_v_lead: 'What Premium does for you',
@@ -94854,6 +94862,7 @@ function _aurixEntFlushWaiters() {
 function _aurixEntReset(reason) {
   _aurixEnt = { loaded: false, loading: false, error: reason || null, plan: 'free', status: 'none',
     source: 'default', validUntil: null, features: Object.create(null), sources: Object.create(null), fetchedAt: 0 };
+  try { if (typeof _aurixGraceNotice === 'function') _aurixGraceNotice(); } catch (_) {}
 }
 // Lee la superficie saneada del servidor. Una respuesta que no tenga la forma
 // esperada se DESCARTA (no se acepta a medias): media verdad comercial es
@@ -94888,6 +94897,7 @@ async function _aurixEntitlementsLoad(opts) {
       features: feats, sources: srcs, fetchedAt: Date.now(),
     };
     if (IS_DEV) console.log('[ENT] resolved', _aurixEnt.plan, _aurixEnt.source, feats);
+    try { _aurixGraceNotice(); } catch (_) {}
   } catch (e) {
     const msg = String((e && e.message) || e || 'error');
     if (_aurixEnt.loaded) {
@@ -94981,6 +94991,51 @@ function _aurixEntRevalidate(reason) {
       } catch (_) {}
     });
   } catch (_) {}
+}
+// GRACIA DE 48 h (billing_grace_48h_1) — durante el margen tras un cobro fallido la persona SIGUE siendo
+// Premium y no tiene motivo para abrir el panel de su plan, que era el único sitio con el aviso. Se le dice
+// al abrir la app, sin bloquear nada: «past_due» con plan Premium. El servidor publica como `valid_until` el
+// fin del margen (primer fallo + 48 h); sin esa fecha se avisa igual, pero sin fecha: nunca una inventada.
+// Cerrarlo vale para esta sesión del navegador y para ESTE margen; uno nuevo vuelve a avisar.
+function _aurixGraceNotice() {
+  if (typeof document === 'undefined' || !document.body) return;
+  const ID = 'aurixGraceNotice';
+  const old = document.getElementById(ID);
+  const st = _aurixEnt;
+  const on = !!(st && st.loaded && st.plan === 'premium' && st.status === 'past_due');
+  const until = on && st.validUntil ? Date.parse(st.validUntil) : NaN;
+  const key = 'aurix.graceNotice.closed:' + (Number.isFinite(until) ? until : 'nodate');
+  let closed = false;
+  try { closed = sessionStorage.getItem(key) === '1'; } catch (_) {}
+  if (!on || closed || (Number.isFinite(until) && until <= Date.now())) { if (old) old.remove(); return; }
+  let msg = t('pw_grace_soon');
+  if (Number.isFinite(until)) {
+    const loc = lang === 'en' ? 'en-GB' : 'es-ES';
+    const d = new Date(until);
+    msg = t('pw_grace_until')(d.toLocaleDateString(loc, { weekday: 'long', day: 'numeric', month: 'long' }),
+                              d.toLocaleTimeString(loc, { hour: '2-digit', minute: '2-digit' }));
+  }
+  const bar = old || document.createElement('div');
+  bar.id = ID;
+  bar.setAttribute('role', 'status');
+  bar.style.cssText = 'position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:9000;' +
+    'max-width:560px;margin:0 auto;display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;' +
+    'background:#2a1d0b;color:#fbe3b6;border:1px solid #7a5418;box-shadow:0 8px 24px rgba(0,0,0,.35);font:500 13px/1.4 system-ui,-apple-system,sans-serif';
+  bar.textContent = '';
+  const txt = document.createElement('span'); txt.style.flex = '1'; txt.textContent = msg;
+  const cta = document.createElement('button'); cta.type = 'button'; cta.textContent = t('pw_grace_cta');
+  cta.style.cssText = 'flex:none;border:0;border-radius:8px;padding:7px 10px;background:#f2b544;color:#1b1204;font:600 13px system-ui,-apple-system,sans-serif;cursor:pointer';
+  cta.addEventListener('click', () => {
+    if (cta.disabled) return;
+    cta.disabled = true;
+    const release = () => { cta.disabled = false; };
+    _aurixBillingPortal().then(() => { setTimeout(release, 1200); }).catch(release);
+  });
+  const x = document.createElement('button'); x.type = 'button'; x.textContent = '×'; x.setAttribute('aria-label', t('pw_grace_close'));
+  x.style.cssText = 'flex:none;border:0;background:transparent;color:inherit;font:400 20px/1 system-ui,sans-serif;padding:2px 4px;cursor:pointer';
+  x.addEventListener('click', () => { try { sessionStorage.setItem(key, '1'); } catch (_) {} bar.remove(); });
+  bar.append(txt, cta, x);
+  if (!old) document.body.appendChild(bar);
 }
 let _aurixEntLastSig = null;
 try {
