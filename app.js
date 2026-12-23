@@ -79114,7 +79114,8 @@ function _intv21Pct(v, dp, signed) {
 function _intv21Pp(v) {
   const n = Number(v);
   if (!Number.isFinite(n)) return '';
-  return (n > 0 ? '+' : (n < 0 ? '−' : '')) + _intv21Fixed(n, 2) + ' pp';
+  // v942 (founder 22-12): «puntos» en vez de «pp», que nadie lee.
+  return (n > 0 ? '+' : (n < 0 ? '−' : '')) + _intv21Fixed(n, 2) + ((typeof lang !== 'undefined' && lang === 'en') ? ' pts' : ' puntos');
 }
 function _intv21Name(a) {
   try { return (typeof getDisplayName === 'function') ? getDisplayName(a) : (a.name || a.ticker || '—'); }
@@ -80489,7 +80490,7 @@ function _intv22Stats(metric, s) {
   if (metric === 'value') delta = (b.v - a.v >= 0 ? '+' : '−') + _intv4Money(Math.abs(b.v - a.v));
   else if (metric === 'effective') delta = sgn(b.v - a.v, dp) + _intv21Fixed(b.v - a.v, dp);
   else if (metric === 'return') delta = _intv21Pct(b.v - a.v, 2, true);
-  else { const dd = b.v - a.v; delta = sgn(dd, dp) + _intv21Fixed(dd, dp) + ' pp'; }
+  else { const dd = b.v - a.v; delta = sgn(dd, dp) + _intv21Fixed(dd, dp) + ((typeof lang !== 'undefined' && lang === 'en') ? ' pts' : ' puntos'); }   // «puntos», no «pp»
   // V7 · ¿se movió entre medias? (a la MISMA precisión publicada; ningún umbral nuevo)
   const moved = s.pts.slice(1, -1).some(p => val(p.v) !== val(a.v));
   return { a, b, start: val(a.v), now: val(b.v), delta, moved, slight: dp === 2, live };

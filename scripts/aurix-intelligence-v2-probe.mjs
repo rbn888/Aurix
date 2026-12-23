@@ -266,7 +266,7 @@ for (const E of ENGINES) {
         ok(`${T} REAL · sin «primera referencia» y titular de la métrica activa (peso máximo, cambio de dominante)`, !r.firstRef && r.evo && r.evo.metric === 'top' && H1.test(r.evo.head), JSON.stringify(r.evo && r.evo.head));
         ok(`${T} REAL · ventanas reales: liquidez sólo 7D (linaje), reparto efectivo 30D, sin «Desde inicio» duplicado`, (r.avail.liquidity || []).join() === '7d'
           && (r.avail.effective || []).indexOf('30d') !== -1 && (r.avail.top || []).indexOf('all') === -1, JSON.stringify(r.avail));
-        ok(`${T} REAL · Inicio · Actual · Cambio en pp`, /51[.,]6\s?%/.test(r.evo.stats) && /28[.,]7\s?%/.test(r.evo.stats) && /−22[.,]9 pp/.test(r.evo.stats), r.evo.stats);
+        ok(`${T} REAL · Inicio · Actual · Cambio en pp`, /51[.,]6\s?%/.test(r.evo.stats) && /28[.,]7\s?%/.test(r.evo.stats) && /−22[.,]9 (?:pp|puntos|pts)/.test(r.evo.stats), r.evo.stats);
         // RE-DECIDIDO (V6): mayor inversión = una barra (lollipop) por observación, nunca unidas.
         ok(`${T} REAL · una barra por observación, sin línea que las una`, r.evo.plot && r.evo.plot.bars && !r.evo.plot.line && r.evo.plot.heads === r.evo.pts, JSON.stringify(r.evo.plot));
         // RE-DECIDIDO (V5): Dependencias a ancho completo, debajo de Evolución | Hoy.
@@ -280,7 +280,7 @@ for (const E of ENGINES) {
           const plotH0 = r.evo.plot.h;
           const lq = await evoSwitch('liquidity');
           ok(`${T} REAL · liquidez: titular «En 7 días … ganó peso» y KPIs 6,8% → 7,2% (+0,4 pp)`, (lng === 'en' ? /^Over 7 days, cash took up more of your portfolio\.$/ : /^En 7 días, tu liquidez ganó peso en la cartera\.$/).test(lq.head)
-            && /6[.,]8\s?%/.test(lq.stats) && /7[.,]2\s?%/.test(lq.stats) && /\+0[.,]4 pp/.test(lq.stats) && lq.h === plotH0, JSON.stringify(lq));
+            && /6[.,]8\s?%/.test(lq.stats) && /7[.,]2\s?%/.test(lq.stats) && /\+0[.,]4 (?:pp|puntos|pts)/.test(lq.stats) && lq.h === plotH0, JSON.stringify(lq));
           const ef = await evoSwitch('effective');
           ok(`${T} REAL · reparto: titular «más equilibrado» y KPIs 2,5 → 5,2`, (lng === 'en' ? /^Over 30 days, your money became more evenly spread\.$/ : /^En 30 días, tu dinero quedó repartido de forma más equilibrada\.$/).test(ef.head)
             && /2[.,]5/.test(ef.stats) && /5[.,]2/.test(ef.stats) && ef.h === plotH0, JSON.stringify(ef));

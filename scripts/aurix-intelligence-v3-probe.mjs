@@ -563,10 +563,13 @@ for (const E of ENGINES) {
     const bad = [];
     for (const t of TG.filter(x => x.go)) {
       await page.evaluate(`window.scrollTo({ top: 0, behavior: 'instant' })`); await page.waitForTimeout(150);
+      // El realce dura 1,6 s: muestrear la clase a los ~1,3 s fallaba en máquinas cargadas.
+      // Se observa que el realce SE APLICÓ al nodo que recibe el foco, que es lo que se certifica.
+      await page.evaluate(`(function(){ window.__flashEl = null; if (window.__flashObs) window.__flashObs.disconnect(); window.__flashObs = new MutationObserver(function(ms){ ms.forEach(function(m){ if (m.target.classList && m.target.classList.contains('intv3-flash')) window.__flashEl = m.target; }); }); window.__flashObs.observe(document.body, { subtree: true, attributes: true, attributeFilter: ['class'] }); })()`);
       await page.locator(`.intv21-tag [data-intv21-go="${t.go}"]:visible`).first().click(); await page.waitForTimeout(1300);
       const r = JSON.parse(await page.evaluate(`(function(){ var a=document.activeElement; var r=a.getBoundingClientRect(); var navTop=innerHeight; var nav=document.querySelector('.bottom-nav, nav.mobile-nav, .tabbar'); if (nav && getComputedStyle(nav).position==='fixed' && nav.getBoundingClientRect().top > innerHeight / 2) navTop=nav.getBoundingClientRect().top;
         var evo=document.querySelector('.intv21-evo');
-        return JSON.stringify({ cls: a.className, fact: a.getAttribute('data-fact'), top: r.top, bottom: r.bottom, vh: innerHeight, navTop: navTop, flash: a.classList.contains('intv3-flash'), metric: evo ? evo.getAttribute('data-metric') : null, win: evo ? evo.getAttribute('data-win') : null }); })()`));
+        return JSON.stringify({ cls: a.className, fact: a.getAttribute('data-fact'), top: r.top, bottom: r.bottom, vh: innerHeight, navTop: navTop, flash: a.classList.contains('intv3-flash') || window.__flashEl === a, metric: evo ? evo.getAttribute('data-metric') : null, win: evo ? evo.getAttribute('data-win') : null }); })()`));
       const parts = t.go.split(':');
       const exact = parts[0] === 'today' ? r.fact === parts.slice(1).join(':') : (parts[0] === 'evolution' ? (/intv22-stats/.test(r.cls) && r.metric === parts[1] && (!parts[2] || r.win === parts[2])) : true);
       if (!exact || !r.flash || r.top < 0 || r.bottom > Math.min(r.vh, r.navTop) + 1) bad.push({ t, r });
@@ -596,7 +599,7 @@ for (const E of ENGINES) {
     const dec = lng === 'en' ? '.' : ',';
     ok(`${T} Reparto: inicio, final y cambio coherentes al redondear; «apenas cambió» si la diferencia está bajo la resolución`,
       RP.a[0] === '3' + dec + '42' && RP.a[1] === '3' + dec + '36' && RP.a[2] === '−0' + dec + '06' && RP.a[3] === 'slight' && RP.b[0] === RP.b[1] && !/[+−]/.test(RP.b[2]) && RP.b[3] === 'flat'
-      && RP.c[2] === '+0' + dec + '02 pp' && /cerca de donde empezó|close to where it started/.test(RP.h4), JSON.stringify(RP));
+      && RP.c[2] === '+0' + dec + '02' + (lng === 'en' ? ' pts' : ' puntos') && /cerca de donde empezó|close to where it started/.test(RP.h4), JSON.stringify(RP));
     // Hoy: flujos autoritativos del día (familia distinta), bruto y neto; nunca duplicados.
     await page.evaluate(`(function(){ var n=Date.now(); localStorage.setItem(_AURIX_CAPITAL_FLOWS_KEY, JSON.stringify([{ id: 'f1', ts: n - 3600e3, amountUSD: 1000, amount: 1000, currency: 'USD', intent: 'EXTERNAL_CASH_CONTRIBUTION', kind: 'deposit', source: 'user', revision: 1 }, { id: 'f2', ts: n - 1800e3, amountUSD: -250, amount: 250, currency: 'USD', intent: 'EXTERNAL_CASH_WITHDRAWAL', kind: 'withdrawal', source: 'user', revision: 1 },
         { id: 'f3', ts: n - 900e3, amountUSD: 5000, kind: 'deposit', source: 'user', revision: 1 }]));
