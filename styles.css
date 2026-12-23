@@ -35361,3 +35361,6 @@ body.aurix-skeleton #totalValue.skeleton::after { display: none; }   /* una sola
 .aurix-wsh .wsx-more + .wsrecv-form-foot,
 .aurix-wsh .wsx-more + .wsre-form-foot,
 .aurix-wsh .wsx-more + .wsjrn-form-foot { margin-top: 10px; }
+/* El historial de cobros usa el MISMO chevron que el resto de desplegables («›» girado), no «▾/▴». */
+.aurix-wsh details.wsrecv-hist > summary::after { content: '›'; font-size: 18px; width: 16px; text-align: center; color: rgba(159,194,255,0.62); transform: rotate(90deg) !important; }
+.aurix-wsh details.wsrecv-hist[open] > summary::after { content: '›'; transform: rotate(-90deg) !important; }
