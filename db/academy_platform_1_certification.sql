@@ -17,6 +17,8 @@ begin
   if v is null then raise exception 'PRECONDICIÓN: hace falta una cuenta sin plaza ni compras'; end if;
   perform set_config('request.jwt.claims', json_build_object('sub', v, 'role', 'authenticated')::text, true);
 
+  -- Aísla la prueba del catálogo real (si ya está cargado): sólo cuentan los 3 cursos de prueba. El rollback lo deshace.
+  update academy.courses set archived = true where id not in ('finanzas', 'basico', 'metodo');
   -- Catálogo mínimo: 3 cursos (2 de entrada) con 2 lecciones cada uno.
   perform public.aurix_academy_load(
     '[{"id":"finanzas","title":"Finanzas personales","initiation":true,"priceCents":3900,"position":0},
