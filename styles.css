@@ -31109,13 +31109,13 @@ body.onb-addflow #liquidityOverlay .btn-submit { background: linear-gradient(180
 .intv21-today.has-icon { display: flex; align-items: center; gap: 12px; }
 .intv3-today-txt { min-width: 0; }
 .intv51-weight { margin-top: 3px; }
-/* Hoy, columna junto a Evolución: hechos en vertical, ANCLADOS bajo el título.
-   v941 · re-decidido: repartidos en el alto de Evolución, el primer hecho quedaba
-   a ~80 px del título y la card parecía vacía arriba; se lee de arriba abajo, como
-   las demás. */
+/* Hoy, columna junto a Evolución: hechos en vertical; con uno solo, centrado y
+   compuesto (no un hueco accidental). */
 @media (min-width: 1024px) {
   .aurix-intv21 > .intcc-watch { display: flex; flex-direction: column; }
-  .aurix-intv21 > .intcc-watch .intv4-story-list { flex: 0 0 auto; display: flex; flex-direction: column; justify-content: flex-start; }
+  .aurix-intv21 > .intcc-watch .intv4-story-list { flex: 1 1 auto; display: flex; flex-direction: column; justify-content: space-evenly; }
+  .aurix-intv21 > .intcc-watch[data-items="1"] .intv4-story-list { justify-content: center; }
+  .aurix-intv21 > .intcc-watch[data-items="1"] .intv4-story { padding-top: 22px; padding-bottom: 22px; }
 }
 .intv3-today-iconwrap { flex: 0 0 auto; display: inline-flex; }
 .intv21-today .intv3-today-icon { width: 28px; height: 28px; font-size: 11px; }

@@ -81185,7 +81185,9 @@ function _intv22HeroTags(ctx) {
     // Con 3 o menos inversiones «tres mayores» serían TODAS: no se publica.
     if (rows.length >= 4 && tot > 0) {
       const top = rows.slice(0, 3);
-      const said = ctx.heroTitle && ctx.heroTitle === _intv4T('intel_h_apparent_top3', rows.length, top.map(r => r.name), rows.length - 3);
+      // v941 · el titular se publica sin punto final: se compara sin él.
+      const _np = x => String(x || '').replace(/\.$/, '');
+      const said = ctx.heroTitle && _np(ctx.heroTitle) === _np(_intv4T('intel_h_apparent_top3', rows.length, top.map(r => r.name), rows.length - 3));
       const pct = _intv21Pct(top.reduce((a, r) => a + r.w, 0) * 100, 0);
       // CIERRE · composición actual SIN evidencia visible propia (Factores no repite esta
       // cifra y el escenario no es lo que la etiqueta anuncia): etiqueta INFORMATIVA.
