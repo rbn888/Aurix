@@ -35407,3 +35407,6 @@ body.aurix-skeleton #totalValue.skeleton::after { display: none; }   /* una sola
 .wsloan-amort.wstool-asm > :not(summary) { margin-left: 14px; margin-right: 14px; }
 .wsloan-amort.wstool-asm[open] { padding-bottom: 12px; }
 .wsloan-yr > summary .wsloan-yr-n::before { content: '›'; font-size: 17px; line-height: 1; width: 16px; text-align: center; color: rgba(159,194,255,0.62); vertical-align: -1px; }
+/* Presupuesto vacío: ceros neutros hasta que haya una cifra declarada. */
+.aurix-wsh .wsbud-top[data-wsbud-empty] .wsbud-kpi b,
+.aurix-wsh .wsbud-top[data-wsbud-empty] .wsbud-kpi b.is-pos { color: var(--text-muted, #8b96ab); }
