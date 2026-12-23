@@ -29332,6 +29332,15 @@ function _renderWorkspaceHome(metrics) {
         if (it.docs.length !== 1 || it.docs[0].kind !== 'workspace') return null;
         const p = _ws4Projects().find(x => x && x.id === it.docs[0].id);
         if (!p) return null;
+        // El Diario: su «Beneficio neto», la MISMA cifra que encabeza la herramienta, y sólo si es
+        // publicable (una divisa) y hay operaciones cerradas; si no, el recuento de siempre.
+        if (p.type === 'trade_journal') {
+          const r = calculateTradeJournal(p.inputs && p.inputs.trades);
+          if (r.totalsPublishable && r.closedCount > 0 && Number.isFinite(r.netProfit)) {
+            const np = r.netProfit;
+            return { k: t('wsjrn_sum_net'), v: (np > 0 ? '+' : np < 0 ? '−' : '') + _wsMoneyIn(Math.abs(np), r.currency), tone: np > 0 ? 'pos' : np < 0 ? 'neg' : '' };
+          }
+        }
         const ms = _wsPlanMetrics(p);
         if (!ms.length) return null;
         // En Cobros manda lo PENDIENTE (lo que aún te deben); lo cobrado es historia.
