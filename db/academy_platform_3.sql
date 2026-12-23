@@ -29,7 +29,8 @@ begin
   if v_u !~ '^[A-Za-z0-9_]{5,32}$' then return 'invalid_username'; end if;
   if exists (select 1 from academy.community where user_id = v_user and status = 'aprobada') then return 'already_approved'; end if;
   insert into academy.community (user_id, username) values (v_user, v_u)
-  on conflict (user_id) do update set username = excluded.username, status = 'pendiente', requested_at = now(), resolved_at = null;
+  on conflict (user_id) do update set username = excluded.username, status = 'pendiente', requested_at = now(), resolved_at = null
+   where academy.community.status <> 'aprobada';   -- también cerrado si la aprobación llega entre la comprobación y el insert
   return 'ok';
 end $$;
 
