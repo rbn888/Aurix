@@ -36,7 +36,7 @@ const FILES = [
   // allowlist explícitamente. Si faltaran aquí, el enlace desde la app resolvería
   // a 404 y este mismo script lo detectaría antes de publicar.
   'support.html', 'privacy.html', 'terms.html', 'legal-notice.html', 'legal.css', 'legal.js',
-  'app.js', 'styles.css', 'config.js', 'aurora-bg.js', 'orb.js', 'academy-entry.js',
+  'app.js', 'styles.css', 'config.js', 'aurora-bg.js', 'orb.js', 'academy-entry.js', 'founders-offer.js',
   'version.json', 'manifest.webmanifest', '.nojekyll',
   'icon.svg', 'icon-maskable.svg', 'apple-touch-icon.png',
   'icon-192.png', 'icon-512.png', 'icon-512-maskable.png',
