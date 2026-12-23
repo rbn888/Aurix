@@ -26,7 +26,10 @@
       seat: function (n, c) { return 'Plaza ' + n + ' de ' + c; }, only: function (c) { return 'Solo ' + c + ' plazas de fundador'; },
       ends: 'Tu oferta exclusiva termina en', h: 'horas', m: 'min', s: 'seg', gone: 'Cuando llegue a cero, esta oferta desaparece para siempre.',
       cta: 'Consíguelo ya', terms: 'Condiciones',
-      termsTxt: function (d, p) { return 'Prueba de 30 días: hoy 0 €. Desde el ' + d + ', ' + p + ' con renovación automática; si cancelas antes, no se cobra. Con tu primer pago eliges tu primer curso, y otro al día siguiente. Después, uno cada semana: el último se habilita 57 días después de pagar. Durante la prueba, Academy aún no se abre. La plaza y la academia se mantienen mientras sigas en Premium, también si cambias de plan; si cancelas, al terminar el periodo pagado se pierden y conservas progreso, notas y certificados. Si falla un cobro, tienes 48 horas para resolverlo.'; },
+      p1sTrial: 'Empieza hoy con tu primer curso',
+      termsTxt: function (d, p, trial) { return 'Prueba de 30 días: hoy 0 €. Desde el ' + d + ', ' + p + ' con renovación automática; si cancelas antes, no se cobra. ' +
+        (trial ? 'Durante la prueba eliges un curso de iniciación completo. Con tu primer pago eliges el segundo; después, uno cada semana: el último se habilita 56 días después de pagar. '
+               : 'Con tu primer pago eliges tu primer curso, y otro al día siguiente. Después, uno cada semana: el último se habilita 57 días después de pagar. Durante la prueba, Academy aún no se abre. ') + 'La plaza y la academia se mantienen mientras sigas en Premium, también si cambias de plan; si cancelas, al terminar el periodo pagado se pierden y conservas progreso, notas y certificados. Si falla un cobro, tienes 48 horas para resolverlo.'; },
       expT: 'Tu invitación ha caducado', expS: 'Aurix Premium sigue disponible, y los cursos se pueden comprar por separado.',
       fullT: 'Las plazas de esta tanda ya tienen dueño', fullS: 'Aurix Premium sigue incluyendo Intelligence y Workspace, y los cursos se pueden comprar por separado.',
       cont: 'Continuar', pill: 'Tu plaza de fundador te espera', see: 'Ver', close: 'Cerrar', err: 'No hemos podido comprobar tu plaza. Inténtalo de nuevo.',
@@ -43,7 +46,10 @@
       seat: function (n, c) { return 'Seat ' + n + ' of ' + c; }, only: function (c) { return 'Only ' + c + ' founder seats'; },
       ends: 'Your exclusive offer ends in', h: 'hours', m: 'min', s: 'sec', gone: 'When it reaches zero, this offer is gone for good.',
       cta: 'Get it now', terms: 'Terms',
-      termsTxt: function (d, p) { return '30-day trial: €0 today. From ' + d + ', ' + p + ' with automatic renewal; cancel before then and you are not charged. With your first payment you choose your first course, and another the next day. Then one a week: the last unlocks 57 days after paying. Academy does not open during the trial. Your seat and the academy stay while you remain on Premium, including if you change plan; if you cancel, they end with the paid period and you keep your progress, notes and certificates. If a payment fails, you have 48 hours to fix it.'; },
+      p1sTrial: 'Start your first course today',
+      termsTxt: function (d, p, trial) { return '30-day trial: €0 today. From ' + d + ', ' + p + ' with automatic renewal; cancel before then and you are not charged. ' +
+        (trial ? 'During the trial you choose one full beginner course. With your first payment you choose the second; then one a week: the last unlocks 56 days after paying. '
+               : 'With your first payment you choose your first course, and another the next day. Then one a week: the last unlocks 57 days after paying. Academy does not open during the trial. ') + 'Your seat and the academy stay while you remain on Premium, including if you change plan; if you cancel, they end with the paid period and you keep your progress, notes and certificates. If a payment fails, you have 48 hours to fix it.'; },
       expT: 'Your invitation has expired', expS: 'Aurix Premium is still available, and courses can be bought separately.',
       fullT: 'This round’s seats are taken', fullS: 'Aurix Premium still includes Intelligence and Workspace, and courses can be bought separately.',
       cont: 'Continue', pill: 'Your founder seat is waiting', see: 'View', close: 'Close', err: 'We could not check your seat. Please try again.',
@@ -70,6 +76,9 @@
     return new Intl.DateTimeFormat(L().loc, { timeZone: 'Europe/Madrid', day: 'numeric', month: 'long' }).format(new Date(Date.now() + days * 86400000));
   };
   var star = '<svg class="pic" viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="afoS" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff3d6"/><stop offset=".6" stop-color="#e2bd78"/><stop offset="1" stop-color="#b8893f"/></linearGradient></defs><path d="M12 2.5c.5 4.6 2.4 6.9 9.5 9.5-7.1 2.6-9 4.9-9.5 9.5-.5-4.6-2.4-6.9-9.5-9.5 7.1-2.6 9-4.9 9.5-9.5Z" fill="url(#afoS)"/></svg>';
+  // Curso de regalo en la prueba (decisión de Rubén, 23-12): lo confirma el servidor (state.trialCourse) o el
+  // interruptor del lanzamiento. Cambia sólo los textos; el calendario lo aplica el servidor.
+  var trialCourse = function () { return !!((S.state && S.state.trialCourse) || window.AURIX_FOUNDERS_TRIAL_COURSE === true); };
   var catalog = function () { var F = window.AurixFounders; return F ? F.CATALOG : []; };
   var headline = function () { var F = window.AurixFounders; return F ? F.offerHeadline() : { key: 'access' }; };
   var clock = function (ms) {
@@ -93,11 +102,11 @@
         Array.apply(null, Array(cap)).map(function (_, i) { return '<i style="--i:' + i + '" class="' + (i < n - 1 ? 'taken' : i === n - 1 ? 'yours' : '') + '"></i>'; }).join('') + '</div></div>' : '';
       var rem = S.cd ? S.cd.current().remaining : (st.inviteMinutes || 900) * 60000;
       return '<div class="center"><span class="eyebrow">' + l.congrats + '</span><h1>' + l.gift2 + '</h1><div class="seal">' + seal + '</div></div>' +
-        '<ul class="perks3"><li>' + star + '<span><b>' + l.p1 + '</b>' + l.p1s + '</span></li><li>' + star + '<span><b>' + l.p2 + '</b>' + l.p2s + '</span></li><li>' + star + '<span><b>' + l.p3 + '</b>' + l.p3s + '</span></li></ul>' +
+        '<ul class="perks3"><li>' + star + '<span><b>' + l.p1 + '</b>' + (trialCourse() ? l.p1sTrial : l.p1s) + '</span></li><li>' + star + '<span><b>' + l.p2 + '</b>' + l.p2s + '</span></li><li>' + star + '<span><b>' + l.p3 + '</b>' + l.p3s + '</span></li></ul>' +
         '<ol class="syllabus" aria-label="Cursos">' + catalog().map(function (c) { return '<li><span>' + esc(EN() ? (COURSES_EN[c.id] || c.name) : c.name) + '</span></li>'; }).join('') + '</ol>' +
         '<section class="urgency">' + bar + '<div class="countdown" role="timer"><div class="cd-head">' + l.ends + '</div>' + clock(rem) + '<p class="cd-note">' + l.gone + '</p></div></section>' +
         btn('accept', l.cta, 'cta') + btn('close', l.notNow) +
-        '<details class="terms"><summary>' + l.terms + '</summary><p>' + l.termsTxt(trialEnd(), S.annual ? l.py : l.pm) + '</p></details>';
+        '<details class="terms"><summary>' + l.terms + '</summary><p>' + l.termsTxt(trialEnd(), S.annual ? l.py : l.pm, trialCourse()) + '</p></details>';
     },
     expired: function () { var l = L(); return '<div class="center"><span class="eyebrow">Aurix Founders</span><h1>' + l.expT + '</h1><p class="sub">' + l.expS + '</p></div>' + btn('plain', l.cont, 'cta') + btn('close', l.notNow); },
     full: function () { var l = L(); return '<div class="center"><span class="eyebrow">Aurix Founders</span><h1>' + l.fullT + '</h1><p class="sub">' + l.fullS + '</p></div>' + btn('plain', l.cont, 'cta') + btn('close', l.notNow); }
