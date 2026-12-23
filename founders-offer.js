@@ -52,7 +52,7 @@
   };
   var L = function () { return EN() ? T.en : T.es; };
   var COURSES_EN = { basico: 'Crypto basics', inversion: 'Start investing', riesgo: 'Risk management', psicologia: 'Investor psychology',
-    fiscalidad: 'Investor tax', fundamental: 'Fundamental analysis', tecnico: 'Technical analysis', metodo: 'Investing with method',
+    fiscalidad: 'Taxes for investors', fundamental: 'Fundamental analysis', tecnico: 'Technical analysis', metodo: 'The methodical investor',
     avanzado: 'Advanced crypto', finanzas: 'Personal finance' };
 
   var S = { annual: true, state: null, cd: null, root: null, pill: null, dismissed: false, busy: false };
@@ -291,6 +291,8 @@
 .afo[hidden]{display:none}
 .afo .card{margin:auto}
 @media (max-width:520px){.afo{padding:10px;place-items:start center}}
+@media (max-width:520px){.afo .is-founders > .center{order:0}.afo .is-founders .urgency{order:1}.afo .is-founders .perks3{order:2}
+.afo .is-founders .cta{order:3}.afo .is-founders .quiet{order:4}.afo .is-founders .syllabus{order:5}.afo .is-founders .terms{order:6;margin-top:0}}
 .afo-recover{--gold:222,190,130;display:flex;align-items:center;gap:10px;width:100%;min-height:44px;margin:12px 0;padding:10px 14px;cursor:pointer;text-align:left;border-radius:14px;border:1px solid rgba(var(--gold),.28);background:rgba(var(--gold),.05);font-size:13.5px;color:#d8e2f6;font-family:inherit}
 .afo-recover b{color:rgb(var(--gold));font-variant-numeric:tabular-nums}
 .afo-recover em{margin-left:auto;font-style:normal;font-weight:700;color:rgb(var(--gold))}
@@ -304,6 +306,7 @@
   }
   function show(k, reveal) {
     var r = mount(), card = r.querySelector('.card');
+    if (r.hidden) S.returnFocus = document.activeElement;
     S.screen = k; hidePill();
     card.className = 'card' + (k === 'welcome' ? '' : ' is-founders') + (reveal ? ' reveal' : ' swap');
     card.innerHTML = SCREENS[k]();
@@ -316,7 +319,10 @@
     S.root.hidden = true; S.dismissed = true;
     try { sessionStorage.setItem('aurix_founders_dismissed', '1'); } catch (e) {}
     if (S.screen === 'founders') { rpc('aurix_founders_offer_event', { p_kind: 'close' }).catch(function () {}); showPill(); }
+    try { if (S.returnFocus && S.returnFocus.focus) S.returnFocus.focus({ preventScroll: true }); } catch (e) {}
   }
+  // Escape = «Ahora no» (accesibilidad del diálogo). Sin «×» ni cierre al pulsar fuera: evita perder la oferta sin querer.
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && S.root && !S.root.hidden) { e.preventDefault(); close(); } });
 
   // El reloj (y la invitación) arrancan SÓLO con la oferta a la vista: ≥60 % en pantalla y pestaña visible.
   function armClock(card) {
