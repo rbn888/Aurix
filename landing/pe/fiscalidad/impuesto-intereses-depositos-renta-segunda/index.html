@@ -36,6 +36,7 @@
 </main>
 <footer><div class="wrap"><a class="brand" href="/">AURIX</a><a href="/herramientas/metodologia/">Metodología y fuentes</a><a href="https://app.aurixsystem.io/privacy.html?lang=es">Privacidad</a><a href="https://app.aurixsystem.io/support.html?lang=es">Contacto</a></div></footer>
 <script type="module">
+document.documentElement.dataset.medir = '/herramientas/r/impuesto-intereses-depositos-renta-segunda-pe/';
 import {cuota, futuro} from '/herramientas/assets/calculo.mjs';
 import {activar} from '/herramientas/assets/interaccion.mjs';
 activar((deposito, otros) => [['Impuesto sobre los intereses gravados', otros * 0.05, 'dinero'], ['Interés de depósito exonerado', deposito, 'dinero'], ['Renta neta gravada tras la deducción', otros * 0.8, 'dinero']]);

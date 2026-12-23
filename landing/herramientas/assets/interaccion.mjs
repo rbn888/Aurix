@@ -1,4 +1,5 @@
 import { mostrar, veredicto } from './calculo.mjs';
+import { usoReal, sinUso } from './medicion.mjs';
 
 export function activar(calcular, comparador) {
   const panel = document.querySelector('#calculadora');
@@ -82,7 +83,9 @@ export function activar(calcular, comparador) {
         window.va('event', { name: 'calculo', data: { recurso: location.pathname } });
         medido = true;
       }
+      usoReal();
     } catch (e) {
+      sinUso();
       resultado.hidden = true;
       veredictoEl.hidden = true;
       if (opciones) opciones.hidden = true;

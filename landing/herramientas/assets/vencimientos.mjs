@@ -1,3 +1,4 @@
+import { usoReal, sinUso } from './medicion.mjs';
 // AUR-035 · Intervención 6 · «¿Cuándo recuperas tu dinero?». Calendario de vencimientos de depósitos a plazo: ordena
 // fechas reales, calcula días que faltan desde una fecha de referencia y acumula el principal POR DIVISA (nunca suma
 // divisas distintas). Ayuda para pasar de apertura + plazo en meses a una fecha (fin de mes y años bisiestos).
@@ -76,11 +77,12 @@ function iniciar() {
     const b = t.createTBody(); for (let i = 0; i < 6; i++) { const r = b.insertRow(); for (let j = 0; j < 5; j++) r.insertCell().textContent = ' '; }
     return t;
   }
+  let tocado = false;   // sólo cuenta como uso un resultado obtenido tras interactuar, no el pintado inicial
   function pintar() {
     try {
       const { grupos } = calendario(leer());
       res.replaceChildren();
-      if (!grupos.length) { estado.textContent = 'Añade un depósito para ver el calendario. Puedes imprimir esta hoja vacía y rellenarla a mano.'; res.append(hojaVacia()); return; }
+      if (!grupos.length) { sinUso(); estado.textContent = 'Añade un depósito para ver el calendario. Puedes imprimir esta hoja vacía y rellenarla a mano.'; res.append(hojaVacia()); return; }
       for (const g of grupos) {
         const h = document.createElement('h3'); h.textContent = 'En ' + g.divisa + ' · ' + formato(g.total, g.divisa) + ' en total'; res.append(h);
         const t = document.createElement('table'), cab = ['Vence el', 'Cuándo', 'Depósito', 'Importe', 'Disponible acumulado'];
@@ -92,17 +94,19 @@ function iniciar() {
       }
       if (grupos.length > 1) { const p = document.createElement('p'); p.className = 'small'; p.textContent = 'Cada divisa se acumula por separado: no se suman importes en monedas distintas.'; res.append(p); }
       estado.textContent = '';
-    } catch (e) { res.replaceChildren(); estado.textContent = e.message; }
+      if (tocado) usoReal();
+    } catch (e) { sinUso(); res.replaceChildren(); estado.textContent = e.message; }
   }
   function ayuda() {
     const salida = raiz.querySelector('[data-ayuda-res]');
     try { const f = sumarMeses(raiz.querySelector('#vc-apertura').value, Number(raiz.querySelector('#vc-meses').value)); salida.textContent = 'Vence el ' + legible(f) + '.'; salida.dataset.fecha = f; }
     catch (e) { salida.textContent = e.message; delete salida.dataset.fecha; }
   }
-  raiz.addEventListener('input', e => { if (e.target.closest('[data-ayuda]')) ayuda(); else pintar(); });
-  raiz.addEventListener('change', e => { if (e.target.matches('[data-divisa]')) pintar(); });
+  raiz.addEventListener('input', e => { if (e.target.closest('[data-ayuda]')) ayuda(); else { tocado = true; pintar(); } });
+  raiz.addEventListener('change', e => { if (e.target.matches('[data-divisa]')) { tocado = true; pintar(); } });
   raiz.addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;
+    tocado = true;
     if (b.matches('[data-anadir]')) { const f = nueva(); contenedor.append(f); renumerar(); f.querySelector('[data-nombre]').focus(); pintar(); }
     else if (b.matches('[data-quitar]')) { b.closest('[data-fila-pos]').remove(); if (!contenedor.querySelector('[data-fila-pos]')) contenedor.append(nueva()); renumerar(); raiz.querySelector('[data-anadir]').focus(); pintar(); }
     else if (b.matches('[data-vaciar]')) { contenedor.replaceChildren(nueva()); renumerar(); pintar(); contenedor.querySelector('[data-nombre]').focus(); }
