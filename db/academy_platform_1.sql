@@ -11,7 +11,7 @@
 --       original → días 0, 1, 8, 15, 22, 29, 36, 43, 50, 57 (10 elecciones);
 --       piloto   → 1 curso de entrada durante la prueba + días 0, 7 … 56 (9 elecciones).
 --     El calendario lo fija la plaza (seats.schedule) y nunca se mezcla.
---   · En la PRUEBA (plaza reservada): nada, salvo que la plaza sea 'piloto' (1 curso de entrada).
+--   · En la PRUEBA (plaza reservada): 1 curso de entrada si la plaza es 'piloto' (por defecto, decisión de Rubén); 'original', nada.
 --   · Con un cobro fallido en curso (past_due): conserva lo abierto, no elige nada nuevo.
 --   · Plaza PERDIDA: pierde los cursos elegidos como fundador; conserva los comprados, el progreso y las notas.
 --   · Ninguna lección viaja sin acceso: el cuerpo sólo sale de aurix_academy_lesson(), por cuenta, con
@@ -67,7 +67,7 @@ create table academy.settings (
   value jsonb not null
 );
 -- Tope de lecciones DISTINTAS por cuenta y día: protege contra descargar un curso entero de golpe.
-insert into academy.settings (key, value) values ('daily_lessons', '25'::jsonb), ('trial_course', 'false'::jsonb);
+insert into academy.settings (key, value) values ('daily_lessons', '25'::jsonb), ('trial_course', 'true'::jsonb);   -- curso de regalo en la prueba: decisión de Rubén (23-12)
 
 alter table academy.courses       enable row level security;
 alter table academy.lessons       enable row level security;
@@ -78,7 +78,7 @@ alter table academy.settings      enable row level security;
 revoke all on academy.courses, academy.lessons, academy.lesson_bodies, academy.progress,
               academy.lesson_reads, academy.settings from public, anon, authenticated;
 
--- Curso de entrada durante la prueba: lo decide academy.settings.trial_course (interruptor, hoy APAGADO).
+-- Curso de entrada durante la prueba: lo decide academy.settings.trial_course (ENCENDIDO por decisión de Rubén, 23-12).
 -- Se fija en la plaza al CREARLA y no cambia después: los dos calendarios nunca se mezclan en una cuenta.
 create or replace function academy.seat_schedule_default() returns trigger
 language plpgsql set search_path = academy, pg_temp as $$
@@ -131,9 +131,14 @@ begin
   end if;
 
   v_can := (v_founder or v_trialing) and not v_past_due and v_credits > v_used;
+  -- En la prueba, sólo cursos de entrada; si ya los tiene todos, cualquiera que no tenga (como el motor).
   select coalesce(jsonb_agg(c.id order by c.position), '[]'::jsonb) into v_eligible
     from academy.courses c
    where not c.archived and not v_courses ? c.id and (not v_trialing or c.initiation);
+  if v_trialing and v_eligible = '[]'::jsonb then
+    select coalesce(jsonb_agg(c.id order by c.position), '[]'::jsonb) into v_eligible
+      from academy.courses c where not c.archived and not v_courses ? c.id;
+  end if;
 
   return jsonb_build_object(
     'state', case when v_founder then 'founder' when v_trialing then 'trial' when v_seat.status = 'lost' then 'former_founder' else 'none' end,

@@ -43,8 +43,8 @@ ok('1.1 diez cursos; el 10 es Finanzas personales', F.CATALOG.length === 10 && F
 ok('1.1b Finanzas personales se puede elegir y tiene precio (39 €)',
    F.CATALOG[9].price === 39 && F.resolve(paidAccount(T0), T0 + 1, PILOT).choices.eligible.indexOf('finanzas') !== -1);
 ok('1.2 suma aritmética 750 €', F.catalogTotal() === 750);
-ok('1.3 dos cursos de iniciación: Cripto básico y Empezar a invertir',
-   F.CATALOG.filter(c => c.initiation).map(c => c.id).sort().join() === 'basico,inversion');
+ok('1.3 tres cursos de entrada: Cripto básico, Empezar a invertir y Finanzas personales',
+   F.CATALOG.filter(c => c.initiation).map(c => c.id).sort().join() === 'basico,finanzas,inversion');
 ok('1.4 sin compra individual habilitada también se dice «Más de 700 € en cursos» (decisión de Rubén)',
    F.offerHeadline({ purchasable: false }).text === 'Más de 700 € en cursos' && F.offerHeadline().key === 'value');
 ok('1.5 con la compra individual abierta se dice lo mismo',
@@ -125,7 +125,7 @@ ok('1.9 original: días 0, 1, 8 … 57 desde el pago',
   let A = trialAccount();
   let r = F.resolve(A, T0 + H, PILOT);
   ok('3.1 prueba con reserva: estado y una elección', r.state === 'trial_reserved' && r.choices.available === 1);
-  ok('3.2 en la prueba sólo se eligen cursos de iniciación', r.choices.eligible.sort().join() === 'basico,inversion');
+  ok('3.2 en la prueba sólo se eligen cursos de iniciación', r.choices.eligible.sort().join() === 'basico,finanzas,inversion');
   ok('3.3 un curso avanzado se rechaza en la prueba', F.choose(A, 'avanzado', T0 + H, PILOT).reason === 'not_eligible');
   const c = F.choose(A, 'inversion', T0 + H, PILOT);
   ok('3.4 elegir Empezar a invertir', c.ok && c.kind === 'trial');
@@ -158,11 +158,11 @@ ok('1.9 original: días 0, 1, 8 … 57 desde el pago',
   ok('3.14 tras pagar ya puede elegir cualquier curso', r.choices.eligible.length === 10);
 }
 {
-  // Si ya compró los dos de iniciación, en la prueba elige otro que no tenga.
-  const A = trialAccount({ purchases: [{ courseId: 'basico' }, { courseId: 'inversion' }] });
+  // Si ya compró los tres de entrada, en la prueba elige otro que no tenga.
+  const A = trialAccount({ purchases: [{ courseId: 'basico' }, { courseId: 'inversion' }, { courseId: 'finanzas' }] });
   const r = F.resolve(A, T0 + H, PILOT);
-  ok('3.15 con los dos de iniciación comprados puede elegir una alternativa', r.choices.available === 1 &&
-     r.choices.eligible.indexOf('basico') === -1 && r.choices.eligible.length === 8);
+  ok('3.15 con los tres de entrada comprados puede elegir una alternativa', r.choices.available === 1 &&
+     r.choices.eligible.indexOf('basico') === -1 && r.choices.eligible.length === 7);
 }
 {
   // Una compra no consume elección y lo comprado no se puede elegir.

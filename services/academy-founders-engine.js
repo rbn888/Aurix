@@ -31,7 +31,7 @@
     { id: 'metodo',      name: 'Inversor con método',      price: 129, initiation: false },
     { id: 'avanzado',    name: 'Cripto avanzado',          price: 149, initiation: false },
     // Curso 10 (decisión de Rubén, 22-12). Precio fijado por Academy (22-12): 39 €, curso de entrada.
-    { id: 'finanzas',    name: 'Finanzas personales',      price: 39,  initiation: false }
+    { id: 'finanzas',    name: 'Finanzas personales',      price: 39,  initiation: true  }
   ];
   var AVAILABLE = CATALOG;
   var COURSE_IDS = AVAILABLE.map(function (c) { return c.id; });

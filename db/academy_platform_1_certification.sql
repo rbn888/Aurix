@@ -39,6 +39,7 @@ begin
   n := n + 1; insert into _ap_cert values (n, 'C2', 'PASS', 'catálogo sin contenido de lecciones');
 
   -- C3 · en prueba (original): nada que elegir
+  update academy.settings set value = 'false'::jsonb where key = 'trial_course';
   insert into academy.seats (user_id, tanda, status, subscription_id) values (v, 1, 'reserved', 'sub_c');
   if (select schedule from academy.seats where user_id = v) <> 'original' then raise exception 'C3 calendario por defecto'; end if;
   a := public.aurix_academy_me(); r := public.aurix_academy_choose('finanzas');
