@@ -78,7 +78,9 @@
   var star = '<svg class="pic" viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="afoS" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff3d6"/><stop offset=".6" stop-color="#e2bd78"/><stop offset="1" stop-color="#b8893f"/></linearGradient></defs><path d="M12 2.5c.5 4.6 2.4 6.9 9.5 9.5-7.1 2.6-9 4.9-9.5 9.5-.5-4.6-2.4-6.9-9.5-9.5 7.1-2.6 9-4.9 9.5-9.5Z" fill="url(#afoS)"/></svg>';
   // Curso de regalo en la prueba (decisión de Rubén, 23-12): lo confirma el servidor (state.trialCourse) o el
   // interruptor del lanzamiento. Cambia sólo los textos; el calendario lo aplica el servidor.
-  var trialCourse = function () { return !!((S.state && S.state.trialCourse) || window.AURIX_FOUNDERS_TRIAL_COURSE === true); };
+  // El último valor que dijo el servidor manda (offer_state y offer_open lo devuelven); el interruptor es sólo respaldo.
+  var trialCourse = function () { return typeof S.trial === 'boolean' ? S.trial : window.AURIX_FOUNDERS_TRIAL_COURSE === true; };
+  var keep = function (s) { if (s && typeof s.trialCourse === 'boolean') S.trial = s.trialCourse; return s; };
   var catalog = function () { var F = window.AurixFounders; return F ? F.CATALOG : []; };
   var headline = function () { var F = window.AurixFounders; return F ? F.offerHeadline() : { key: 'access' }; };
   var clock = function (ms) {
@@ -343,7 +345,7 @@
   function startCountdown(open) {
     if (!window.AurixPromoCountdown) return;
     if (!S.cd) S.cd = window.AurixPromoCountdown.createCountdown({
-      fetchState: function (o) { return rpc(o ? 'aurix_founders_offer_open' : 'aurix_founders_offer_state').then(function (s) { S.state = s; return s; }); },
+      fetchState: function (o) { return rpc(o ? 'aurix_founders_offer_open' : 'aurix_founders_offer_state').then(function (s) { S.state = keep(s); return s; }); },
       now: Date.now, setInterval: setInterval.bind(window), clearInterval: clearInterval.bind(window), onChange: paint
     });
     return open ? S.cd.visible() : S.cd.revalidate();
@@ -445,7 +447,7 @@
     c.auth.getSession().then(function (r) {
       if (!r || !r.data || !r.data.session || premium()) return;
       return rpc('aurix_founders_offer_state').then(function (s) {
-        S.state = s; var st = s && s.state;
+        S.state = keep(s); var st = s && s.state;
         if (st === 'not_shown') { if (!S.dismissed && !appWelcomePending()) show('welcome'); }
         else if (st === 'open') { startCountdown(false).then(function () { if (S.dismissed) showPill(); else show('founders'); }); }
       });
