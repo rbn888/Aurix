@@ -68,7 +68,7 @@ function guardar(ruta, contenido) {
 }
 
 // La descripción para buscadores se ajusta a 70-160 caracteres sin tocar el resumen visible.
-// Familias del embudo: deciden QUÉ mensaje de AURIX acompaña a cada recurso. No afectan al SEO.
+// Familias del embudo: deciden QUÉ mensaje de Aurix acompaña a cada recurso. No afectan al SEO.
 const FAMILIAS = {
   a: new Set('calendario-vencimientos interes-compuesto ahorro-mensual-para-una-meta fondo-de-emergencia tasa-de-ahorro capital-jubilacion aportacion-mensual-fondo-indexado regla-del-72 regla-del-4 interes-simple-vs-compuesto dinero-parado-inflacion proyeccion-ahorro-afore pension-jubilacion-2026 control-gastos-mensuales ingresos-y-gastos-personales presupuesto-50-30-20 ahorrar-en-soles-o-dolares'.split(' ')),
   b: new Set('exposicion-indirecta peso-inversion-cartera sumar-mismo-etf-dos-brokeres rebalanceo-dos-activos patrimonio-neto patrimonio-neto-personal msci-world-sp500 fondo-indexado-o-etf comparar-comisiones-brokers coste-comision-fondo aurix-excel-kubera-getquin comisiones-brokers-apps-inversion-latinoamerica registro-dividendos'.split(' ')),
@@ -77,10 +77,10 @@ const FAMILIAS = {
 const PRESTAMOS = /hipotec|prestamo|credito|coche|renting|revolving|bola-de-nieve|alquil|vivienda|tae-prestamo|tcea|cat-credito|cae-credito|cuotas-sin|ratio-endeudamiento|plan-pagar-deudas|limites-tae|tir-vs-tin|diferencia-tin|convertir-(tin|tna|tea)|tasa-mensual|itp-|refinanciacion|precalificacion|que-es-ter/;
 const familiaDe = slug => ['a','b','c'].find(f => FAMILIAS[f].has(slug)) || (PRESTAMOS.test(slug) ? 'd' : 'e');
 const CTA = {
-  a: ['Convierte este cálculo en tu plan', 'Guárdalo en AURIX, ajústalo cuando cambien tus números y síguelo mes a mes. Prueba Premium 30 días y cancela cuando quieras.', 'Guardar mi plan'],
-  b: ['Ahora, con tu cartera real', 'Añade tus inversiones y AURIX te dice cómo está repartido tu dinero y de qué posiciones depende. Gratis.', 'Ver mi reparto'],
-  c: ['Sigue tu patrimonio sin hojas de cálculo', 'AURIX actualiza los precios y construye tu historial desde el día que añades tus inversiones. Gratis.', 'Empezar gratis'],
-  d: ['Guarda tu préstamo y tenlo a mano', 'Compara escenarios y vuelve a él cuando lo necesites. Prueba Premium 30 días y cancela cuando quieras.', 'Guardar en AURIX'],
+  a: ['Convierte este cálculo en tu plan', 'Guárdalo en Aurix, ajústalo cuando cambien tus números y síguelo mes a mes. Prueba Premium 30 días y cancela cuando quieras.', 'Guardar mi plan'],
+  b: ['Ahora, con tu cartera real', 'Añade tus inversiones y Aurix te dice cómo está repartido tu dinero y de qué posiciones depende. Gratis.', 'Ver mi reparto'],
+  c: ['Sigue tu patrimonio sin hojas de cálculo', 'Aurix actualiza los precios y construye tu historial desde el día que añades tus inversiones. Gratis.', 'Empezar gratis'],
+  d: ['Guarda tu préstamo y tenlo a mano', 'Compara escenarios y vuelve a él cuando lo necesites. Prueba Premium 30 días y cancela cuando quieras.', 'Guardar en Aurix'],
   e: ['Todo tu patrimonio, en un solo sitio', 'Acciones, ETF, fondos, cripto, inmuebles y liquidez, con precios actualizados. Gratis para empezar.', 'Crear cuenta gratis']
 };
 // Los enlaces a la app pasan por /herramientas/ir/<slug>/: una página mínima que cuenta el clic (pageview, gratis en Vercel Hobby) y redirige con la atribución intacta.
@@ -96,11 +96,11 @@ function redireccion(slug) {
   writeFileSync(join(dir, 'index.html'), `<!doctype html>
 <!-- generado: herramientas -->
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="robots" content="noindex,nofollow"><title>Abriendo AURIX</title>
+<meta name="robots" content="noindex,nofollow"><title>Abriendo Aurix</title>
 <meta http-equiv="refresh" content="2;url=${esc(destino)}">
 <style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#080e19;color:#cbd5e1;font:16px/1.5 system-ui,sans-serif}a{color:#93c5fd}</style>
 <script defer src="/_vercel/insights/script.js"></script></head>
-<body><p>Abriendo AURIX… <a href="${esc(destino)}">Continuar</a></p>
+<body><p>Abriendo Aurix… <a href="${esc(destino)}">Continuar</a></p>
 <script>(function(){var d=${JSON.stringify(destino)};try{var q=new URLSearchParams(location.search),c=function(v){if(/[@:\/]/.test(String(v||'')))return null;v=String(v||'').toLowerCase().replace(/[^a-z0-9_-]/g,'').slice(0,40);return v||null},s=c(q.get('utm_source'));if(s&&s!=='herramientas'){var u=new URL(d);u.searchParams.set('utm_source',s);['medium','campaign','content'].forEach(function(k){var v=c(q.get('utm_'+k));if(v)u.searchParams.set('utm_'+k,v);else u.searchParams.delete('utm_'+k)});u.searchParams.set('via','herramientas');d=u.toString()}}catch(e){}setTimeout(function(){location.replace(d)},450)})();</script></body></html>
 `);
 }
@@ -125,7 +125,7 @@ function pagina({ruta, titulo, resumen, idioma='es', migas, cuerpo, schema='WebP
     {'@type':'BreadcrumbList',itemListElement:migas.map(([nombre,path],i) => ({'@type':'ListItem',position:i+1,name:nombre,item:dominio+path}))}
   ];
   if (schema === 'WebApplication') Object.assign(objetos[0],{applicationCategory:'FinanceApplication',operatingSystem:'Web',offers:{'@type':'Offer',price:'0',priceCurrency:'EUR'}});
-  if (schema === 'Article') Object.assign(objetos[0],{headline:titulo,author:{'@type':'Organization',name:'AURIX',url:dominio}});
+  if (schema === 'Article') Object.assign(objetos[0],{headline:titulo,author:{'@type':'Organization',name:'Aurix',url:dominio}});
   const miga = migas.slice(0,-1).map(([nombre,path])=>enlace(path,nombre)).concat('<span aria-current="page">'+esc(migas.at(-1)[0])+'</span>').join('<span aria-hidden="true">/</span>');
   const graph = JSON.stringify({'@context':'https://schema.org','@graph':objetos}).replace(/</g,'\\u003c');
   guardar(ruta,`<!doctype html>
@@ -133,18 +133,18 @@ function pagina({ruta, titulo, resumen, idioma='es', migas, cuerpo, schema='WebP
 <html lang="${esc(idioma)}">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${esc(tituloSeo || (seo.length <= 52 ? seo + ' | AURIX' : seo))}</title>
+<title>${esc(tituloSeo || (seo.length <= 52 ? seo + ' | Aurix' : seo))}</title>
 <meta name="description" content="${esc(meta)}"><link rel="canonical" href="${url}">
 ${alternas}
 <meta name="theme-color" content="#080e19"><link rel="icon" href="/icon.svg" type="image/svg+xml">
-<meta property="og:site_name" content="AURIX"><meta property="og:title" content="${esc(titulo)}"><meta property="og:description" content="${esc(meta)}">
+<meta property="og:site_name" content="Aurix"><meta property="og:title" content="${esc(titulo)}"><meta property="og:description" content="${esc(meta)}">
 <meta property="og:url" content="${url}"><meta property="og:type" content="${schema==='Article'?'article':'website'}"><meta property="og:image" content="${dominio}/og-aurix-v3-es.png"><meta name="twitter:card" content="summary_large_image">
 <link rel="stylesheet" href="${assets}recursos.css">
 <script type="application/ld+json">${graph}</script>
 <script defer src="/_vercel/insights/script.js"></script>
 </head>
 <body><a class="skip" href="#contenido">Saltar al contenido</a>
-<header><div class="wrap top"><a class="brand" href="/" aria-label="AURIX, página principal">AURIX</a><nav class="top-r" aria-label="Principal">${enlace(hub,'Herramientas financieras')}<a class="top-cta" href="${irA(ir)}">Probar AURIX</a></nav></div></header>
+<header><div class="wrap top"><a class="brand" href="/" aria-label="Aurix, página principal">AURIX</a><nav class="top-r" aria-label="Principal">${enlace(hub,'Herramientas financieras')}<a class="top-cta" href="${irA(ir)}">Probar Aurix</a></nav></div></header>
 <main id="contenido" class="wrap"><div class="intro"><nav class="crumbs" aria-label="Ruta de navegación">${miga}</nav><h1>${esc(titulo)}</h1><p class="lead">${esc(resumen)}</p></div>
 ${cuerpo}
 </main>
@@ -333,7 +333,7 @@ const editorial = (bloques=[]) => bloques.map(([h,t])=>'<h3>'+esc(h)+'</h3><p>'+
 function tabla(t) {
   return '<div class="scroll"><table><thead><tr>'+t.cabeceras.map(h=>'<th scope="col">'+esc(h)+'</th>').join('')+'</tr></thead><tbody>'+t.filas.map(f=>'<tr>'+f.map((c,i)=>'<td data-label="'+esc(t.cabeceras[i]||'')+'">'+esc(c)+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';
 }
-const inicio = [['AURIX','/'],['Herramientas',hub]];
+const inicio = [['Aurix','/'],['Herramientas',hub]];
 function descargar(p) {
   return '<section class="panel"><h2>Descarga la plantilla</h2><p>El archivo de Excel contiene las fórmulas y se puede importar a Google Sheets. El CSV sirve para registrar datos.</p><div class="actions">'+[[p.descarga,'Descargar Excel'],[p.csv,'Descargar CSV']].map(([f,t],i)=>{
     if (!/^[a-z0-9-]+\.(xlsx|csv)$/.test(f) || !existsSync(join(landing,hub,'descargas',f))) throw Error('Falta descarga: '+f);
@@ -351,10 +351,10 @@ for (const p of catalogo) {
   const afin = relacionadas(p);
   const ctaUrl = irA(p.slug);
   const [titularCta, lineaCta, botonCta] = CTA[familiaDe(p.slug)];
-  const cta = '<section class="cta-aurix" aria-labelledby="cta-t"><div class="cta-txt"><p class="eyebrow">AURIX</p><h2 id="cta-t">'+titularCta+'</h2>'+
+  const cta = '<section class="cta-aurix" aria-labelledby="cta-t"><div class="cta-txt"><p class="eyebrow">Aurix</p><h2 id="cta-t">'+titularCta+'</h2>'+
     '<p>'+esc(lineaCta)+'</p>'+
     '<a data-cta="tarjeta" class="cta-btn" href="'+esc(ctaUrl)+'">'+esc(botonCta)+' <span aria-hidden="true">→</span></a></div>'+
-    '<div class="cta-img" role="img" aria-label="Panel de AURIX con un patrimonio de ejemplo"><span>Datos de ejemplo</span></div></section>';
+    '<div class="cta-img" role="img" aria-label="Panel de Aurix con un patrimonio de ejemplo"><span>Datos de ejemplo</span></div></section>';
   const siguiente = p.calculadoraId && porId.get(p.calculadoraId);
   if (p.calculadoraId && !siguiente?.calcular) throw Error('Calculadora sin resolver: '+p.slug);
   const titularMetodo = p.calcular?'Cómo se calcula':p.interactiva?'Cómo funciona':p.descarga?'Cómo funciona la plantilla':'Cómo interpretarlo';
@@ -376,7 +376,7 @@ for (const p of catalogo) {
     util && profundo ? '<section class="article"><h2>Para entenderlo mejor</h2>'+profundo+'</section>' : '',
     siguiente ? '<section class="panel"><h2>Haz tus cuentas</h2><p>'+esc(siguiente.resumen)+'</p><div class="actions"><a class="action" href="'+rutaDe(siguiente)+'">'+esc(siguiente.titulo)+' →</a></div></section>' : '',
     !util ? cta : '',
-    '<section class="source"><h2>Fuentes y alcance</h2><p>'+fuentes+'</p><p class="small">Equipo AURIX · Edición del '+esc((PILOTOS[p.slug]||{}).edicion||'14 de diciembre de 2026')+'. Información educativa. '+enlace(metodologia,'Consulta la metodología')+'.</p></section>',
+    '<section class="source"><h2>Fuentes y alcance</h2><p>'+fuentes+'</p><p class="small">Equipo Aurix · Edición del '+esc((PILOTOS[p.slug]||{}).edicion||'14 de diciembre de 2026')+'. Información educativa. '+enlace(metodologia,'Consulta la metodología')+'.</p></section>',
     afin.length?'<section><h2>Recursos relacionados</h2>'+tarjetas(afin)+'</section>':''
   ].filter(Boolean).join('\n');
   const formula = p.interactiva ? "import '"+assets+p.interactiva.modulo+"';\n" : p.calcular ? "import {cuota, futuro} from '"+assets+"calculo.mjs';\nimport {activar} from '"+assets+"interaccion.mjs';\nactivar("+p.calcular.toString()+(comparadores[p.slug]?", "+JSON.stringify(comparadores[p.slug]):"")+");\n" : '';
@@ -416,7 +416,7 @@ function listado(lista, pais) {
     const recursos = grupos.get(clave).sort((a,b)=>a.titulo.localeCompare(b.titulo,'es'));
     return '<section id="'+clave+'" data-listado><h2>'+nombre+'</h2>'+tarjetas(recursos)+'</section>';
   });
-  const franja = pais ? '' : '<aside class="hub-aurix"><p><strong>Estas calculadoras son gratis y funcionan sin cuenta.</strong> Si quieres ver tus números reales, AURIX junta toda tu cartera en un sitio y te dice de qué depende.</p><a class="cta-btn" href="'+irA('hub')+'">Crear cuenta gratis <span aria-hidden="true">→</span></a></aside>';
+  const franja = pais ? '' : '<aside class="hub-aurix"><p><strong>Estas calculadoras son gratis y funcionan sin cuenta.</strong> Si quieres ver tus números reales, Aurix junta toda tu cartera en un sitio y te dice de qué depende.</p><a class="cta-btn" href="'+irA('hub')+'">Crear cuenta gratis <span aria-hidden="true">→</span></a></aside>';
   const cuerpo = franja+(pais?'':porTarea())+'<nav aria-label="Recursos por país"><h2>Explorar por país</h2><div class="filter">'+(pais?enlace(hub,'Todos los países'):'')+navegacion+'</div></nav>'+buscador+
     '<nav aria-label="Tipos de recurso" class="filter">'+Object.entries(tipos).filter(([clave])=>grupos.has(clave)).map(([clave,nombre])=>enlace('#'+clave,nombre)).join('')+'</nav><div class="space">'+secciones.join('\n')+'</div>';
   const variantes = [['es',hub], ...Object.keys(paises).filter(c=>catalogo.some(p=>p.pais===c)).map(c=>['es-'+c,'/'+c.toLowerCase()+'/']), ['x-default',hub]];
@@ -429,11 +429,11 @@ for (const pais of Object.keys(paises)) {
   if (items.length) listado(items,pais);
 }
 
-pagina({ruta:metodologia,titulo:'Metodología y fuentes',resumen:'Cómo prepara AURIX las herramientas financieras, qué representan sus resultados y dónde consultar el dato oficial.',migas:[...inicio,['Metodología',metodologia]],cuerpo:`
+pagina({ruta:metodologia,titulo:'Metodología y fuentes',resumen:'Cómo prepara Aurix las herramientas financieras, qué representan sus resultados y dónde consultar el dato oficial.',migas:[...inicio,['Metodología',metodologia]],cuerpo:`
 <section class="article"><h2>De la pregunta al cálculo</h2><p>Cada herramienta indica los datos de entrada, su unidad y los supuestos que afectan al resultado. Los campos se abren con un ejemplo para que puedas reproducirlo. La fórmula del ejemplo y la que se ejecuta al editar los campos son la misma.</p>
-<h3>País, fuente y fecha</h3><p>El equipo de AURIX edita este catálogo. Cada recurso identifica su fuente y, cuando corresponde, el país o ejercicio aplicable. Las tasas de ejemplo sirven para explorar escenarios. Para reproducir una oferta, utiliza los importes, el calendario y las condiciones de tu contrato. En las unidades indexadas, consulta el valor oficial de la fecha de tu operación.</p>
+<h3>País, fuente y fecha</h3><p>El equipo de Aurix edita este catálogo. Cada recurso identifica su fuente y, cuando corresponde, el país o ejercicio aplicable. Las tasas de ejemplo sirven para explorar escenarios. Para reproducir una oferta, utiliza los importes, el calendario y las condiciones de tu contrato. En las unidades indexadas, consulta el valor oficial de la fecha de tu operación.</p>
 <h3>Qué datos salen del navegador</h3><p>Las calculadoras operan en tu dispositivo. Los importes, ingresos y deudas que escribes se quedan en la página. Solo contamos, de forma agregada y sin ningún dato tuyo, que una herramienta se ha usado. Los enlaces a la aplicación identifican el recurso de origen. Las plantillas se descargan para que guardes tus cuentas donde elijas.</p>
-<h3>Interpretación y correcciones</h3><p>Los resultados son educativos y no constituyen asesoramiento financiero o fiscal. Las condiciones de tu entidad, los redondeos y tu situación personal pueden cambiar el resultado real. Si encuentras una diferencia, envía el enlace, el supuesto y el resultado esperado mediante ${enlace('https://app.aurixsystem.io/support.html?lang=es','soporte de AURIX')}. Utiliza cifras de ejemplo.</p></section>`});
+<h3>Interpretación y correcciones</h3><p>Los resultados son educativos y no constituyen asesoramiento financiero o fiscal. Las condiciones de tu entidad, los redondeos y tu situación personal pueden cambiar el resultado real. Si encuentras una diferencia, envía el enlace, el supuesto y el resultado esperado mediante ${enlace('https://app.aurixsystem.io/support.html?lang=es','soporte de Aurix')}. Utiliza cifras de ejemplo.</p></section>`});
 
 // Páginas de resultado: sin contenido, fuera del sitemap y del índice de buscadores; sólo cargan la analítica de
 // Vercel para que el uso real cuente como una visita a /herramientas/r/<id>/. Se regeneran enteras en cada ejecución.
@@ -449,5 +449,5 @@ const anterior = readFileSync(sitemap,'utf8').replace(/\s*<!-- herramientas:inic
 const bloque = '  <!-- herramientas:inicio -->\n'+[...rutas].sort().map(r=>'  <url><loc>'+dominio+r+'</loc></url>').join('\n')+'\n  <!-- herramientas:fin -->\n';
 writeFileSync(sitemap,anterior.replace(/\s*<\/urlset>/,'\n'+bloque+'</urlset>'));
 const slugs = catalogo.map(p=>p.slug).sort();
-writeFileSync(join(landing,'../services/seo-resources.js'), '/* Generated by scripts/herramientas/generar.mjs */\nwindow.AURIX_SEO_RESOURCES = '+JSON.stringify(slugs)+';\n');
+writeFileSync(join(landing,'../services/seo-resources.js'), '/* Generated by scripts/herramientas/generar.mjs */\nwindow.Aurix_SEO_RESOURCES = '+JSON.stringify(slugs)+';\n');
 console.log(catalogo.length+' recursos, '+porId.size+' ideas implementadas, '+rutas.size+' URL en el sitemap, '+medibles.size+' páginas de resultado.');

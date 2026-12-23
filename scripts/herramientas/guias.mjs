@@ -12,18 +12,18 @@ export default [
     relacionados: ['I7','P2']
   },
   {
-    ids: ['D16'], slug: 'aurix-excel-kubera-getquin', grupo: 'Patrimonio', titulo: 'Excel, AURIX, Kubera o getquin para seguir tu patrimonio',
+    ids: ['D16'], slug: 'aurix-excel-kubera-getquin', grupo: 'Patrimonio', titulo: 'Excel, Aurix, Kubera o getquin para seguir tu patrimonio',
     resumen: 'Elige según lo que necesitas seguir: un inventario editable, la evolución y composición de tu patrimonio, un balance con varias entidades o el calendario de dividendos de tu cartera.',
     tabla: {cabeceras:['Si necesitas…','Por dónde empezar','Qué comprobar'],filas:[
       ['Un inventario puntual','Plantilla de Excel','Puedes cambiar categorías, fórmulas y moneda.'],
-      ['Entender el peso de cada activo','AURIX','Registra tus posiciones y consulta cómo cambia el reparto.'],
+      ['Entender el peso de cada activo','Aurix','Registra tus posiciones y consulta cómo cambia el reparto.'],
       ['Separar patrimonios y entidades','Kubera','Comprueba qué estructura y conexiones admite tu plan.'],
       ['Seguir dividendos','getquin','Revisa qué brókeres admite y cómo concilia los cobros.'],
-      ['Conciliar dos fechas','Excel o AURIX','Usa las mismas fechas y separa aportaciones de cambios de valor.']
+      ['Conciliar dos fechas','Excel o Aurix','Usa las mismas fechas y separa aportaciones de cambios de valor.']
     ]},
     metodo: 'Elige dos fechas de cierre y prueba cada opción con los mismos activos, deudas y moneda. Revisa si puedes explicar las diferencias de saldo y cuánto tiempo necesitas para actualizar el registro.',
     articulo: [['Una prueba con dos saldos', 'Con 10.000 en fondos, 5.000 en efectivo y una deuda de 3.000, tu patrimonio neto es 12.000. Si al mes siguiente ingresas 500 de tu sueldo y todo lo demás sigue igual, el patrimonio sube a 12.500. Ese aumento procede del ahorro. Una vista que solo compara los dos saldos podría confundirse con una ganancia de inversión.']],
-    fuente:['AURIX · Plataforma de patrimonio','https://aurixsystem.io/'],
+    fuente:['Aurix · Plataforma de patrimonio','https://aurixsystem.io/'],
     fuentesAdicionales:[['Kubera · Seguimiento patrimonial','https://www.kubera.com/'],['getquin · Seguimiento de cartera','https://www.getquin.com/portfolio-tracker/']],
     relacionados:['T-4','E15']
   }

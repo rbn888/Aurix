@@ -43,7 +43,7 @@ const TOOL = 'https://aurixsystem.io/es/calculadoras/prestamo-personal/';
   ok('1c · se conserva tras recargar el acceso (y en el reenvío del código, que usa la misma función)', m && m.acquisition && m.acquisition.cta === 'hero' && m.acquisition.source === 'x');
   ok('1d · no se guarda la campaña en el dispositivo', !(await storageHasUtm(p)));
   await c.close(); }
-// 2 · X → herramienta → «Probar AURIX»
+// 2 · X → herramienta → «Probar Aurix»
 { const c = await ctx(); const p = await c.newPage();
   await p.goto(TOOL + X, { waitUntil: 'load' });
   await p.click('a.top-cta'); await p.waitForURL(/login\.html/, { timeout: 15000 }); await p.waitForTimeout(800);
