@@ -9,7 +9,7 @@
  * Cada persona es COHERENTE: un precio por activo y por instante alimenta a la
  * vez los snapshots, las filas `asset_values`, el histórico local y el cambio 24 h.
  *
- *   qa14     · el estado de las capturas: 14 posiciones, 5,2 efectivas, Salud 33,
+ *   qa14     · el estado de las capturas: 14 posiciones (13 inversiones), Salud 51 (V3; era 33),
  *              Microsoft 29 %, Bitcoin 22 %, Apple 18 % (top-3 69 %), acciones 51 %,
  *              liquidez 7 %; 44 días de historia.
  *   fresh    · cuenta nueva: un punto, sin servidor.
@@ -208,7 +208,9 @@ for (const E of ENGINES) {
       ok(`${T} ninguna etiqueta del hero repite una etiqueta visible de Salud; todo enlace del hero tiene destino`, ux.dup.length === 0 && ux.links.every(Boolean), JSON.stringify(ux));
       ok(`${T} Tu evolución: titular + ≤2 evidencias`, !r.evo || r.evo.evRows <= 2, JSON.stringify(r.evo));
       if (kind === 'qa14') {
-        ok(`${T} QA · Salud 33`, r.healthVal === '33', r.healthVal);
+        // RE-DECIDIDO (Salud V3, 23-12): reparto de las 13 INVERSIONES (sin liquidez) en escala absoluta,
+        // effN 4,67 ⇒ 100·ln(4,67)/ln 20 = 51 (V2, relativo a N y con la liquidez: 33).
+        ok(`${T} QA · Salud 51`, r.healthVal === '51', r.healthVal);
         // RE-DECIDIDO (§9): el hero publica hechos; «Concentración elevada» queda sólo como etiqueta de Salud (móvil).
         ok(`${T} QA · 2–3 etiquetas de hechos; el hero no repite el titular de las tres mayores`, r.tags.length >= 2 && !r.tags.some(t => t.id === 'tag_conc' || t.id === 'tag_top3'), JSON.stringify(r.tags));
         // RE-DECIDIDO (SPEC previo al cierre §7): el movimiento de cotización sólo de una
