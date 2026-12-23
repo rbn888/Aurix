@@ -89,7 +89,7 @@
     founders: function () { var l = L(), st = S.state || {}, h = headline();
       var n = st.seatNumber, cap = st.capacity || 20;
       var seal = h.key === 'value' ? '<b aria-label="+700 €">+700 €</b><span>' + l.inCourses + '</span>' : '<b>' + l.all + '</b><span>' + l.allCourses + '</span>';
-      var bar = n ? '<div class="seats" style="--n:' + n + '"><div class="seats-head"><b>' + l.seat(n, cap) + '</b><span>' + l.only(cap) + '</span></div><div class="seats-bar" aria-hidden="true">' +
+      var bar = n ? '<div class="seats" data-n="' + n + '" style="--n:' + n + '"><div class="seats-head"><b>' + l.seat(n, cap) + '</b><span>' + l.only(cap) + '</span></div><div class="seats-bar" aria-hidden="true">' +
         Array.apply(null, Array(cap)).map(function (_, i) { return '<i style="--i:' + i + '" class="' + (i < n - 1 ? 'taken' : i === n - 1 ? 'yours' : '') + '"></i>'; }).join('') + '</div></div>' : '';
       var rem = S.cd ? S.cd.current().remaining : (st.inviteMinutes || 900) * 60000;
       return '<div class="center"><span class="eyebrow">' + l.congrats + '</span><h1>' + l.gift2 + '</h1><div class="seal">' + seal + '</div></div>' +
@@ -339,7 +339,16 @@
     });
     return open ? S.cd.visible() : S.cd.revalidate();
   }
+  // Plaza EXCLUSIVA: al emitirse la invitación el servidor aparta SU número; si difiere de la vista previa, se corrige.
+  function repaintSeat() {
+    var n = S.state && S.state.seatNumber, cap = (S.state && S.state.capacity) || 20, box = S.root && S.root.querySelector('.seats');
+    if (!n || !box || Number(box.getAttribute('data-n')) === n) return;
+    box.setAttribute('data-n', n); box.style.setProperty('--n', n);
+    var b = box.querySelector('.seats-head b'); if (b) b.textContent = L().seat(n, cap);
+    box.querySelectorAll('.seats-bar i').forEach(function (el, i) { el.className = i < n - 1 ? 'taken' : i === n - 1 ? 'yours' : ''; });
+  }
   function paint(v) {
+    repaintSeat();
     if (v.kind === 'open' && v.remaining != null) {
       var x = window.AurixPromoCountdown.parts(v.remaining);
       [S.root, S.pill].forEach(function (el) { if (!el) return; el.querySelectorAll('[data-cd]').forEach(function (b) { b.textContent = x[Number(b.getAttribute('data-cd'))]; }); });

@@ -338,5 +338,33 @@ ok('1.9 original: días 0, 1, 8 … 57 desde el pago',
   ok('10.4 sin plazas no hay invitación aunque queden horas', !F.invitation(T0, T0 + H, 'complete').open && !F.invitation(T0, T0 + H, 'all_reserved').open);
 }
 
+// ── 11. Plaza EXCLUSIVA por cuenta (decisión de Rubén, 23-12) ─────────────────────────────────────
+{
+  const L = F.createLedger({ capacities: [3] });
+  const exp = T0 + 15 * H;
+  const a = F.invite(L, 'A', T0, exp + 10 * H), b = F.invite(L, 'B', T0 + 1, exp), c = F.invite(L, 'C', T0 + 2, exp + 10 * H);
+  ok('11.1 cada cuenta recibe SU número al ver la oferta (1, 2, 3)', a.seat.seatNo === 1 && b.seat.seatNo === 2 && c.seat.seatNo === 3);
+  ok('11.2 nadie más ve el mismo número: con todas apartadas no se emite invitación', !F.invite(L, 'D', T0 + 3, exp).ok &&
+     F.invite(L, 'D', T0 + 3, exp).reason === 'all_reserved' && F.seatOffer(L, T0 + 3) === null);
+  ok('11.3 volver a ver la oferta no cambia el número', F.invite(L, 'B', T0 + H, exp).seat.seatNo === 2);
+  ok('11.4 si B deja caducar su invitación, su número 2 pasa a la siguiente cuenta', F.invite(L, 'D', exp + 1, exp + 1 + 15 * H).seat.seatNo === 2);
+  const h = F.hold(L, 'A', T0 + 2 * H);
+  ok('11.5 al aceptar conserva su número y la plaza sigue suya hasta el final de su invitación', h.ok && h.seat.seatNo === 1 &&
+     h.seat.status === 'hold' && h.seat.holdUntil === exp + 10 * H);
+  F.reserve(L, 'A', SUB, T0 + 30 * D, T0 + 3 * H);
+  F.confirm(L, 'A', { amount: 799, subscriptionId: SUB, paidAt: T0 + 30 * D }, T0 + 30 * D);
+  ok('11.6 en la prueba y como fundador sigue siendo el nº 1', L.seats.A.seatNo === 1 && L.seats.A.status === 'confirmed');
+  F.lose(L, 'A', T0 + 60 * D, 'canceled');
+  ok('11.7 una plaza confirmada perdida conserva su número y no se reutiliza', F.lowestFree(L, T0 + 60 * D) !== 1);
+  F.expireHolds(L, T0 + 61 * D);
+  ok('11.8 al limpiar, las invitaciones caducadas quedan «expired» y no ocupan plaza', L.seats.C.status === 'expired' && F.occupancy(L, T0 + 61 * D).invited === 0);
+  const L2 = F.createLedger({ capacities: [2] });
+  const forever = F.invite(L2, 'X', T0, null);
+  ok('11.9 «sin caducidad»: la plaza queda apartada mientras dure la promoción', forever.seat.holdUntil === Infinity && F.occupancy(L2, T0 + 999 * D).total === 1);
+  ok('11.10 el número que se ofrece es el libre más bajo, no «ocupadas + 1»', (() => { const L3 = F.createLedger({ capacities: [5] });
+    F.invite(L3, 'p', T0, T0 + H); F.invite(L3, 'q', T0, T0 + 10 * H); F.invite(L3, 'r', T0, T0 + 10 * H);
+    return F.seatOffer(L3, T0 + 2 * H).number === 1 && F.occupancy(L3, T0 + 2 * H).total === 2; })());
+}
+
 console.log('\n' + (fail === 0 ? 'PASS' : 'FAIL') + ' — ' + pass + ' passed, ' + fail + ' failed');
 process.exit(fail === 0 ? 0 : 1);

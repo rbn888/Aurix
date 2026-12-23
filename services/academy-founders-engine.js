@@ -69,12 +69,20 @@
     if (!s) return false;
     if (s.status === 'confirmed' || s.status === 'lost') return true;          // histórico: nunca vuelve al cupo
     if (s.status === 'reserved') return true;
-    if (s.status === 'hold') return now < s.holdUntil;
+    if (s.status === 'hold' || s.status === 'invited') return now < s.holdUntil;   // apartada por invitación o retenida
     return false;
   }
 
+  // Número libre más bajo de la capacidad acumulada (espejo de academy.lowest_free_seat).
+  function lowestFree(L, now) {
+    var cap = capacity(L), used = {};
+    Object.keys(L.seats).forEach(function (u) { var s = L.seats[u]; if (isLive(s, now) && s.seatNo) used[s.seatNo] = true; });
+    for (var n = 1; n <= cap; n++) if (!used[n]) return n;
+    return null;
+  }
+
   function occupancy(L, now) {
-    var o = { confirmed: 0, lost: 0, reserved: 0, hold: 0, total: 0 };
+    var o = { confirmed: 0, lost: 0, reserved: 0, hold: 0, invited: 0, total: 0 };
     Object.keys(L.seats).forEach(function (u) {
       var s = L.seats[u];
       if (!isLive(s, now)) return;
@@ -88,7 +96,7 @@
   function cohortState(L, now) {
     var o = occupancy(L, now), cap = capacity(L);
     if (o.total < cap) return 'open';
-    return (o.reserved + o.hold) > 0 ? 'all_reserved' : 'complete';
+    return (o.reserved + o.hold + o.invited) > 0 ? 'all_reserved' : 'complete';
   }
 
   function note(L, now, userId, what) { L.log.push({ at: now, user: userId, what: what }); }
@@ -101,14 +109,35 @@
   }
 
   // Antes de abrir Stripe. Una por cuenta. Nunca reingreso tras perder una plaza confirmada.
+  // Emitir la invitación = apartar a esa cuenta la plaza libre más baja hasta su caducidad (plaza EXCLUSIVA;
+  // decisión de Rubén, 23-12). Sin hueco no se emite nada. Espejo de academy.offer_open.
+  function invite(L, userId, now, expiresAt) {
+    var s = L.seats[userId];
+    if (s && s.status === 'lost') return { ok: false, reason: 'former_founder' };
+    if (s && isLive(s, now)) return { ok: true, seat: s, already: true };
+    var no = lowestFree(L, now);
+    if (no == null) return { ok: false, reason: cohortState(L, now) };
+    L.seats[userId] = { status: 'invited', tanda: L.openTandas, at: now, seatNo: no,
+                        holdUntil: expiresAt == null ? Infinity : expiresAt };
+    note(L, now, userId, 'invited');
+    maybeAlert(L, now);
+    return { ok: true, seat: L.seats[userId] };
+  }
+
   function hold(L, userId, now) {
     var s = L.seats[userId];
     if (s && s.status === 'lost') return { ok: false, reason: 'former_founder' };
     if (s && (s.status === 'confirmed' || s.status === 'reserved')) return { ok: true, seat: s, already: true };
     if (s && s.status === 'hold' && now < s.holdUntil) return { ok: true, seat: s, already: true };
+    if (s && s.status === 'invited' && now < s.holdUntil) {
+      // Su plaza apartada: retención hasta el final de su invitación (al menos 30 min para pagar). Mismo número.
+      s.status = 'hold'; s.holdUntil = Math.max(now + HOLD_MS, s.holdUntil === Infinity ? now + HOLD_MS : s.holdUntil);
+      note(L, now, userId, 'hold');
+      return { ok: true, seat: s };
+    }
     var st = cohortState(L, now);
     if (st !== 'open') return { ok: false, reason: st };
-    L.seats[userId] = { status: 'hold', tanda: L.openTandas, at: now, holdUntil: now + HOLD_MS };
+    L.seats[userId] = { status: 'hold', tanda: L.openTandas, at: now, holdUntil: now + HOLD_MS, seatNo: lowestFree(L, now) };
     note(L, now, userId, 'hold');
     maybeAlert(L, now);
     return { ok: true, seat: L.seats[userId] };
@@ -124,6 +153,7 @@
     var holding = s && s.status === 'hold' && now < s.holdUntil;
     if (!holding && cohortState(L, now) !== 'open') return { ok: false, reason: 'no_seat_needs_reconciliation' };
     L.seats[userId] = { status: 'reserved', tanda: holding ? s.tanda : L.openTandas, at: now,
+                        seatNo: holding ? s.seatNo : lowestFree(L, now),
                         subscriptionId: subscriptionId, trialEnd: trialEnd };
     note(L, now, userId, 'reserved');
     maybeAlert(L, now);
@@ -162,7 +192,7 @@
   function expireHolds(L, now) {
     Object.keys(L.seats).forEach(function (u) {
       var s = L.seats[u];
-      if (s.status === 'hold' && now >= s.holdUntil) { s.status = 'expired'; note(L, now, u, 'hold_expired'); }
+      if ((s.status === 'hold' || s.status === 'invited') && now >= s.holdUntil) { note(L, now, u, s.status + '_expired'); s.status = 'expired'; }
     });
   }
 
@@ -383,9 +413,9 @@
   // Plaza que se le ofrece: la siguiente libre de la tanda abierta («Plaza 5 de 20»). Es el número REAL de
   // ocupación (confirmadas, reservas y retenciones vigentes) + 1; sin cupo, no hay número que ofrecer.
   function seatOffer(L, now) {
-    var cap = capacity(L), occ = occupancy(L, now).total;
-    if (occ >= cap) return null;
-    return { number: occ + 1, capacity: cap, remaining: cap - occ };
+    var cap = capacity(L), occ = occupancy(L, now).total, no = lowestFree(L, now);
+    if (occ >= cap || no == null) return null;
+    return { number: no, capacity: cap, remaining: cap - occ };
   }
 
   function cohortCopy(state) {
@@ -399,7 +429,7 @@
     CATALOG: CATALOG, AVAILABLE: AVAILABLE, SCHEDULES: SCHEDULES, CAPACITIES: CAPACITIES,
     createLedger: createLedger, capacity: capacity, occupancy: occupancy, cohortState: cohortState,
     hold: hold, reserve: reserve, confirm: confirm, release: release, lose: lose,
-    expireHolds: expireHolds, openNextTanda: openNextTanda,
+    expireHolds: expireHolds, openNextTanda: openNextTanda, invite: invite, lowestFree: lowestFree,
     grace: grace, firstPaymentAt: firstPaymentAt,
     resolve: resolve, choose: choose,
     catalogTotal: catalogTotal, offerHeadline: offerHeadline, cohortCopy: cohortCopy,
