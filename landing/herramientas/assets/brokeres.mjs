@@ -1,3 +1,4 @@
+import { usoReal, sinUso } from './medicion.mjs';
 // AUR-032 · Intervención 6 · «Cómo sumar el mismo ETF en dos brókeres». Reúne UNIDADES (no importes) de dos cuentas a
 // una fecha de corte común. No convierte divisas, no suma dinero y no elimina duplicados: marca las coincidencias para
 // que la persona decida. Todo ocurre en el navegador; nada se envía.
@@ -98,11 +99,12 @@ function iniciar() {
       })),
     };
   }
+  let tocado = false;   // sólo cuenta como uso un resultado obtenido tras interactuar, no el pintado inicial
   function pintar() {
     try {
       const { filas } = reunir(leer());
       res.replaceChildren();
-      if (!filas.length) { estado.textContent = 'Introduce un saldo para empezar.'; res.hidden = true; return; }
+      if (!filas.length) { sinUso(); estado.textContent = 'Introduce un saldo para empezar.'; res.hidden = true; return; }
       const tabla = document.createElement('table'); const cab = tabla.createTHead().insertRow(); const nombres = [...raiz.querySelectorAll('fieldset[data-broker]')].map(f => f.dataset.broker);
       const etiquetas = ['Activo', ...nombres.map(n => 'Bróker ' + n), 'Unidades totales'];
       etiquetas.forEach(h => { const th = document.createElement('th'); th.scope = 'col'; th.textContent = h; cab.append(th); });
@@ -114,11 +116,13 @@ function iniciar() {
       }
       const envoltura = document.createElement('div'); envoltura.className = 'scroll'; envoltura.append(tabla);
       res.append(envoltura, notas); res.hidden = false; estado.textContent = '';
-    } catch (e) { res.replaceChildren(); res.hidden = true; estado.textContent = e.message; }
+      if (tocado) usoReal();
+    } catch (e) { sinUso(); res.replaceChildren(); res.hidden = true; estado.textContent = e.message; }
   }
-  raiz.addEventListener('input', pintar);
+  raiz.addEventListener('input', () => { tocado = true; pintar(); });
   raiz.addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;
+    tocado = true;
     if (b.matches('[data-anadir]')) { const fs = b.closest('fieldset'); const fila = nuevaFila(); fs.querySelector('[data-filas]').append(fila); renumerar(); fila.querySelector('[data-activo]').focus(); pintar(); }
     else if (b.matches('[data-quitar]')) { const fs = b.closest('fieldset'); b.closest('[data-fila-pos]').remove(); if (!fs.querySelector('[data-fila-pos]')) fs.querySelector('[data-filas]').append(nuevaFila()); renumerar(); fs.querySelector('[data-anadir]').focus(); pintar(); }
     else if (b.matches('[data-vaciar]')) { raiz.querySelectorAll('[data-filas]').forEach(c => c.replaceChildren(nuevaFila())); renumerar(); pintar(); raiz.querySelector('[data-activo]').focus(); }

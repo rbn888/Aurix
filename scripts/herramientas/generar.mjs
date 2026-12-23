@@ -1,4 +1,4 @@
-import {mkdirSync, readFileSync, writeFileSync, existsSync} from 'node:fs';
+import {mkdirSync, readFileSync, writeFileSync, existsSync, rmSync} from 'node:fs';
 import {dirname, join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import comunes from './patrimonio.mjs';
@@ -36,6 +36,9 @@ const etiquetaPais = p => paises[p.pais] || 'Todos los países';
 const idiomaDe = p => p.pais ? 'es-' + p.pais : 'es';
 const tipoDe = p => p.tipo || (p.descarga ? 'plantillas' : ({D:'comparar', F:'fiscalidad', E:'conversores', G:'guias'}[p.ids[0][0]] || (p.calcular ? 'calculadoras' : 'guias')));
 const rutaDe = p => indiceDe(p) + tipoDe(p) + '/' + p.slug + '/';
+// Medición A · «página de resultado» de cada herramienta que calcula (ver landing/herramientas/assets/medicion.mjs).
+const medirDe = p => hub + 'r/' + p.slug + (p.pais ? '-' + String(p.pais).toLowerCase() : '') + '/';
+const medibles = new Map();
 const agrupar = (lista, clave) => {
   const grupos = new Map();
   for (const p of lista) {
@@ -377,7 +380,13 @@ for (const p of catalogo) {
     afin.length?'<section><h2>Recursos relacionados</h2>'+tarjetas(afin)+'</section>':''
   ].filter(Boolean).join('\n');
   const formula = p.interactiva ? "import '"+assets+p.interactiva.modulo+"';\n" : p.calcular ? "import {cuota, futuro} from '"+assets+"calculo.mjs';\nimport {activar} from '"+assets+"interaccion.mjs';\nactivar("+p.calcular.toString()+(comparadores[p.slug]?", "+JSON.stringify(comparadores[p.slug]):"")+");\n" : '';
-  const script = '<script type="module">\n'+formula+"document.querySelectorAll('[data-cta]').forEach(a => a.addEventListener('click', () => window.va?.('event', { name: 'cta_aurix', data: { recurso: location.pathname, lugar: a.dataset.cta } })));\n</script>";
+  if (p.calcular || p.interactiva) {
+    const m = medirDe(p);
+    if (medibles.has(m)) throw Error('Página de resultado duplicada: ' + m);
+    medibles.set(m, ruta);
+  }
+  const marca = (p.calcular || p.interactiva) ? "document.documentElement.dataset.medir = '" + medirDe(p) + "';\n" : '';
+  const script = '<script type="module">\n'+marca+formula+"document.querySelectorAll('[data-cta]').forEach(a => a.addEventListener('click', () => window.va?.('event', { name: 'cta_aurix', data: { recurso: location.pathname, lugar: a.dataset.cta } })));\n</script>";
   const pil = PILOTOS[p.slug] || {};
   pagina({ruta,titulo:pil.titulo||p.titulo,resumen:pil.resumen||p.resumen,idioma:idiomaDe(p),migas,cuerpo,schema:(p.calcular||p.interactiva)?'WebApplication':'Article',script,ir:p.slug,tituloSeo:pil.tituloSeo});
 }
@@ -423,8 +432,17 @@ for (const pais of Object.keys(paises)) {
 pagina({ruta:metodologia,titulo:'Metodología y fuentes',resumen:'Cómo prepara AURIX las herramientas financieras, qué representan sus resultados y dónde consultar el dato oficial.',migas:[...inicio,['Metodología',metodologia]],cuerpo:`
 <section class="article"><h2>De la pregunta al cálculo</h2><p>Cada herramienta indica los datos de entrada, su unidad y los supuestos que afectan al resultado. Los campos se abren con un ejemplo para que puedas reproducirlo. La fórmula del ejemplo y la que se ejecuta al editar los campos son la misma.</p>
 <h3>País, fuente y fecha</h3><p>El equipo de AURIX edita este catálogo. Cada recurso identifica su fuente y, cuando corresponde, el país o ejercicio aplicable. Las tasas de ejemplo sirven para explorar escenarios. Para reproducir una oferta, utiliza los importes, el calendario y las condiciones de tu contrato. En las unidades indexadas, consulta el valor oficial de la fecha de tu operación.</p>
-<h3>Qué datos salen del navegador</h3><p>Las calculadoras operan en tu dispositivo. Los importes, ingresos y deudas que escribes se quedan en la página. Los enlaces a la aplicación identifican el recurso de origen. Las plantillas se descargan para que guardes tus cuentas donde elijas.</p>
+<h3>Qué datos salen del navegador</h3><p>Las calculadoras operan en tu dispositivo. Los importes, ingresos y deudas que escribes se quedan en la página. Solo contamos, de forma agregada y sin ningún dato tuyo, que una herramienta se ha usado. Los enlaces a la aplicación identifican el recurso de origen. Las plantillas se descargan para que guardes tus cuentas donde elijas.</p>
 <h3>Interpretación y correcciones</h3><p>Los resultados son educativos y no constituyen asesoramiento financiero o fiscal. Las condiciones de tu entidad, los redondeos y tu situación personal pueden cambiar el resultado real. Si encuentras una diferencia, envía el enlace, el supuesto y el resultado esperado mediante ${enlace('https://app.aurixsystem.io/support.html?lang=es','soporte de AURIX')}. Utiliza cifras de ejemplo.</p></section>`});
+
+// Páginas de resultado: sin contenido, fuera del sitemap y del índice de buscadores; sólo cargan la analítica de
+// Vercel para que el uso real cuente como una visita a /herramientas/r/<id>/. Se regeneran enteras en cada ejecución.
+rmSync(join(landing, hub, 'r'), { recursive: true, force: true });
+for (const [m, ruta] of medibles) {
+  mkdirSync(join(landing, m), { recursive: true });
+  writeFileSync(join(landing, m, 'index.html'), '<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="robots" content="noindex,nofollow">' +
+    '<link rel="canonical" href="' + dominio + ruta + '"><title>Resultado</title><script defer src="/_vercel/insights/script.js"></script></head><body></body></html>\n');
+}
 
 const sitemap = join(landing,'sitemap.xml');
 const anterior = readFileSync(sitemap,'utf8').replace(/\s*<!-- herramientas:inicio -->[\s\S]*?<!-- herramientas:fin -->/,'');
@@ -432,4 +450,4 @@ const bloque = '  <!-- herramientas:inicio -->\n'+[...rutas].sort().map(r=>'  <u
 writeFileSync(sitemap,anterior.replace(/\s*<\/urlset>/,'\n'+bloque+'</urlset>'));
 const slugs = catalogo.map(p=>p.slug).sort();
 writeFileSync(join(landing,'../services/seo-resources.js'), '/* Generated by scripts/herramientas/generar.mjs */\nwindow.AURIX_SEO_RESOURCES = '+JSON.stringify(slugs)+';\n');
-console.log(catalogo.length+' recursos, '+porId.size+' ideas implementadas, '+rutas.size+' URL en el sitemap.');
+console.log(catalogo.length+' recursos, '+porId.size+' ideas implementadas, '+rutas.size+' URL en el sitemap, '+medibles.size+' páginas de resultado.');

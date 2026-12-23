@@ -34,6 +34,7 @@
 </main>
 <footer><div class="wrap"><a class="brand" href="/">AURIX</a><a href="/herramientas/metodologia/">Metodología y fuentes</a><a href="https://app.aurixsystem.io/privacy.html?lang=es">Privacidad</a><a href="https://app.aurixsystem.io/support.html?lang=es">Contacto</a></div></footer>
 <script type="module">
+document.documentElement.dataset.medir = '/herramientas/r/convertir-uva-a-pesos-ar/';
 import {cuota, futuro} from '/herramientas/assets/calculo.mjs';
 import {activar} from '/herramientas/assets/interaccion.mjs';
 activar((unidades, importe, cotizacion) => [['Valor en pesos de las unidades indicadas', unidades * cotizacion, 'dinero'], ['Unidades equivalentes al importe en pesos', importe / cotizacion, 'unidades']]);

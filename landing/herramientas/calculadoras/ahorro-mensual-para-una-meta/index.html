@@ -36,6 +36,7 @@
 </main>
 <footer><div class="wrap"><a class="brand" href="/">AURIX</a><a href="/herramientas/metodologia/">Metodología y fuentes</a><a href="https://app.aurixsystem.io/privacy.html?lang=es">Privacidad</a><a href="https://app.aurixsystem.io/support.html?lang=es">Contacto</a></div></footer>
 <script type="module">
+document.documentElement.dataset.medir = '/herramientas/r/ahorro-mensual-para-una-meta/';
 import {cuota, futuro} from '/herramientas/assets/calculo.mjs';
 import {activar} from '/herramientas/assets/interaccion.mjs';
 activar((meta,inicial,meses,tipo)=>[['Aportación mensual necesaria',Math.max(0,meta-futuro(inicial,0,tipo/100,meses))/futuro(0,1,tipo/100,meses),'dinero-minimo']]);

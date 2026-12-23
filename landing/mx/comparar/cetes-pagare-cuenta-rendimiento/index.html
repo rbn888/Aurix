@@ -39,6 +39,7 @@
 </main>
 <footer><div class="wrap"><a class="brand" href="/">AURIX</a><a href="/herramientas/metodologia/">Metodología y fuentes</a><a href="https://app.aurixsystem.io/privacy.html?lang=es">Privacidad</a><a href="https://app.aurixsystem.io/support.html?lang=es">Contacto</a></div></footer>
 <script type="module">
+document.documentElement.dataset.medir = '/herramientas/r/cetes-pagare-cuenta-rendimiento-mx/';
 import {cuota, futuro} from '/herramientas/assets/calculo.mjs';
 import {activar} from '/herramientas/assets/interaccion.mjs';
 activar((capital, dias, cetes, pagare, cuenta) => [['Interés de CETES', capital * cetes / 100 * dias / 360, 'dinero'], ['Interés del pagaré', capital * pagare / 100 * dias / 360, 'dinero'], ['Interés de la cuenta', capital * Math.expm1(Math.log1p(cuenta / 100) * dias / 365), 'dinero']], {"filas":[0,1,2],"nombres":["los CETES","el pagaré","la cuenta"],"mejor":"mayor"});

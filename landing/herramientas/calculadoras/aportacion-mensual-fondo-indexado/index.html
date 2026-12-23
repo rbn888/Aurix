@@ -36,6 +36,7 @@
 </main>
 <footer><div class="wrap"><a class="brand" href="/">AURIX</a><a href="/herramientas/metodologia/">Metodología y fuentes</a><a href="https://app.aurixsystem.io/privacy.html?lang=es">Privacidad</a><a href="https://app.aurixsystem.io/support.html?lang=es">Contacto</a></div></footer>
 <script type="module">
+document.documentElement.dataset.medir = '/herramientas/r/aportacion-mensual-fondo-indexado/';
 import {cuota, futuro} from '/herramientas/assets/calculo.mjs';
 import {activar} from '/herramientas/assets/interaccion.mjs';
 activar((a,n,r,c)=>[['Capital proyectado',futuro(0,a,r/100-(1+r/100)*(c/100),n*12),'dinero'],['Total aportado',a*n*12,'dinero']]);
