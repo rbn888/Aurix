@@ -7675,7 +7675,7 @@ const T = {
     wspl_share_reached:   'de la meta · objetivo alcanzado',
     wspl_m_surplus:       'Excedente',
     wspl_m_expenses:      'Gastos',
-    wspl_m_outflows:      'Salidas',
+    wspl_m_outflows:      'Gastos y ahorro',
     wspl_m_pending:       'Pendiente',
     wspl_m_collected:     'Cobrado',
     wspl_m_units:         'Inmuebles',
@@ -11498,7 +11498,7 @@ const T = {
     wspl_share_reached:   'of the goal · goal reached',
     wspl_m_surplus:       'Surplus',
     wspl_m_expenses:      'Expenses',
-    wspl_m_outflows:      'Outflows',
+    wspl_m_outflows:      'Spending & saving',
     wspl_m_pending:       'Pending',
     wspl_m_collected:     'Collected',
     wspl_m_units:         'Properties',
@@ -33574,11 +33574,15 @@ function _wsBudgetTopHtml(inp) {
   const chev = '<svg class="wsbud-kpi-go" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.5L10.5 8 6 12.5"/></svg>';
   const kpi = (mode, accent, lbl, val, cls, act) => `<button type="button" class="wsbud-kpi is-btn${mode === 'all' ? ' is-main' : ''}" ${accent} data-wsbud-open="${mode}" aria-haspopup="dialog" aria-label="${esc(lbl + ': ' + val + '. ' + act)}">`
     + `<i>${esc(lbl)}</i><b${cls ? ` class="${cls}"` : ''}>${esc(val)}</b>${chev}</button>`;
+  // Sin una sola cifra declarada, los tres ceros se pintan NEUTROS: un «0,00» verde o rosa se lee
+  // como un resultado, y todavía no hay ninguno. Y cuando las salidas incluyen ahorro o inversión,
+  // la cifra no se llama «Gastos»: el mismo nombre que ya usa «Tus planes» para esa suma.
+  const empty = !(Number(res.income) > 0) && !(Number(res.expenses) > 0);
   return `
-    <div class="wsbud-top">
+    <div class="wsbud-top"${empty ? ' data-wsbud-empty="1"' : ''}>
       <div class="wsbud-kpis">
         ${kpi('income', 'data-ws-accent="in"', t('wstool_bud_income_t'), (res.incomeEstimated ? '≈ ' : '') + _wsMoney(res.income), '', t('wsbud_kpi_edit_in'))}
-        ${kpi('expense', 'data-ws-accent="out"', t('wstool_bud_expenses_t'), _wsMoney(res.expenses), '', t('wsbud_kpi_edit_out'))}
+        ${kpi('expense', 'data-ws-accent="out"', t(Number(res.saved) > 0 ? 'wspl_m_outflows' : 'wstool_bud_expenses_t'), _wsMoney(res.expenses), '', t('wsbud_kpi_edit_out'))}
         ${kpi('all', 'data-ws-accent="info"', t('wstool_bud_avail'), _wsMoney(res.free), res.free < 0 ? 'is-neg' : 'is-pos', t('wsbud_kpi_edit_all'))}
       </div>
     </div>`;
