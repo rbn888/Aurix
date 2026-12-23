@@ -6212,7 +6212,10 @@ const T = {
     // estructural). Lo sustituye un índice que se llama por lo que mide de verdad.
     intel_h_no_positions: 'Aún no hay patrimonio que analizar',
     intel_h_coverage:     'Datos insuficientes',
-    intel_h_two_positions:'Todo depende de dos posiciones',
+    intel_h_two_positions:'Dos inversiones',
+    intel_h_no_investments:'Todo en liquidez',
+    intel_h_fund_single:  'Todo en un fondo',
+    intel_h_fund_few:     'Pocas inversiones',
     intel_h_d_empty:      'Añade tu primera posición y Aurix empezará a leer tu estructura.',
     intel_h_note_deliberate: 'Marcaste esta concentración como deliberada.',
     intel_disp_title:      'Dispersión de pesos',
@@ -6220,7 +6223,7 @@ const T = {
     intel_disp_na_single:  'Con una sola posición valorable no hay reparto que publicar como cifra.',
     intel_disp_na_uncert:  'Hay una posición que Aurix no puede valorar, así que no publica el índice sobre un patrimonio incompleto.',
     intel_disp_na_generic: 'Aurix todavía no puede medir el reparto con rigor.',
-    intel_disp_depth:      'Mide cómo se reparte el peso entre tus posiciones. No es una nota ni una medida de riesgo: sector, geografía, correlación y divisa no son medibles todavía.',
+    intel_disp_depth:      'Mide cómo se reparten tus inversiones, sin contar la liquidez: llega a 100 con el equivalente a 20 inversiones del mismo peso (una referencia elegida). No es una nota ni una medida de riesgo: sector, geografía, correlación y divisa no son medibles todavía.',
     // Estados de «qué importa ahora». Emergen de los datos y del contexto, no de
     // una rotación de frases, y ninguno afirma urgencia sin un hecho material.
     // A2 · TRAZABILIDAD — si Aurix dice que ha visto N cosas, tiene que poder
@@ -6432,12 +6435,13 @@ const T = {
     intv18_health_measures: 'La puntuación, de 0 a 100, mide cómo se reparte el peso entre tus posiciones: cuanto más alta, mejor repartido.',
     // SALUD · lectura y etiquetas: salen del ESTADO de Salud y de la concentración
     // que ya calcula su modelo. Sin activos, sin cifras, sin tecnicismos.
-    intv19_h_read_few:     'Gran parte del peso depende de pocas posiciones.',
-    intv19_h_read_uneven:  'El reparto todavía depende de algunas posiciones principales.',
-    intv19_h_read_spread:  'El peso está distribuido sin una dependencia dominante.',
-    intv19_h_read_single:  'Todo el peso depende de una sola posición.',
+    intv19_h_read_few:     'Tus inversiones dependen sobre todo de pocas posiciones.',
+    intv19_h_read_uneven:  'Tus inversiones aún dependen de algunas posiciones principales.',
+    intv19_h_read_spread:  'Tus inversiones están repartidas, sin una posición dominante.',
+    intv19_h_read_single:  'Todas tus inversiones están en una sola posición.',
+    intv943_h_read_fund:   'Un fondo ya reparte por dentro; Aurix no ve su contenido, así que no lo juzga.',
     intv941_h_read_allcash: 'Aún no hay inversiones que repartir.',
-    intv19_h_read_two:     'Todo el peso se reparte entre dos posiciones.',
+    intv19_h_read_two:     'Tus inversiones se reparten entre dos posiciones.',
     intv19_h_read_none:    'Aurix necesita posiciones valoradas para evaluar el reparto.',
     intv19_h_tag_conc:     'Concentración elevada',
     intv19_h_tag_div:      'Diversificación limitada',
@@ -10381,7 +10385,10 @@ const T = {
     // ── AURIX INTELLIGENCE ─────────────────────────────────────────────────────────────
     intel_h_no_positions: 'Nothing to analyse yet',
     intel_h_coverage:     'Insufficient data',
-    intel_h_two_positions:'Everything rests on two positions',
+    intel_h_two_positions:'Two investments',
+    intel_h_no_investments:'All in cash',
+    intel_h_fund_single:  'All in one fund',
+    intel_h_fund_few:     'Few investments',
     intel_h_d_empty:      'Add your first position and Aurix will start reading your structure.',
     intel_h_note_deliberate: 'You marked this concentration as deliberate.',
     intel_disp_title:      'Weight dispersion',
@@ -10389,7 +10396,7 @@ const T = {
     intel_disp_na_single:  'With a single valuable position there is no spread to publish as a figure.',
     intel_disp_na_uncert:  'One position cannot be valued, so Aurix will not publish the index over an incomplete portfolio.',
     intel_disp_na_generic: 'Aurix cannot measure the spread rigorously yet.',
-    intel_disp_depth:      'It measures how weight is spread across your positions. It is not a grade or a risk measure: sector, geography, correlation and currency are not measurable yet.',
+    intel_disp_depth:      'It measures how your investments are spread, cash excluded: it reaches 100 at the equivalent of 20 equally weighted investments (a chosen reference). It is not a grade or a risk measure: sector, geography, correlation and currency are not measurable yet.',
     intel_see_changes:     n => `${n === 1 ? 'See change' : 'See changes'} ↓`,
     intel_see_history:     n => `${n} ${n === 1 ? 'change already reviewed' : 'changes already reviewed'} · See the history ↓`,
     intel_now_novelty:     'There is something new in your wealth',
@@ -10530,12 +10537,13 @@ const T = {
     intcc_dim_growth: 'Growth',        // INT.07 — the founder's five conceptual dimensions
     intv16_axis_not_measured: 'Aurix cannot measure it yet',
     intv18_health_measures: 'The score, from 0 to 100, measures how weight is spread across your positions: the higher, the better spread.',
-    intv19_h_read_few:     'Much of the weight depends on a few positions.',
-    intv19_h_read_uneven:  'The split still leans on a few main positions.',
-    intv19_h_read_spread:  'Weight is spread with no dominant dependency.',
-    intv19_h_read_single:  'All the weight depends on a single position.',
+    intv19_h_read_few:     'Your investments rely mostly on a few positions.',
+    intv19_h_read_uneven:  'Your investments still lean on a few main positions.',
+    intv19_h_read_spread:  'Your investments are spread, with no dominant position.',
+    intv19_h_read_single:  'All your investments are in a single position.',
+    intv943_h_read_fund:   'A fund already spreads inside; Aurix cannot see its holdings, so it does not judge it.',
     intv941_h_read_allcash: 'No investments to spread yet.',
-    intv19_h_read_two:     'All the weight is split between two positions.',
+    intv19_h_read_two:     'Your investments are split between two positions.',
     intv19_h_read_none:    'Aurix needs valued positions to assess the split.',
     intv19_h_tag_conc:     'High concentration',
     intv19_h_tag_div:      'Limited diversification',
@@ -46306,50 +46314,101 @@ function _aurixIntelCtxPush() {
 // definicional —todo depende de ella— y eso sí se puede decir. Con cobertura
 // limitada se dice QUÉ la limita. Con cero posiciones, que todavía no hay nada
 // que analizar.
-const _AURIX_INTEL_HEALTH_STATES = Object.freeze(['no_positions', 'single_position',
+const _AURIX_INTEL_HEALTH_STATES = Object.freeze(['no_positions', 'no_investments', 'single_position', 'two_positions',
   'coverage_limited', 'weight_in_few', 'weight_uneven', 'weight_spread']);
 const _AURIX_INTEL_HEALTH_BANDS = Object.freeze({ few: 40, spread: 60 });
-function _aurixIntelHealth(div, snap, model, ctx) {
-  const out = { metric: 'weight_dispersion', state: 'no_positions',
+// SALUD V3 · el reparto de las INVERSIONES (sin liquidez) sobre el MISMO universo que
+// Factores. Sólo pesos: el guard de valoración lo aplica `_aurixIntelHealth` con `div`.
+function _aurixIntelInvestedMix() {
+  const out = { available: false, n: 0, effectiveN: null, hhi: null, liquidityW: null, anyFund: false };
+  // Sin el owner del universo (llamadores puros) se dice: `_aurixIntelHealth` cae a `div`.
+  if (typeof _intv6Universe !== 'function') return Object.assign(out, { noUniverse: true });
+  try {
+    const U = _intv6Universe();
+    if (!U || !U.W || !(U.W.total > 0)) return out;
+    const rows = (U.invested || []).filter(r => r && Number.isFinite(r.usd) && r.usd > 0);
+    const tot = rows.reduce((t, r) => t + r.usd, 0);
+    out.available = true; out.n = rows.length;
+    out.liquidityW = Number.isFinite(U.liquidity && U.liquidity.w) ? U.liquidity.w : 0;
+    out.anyFund = rows.some(r => r.a && (r.a.type === 'etf' || r.a.type === 'fund'));
+    if (rows.length && tot > 0) {
+      let hhi = 0; for (const r of rows) { const w = r.usd / tot; hhi += w * w; }
+      if (hhi > 0 && Number.isFinite(hhi)) { out.hhi = +hhi.toFixed(6); out.effectiveN = 1 / hhi; }
+    }
+    return out;
+  } catch (_) { return { available: false, n: 0, effectiveN: null, hhi: null, liquidityW: null, anyFund: false }; }
+}
+function _aurixIntelHealth(div, snap, model, ctx, mix0) {
+  const out = { metric: 'weight_dispersion', metricVersion: 3, state: 'no_positions',
     ring: null, ringPublishable: false,
     confidence: _AURIX_AI_COVERAGE.UNAVAILABLE, reason: 'no_positions',
     components: [], contextNote: null, positions: null, effectiveN: null, topWeightPct: null,
     forbiddenFraming: ['grade', 'quality', 'advice'] };
-  const disp = _aurixIntelDispersion(div, snap);
   const conc = (model && model.concentration) || null;
   const liq = (model && model.liquidity) || null;
   const hasPositions = !!(snap && Number(snap.assetCount) > 0 && Number(snap.totUSD) > 0);
   if (!hasPositions) return out;
 
-  out.positions = (div && Number.isFinite(div.positions)) ? div.positions
-    : (snap ? Number(snap.assetCount) : null);
-  out.effectiveN = (div && Number.isFinite(div.effectiveN)) ? div.effectiveN : null;
   out.topWeightPct = (conc && Number.isFinite(conc.topWeightPct)) ? conc.topWeightPct : null;
 
-  // UNA posición: el extremo definicional, no una incógnita. Pero con el MISMO
-  // guard que la vía de dispersión: si hay una posición que Aurix no puede valorar,
-  // «todo depende de una sola» puede ser falso —la que falta podría pesar más— y
-  // afirmarlo con confianza suficiente sería publicar sobre patrimonio parcial.
+  // ── SALUD V3 (founder 23-12) · EL REPARTO DE TUS INVERSIONES, EN ESCALA ABSOLUTA ──
+  // RE-DECIDE la «propiedad declarada» de V2 (índice RELATIVO a N, liquidez como una
+  // posición más). Tres defectos que el founder vio en pantalla: 100 % liquidez = 0
+  // «Débil»; 60 % liquidez + 40 % BTC = 92 frente a 32 de trece inversiones; y añadir
+  // una posición pequeña BAJABA la nota. V3, con revisión financiera PRE
+  // (COMPUTABLE WITH CONDITIONS):
+  //   · universo = las INVERSIONES de `_intv6Universe` (el de Factores); la liquidez se
+  //     publica aparte y NO puntúa ⇒ ingresar o retirar efectivo no mueve el anillo;
+  //   · anillo = 100·ln(effN)/ln(20), effN = 1/HHI de los pesos dentro de lo invertido.
+  //     El 20 es una REFERENCIA ELEGIDA (convención, no dato derivado) y el anillo NUNCA
+  //     se lee como «% de riesgo diversificado». Bandas 40/60 ⇒ effN 3,3 / 6,0;
+  //   · absoluta: una posición nueva de peso ε baja el HHI (sube el anillo) siempre que
+  //     ε < 2H/(1+H) — no «añadir nunca baja», y así se declara;
+  //   · el guard de valoración es el de siempre y va ANTES de calcular: `div` disponible
+  //     (ninguna posición sin valorar) y cero posiciones no certificables. `_intv21Weights`
+  //     salta en silencio una fila NaN y renormalizaría el resto: por eso no basta él solo.
   const uncertHere = Number((snap && snap.uncertifiablePositions) || 0);
-  if (out.positions === 1 && uncertHere === 0) {
-    out.state = 'single_position'; out.ring = 0; out.ringPublishable = true;
-    out.reason = ''; out.confidence = _AURIX_AI_COVERAGE.SUFFICIENT;
-  } else if (out.positions === 1) {
-    out.state = 'coverage_limited'; out.reason = 'uncertifiable_positions';
+  let mix = mix0;
+  if (mix === undefined) {
+    // Llamadores puros (gates) sin universo: las posiciones de `div` son las inversiones.
+    mix = (typeof _aurixIntelInvestedMix === 'function') ? _aurixIntelInvestedMix() : { noUniverse: true };
+    if (mix && mix.noUniverse) mix = (div && div.status === _AURIX_FACT_STATUS.AVAILABLE)
+      ? { available: true, n: Number(div.positions) || 0, effectiveN: div.effectiveN, liquidityW: 0, anyFund: false } : null;
+  }
+  const divOk = !!(div && div.status === _AURIX_FACT_STATUS.AVAILABLE);
+  if (!divOk || uncertHere > 0 || !mix || !mix.available) {
+    out.state = 'coverage_limited';
+    out.reason = uncertHere > 0 ? 'uncertifiable_positions'
+      : (!divOk ? ((div && (div.reason || div.status)) || 'unavailable') : 'no_invested_mix');
     out.confidence = _AURIX_AI_COVERAGE.PARTIAL;
-  } else if (disp.availability === _AURIX_AI_AVAIL.AVAILABLE) {
-    out.ring = disp.value; out.ringPublishable = true; out.reason = '';
-    out.state = disp.value < _AURIX_INTEL_HEALTH_BANDS.few ? 'weight_in_few'
-      : disp.value >= _AURIX_INTEL_HEALTH_BANDS.spread ? 'weight_spread' : 'weight_uneven';
-    // DOS POSICIONES: estado DEFINICIONAL, como N=1 (ver arriba). Su texto dice el
-    // hecho —cuántas posiciones sostienen el patrimonio— y por eso convive con
-    // cualquier valor del anillo sin contradecirlo. La cifra NO se toca.
-    if (out.positions === 2) out.state = 'two_positions';
-    out.confidence = _AURIX_AI_COVERAGE.SUFFICIENT;
   } else {
-    // No hay anillo, pero SÍ hay algo que decir: qué lo limita.
-    out.state = 'coverage_limited'; out.reason = disp.reason || 'unavailable';
-    out.confidence = _AURIX_AI_COVERAGE.PARTIAL;
+    out.universe = 'investments';
+    out.positions = mix.n;
+    out.effectiveN = Number.isFinite(mix.effectiveN) ? +Number(mix.effectiveN).toFixed(2) : null;
+    out.liquidityW = Number.isFinite(mix.liquidityW) ? mix.liquidityW : null;
+    out.fundExposure = !!mix.anyFund;
+    out.confidence = _AURIX_AI_COVERAGE.SUFFICIENT; out.reason = '';
+    if (mix.n === 0) {
+      // Sólo liquidez: no hay inversiones que repartir. Es una AFIRMACIÓN (no «Sin medir»)
+      // y no lleva anillo: ni un 0 que se lea como «Débil» ni un 100 que lo aplauda.
+      out.state = 'no_investments';
+    } else if (mix.n === 1) {
+      out.state = 'single_position'; out.ring = 0; out.ringPublishable = true;
+    } else if (Number.isFinite(mix.effectiveN) && mix.effectiveN >= 1) {
+      out.ring = Math.round(Math.max(0, Math.min(1, Math.log(mix.effectiveN) / Math.log(20))) * 100);
+      out.ringPublishable = true;
+      out.state = out.ring < _AURIX_INTEL_HEALTH_BANDS.few ? 'weight_in_few'
+        : out.ring >= _AURIX_INTEL_HEALTH_BANDS.spread ? 'weight_spread' : 'weight_uneven';
+      // DOS INVERSIONES: estado DEFINICIONAL; su texto dice el hecho y convive con la cifra.
+      if (mix.n === 2) out.state = 'two_positions';
+    } else {
+      out.state = 'coverage_limited'; out.reason = 'effective_n_unavailable';
+      out.confidence = _AURIX_AI_COVERAGE.PARTIAL;
+    }
+    // FONDOS / ETF (condición de la revisión): un fondo reparte por dentro y Aurix no ve
+    // su contenido. Con alguno entre las inversiones, «una» o «pocas» no se JUZGAN: tono
+    // neutro y sin «Débil»/«A vigilar». La cifra no cambia.
+    out.fundLimited = out.fundExposure && (out.state === 'single_position' || out.state === 'weight_in_few');
   }
   // COBERTURA — baja la confianza, nunca sube el anillo.
   const structCoverage = (model && model.structure && model.structure.coverage) || null;
@@ -46536,7 +46595,8 @@ function _aurixIntelMemory(insights, dispersion, stored, now) {
     // sin cambiar, nadie se enterará — que es exactamente lo correcto.
     seen.push(Object.assign({}, p, { state: 'unobserved', resolvedAt: null }));
   }
-  if (Number.isFinite(dispersion && dispersion.value) && stored && Number.isFinite(stored.dispersion)) {
+  if (Number.isFinite(dispersion && dispersion.value) && stored && Number.isFinite(stored.dispersion)
+      && stored.dispersionV === 3 && dispersion.version === 3) {
     const d = dispersion.value - stored.dispersion;
     if (Math.abs(d) >= 5) changes.push({ kind: 'dispersion_moved', id: 'weight_dispersion',
       dimension: _AURIX_AI_DIM.DIVERSIFICATION, from: stored.dispersion, to: dispersion.value,
@@ -46558,6 +46618,7 @@ function _aurixIntelCommitMemory(memory, dispersion, now, env) {
   return _aurixIntelWriteOwned(_AURIX_INTEL_MEM_KEY, {
     observedAt: Number.isFinite(now) ? now : Date.now(),
     dispersion: Number.isFinite(dispersion && dispersion.value) ? dispersion.value : null,
+    dispersionV: (dispersion && dispersion.version) || null,
     seen: (memory && memory.seen ? memory.seen : []).map(e => ({
       id: e.id, dimension: e.dimension, label: e.label,
       // Aditivo: sin esto, una cobertura que cae no se puede distinguir de una
@@ -46891,8 +46952,12 @@ function _aurixIntel(opts) {
   const div = ('diversification' in o) ? o.diversification
     : ((typeof _aurixEffectiveDiversification === 'function') ? _aurixAiSafe(_aurixEffectiveDiversification) : null);
 
-  const dispersion = _aurixIntelDispersion(div, snap);
   const health = _aurixIntelHealth(div, snap, ai.model, ctx);
+  // SALUD V3 · la memoria compara la MISMA cifra que enseña el anillo, versionada: una
+  // referencia guardada en la escala V2 no se compara (se vuelve a tomar referencia sin
+  // publicar cambio) — un cambio de DEFINICIÓN no es un cambio de cartera.
+  const dispersion = Object.assign(_aurixIntelDispersion(div, snap),
+    { value: (health && health.ringPublishable && Number.isFinite(health.ring)) ? health.ring : null, version: 3 });
   const interpreted = _aurixIntelInterpret(ai.insights, ctx);
   // PRIORIDAD tras interpretar: la relevancia contextual reordena, y lo que ya se
   // ha observado varias veces cede sitio a lo nuevo. Ninguna de las dos cosas
@@ -73378,6 +73443,8 @@ function _intccHealthScore(snap, drivers, intel) {   // eslint-disable-line no-u
   // con su propio texto neutral.
   const STATE_LABEL = {
     no_positions:     'intel_h_no_positions',
+    // SALUD V3 · sólo liquidez: no hay inversiones que repartir (sin anillo, sin juicio).
+    no_investments:   'intel_h_no_investments',
     single_position:  'intel_h_v_weak',
     // DOS POSICIONES no recibe palabra del vocabulario canónico, y es deliberado:
     // con dos nombres la concentración es certificadamente dominante por
@@ -73403,14 +73470,17 @@ function _intccHealthScore(snap, drivers, intel) {   // eslint-disable-line no-u
   return {
     score:   h.ringPublishable ? h.ring : null,
     band:    h.state,
-    tone:    (h.ringPublishable && Number.isFinite(h.ring) && TONED_STATES.includes(h.state)) ? scoreTone(h.ring) : 'neutral',
+    // SALUD V3 · con un fondo/ETF entre «una» o «pocas» inversiones no hay juicio: tono neutro.
+    tone:    (h.ringPublishable && Number.isFinite(h.ring) && TONED_STATES.includes(h.state) && !h.fundLimited) ? scoreTone(h.ring) : 'neutral',
+    fundLimited: !!h.fundLimited,
+    liquidityW: Number.isFinite(h.liquidityW) ? h.liquidityW : null,
     metric:  h.metric,
     // `components` y `explain` SIGUEN publicándose: la metodología no se retira, se
     // retira su DISCLOSURE. Al abrirlo, la columna de Salud se expandía en
     // horizontal y comprimía Inteligencia en una columna estrecha — la composición
     // del hero dejaba de ser aceptable. Quien necesite auditar el índice lo tiene
     // en el contrato del owner y en el gate, no en una card que rompe el hero.
-    label:   t(STATE_LABEL[h.state] || 'intel_h_coverage'),
+    label:   t(h.fundLimited ? (h.state === 'single_position' ? 'intel_h_fund_single' : 'intel_h_fund_few') : (STATE_LABEL[h.state] || 'intel_h_coverage')),
     // ── CHECKPOINT B · EL LIMITADOR, DERIVADO Y NO CALCULADO ─────────────
     // Sale de `h` —la MISMA llamada que produjo la cifra—, así que no puede
     // desmentirla: son los términos del propio índice. Cero umbrales nuevos,
@@ -77058,15 +77128,11 @@ function _intccHealthReading(score, intel) {
     weight_spread:   { read: 'intv19_h_read_spread', tags: ['intv19_h_tag_balanced'] },
     single_position: { read: 'intv19_h_read_single', tags: ['intv19_h_tag_conc'] },
     two_positions:   { read: 'intv19_h_read_two',    tags: ['intv19_h_tag_div'] },
+    no_investments:  { read: 'intv941_h_read_allcash', tags: [] },
   };
   let m = MAP[band] || { read: 'intv19_h_read_none', tags: [] };
-  // v941 · la «única posición» de una cuenta sólo con liquidez no es una concentración:
-  // no hay inversiones que repartir, y «Concentración elevada» sobre efectivo alarmaba en falso.
-  if (band === 'single_position') {
-    try { const U = (typeof _intv6Universe === 'function') ? _intv6Universe() : null;
-      if (U && !(U.invested || []).length && U.liquidity && U.liquidity.w > 0) m = { read: 'intv941_h_read_allcash', tags: [] };
-    } catch (_) {}
-  }
+  // SALUD V3 · fondos: un fondo reparte por dentro; ni «Concentración elevada» ni juicio.
+  if (score && score.fundLimited) m = { read: 'intv943_h_read_fund', tags: [] };
   const tags = m.tags.filter(Boolean).map(k => _intv4T(k)).filter(Boolean).slice(0, 2);
   return { code: MAP[band] ? band : 'insufficient', read: _intv4T(m.read) || '', tags: tags };
 }
@@ -77812,6 +77878,16 @@ function _intccHealthDialHtml(score, esc, mode) {
           <div class="intcc-score-num" aria-hidden="true"><span class="intcc-score-skel"></span></div>
         </div>
         <span class="intcc-health-badge intcc-health-badge--skel" aria-hidden="true"></span>`;
+  }
+  // SALUD V3 · sólo liquidez: no es un dato que falte, es un hecho. Anillo sereno y un
+  // símbolo de efectivo en vez de «—» (que se leía como «sin datos»).
+  if (score && score.band === 'no_investments') {
+    return `
+        <div class="intcc-score-ring is-cash${mode === 'arrive' ? ' is-arrive' : ''}" role="img" aria-label="${esc(score.label)}">
+          ${_intccScoreRingHtml(score)}
+          <div class="intcc-score-num" aria-hidden="true"><svg class="intcc-score-cash" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="6" width="19" height="12" rx="2.5"/><circle cx="12" cy="12" r="2.6"/><path d="M6 9.5v5M18 9.5v5"/></svg></div>
+        </div>
+        <span class="intcc-health-badge is-tone-${esc(score.tone)}${mode === 'arrive' ? ' is-arrive' : ''}">${esc(score.label)}</span>`;
   }
   return `
         <div class="intcc-score-ring${mode === 'arrive' ? ' is-arrive' : ''}">
@@ -79522,7 +79598,10 @@ function _intv21HeroTags(ctx) {
     const top = (ctx.driversItems || [])[0];
     const top1 = top && Number.isFinite(Number(top.pctRaw)) ? Number(top.pctRaw) : null;
     let lvl = null;
-    if (band === 'weight_in_few' || band === 'single_position' || (top1 != null && top1 >= 25)) lvl = 'high';
+    // SALUD V3 · con fondos en «una» o «pocas» inversiones no se afirma concentración, y sin
+    // inversiones (sólo liquidez) tampoco: la etiqueta no puede contradecir a Salud.
+    if (ctx.score && (ctx.score.fundLimited || band === 'no_investments')) lvl = null;
+    else if (band === 'weight_in_few' || band === 'single_position' || (top1 != null && top1 >= 25)) lvl = 'high';
     else if (band === 'weight_uneven') lvl = 'moderate';
     else if (band === 'weight_spread') lvl = 'low';
     if (lvl) cand.push({ id: 'tag_conc', dim: 'concentration', sig: lvl, critical: lvl === 'high', target: 'drivers',
@@ -82078,7 +82157,7 @@ function _renderIntelligenceCommandCenter() {
               cifra, sin umbrales nuevos)—; sin etiquetas y nunca sobre una cifra provisional. */''}
         ${/* F3 · mientras Salud espera los precios, el hueco del motivo se RESERVA: al llegar, la
               cabecera ya no crece (empujaba 65 px toda la página). */''}
-        ${(!_healthWait && score && score.score != null) ? (() => { const r = _intccHealthReading(score, intel); return r.read ? `<p class="intcc-hero-health-why" data-health-read="${esc(r.code)}">${esc(r.read)}</p>` : ''; })() : (_healthWait ? '<p class="intcc-hero-health-why is-reserve" aria-hidden="true"></p>' : '')}
+        ${(!_healthWait && score && (score.score != null || score.band === 'no_investments')) ? (() => { const r = _intccHealthReading(score, intel); return r.read ? `<p class="intcc-hero-health-why" data-health-read="${esc(r.code)}">${esc(r.read)}</p>` : ''; })() : (_healthWait ? '<p class="intcc-hero-health-why is-reserve" aria-hidden="true"></p>' : '')}
         ${/* ── §6 · NADA DEBAJO DEL ESTADO ──────────────────────────────────
               Se pintaban hasta DOS textos más: el detalle de disponibilidad y la
               nota de contexto («Marcaste esta concentración como deliberada»).
@@ -99606,7 +99685,7 @@ function renderAurixSignal() {
   // v884 · «Todo depende de dos posiciones» ya es una frase completa: con «Salud:» delante parecía
   // que «Salud» formaba parte de ella. Va sola. Las palabras sueltas («Equilibrada»…) conservan el rótulo.
   const state = (h2 && h2.band !== 'empty' && h2.band !== 'no_positions' && h2.label)
-    ? (h2.band === 'two_positions' ? h2.label : t('teaserHealthState')(h2.label))
+    ? t('teaserHealthState')(h2.label)   // SALUD V3 · «Dos inversiones» ya no es una frase completa
     : (t('healthScoreEmpty') || '—');
 
   const msgEl = document.getElementById('aurixSignalMsg');

@@ -59,15 +59,14 @@ function ctxWith(extra) {
   const c2 = ctxWith({ _aurixAssessValuationCompleteness: () => ({ complete: true }), _intv6Universe: () => ({ invested: [{ name: 'Bitcoin', w: 0.4 }], liquidity: { w: 0.6 } }) });
   vm.runInContext(fnSrc('_intv872StructureTitle') + '\nthis.S = _intv872StructureTitle;', c2);
   ok('60 % liquidez + una inversión: el porcentaje de siempre', /^intv6_h_liquidity\(60 %\)$/.test(c2.S()), c2.S());
-  const H = ctxWith({ _AURIX_AI_AVAIL: { AVAILABLE: 'a' }, _AURIX_AI_LABEL: { DOMINANT_POSITION: 'd', CONCENTRATED: 'c' },
-    _intv6Universe: () => ({ invested: [], liquidity: { w: 1 } }) });
+  // RE-DECIDIDO (Salud V3, 23-12): «sólo liquidez» ya no es una variante de `single_position`
+  // detectada al leer: es el estado PROPIO `no_investments` del motor (ver AURIX-INTEL-HEALTH-V3).
+  const H = ctxWith({ _AURIX_AI_AVAIL: { AVAILABLE: 'a' }, _AURIX_AI_LABEL: { DOMINANT_POSITION: 'd', CONCENTRATED: 'c' } });
   vm.runInContext(fnSrc('_intccHealthReading') + '\nthis.R = _intccHealthReading;', H);
-  const r = H.R({ band: 'single_position' }, null);
+  const r = H.R({ band: 'no_investments' }, null);
   ok('Salud sobre efectivo: «Aún no hay inversiones que repartir», sin «Concentración elevada»', r.read === 'intv941_h_read_allcash' && r.tags.length === 0, JSON.stringify(r));
-  const H2 = ctxWith({ _AURIX_AI_AVAIL: { AVAILABLE: 'a' }, _AURIX_AI_LABEL: { DOMINANT_POSITION: 'd', CONCENTRATED: 'c' },
-    _intv6Universe: () => ({ invested: [{ name: 'Bitcoin', w: 1 }], liquidity: { w: 0 } }) });
-  vm.runInContext(fnSrc('_intccHealthReading') + '\nthis.R = _intccHealthReading;', H2);
-  ok('una sola INVERSIÓN sigue siendo concentración', H2.R({ band: 'single_position' }, null).read === 'intv19_h_read_single');
+  ok('una sola INVERSIÓN sigue siendo concentración', H.R({ band: 'single_position' }, null).read === 'intv19_h_read_single');
+  ok('con un fondo, ni juicio ni «Concentración elevada»', (function(){ const x = H.R({ band: 'single_position', fundLimited: true }, null); return x.read === 'intv943_h_read_fund' && x.tags.length === 0; })());
   ok('ES y EN declaran los textos nuevos', /intv941_h_allcash:\s+'Toda tu cartera/.test(app) && /intv941_h_allcash:\s+'All of your portfolio/.test(app)
     && /intv941_h_read_allcash: 'Aún no hay/.test(app) && /intv941_h_read_allcash: 'No investments/.test(app));
 }

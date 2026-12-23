@@ -35365,3 +35365,10 @@ body.aurix-skeleton #totalValue.skeleton::after { display: none; }   /* una sola
 /* v941 · los atajos son controles de verdad: 36 px con ratón, 44 px al tacto (eran ~26 px). */
 .aurix-intcc .intv9-whatif .intv9-preset { min-height: 36px; font-size: 13px; }
 @media (pointer: coarse), (max-width: 640px) { .aurix-intcc .intv9-whatif .intv9-preset { min-height: 44px; } }
+
+/* SALUD V3 · sólo liquidez: anillo completo y sereno con el símbolo del efectivo.
+   No es un hueco ni un «sin datos»: es el estado «Todo en liquidez». */
+.intcc-score-ring.is-cash .intcc-score-track { stroke: rgba(120,160,255,0.28); }
+.intcc-score-ring.is-cash .intcc-score-num { color: rgba(170,196,255,0.9); }
+.intcc-score-ring.is-cash .intcc-score-cash { width: 34px; height: 34px; display: block; filter: drop-shadow(0 0 10px rgba(77,141,255,0.25)); }
+.intcc-hero .intcc-score-ring.is-cash .intcc-score-cash { width: 42px; height: 42px; }

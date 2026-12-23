@@ -313,7 +313,8 @@ ok('E.1 primera observación: no hay historia y todo es NUEVO',
   first.memory.hasHistory === false && first.memory.seen.every(e => e.state === 'new'));
 ok('E.1b …y NO se anuncia ningún cambio: sin observación previa no hay «desde entonces»',
   first.memory.changeCount === 0 && first.now.state !== 'material_change');
-const storedMem = { observedAt: 1000, dispersion: first.dispersion.value, seen: first.memory.seen.map(e =>
+// Salud V3 · la referencia de dispersión va versionada (una V2 no se compara: ver AURIX-INTEL-HEALTH-V3).
+const storedMem = { observedAt: 1000, dispersion: first.dispersion.value, dispersionV: 3, seen: first.memory.seen.map(e =>
   ({ id: e.id, dimension: e.dimension, label: e.label, firstSeenAt: e.firstSeenAt,
      lastSeenAt: e.lastSeenAt, observations: e.observations })) };
 const second = run(P.concentr, { memory: storedMem });
@@ -1263,7 +1264,8 @@ group('R · Salud V2 · vuelve a llamarse Salud y sigue sin ser una nota');
   const m = (prof) => run(prof).model;
   ok('R.1 con reparto medible publica anillo, estado y confianza',
     (() => { const h = H(div({ positions: 9, hhi: 0.12, effectiveN: 8.33 }), snap({ assetCount: 9 }), m(P.diversified), null);
-      return h.ring === 92 && h.state === 'weight_spread' && h.confidence === 'sufficient'; })());
+      // RE-DECIDIDO (Salud V3): escala absoluta 100·ln(effN)/ln 20 ⇒ effN 8,33 → 71 (V2: 92).
+      return h.ring === 71 && h.state === 'weight_spread' && h.confidence === 'sufficient'; })());
   ok('R.2 UNA posición NO es «sin medir»: es el extremo definicional, y se dice',
     (() => { const h = H(div({ positions: 1, hhi: 1, effectiveN: 1, topWeightPct: 100 }),
         snap({ assetCount: 1 }), m(P.one), null);
@@ -1298,9 +1300,10 @@ group('R · Salud V2 · vuelve a llamarse Salud y sigue sin ser una nota');
     (() => { const exp = H(div({ positions: 5, hhi: 0.49, effectiveN: 2.04, topWeightPct: 68 }),
         snap({ assetCount: 5 }), m(P.concentr), ctxOf({ experience: { value: 'experienced',
           provenance: 'user_answer', answeredAt: 1, purpose: 'explanation_language', changes: 'language' } }));
-      return exp.ring === 26 && exp.state === 'weight_in_few'; })());
+      return exp.ring === 24 && exp.state === 'weight_in_few'; })());   // V3 · effN 2,04 → 24
   ok('R.9 estado y anillo salen de la MISMA magnitud: no pueden contradecirse',
-    (() => { const vals = [[9, 8.33, 'weight_spread'], [5, 2.04, 'weight_in_few'], [4, 2.6, 'weight_uneven']];
+    // V3 · bandas 40/60 ⇒ effN 3,3 / 6,0: el caso «aún depende» pasa a effN 4.
+    (() => { const vals = [[9, 8.33, 'weight_spread'], [5, 2.04, 'weight_in_few'], [5, 4, 'weight_uneven']];
       return vals.every(([n, eff, st2]) => H(div({ positions: n, effectiveN: eff }),
         snap({ assetCount: n }), null, null).state === st2); })());
   ok('R.10 los componentes se publican UNO A UNO, con su disponibilidad',

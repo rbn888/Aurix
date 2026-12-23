@@ -683,11 +683,13 @@ console.log('\n§6 · Salud visible desde el primer activo');
       const st = (hhi, effN) => run('_aurixIntelHealth('
         + JSON.stringify(D({ positions: 2, hhi: hhi, effectiveN: effN, topWeightPct: 75 })) + ','
         + JSON.stringify(S({ assetCount: 2 })) + ', null, null)', c);
-      const a = st(0.625, 1.6);          // 75/25 → índice 60
-      const b = st(0.5, 2);              // 50/50 → índice 100
+      // RE-DECIDIDO (Salud V3, 23-12): escala ABSOLUTA 100·ln(effN)/ln 20 sobre las inversiones
+      // (revisión financiera PRE). El estado sigue siendo definicional con dos.
+      const a = st(0.625, 1.6);          // 75/25 → effN 1,6 → 16
+      const b = st(0.5, 2);              // 50/50 → effN 2 → 23
       const POS = run('JSON.stringify(_AURIX_INTEL_HEALTH_POSITIVE)', c);
       return a.state === 'two_positions' && b.state === 'two_positions'
-        && a.ring === 60 && b.ring === 100 && a.ringPublishable === true
+        && a.ring === 16 && b.ring === 23 && a.ringPublishable === true
         && JSON.parse(POS).indexOf('two_positions') === -1; })(),
     JSON.stringify((() => { const c = makeCtx({});
       return run('_aurixIntelHealth(' + JSON.stringify(D({ positions: 2, hhi: 0.625, effectiveN: 1.6 }))
@@ -697,9 +699,9 @@ console.log('\n§6 · Salud visible desde el primer activo');
         DICT.es.intel_h_v_stable, DICT.es.intel_h_v_balanced];
       const lbl = DICT.es.intel_h_two_positions;
       return !!lbl && !!DICT.en.intel_h_two_positions && w.indexOf(lbl) === -1
-        && /dos posiciones/i.test(lbl); })(),
+        && /dos inversiones/i.test(lbl); })(),   // V3 · habla de TUS INVERSIONES (la liquidez no puntúa)
     JSON.stringify([DICT.es.intel_h_two_positions, DICT.en.intel_h_two_positions]));
-  ok('6.3b3 y en la superficie el anillo y la palabra no se contradicen (50/50 → 100)',
+  ok('6.3b3 y en la superficie el anillo y la palabra no se contradicen (50/50 → 23 en la escala V3)',
     (() => { const even = { assets: [
         { id: 'btc', name: 'Bitcoin', type: 'crypto', qty: 0.5, price: 60000 },
         { id: 'eth', name: 'Ethereum', type: 'crypto', qty: 10, price: 3000 }],
@@ -711,8 +713,8 @@ console.log('\n§6 · Salud visible desde el primer activo');
       const h = render(even).html;
       const t0 = textOf(h);
       return /data-health-state="two_positions"/.test(h)
-        && /100/.test((h.match(/class="intcc-score-val"[^>]*>([^<]*)</) || [, ''])[1])
-        && /dos posiciones/i.test(t0)
+        && /^23$/.test((h.match(/class="intcc-score-val"[^>]*>([^<]*)</) || [, ''])[1])
+        && /dos inversiones/i.test(t0)
         && !/A vigilar|Equilibrada|Estable|Débil/.test(t0)
         && attrs(h, 'class="intcc-chip is-(good)"').length === 0; })(),
     JSON.stringify({ band: 'two_positions',
@@ -827,7 +829,9 @@ console.log('\n§7 · hero · titular, revisiones y orden');
     (() => { const h = render(CUENTA_B).html;
       const band = num(h, /data-health-state="([^"]*)"/);
       const t0 = textOf(h);
-      return band === 'weight_spread'
+      // RE-DECIDIDO (Salud V3): CUENTA B pasa de «repartido» a «aún depende de algunas» —las dos
+      // bandas son POSITIVAS—; lo que se certifica es la coherencia con Salud positiva.
+      return (band === 'weight_spread' || band === 'weight_uneven')
         && !/requiere atención/i.test(t0)
         && /Hay una novedad|Todo revisado|Sin novedades|equilibrio/i.test(t0); })(),
     JSON.stringify({ band: num(render(CUENTA_B).html, /data-health-state="([^"]*)"/),
