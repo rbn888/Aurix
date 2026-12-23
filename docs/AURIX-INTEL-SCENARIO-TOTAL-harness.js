@@ -29,7 +29,7 @@ const ctx = { Math, Number, String, toBase: v => v, matchMedia: () => ({ matches
   _intv21Pct: (v, d) => Number(v).toFixed(d || 0) + '%', _intv4Money: v => Number(v).toFixed(2) + ' $', _intccEsc: s => String(s), _intv4MoneyShort: v => Math.round(v) + '$',
   _intv4T: (k, ...a) => { const T = { intv9_hero_now: 'hoy', intv9_hero_from: v => 'pasaría de ' + v + ' a', intv9_hero_why_asset: (n, w, m, i, up) => n + ' pesa ' + w + (up ? ' sube ' : ' cae ') + m + ' ⇒ ' + i }; const v = T[k]; return typeof v === 'function' ? v(...a) : (v || k); } };
 vm.createContext(ctx);
-vm.runInContext((app.match(/const _INTV5_SIM = [^;]+;/) || [''])[0] + '\n' + ['_intv5SimPct', '_intv9HeroPaint', '_intv5SimApply'].map(fnSrc).join('\n') + '\nthis.A = _intv5SimApply; this.S = _INTV5_SIM;', ctx);
+vm.runInContext((app.match(/const _INTV5_SIM = [^;]+;/) || [''])[0] + '\n' + ['_intv5SimPct', '_intv9WeightLabel', '_intv9HeroPaint', '_intv5SimApply'].map(fnSrc).join('\n') + '\nthis.A = _intv5SimApply; this.S = _INTV5_SIM;', ctx);
 ok('rango simétrico ±100 % (centro en 0), paso 5', ctx.S.min === -100 && ctx.S.max === 100 && ctx.S.step === 5);
 { const { c, hero } = card(46500, [30000 / 46500]); ctx.A(c, -10, false);
   ok('protagonista: −10 % sobre un 64,5 % ⇒ tu cartera valdría 43.500', hero.kids['[data-hero-total]'].textContent === '43500.00 $', hero.kids['[data-hero-total]'].textContent);

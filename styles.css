@@ -31109,13 +31109,13 @@ body.onb-addflow #liquidityOverlay .btn-submit { background: linear-gradient(180
 .intv21-today.has-icon { display: flex; align-items: center; gap: 12px; }
 .intv3-today-txt { min-width: 0; }
 .intv51-weight { margin-top: 3px; }
-/* Hoy, columna junto a Evolución: hechos en vertical; con uno solo, centrado y
-   compuesto (no un hueco accidental). */
+/* Hoy, columna junto a Evolución: hechos en vertical, ANCLADOS bajo el título.
+   v941 · re-decidido: repartidos en el alto de Evolución, el primer hecho quedaba
+   a ~80 px del título y la card parecía vacía arriba; se lee de arriba abajo, como
+   las demás. */
 @media (min-width: 1024px) {
   .aurix-intv21 > .intcc-watch { display: flex; flex-direction: column; }
-  .aurix-intv21 > .intcc-watch .intv4-story-list { flex: 1 1 auto; display: flex; flex-direction: column; justify-content: space-evenly; }
-  .aurix-intv21 > .intcc-watch[data-items="1"] .intv4-story-list { justify-content: center; }
-  .aurix-intv21 > .intcc-watch[data-items="1"] .intv4-story { padding-top: 22px; padding-bottom: 22px; }
+  .aurix-intv21 > .intcc-watch .intv4-story-list { flex: 0 0 auto; display: flex; flex-direction: column; justify-content: flex-start; }
 }
 .intv3-today-iconwrap { flex: 0 0 auto; display: inline-flex; }
 .intv21-today .intv3-today-icon { width: 28px; height: 28px; font-size: 11px; }
@@ -35331,6 +35331,9 @@ body.aurix-skeleton #totalValue.skeleton::after { display: none; }   /* una sola
   .aurix-intcc.aurix-intv21.aurix-intv21:not(:has(> .intv23-rec)) > .intcc-radar { grid-column: 1 / 13; }
   /* Pieza secundaria: la figura no crece con la card (a ancho completo medía ~560 px). */
   .aurix-intcc.aurix-intv21.aurix-intv21 > .intcc-radar .intcc-radar-stage { max-width: 380px; margin-left: auto; margin-right: auto; }
+  /* v941 · solo a todo el ancho (sin «Tus récords» al lado) el Radar no crece con la card: es una
+     pieza secundaria y visual, no un protagonista de 450 px. */
+  .aurix-intcc.aurix-intv21.aurix-intv21:not(:has(> .intv23-rec)) > .intcc-radar .intcc-radar-stage { max-width: 320px; }
 }
 
 /* ── v942 · ¿Y SI…? · UNA PREGUNTA, UNA CIFRA, TRES PASTILLAS ─────────────────
@@ -35359,3 +35362,6 @@ body.aurix-skeleton #totalValue.skeleton::after { display: none; }   /* una sola
 }
 /* v942 · cuatro atajos (−25 −10 +10 +25) repartidos a todo el ancho. */
 .aurix-intcc .intv9-whatif .intv9-presets { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+/* v941 · los atajos son controles de verdad: 36 px con ratón, 44 px al tacto (eran ~26 px). */
+.aurix-intcc .intv9-whatif .intv9-preset { min-height: 36px; font-size: 13px; }
+@media (pointer: coarse), (max-width: 640px) { .aurix-intcc .intv9-whatif .intv9-preset { min-height: 44px; } }

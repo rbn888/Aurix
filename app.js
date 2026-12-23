@@ -6282,6 +6282,7 @@ const T = {
     intel_h_apparent_top3: (n, names, rest) => rest === 1 ? `${names[0]}, ${names[1]} y ${names[2]} pesan más que tu otra inversión.` : `${names[0]}, ${names[1]} y ${names[2]} pesan más que tus otras ${rest} inversiones juntas.`,
     intel_h_apparent:      n => `Tienes ${n} inversiones, pero tu dinero invertido se concentra en unas pocas.`,
     intv6_h_liquidity:     p => `El ${p} de tu cartera está en liquidez.`,
+    intv941_h_allcash:     'Toda tu cartera está en liquidez',
     intv872_h_struct:      (n, p) => `${n} reúne el ${p} de tu cartera`,
     intel_d_conc_rising:   pct => `Tu posición principal ha pasado a pesar el ${pct}\u202f% y ha cruzado el umbral de concentración.`,
     // A1 — «aportado» afirma INTENCIÓN (dinero nuevo desde fuera) y el ledger
@@ -6435,6 +6436,7 @@ const T = {
     intv19_h_read_uneven:  'El reparto todavía depende de algunas posiciones principales.',
     intv19_h_read_spread:  'El peso está distribuido sin una dependencia dominante.',
     intv19_h_read_single:  'Todo el peso depende de una sola posición.',
+    intv941_h_read_allcash: 'Aún no hay inversiones que repartir.',
     intv19_h_read_two:     'Todo el peso se reparte entre dos posiciones.',
     intv19_h_read_none:    'Aurix necesita posiciones valoradas para evaluar el reparto.',
     intv19_h_tag_conc:     'Concentración elevada',
@@ -10413,6 +10415,7 @@ const T = {
     intel_h_apparent_top3: (n, names, rest) => rest === 1 ? `${names[0]}, ${names[1]} and ${names[2]} outweigh your other investment.` : `${names[0]}, ${names[1]} and ${names[2]} outweigh your other ${rest} investments combined.`,
     intel_h_apparent:      n => `You hold ${n} investments, but your invested money sits in just a few.`,
     intv6_h_liquidity:     p => `${p} of your portfolio is in cash.`,
+    intv941_h_allcash:     'All of your portfolio is in cash',
     intv872_h_struct:      (n, p) => `${n} holds ${p} of your portfolio`,
     intel_d_conc_rising:   pct => `Your main position now weighs ${pct}% and has crossed the concentration threshold.`,
     intel_d_capital:       'Your wealth rose on the cash you recorded, not on market return.',
@@ -10531,6 +10534,7 @@ const T = {
     intv19_h_read_uneven:  'The split still leans on a few main positions.',
     intv19_h_read_spread:  'Weight is spread with no dominant dependency.',
     intv19_h_read_single:  'All the weight depends on a single position.',
+    intv941_h_read_allcash: 'No investments to spread yet.',
     intv19_h_read_two:     'All the weight is split between two positions.',
     intv19_h_read_none:    'Aurix needs valued positions to assess the split.',
     intv19_h_tag_conc:     'High concentration',
@@ -76327,6 +76331,9 @@ function _intelDiscoveryHeadline(d) {
       return _intv4T('intv6_h_liquidity', _intv21Pct(U.liquidity.w * 100, 0));
     }
     const n = inv.length;
+    // v941 · si UNA inversión reúne la mitad o más, ése es el hecho: «Bitcoin reúne el 67 %»
+    // dice más que «Bitcoin, Ethereum y USD Coin pesan más que tu otra inversión».
+    if (n >= 2 && inv[0] && inv[0].w >= 0.5 && inv[0].name) return _intv4T('intv872_h_struct', inv[0].name, _intv21Pct(inv[0].w * 100, 0));
     if (n >= 4) {
       const tot = inv.reduce((t, r) => t + r.usd, 0), top = inv.slice(0, 3), u3 = top.reduce((t, r) => t + r.usd, 0);
       if (tot > 0 && u3 > tot - u3) return _intv4T('intel_h_apparent_top3', n, top.map(r => r.name), n - 3);
@@ -76380,6 +76387,16 @@ function _intv872AsOfHtml(esc) {
 // PREMIUM v871 · A — titular del estado `structure`: el peso de la mayor inversión
 // (o de la liquidez, si pesa más), con el universo y el redondeo de Factores. Sin
 // pesos certificados devuelve '' y el llamador cae a la lectura de Salud.
+// v941 · UN HECHO, NO UN VEREDICTO. «Tu patrimonio requiere atención» no decía qué
+// mirar y, junto a un anillo de 92 («Todo depende de dos posiciones»), parecía
+// contradecirlo. El estado de atención conserva su tono visual, pero el titular dice
+// el hecho estructural que lo sostiene —el mismo de `structure`, con el universo y el
+// redondeo de Factores—. Sin pesos certificados se conserva la frase de siempre.
+function _intv941AttentionTitle() {
+  let t2 = '';
+  try { t2 = (typeof _intv872StructureTitle === 'function') ? _intv872StructureTitle() : ''; } catch (_) { t2 = ''; }
+  return t2 || _intv4T('intcc_read_attention');
+}
 function _intv872StructureTitle() {
   // Un peso sobre una valoración PARCIAL (un precio o un tipo sin cargar) sería falso: sin cifra.
   try {
@@ -76391,6 +76408,8 @@ function _intv872StructureTitle() {
   if (!U) return '';
   const inv = U.invested || [];
   if (U.liquidity.w > 0 && (!inv.length || U.liquidity.w > inv[0].w)) {
+    // v941 · «El 100 % de tu cartera está en liquidez» → «Toda tu cartera está en liquidez».
+    if (!inv.length && Math.round(U.liquidity.w * 100) >= 100) return _intv4T('intv941_h_allcash');
     return _intv4T('intv6_h_liquidity', _intv21Pct(U.liquidity.w * 100, 0)).replace(/\.$/, '');
   }
   if (!inv.length || !(inv[0].w > 0) || !inv[0].name) return '';
@@ -76558,7 +76577,7 @@ function _intv5Reading(core, score, snap, intel, findingCount) {
       const healthPositive = _AURIX_INTEL_HEALTH_POSITIVE.indexOf(String((score && score.band) || '')) !== -1;
       const ctxTitle = {
         material_change: _intv4T('intel_now_material'),
-        attention_material_fact: healthPositive ? null : _intv4T('intcc_read_attention'),
+        attention_material_fact: healthPositive ? null : (typeof _intv941AttentionTitle === 'function' ? _intv941AttentionTitle() : _intv4T('intcc_read_attention')),
         discovery: ((typeof _intelDiscoveryHeadline === 'function') ? _intelDiscoveryHeadline(disc) : '') || _intv4T('intel_now_discovery'),
         readings_changed: _intv4T('intel_now_changed'),
       // `coherentState`, NO `rawState`: con Salud positiva y sin razón que lo
@@ -76587,7 +76606,7 @@ function _intv5Reading(core, score, snap, intel, findingCount) {
       // habla del HECHO nuevo (un cambio medido, o una novedad) y no juzga el conjunto.
       if (_AURIX_INTEL_HEALTH_POSITIVE.indexOf(String((score && score.band) || '')) !== -1) {
         title = _intv4T((hasMaterialChange || (_anchorIns && _anchorIns.severity === _AURIX_AI_SEVERITY.NOTABLE_CHANGE)) ? 'intel_now_material' : 'intel_now_novelty');
-      } else title = _intv4T('intcc_read_attention');
+      } else title = (typeof _intv941AttentionTitle === 'function' ? _intv941AttentionTitle() : _intv4T('intcc_read_attention'));
       sub = ''; break;
     case 'context_needed':
       title = _intv4T('intel_now_context'); sub = _intelQuestionText(q).why || _intv4T('intcc_sub_balanced'); break;
@@ -76618,6 +76637,9 @@ function _intv5Reading(core, score, snap, intel, findingCount) {
   if (ctxFields.wealth_coverage && ctxFields.wealth_coverage.value === 'partial') {
     sub = sub + ' ' + _intv4T('intel_ctx_partial');
   }
+  // v941 · el titular es un titular: sin punto final, venga de donde venga («…juntas.» y
+  // «Toda tu cartera está en liquidez» salían con puntuación distinta en la misma portada).
+  title = String(title || '').replace(/([^.])\.$/, '$1');
   return { state: CLASS[nowState] || 'balanced', intelState: nowState, title, sub,
     // UNA sola cifra viaja: el CTA, el atributo del DOM y el gate la leen de aquí.
     // `allCount` viaja con ella porque §7 necesita distinguir «no hay nada que
@@ -77037,7 +77059,14 @@ function _intccHealthReading(score, intel) {
     single_position: { read: 'intv19_h_read_single', tags: ['intv19_h_tag_conc'] },
     two_positions:   { read: 'intv19_h_read_two',    tags: ['intv19_h_tag_div'] },
   };
-  const m = MAP[band] || { read: 'intv19_h_read_none', tags: [] };
+  let m = MAP[band] || { read: 'intv19_h_read_none', tags: [] };
+  // v941 · la «única posición» de una cuenta sólo con liquidez no es una concentración:
+  // no hay inversiones que repartir, y «Concentración elevada» sobre efectivo alarmaba en falso.
+  if (band === 'single_position') {
+    try { const U = (typeof _intv6Universe === 'function') ? _intv6Universe() : null;
+      if (U && !(U.invested || []).length && U.liquidity && U.liquidity.w > 0) m = { read: 'intv941_h_read_allcash', tags: [] };
+    } catch (_) {}
+  }
   const tags = m.tags.filter(Boolean).map(k => _intv4T(k)).filter(Boolean).slice(0, 2);
   return { code: MAP[band] ? band : 'insufficient', read: _intv4T(m.read) || '', tags: tags };
 }
@@ -81463,6 +81492,22 @@ function _intv5SimPct(v) {
 }
 // Pinta los tres resultados para un movimiento `shock` (en %). Puro presentación:
 // lee los pesos del propio marcado (los del render) y no escribe nada.
+// v941 · UNA cifra por hecho: el peso se publica con la MISMA etiqueta que «Factores
+// principales» y la portada («29 %», no «28,7 %» dos tarjetas más abajo). Si Factores pasó
+// a un decimal para que sus filas sumen, aquí también. Los factores se leen una vez por card.
+function _intv9WeightLabel(card, copy, name, w) {
+  try {
+    if (card && card.__drv === undefined) card.__drv = (typeof _intv6InvestedDrivers === 'function' && _intv6InvestedDrivers()) || null;
+    const D = card && card.__drv;
+    if (D && D.items) {
+      const it = copy === 'top1' ? D.items.find(x => x.name === name) : null;
+      if (it && it.pctLabel) return it.pctLabel;
+      if (copy === 'top3' && D.pctLabel) return D.pctLabel;
+    }
+    if (typeof _aurixPctLabel === 'function') return _aurixPctLabel(w * 100);
+  } catch (_) {}
+  return _intv21Pct(w * 100, 1);
+}
 function _intv5SimApply(card, shock, animate) {
   if (!card) return;
   const v = Math.max(_INTV5_SIM.min, Math.min(_INTV5_SIM.max, Math.round(Number(shock) / _INTV5_SIM.step) * _INTV5_SIM.step));
@@ -81491,7 +81536,7 @@ function _intv5SimApply(card, shock, animate) {
     const money = v === 0 ? 0 : (Number.isFinite(base) && base > 0 ? impact / 100 * base : NaN);
     b.setAttribute('data-impact', String(impact)); b.setAttribute('data-money', String(money)); b.setAttribute('data-dir', dir);
     const rw = b.querySelector('[data-row-w]');
-    if (rw) rw.textContent = _intv4T('intv9_row_w', _intv21Pct(w * 100, 1));   // v913 · cuánto pesa (data-w es fracción)
+    if (rw) rw.textContent = _intv4T('intv9_row_w', _intv9WeightLabel(card, b.getAttribute('data-copy') || id, b.getAttribute('data-label'), w));   // v913 · cuánto pesa (data-w es fracción)
     const subj = b.querySelector('[data-sim-subject]');
     if (subj) subj.textContent = _intv4T('intv5_if_' + (b.getAttribute('data-copy') || id) + '_' + dir, b.getAttribute('data-label'), _intv21Pct(Math.abs(v), 0));
     const pct = b.querySelector('[data-sim-pct]'), mon = b.querySelector('[data-sim-money]');
@@ -81551,7 +81596,7 @@ function _intv9HeroPaint(card, v, base, animate) {
   const kind = b.getAttribute('data-copy') || 'top1';
   // v942 · el porqué en UNA línea: cuánto pesa lo que se mueve (data-w es fracción 0–1).
   void kind;
-  if (v !== 0 || !q('[data-hero-w]').textContent) q('[data-hero-w]').textContent = v === 0 ? '' : _intv4T('intv9_hero_weight', depName, _intv21Pct(w * 100, 1));
+  if (v !== 0 || !q('[data-hero-w]').textContent) q('[data-hero-w]').textContent = v === 0 ? '' : _intv4T('intv9_hero_weight', depName, _intv9WeightLabel(card, kind, b.getAttribute('data-label') || depName, w));
   const totEl = q('[data-hero-total]');
   const fmt = x => _intv4Money(x);
   const from = Number(totEl.getAttribute('data-v'));
