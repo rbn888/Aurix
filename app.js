@@ -46320,7 +46320,7 @@ const _AURIX_INTEL_HEALTH_BANDS = Object.freeze({ few: 40, spread: 60 });
 // SALUD V3 · el reparto de las INVERSIONES (sin liquidez) sobre el MISMO universo que
 // Factores. Sólo pesos: el guard de valoración lo aplica `_aurixIntelHealth` con `div`.
 function _aurixIntelInvestedMix() {
-  const out = { available: false, n: 0, effectiveN: null, hhi: null, liquidityW: null, anyFund: false };
+  const out = { available: false, n: 0, effectiveN: null, hhi: null, liquidityW: null, anyFund: false, topIsFund: false, topTotalPct: null };
   // Sin el owner del universo (llamadores puros) se dice: `_aurixIntelHealth` cae a `div`.
   if (typeof _intv6Universe !== 'function') return Object.assign(out, { noUniverse: true });
   try {
@@ -46330,13 +46330,20 @@ function _aurixIntelInvestedMix() {
     const tot = rows.reduce((t, r) => t + r.usd, 0);
     out.available = true; out.n = rows.length;
     out.liquidityW = Number.isFinite(U.liquidity && U.liquidity.w) ? U.liquidity.w : 0;
-    out.anyFund = rows.some(r => r.a && (r.a.type === 'etf' || r.a.type === 'fund'));
+    const isFund = r => !!(r && r.a && (r.a.type === 'etf' || r.a.type === 'fund'));
+    out.anyFund = rows.some(isFund);
+    if (rows.length) {
+      const top = rows.reduce((m, r) => (r.usd > m.usd ? r : m), rows[0]);
+      // La dependencia que se juzga es la MAYOR inversión: sólo si ÉSA es un fondo deja de juzgarse.
+      out.topIsFund = isFund(top);
+      out.topTotalPct = top.usd / U.W.total * 100;
+    }
     if (rows.length && tot > 0) {
       let hhi = 0; for (const r of rows) { const w = r.usd / tot; hhi += w * w; }
       if (hhi > 0 && Number.isFinite(hhi)) { out.hhi = +hhi.toFixed(6); out.effectiveN = 1 / hhi; }
     }
     return out;
-  } catch (_) { return { available: false, n: 0, effectiveN: null, hhi: null, liquidityW: null, anyFund: false }; }
+  } catch (_) { return { available: false, n: 0, effectiveN: null, hhi: null, liquidityW: null, anyFund: false, topIsFund: false, topTotalPct: null }; }
 }
 function _aurixIntelHealth(div, snap, model, ctx, mix0) {
   const out = { metric: 'weight_dispersion', metricVersion: 3, state: 'no_positions',
@@ -46373,7 +46380,8 @@ function _aurixIntelHealth(div, snap, model, ctx, mix0) {
     // Llamadores puros (gates) sin universo: las posiciones de `div` son las inversiones.
     mix = (typeof _aurixIntelInvestedMix === 'function') ? _aurixIntelInvestedMix() : { noUniverse: true };
     if (mix && mix.noUniverse) mix = (div && div.status === _AURIX_FACT_STATUS.AVAILABLE)
-      ? { available: true, n: Number(div.positions) || 0, effectiveN: div.effectiveN, liquidityW: 0, anyFund: false } : null;
+      ? { available: true, n: Number(div.positions) || 0, effectiveN: div.effectiveN, liquidityW: 0, anyFund: false,
+          topIsFund: false, topTotalPct: Number.isFinite(div.topWeightPct) ? div.topWeightPct : null } : null;
   }
   const divOk = !!(div && div.status === _AURIX_FACT_STATUS.AVAILABLE);
   if (!divOk || uncertHere > 0 || !mix || !mix.available) {
@@ -46406,9 +46414,15 @@ function _aurixIntelHealth(div, snap, model, ctx, mix0) {
       out.confidence = _AURIX_AI_COVERAGE.PARTIAL;
     }
     // FONDOS / ETF (condición de la revisión): un fondo reparte por dentro y Aurix no ve
-    // su contenido. Con alguno entre las inversiones, «una» o «pocas» no se JUZGAN: tono
-    // neutro y sin «Débil»/«A vigilar». La cifra no cambia.
-    out.fundLimited = out.fundExposure && (out.state === 'single_position' || out.state === 'weight_in_few');
+    // su contenido. Si la MAYOR inversión es un fondo, «una», «dos» o «pocas» no se JUZGAN:
+    // tono neutro y sin «Débil»/«A vigilar». Un ETF pequeño junto a un 98 % en BTC NO
+    // apaga el juicio (revisión REVIEW): la dependencia es BTC. La cifra no cambia.
+    out.fundLimited = !!mix.topIsFund
+      && (out.state === 'single_position' || out.state === 'two_positions' || out.state === 'weight_in_few');
+    // «Concentración elevada» sale del modelo, cuyo `topWeightPct` cuenta la liquidez: sólo
+    // vale para Salud si la posición mayor ES una inversión (si es efectivo, V3 no lo puntúa).
+    out.concOnInvestment = !!(conc && Number.isFinite(conc.topWeightPct) && Number.isFinite(mix.topTotalPct)
+      && Math.abs(conc.topWeightPct - mix.topTotalPct) < 0.05);
   }
   // COBERTURA — baja la confianza, nunca sube el anillo.
   const structCoverage = (model && model.structure && model.structure.coverage) || null;
@@ -73473,6 +73487,7 @@ function _intccHealthScore(snap, drivers, intel) {   // eslint-disable-line no-u
     // SALUD V3 · con un fondo/ETF entre «una» o «pocas» inversiones no hay juicio: tono neutro.
     tone:    (h.ringPublishable && Number.isFinite(h.ring) && TONED_STATES.includes(h.state) && !h.fundLimited) ? scoreTone(h.ring) : 'neutral',
     fundLimited: !!h.fundLimited,
+    concOnInvestment: h.concOnInvestment !== false,
     liquidityW: Number.isFinite(h.liquidityW) ? h.liquidityW : null,
     metric:  h.metric,
     // `components` y `explain` SIGUEN publicándose: la metodología no se retira, se
@@ -77118,7 +77133,9 @@ function _intccHealthReading(score, intel) {
   const lbl = intel && intel.model && intel.model.concentration
     && intel.model.concentration.availability === _AURIX_AI_AVAIL.AVAILABLE
     ? intel.model.concentration.semanticLabel : null;
-  const concentrated = lbl === _AURIX_AI_LABEL.DOMINANT_POSITION || lbl === _AURIX_AI_LABEL.CONCENTRATED;
+  // SALUD V3 · la concentración del modelo sólo etiqueta si su posición mayor es una INVERSIÓN.
+  const concentrated = (lbl === _AURIX_AI_LABEL.DOMINANT_POSITION || lbl === _AURIX_AI_LABEL.CONCENTRATED)
+    && !(score && score.concOnInvestment === false);
   const MAP = {
     // V6 · UNA señal por hecho: la lectura ya dice que el peso depende de pocas
     // posiciones; «Concentración elevada» y «Diversificación limitada» lo repetían dos

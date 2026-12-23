@@ -82,9 +82,26 @@ const realW = [29, 22, 18, 7, 5, 4, 4, 3, 2, 2, 2, 1.5, 1.5];
 
 // 7 · Una sola inversión (con liquidez al lado) y fondos.
 { const r = H([1], { liquidityW: 0.6 }); ok('60 % liquidez + una inversión ⇒ «una sola posición», anillo 0 (sobre tus inversiones)', r.state === 'single_position' && r.ring === 0 && !r.fundLimited); }
-{ const r = H([1], { anyFund: true }); ok('un único fondo/ETF ⇒ marcado como límite de fondo (sin juicio)', r.state === 'single_position' && r.fundLimited === true); }
-{ const r = H([70, 30, 0.1].slice(0, 2).concat([5]), { anyFund: true }); ok('pocas inversiones con un fondo entre ellas ⇒ sin juicio', r.state === 'weight_in_few' && r.fundLimited === true, JSON.stringify([r.state, r.ring])); }
-{ const r = H(Array(10).fill(10), { anyFund: true }); ok('con fondos y BIEN repartido no se toca nada (sólo «una» y «pocas»)', r.state === 'weight_spread' && r.fundLimited === false); }
+{ const r = H([1], { anyFund: true, topIsFund: true }); ok('un único fondo/ETF ⇒ marcado como límite de fondo (sin juicio)', r.state === 'single_position' && r.fundLimited === true); }
+{ const r = H([70, 30, 5], { anyFund: true, topIsFund: true }); ok('pocas inversiones y la MAYOR es un fondo ⇒ sin juicio', r.state === 'weight_in_few' && r.fundLimited === true, JSON.stringify([r.state, r.ring])); }
+// REVIEW · [alto] un ETF del 1 % no puede apagar el juicio sobre un 98 % en BTC.
+{ const r = H([98, 1, 1], { anyFund: true, topIsFund: false }); ok('BTC 98 % + AAPL 1 % + ETF 1 % ⇒ SÍ se juzga (la dependencia es BTC, no el fondo)', r.state === 'weight_in_few' && r.fundLimited === false, JSON.stringify([r.state, r.ring, r.fundLimited])); }
+// REVIEW · [medio] dos fondos al 50/50 siguen la misma regla que tres.
+{ const r = H([50, 50], { anyFund: true, topIsFund: true }); ok('dos fondos 50/50 ⇒ sin juicio, igual que con tres', r.state === 'two_positions' && r.fundLimited === true); }
+{ const r = H(Array(10).fill(10), { anyFund: true, topIsFund: true }); ok('con fondos y BIEN repartido no se toca nada (sólo «una», «dos» y «pocas»)', r.state === 'weight_spread' && r.fundLimited === false); }
+// REVIEW · [medio] «Concentración elevada» del modelo (cuenta la liquidez) sólo si la mayor es una inversión.
+{
+  const model = { concentration: { topWeightPct: 60 } };
+  const cashTop = base.H(DIV(5), SNAP(5), model, null, mixOf([10, 10, 10, 10], { liquidityW: 0.6, topTotalPct: 10 }));
+  const invTop = base.H(DIV(5), SNAP(5), model, null, mixOf([60, 10, 10, 10], { liquidityW: 0.1, topTotalPct: 60 }));
+  ok('60 % en efectivo + 4 acciones al 10 % ⇒ la concentración del modelo NO vale para Salud', cashTop.concOnInvestment === false && cashTop.state === 'weight_uneven', JSON.stringify([cashTop.state, cashTop.ring, cashTop.concOnInvestment]));
+  ok('…y si la mayor ES una inversión, sí', invTop.concOnInvestment === true);
+  const R = Object.assign({ Math, Number, String, Object, Array, _AURIX_AI_AVAIL: { AVAILABLE: 'available' }, _AURIX_AI_LABEL: { DOMINANT_POSITION: 'dominant_position', CONCENTRATED: 'concentrated' }, _intv4T: k => k, t: k => k });
+  vm.createContext(R); vm.runInContext(fnSrc('_intccHealthReading') + '\nthis.R = _intccHealthReading;', R);
+  const intel = { model: { concentration: { availability: 'available', semanticLabel: 'dominant_position' } } };
+  ok('la lectura no pone «Concentración elevada» cuando lo que pesa es el efectivo', R.R({ band: 'weight_uneven', concOnInvestment: false }, intel).tags.indexOf('intv19_h_tag_conc') === -1
+    && R.R({ band: 'weight_uneven', concOnInvestment: true }, intel).tags.indexOf('intv19_h_tag_conc') !== -1);
+}
 {
   const tt = { intel_h_fund_single: 'Todo en un fondo', intel_h_fund_few: 'Pocas inversiones', intel_h_v_weak: 'Débil', intel_h_v_watch: 'A vigilar' };
   const score = (h) => { const c = Object.assign({ Math, Number, String, Object, Array, t: k => tt[k] || k,
