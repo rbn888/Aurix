@@ -46340,6 +46340,7 @@ function _aurixIntelInvestedMix() {
       // La mayor inversión que NO es un fondo, sobre LO INVERTIDO —el mismo universo que el
       // anillo—, para que ingresar o retirar efectivo no cambie el juicio. Independiente del
       // orden de alta.
+      out.topInvPct = tot > 0 ? top.usd / tot * 100 : null;
       out.maxNonFundInvPct = tot > 0 ? rows.filter(r => !isFund(r)).reduce((m, r) => Math.max(m, r.usd / tot * 100), 0) : null;
     }
     if (rows.length && tot > 0) {
@@ -46399,6 +46400,7 @@ function _aurixIntelHealth(div, snap, model, ctx, mix0) {
     out.effectiveN = Number.isFinite(mix.effectiveN) ? +Number(mix.effectiveN).toFixed(2) : null;
     out.liquidityW = Number.isFinite(mix.liquidityW) ? mix.liquidityW : null;
     out.fundExposure = !!mix.anyFund;
+    out.topInvPct = Number.isFinite(mix.topInvPct) ? mix.topInvPct : null;
     out.confidence = _AURIX_AI_COVERAGE.SUFFICIENT; out.reason = '';
     if (mix.n === 0) {
       // Sólo liquidez: no hay inversiones que repartir. Es una AFIRMACIÓN (no «Sin medir»)
@@ -73497,6 +73499,7 @@ function _intccHealthScore(snap, drivers, intel) {   // eslint-disable-line no-u
     tone:    (h.ringPublishable && Number.isFinite(h.ring) && TONED_STATES.includes(h.state) && !h.fundLimited) ? scoreTone(h.ring) : 'neutral',
     fundLimited: !!h.fundLimited,
     concOnInvestment: h.concOnInvestment !== false,
+    topInvPct: Number.isFinite(h.topInvPct) ? h.topInvPct : null,
     liquidityW: Number.isFinite(h.liquidityW) ? h.liquidityW : null,
     metric:  h.metric,
     // `components` y `explain` SIGUEN publicándose: la metodología no se retira, se
@@ -77142,9 +77145,14 @@ function _intccHealthReading(score, intel) {
   const lbl = intel && intel.model && intel.model.concentration
     && intel.model.concentration.availability === _AURIX_AI_AVAIL.AVAILABLE
     ? intel.model.concentration.semanticLabel : null;
-  // SALUD V3 · la concentración del modelo sólo etiqueta si su posición mayor es una INVERSIÓN.
-  const concentrated = (lbl === _AURIX_AI_LABEL.DOMINANT_POSITION || lbl === _AURIX_AI_LABEL.CONCENTRATED)
-    && !(score && score.concOnInvestment === false);
+  // SALUD V3 · «Concentración elevada» se mide en el MISMO universo que el anillo: la mayor
+  // inversión pesa el 25 % o más DE LO INVERTIDO (el umbral de materialidad, declarado sobre
+  // lo invertido). Así ninguna parte de Salud se mueve al ingresar o retirar efectivo. Sin ese
+  // dato (llamadores puros), la etiqueta del modelo, sólo si su mayor posición es una inversión.
+  const concentrated = (score && Number.isFinite(score.topInvPct))
+    ? score.topInvPct >= ((typeof _AURIX_FACT_MATERIAL !== 'undefined' && _AURIX_FACT_MATERIAL.concentrationPct) || 25)
+    : ((lbl === _AURIX_AI_LABEL.DOMINANT_POSITION || lbl === _AURIX_AI_LABEL.CONCENTRATED)
+       && !(score && score.concOnInvestment === false));
   const MAP = {
     // V6 · UNA señal por hecho: la lectura ya dice que el peso depende de pocas
     // posiciones; «Concentración elevada» y «Diversificación limitada» lo repetían dos

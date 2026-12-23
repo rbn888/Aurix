@@ -122,6 +122,13 @@ const realW = [29, 22, 18, 7, 5, 4, 4, 3, 2, 2, 2, 1.5, 1.5];
   const intel = { model: { concentration: { availability: 'available', semanticLabel: 'dominant_position' } } };
   ok('la lectura no pone «Concentración elevada» cuando lo que pesa es el efectivo', R.R({ band: 'weight_uneven', concOnInvestment: false }, intel).tags.indexOf('intv19_h_tag_conc') === -1
     && R.R({ band: 'weight_uneven', concOnInvestment: true }, intel).tags.indexOf('intv19_h_tag_conc') !== -1);
+  // Residual de la REVIEW: la etiqueta también vive en el universo del anillo.
+  ok('«Concentración elevada» sobre lo invertido: 50 % de lo invertido la lleva aunque sólo sea el 20 % del total', R.R({ band: 'weight_uneven', topInvPct: 50 }, null).tags.indexOf('intv19_h_tag_conc') !== -1
+    && R.R({ band: 'weight_uneven', topInvPct: 20 }, intel).tags.indexOf('intv19_h_tag_conc') === -1);
+  { const st = (cash) => { const tot = 100000 + cash;
+      const c = mk({ _intv6Universe: () => ({ W: { total: tot }, invested: [{ usd: 50000, a: { type: 'stock' } }, { usd: 25000, a: { type: 'stock' } }, { usd: 25000, a: { type: 'crypto' } }], liquidity: { usd: cash, w: cash / tot, rows: [] } }) });
+      return c.H(DIV(4), SNAP(4), null, null).topInvPct; };
+    ok('…y su peso es el mismo con 0 € o 150 k de efectivo', st(0) === 50 && st(150000) === 50); }
 }
 {
   const tt = { intel_h_fund_single: 'Todo en un fondo', intel_h_fund_few: 'Pocas inversiones', intel_h_v_weak: 'Débil', intel_h_v_watch: 'A vigilar' };
