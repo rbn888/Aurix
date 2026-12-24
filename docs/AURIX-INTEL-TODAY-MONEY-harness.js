@@ -40,16 +40,39 @@ ok('precios sin cargar ⇒ silencio', mk({ _aurixPricesReady: false }).M(row(), 
 ok('valoración incompleta ⇒ silencio', mk({ _aurixAssessValuationCompleteness: () => ({ complete: false }) }).M(row(), -2.4, NOW, false) === '');
 ok('cripto con una compra en las últimas 24 h ⇒ silencio (la cantidad cambió)', c0.M(row({ a: { id: 'a1', transactions: [{ ts: NOW - 3600e3, type: 'buy' }] } }), -2.4, NOW, false) === '');
 ok('acción con una venta hace 3 días (fin de semana / última sesión) ⇒ silencio', c0.M(row({ type: 'stock', a: { id: 'a1', transactions: [{ ts: NOW - 3 * 864e5, type: 'sell' }] } }), -1.2, NOW, false) === '');
-ok('…y con la última operación hace 5 días, sí', c0.M(row({ type: 'stock', a: { id: 'a1', transactions: [{ ts: NOW - 5 * 864e5, type: 'buy' }] } }), -1.2, NOW, false) !== '');
+ok('acción con una compra hace 4,6 días (puente jueves → martes) ⇒ silencio', c0.M(row({ type: 'stock', a: { id: 'a1', transactions: [{ ts: NOW - 4.6 * 864e5, type: 'buy' }] } }), -1.2, NOW, false) === '');
+ok('…y con la última operación hace 6 días, sí', c0.M(row({ type: 'stock', a: { id: 'a1', transactions: [{ ts: NOW - 6 * 864e5, type: 'buy' }] } }), -1.2, NOW, false) !== '');
 ok('el asiento de apertura no cuenta como operación', c0.M(row({ a: { id: 'a1', transactions: [{ ts: NOW - 3600e3, opening: true }] } }), -2.4, NOW, false) !== '');
 ok('r no finito o 1+r ≤ 0 ⇒ silencio', c0.M(row(), NaN, NOW, false) === '' && c0.M(row(), -100, NOW, false) === '');
 ok('|E| redondeado < 1 ⇒ silencio', c0.M(row({ usd: 20 }), 1, NOW, false) === '');
 ok('sin tipo de cambio ⇒ silencio (nunca dólares con símbolo de euro)', mk({ toBase: () => NaN }).M(row(), -2.4, NOW, false) === '');
 ok('NUNCA se suma: no existe un total de estos importes en el código', !/intv944_today_total|_intv944Sum/.test(app));
-ok('la variación sólo cuenta como fresca si llegó en esta sesión (registro en memoria, nunca persistido)',
-  /const _aurixQuoteFreshAt = Object\.create\(null\);/.test(app) && !/localStorage[^;\n]*_aurixQuoteFreshAt/.test(app)
-  && /_aurixQuoteFreshAt\[String\(a\.id\)\] = Date\.now\(\);/.test(app));
+// REVIEW · el sello es la fecha del PROVEEDOR, no la hora de lectura (comportamiento, no regex).
+{
+  const S = { Number, String, Object, _aurixQuoteFreshAt: Object.create(null), _aurixQuoteFreshGen: 0 };
+  vm.createContext(S); vm.runInContext(fnSrc('_aurixQuoteSeal').replace('function _aurixQuoteSeal', 'this.seal = function') + ';', S);
+  // _aurixQuoteFreshGen es `let` de módulo en la app: aquí vive en el contexto.
+  const old = NOW - 4 * 3600e3;
+  S.seal({ id: 'a1' }, -2.4, old);
+  ok('una fila de MARKET_DATA de hace 4 h se sella con SU fecha (4 h), no con la de lectura', S._aurixQuoteFreshAt.a1 === old);
+  ok('…y por tanto el importe NO sale (su ventana de 24 h ya terminó hace 4 h)', mk({ _aurixQuoteFreshAt: { a1: old } }).M(row(), -2.4, NOW, false) === '');
+  S.seal({ id: 'a2' }, -1, 0); S.seal({ id: 'a3' }, null, NOW);
+  ok('sin fecha de proveedor o sin variación no se sella nada', !('a2' in S._aurixQuoteFreshAt) && !('a3' in S._aurixQuoteFreshAt));
+  const g0 = S._aurixQuoteFreshGen; S.seal({ id: 'a1' }, -2.4, old); const g1 = S._aurixQuoteFreshGen; S.seal({ id: 'a1' }, -2.5, NOW); 
+  ok('la generación sólo avanza cuando llega un dato NUEVO del proveedor (releer no repinta)', g1 === g0 && S._aurixQuoteFreshGen === g0 + 1);
+}
+{
+  const U = { Number, String, Object, IS_DEV: false, MARKET_DATA: [{ symbol: 'AAPL', price: 200, change24h: -1.2 }], MARKET_RUNTIME: { lastSuccessAt: 1234 },
+    normalizeSymbol: x => String(x || '').toUpperCase(), _fc2FallbackCache: { ts: 0 }, _fetchStocksFallbackFC2: async () => null, _fetchSymbolSnapshotFC2: async () => null };
+  vm.createContext(U); vm.runInContext('this.G = async ' + fnSrc('getUnifiedMarketPrice') + ';', U);
+  U.G('AAPL').then(r => { ok('la cotización leída de MARKET_DATA lleva la fecha de su último refresco real (MARKET_RUNTIME)', r && r.asOf === 1234, JSON.stringify(r)); done(); });
+}
+ok('el registro es sólo de memoria (nunca persistido)', /const _aurixQuoteFreshAt = Object\.create\(null\);/.test(app) && !/localStorage[^;\n]*_aurixQuoteFreshAt/.test(app));
+ok('los dos caminos de precio sellan con `asOf` del proveedor', /_aurixQuoteSeal\(a, d\.usd_24h_change, d\.asOf\);/.test(app) && /_aurixQuoteSeal\(a, m\.change24h, m\.asOf\);/.test(app) && !/_aurixQuoteFreshAt\[String\(a\.id\)\] = Date\.now\(\)/.test(app));
+ok('el importe caduca en pantalla (data-until) y Hoy se repinta al llegar la cotización que esperaba', /intv944-money\[data-until\]/.test(app) && /data-money-wait="1"/.test(app) && /data-qgen=/.test(app));
 ok('ES y EN declaran la frase', /intv944_today_money: m => `Con tu posición actual, equivale a ≈ \$\{m\}\.`/.test(app) && /intv944_today_money: m => `On your current holding, that's ≈ \$\{m\}\.`/.test(app));
 
-console.log('\n' + (fail ? '✗ FAIL' : '✓ PASS') + '  ' + pass + ' passed, ' + fail + ' failed');
-process.exit(fail ? 1 : 0);
+function done() {
+  console.log('\n' + (fail ? '✗ FAIL' : '✓ PASS') + '  ' + pass + ' passed, ' + fail + ' failed');
+  process.exit(fail ? 1 : 0);
+}

@@ -65346,21 +65346,23 @@ async function getUnifiedMarketPrice(symbol) {
   const item = exactOnly ? null : MARKET_DATA.find(d => normalizeSymbol(d.symbol) === norm);
   if (item?.price > 0) {
     if (IS_DEV) console.log('[FC2] source: MARKET_DATA', symbol);
-    return { price: item.price, change24h: item.change24h ?? null };
+    // v944 · `asOf` = cuándo trajo el PROVEEDOR este dato (no cuándo se leyó): MARKET_DATA sólo
+    // se renueva con el intervalo de Market, que se cancela al cambiar de pestaña.
+    return { price: item.price, change24h: item.change24h ?? null, asOf: MARKET_RUNTIME.lastSuccessAt || 0 };
   }
 
   // 2. Fallback: single cached batch snapshot for the stocks universe
   if (IS_DEV) console.log('[FC2] fallback triggered for', symbol);
   const data  = exactOnly ? null : await _fetchStocksFallbackFC2();
   const found = data && data.find(d => normalizeSymbol(d.symbol) === norm);
-  if (found?.price > 0) return { price: Number(found.price), change24h: found.change24h ?? null };
+  if (found?.price > 0) return { price: Number(found.price), change24h: found.change24h ?? null, asOf: _fc2FallbackCache.ts || 0 };
 
   // 3. SPEC 56 — the symbol is not in the curated universe (e.g. a UCITS fund's 0P* code).
   //    Query the asset's OWN symbol directly via /snapshot — parity with the add-time path
   //    (resolveSymbolQuote). This is what unfreezes funds: the refresh loop now asks the
   //    backend for the exact symbol instead of searching a fixed batch it can never contain.
   const direct = await _fetchSymbolSnapshotFC2(symbol);
-  if (direct?.price > 0) return { price: direct.price, change24h: direct.change24h ?? null, currency: direct.currency || null };
+  if (direct?.price > 0) return { price: direct.price, change24h: direct.change24h ?? null, currency: direct.currency || null, asOf: direct.ts || 0 };
 
   return null;
 }
@@ -65381,6 +65383,7 @@ async function getUnifiedCryptoPrices(cryptos) {
       result[a.coinId] = {
         usd:            price,
         usd_24h_change: item.price_change_percentage_24h ?? item.change24h ?? null,
+        asOf:           MARKET_RUNTIME.lastSuccessAt || 0,
       };
     } else {
       missing.push(a.coinId);
@@ -65390,6 +65393,9 @@ async function getUnifiedCryptoPrices(cryptos) {
   // Fallback to proxy for any asset not yet in MARKET_DATA (e.g. on cold start)
   if (missing.length) {
     const fetched = await fetchLivePrices(missing);
+    // Red directa, sin caché: el dato es de ahora.
+    const at = Date.now();
+    Object.keys(fetched || {}).forEach(k => { if (fetched[k] && typeof fetched[k] === 'object') fetched[k].asOf = at; });
     Object.assign(result, fetched);
   }
 
@@ -65399,7 +65405,7 @@ async function getUnifiedCryptoPrices(cryptos) {
 async function collectMarketPriceData(marketAssets) {
   const results = await Promise.allSettled(
     marketAssets.map(async a => {
-      let price = null, change24h = null;
+      let price = null, change24h = null, asOf = null;
       try {
         if (a.marketSymbol === 'GC=F') {
           price = await fetchGoldSpotPrice();
@@ -65407,26 +65413,28 @@ async function collectMarketPriceData(marketAssets) {
           const data = await getUnifiedMarketPrice(a.marketSymbol);
           price     = data?.price     ?? null;
           change24h = data?.change24h ?? null;
+          asOf      = data?.asOf      ?? null;
           // La moneda forma parte de la identidad del listado: una cotización en otra moneda no es
           // la de esta posición (se queda con su último precio, el estado existente).
           if (price != null && data && data.currency && a.assetCurrency
               && String(data.currency).toUpperCase() !== String(a.assetCurrency).toUpperCase()) { price = null; change24h = null; }
         }
         if (change24h === null) {
+          asOf = null;   // la variación de reserva no tiene fecha de proveedor
           const fb = getFallbackData(a.marketSymbol);
           if (fb) change24h = fb.change24h;
         }
       } catch {
         if (IS_DEV) console.error('[DATA] price fetch error:', a.id);
       }
-      return { symbol: a.marketSymbol, price, change24h };
+      return { symbol: a.marketSymbol, price, change24h, asOf };
     })
   );
 
   const map = {};
   results.forEach(r => {
     if (r.status === 'fulfilled' && r.value.price != null) {
-      map[r.value.symbol] = { price: r.value.price, change24h: r.value.change24h };
+      map[r.value.symbol] = { price: r.value.price, change24h: r.value.change24h, asOf: r.value.asOf ?? null };
     }
   });
   return map;
@@ -65453,6 +65461,15 @@ async function refreshPrices() {
 // un `change24h` restaurado de la caché al arrancar NO cuenta como fresco. Lo lee
 // `_intv944MoveMoney` para no traducir a dinero una variación rancia.
 const _aurixQuoteFreshAt = Object.create(null);
+let _aurixQuoteFreshGen = 0;
+// Sella con la fecha del PROVEEDOR (`asOf`), nunca con la hora de lectura (revisión REVIEW: una
+// fila de MARKET_DATA congelada horas se sellaba como fresca en cada refresco de 30 s).
+function _aurixQuoteSeal(a, chg, asOf) {
+  const at = Number(asOf);
+  if (!a || chg == null || !Number.isFinite(Number(chg)) || !(at > 0)) return;
+  const k = String(a.id);
+  if (_aurixQuoteFreshAt[k] !== at) { _aurixQuoteFreshAt[k] = at; _aurixQuoteFreshGen++; }
+}
 async function _refreshPricesImpl() {
   // FC-7/FC-8: track legacy refresh for reactive health
   PORTFOLIO_RUNTIME.lastReactiveSource     = 'legacy-refresh';
@@ -65538,7 +65555,7 @@ async function _refreshPricesImpl() {
         a.price = d.usd;
       }
       a.change24h = d.usd_24h_change ?? a.change24h;
-      if (d.usd_24h_change != null && Number.isFinite(Number(d.usd_24h_change))) _aurixQuoteFreshAt[String(a.id)] = Date.now();
+      _aurixQuoteSeal(a, d.usd_24h_change, d.asOf);
     } else if (a.marketSymbol && marketPrices[a.marketSymbol]) {
       const m = marketPrices[a.marketSymbol];
       // PRICES-PRESERVE-1: same guard for stocks/ETFs/metals/funds.
@@ -65552,7 +65569,7 @@ async function _refreshPricesImpl() {
       }
       if (m.change24h != null) {
         a.change24h = m.change24h;
-        if (Number.isFinite(Number(m.change24h))) _aurixQuoteFreshAt[String(a.id)] = Date.now();
+        _aurixQuoteSeal(a, m.change24h, m.asOf);
         if (a.marketSymbol === 'GC=F') goldChangePct = m.change24h;
       }
     } else if (a.type === 'fund'
@@ -72899,7 +72916,10 @@ function _aurixIntelScheduleRefresh() {
       if (!ph || !ph.classList.contains('tab-placeholder--intel')) { _intelRefreshSig = null; return; }
       const screen = ph.querySelector('.aurix-intelligence-screen'); if (!screen) return;
       const sig = _aurixIntelMaterialSig();
-      try { _intv23DaysMemo = null; } catch (_) {}   // F3 · la firma compara con la serie actual
+      try { _intv23DaysMemo = null; } catch (_) {}
+      // v944 · el importe de Hoy caduca con su cotización (30 min desde el dato del proveedor):
+      // se retira en el sitio, sin repintar la pantalla.
+      try { const tnow = Date.now(); screen.querySelectorAll('.intv944-money[data-until]').forEach(n => { if (tnow > Number(n.getAttribute('data-until'))) n.remove(); }); } catch (_) {}   // F3 · la firma compara con la serie actual
       // También los bloques que esperaban SU fuente (Explora / Tu evolución en carga) o
       // que retiraron valor y rentabilidad por historia sin certificar: en cuanto la
       // espera termina, se repintan sin depender de un render ajeno.
@@ -72917,7 +72937,11 @@ function _aurixIntelScheduleRefresh() {
         // F3 · los récords salen de la serie flow-neutral, que se completa al llegar historia y
         // flujos: si su lectura ya no es la pintada, se repinta (un tick de precio no la mueve).
         || (!!screen.querySelector('.aurix-intcc[data-f3-sig]') && typeof _intv23Sig === 'function'
-            && screen.querySelector('.aurix-intcc[data-f3-sig]').getAttribute('data-f3-sig') !== _intv23Sig());
+            && screen.querySelector('.aurix-intcc[data-f3-sig]').getAttribute('data-f3-sig') !== _intv23Sig())
+        // v944 · un hecho de precio que esperaba SÓLO una cotización fresca la tiene ya.
+        || (!!screen.querySelector('.intcc-watch [data-money-wait="1"]') && !!screen.querySelector('.aurix-intcc[data-qgen]')
+            && typeof _aurixQuoteFreshGen !== 'undefined'
+            && Number(screen.querySelector('.aurix-intcc[data-qgen]').getAttribute('data-qgen')) !== _aurixQuoteFreshGen);
       const changed = _intelRefreshSig != null && sig != null && sig !== _intelRefreshSig;
       if (_intelRefreshSig == null) _intelRefreshSig = sig;
       if (!hydrated && !changed) return;
@@ -79623,6 +79647,12 @@ function _intv21TodayItems(core, stories, W) {
         // la reutiliza (redondear `value`, ya recortado a 4 decimales, daba 3,8 frente a 3,9).
         pctText: _intv21Pct(chg, 1, true),
         moneyText: (typeof _intv944MoveMoney === 'function') ? _intv944MoveMoney(mover, chg, now, !!driver) : '',
+        // Espera SÓLO por frescura (el resto de condiciones se cumplen): al llegar una cotización
+        // fresca, Hoy se repinta; con cualquier otra causa de silencio no hay nada que esperar.
+        moneyWait: (typeof _intv944MoveMoney === 'function') && !_intv944MoveMoney(mover, chg, now, !!driver)
+          && !!_intv944MoveMoney(mover, chg, now, !!driver, true),
+        moneyUntil: (typeof _aurixQuoteFreshAt !== 'undefined' && Number.isFinite(_aurixQuoteFreshAt[String(mover.a.id)]))
+          ? _aurixQuoteFreshAt[String(mover.a.id)] + 30 * 60e3 : null,
         text: _intv4T((h24 ? 'intv21_today_mover' : 'intv21_today_mover_session') + (chg > 0 ? '_up' : '_down'), mover.name, _intv21Pct(Math.abs(chg), 1)) });
     });
   }
@@ -79637,13 +79667,13 @@ function _intv21TodayItems(core, stories, W) {
 //     de la cifra certificada podría contradecirla (p. ej. la sesión del viernes un lunes);
 //   · si la cotización no se refrescó en ESTA sesión (≤ 30 min), sin precios listos o con la
 //     valoración incompleta;
-//   · si ese activo tuvo operaciones en su ventana (24 h en cripto; 4 días en el resto, que
-//     cubren la última sesión y el fin de semana): con la cantidad cambiada, la lectura natural
+//   · si ese activo tuvo operaciones en su ventana (24 h en cripto; 5 días en el resto, que
+//     cubren la última sesión, el fin de semana y un puente): con la cantidad cambiada, la lectura natural
 //     («he perdido esto») sería falsa;
 //   · con |E| redondeado < 1 unidad, o r no finito / 1+r ≤ 0.
 // Redondeado a la unidad de la moneda BASE (`toBase` desde USD, nunca `formatBase` sobre USD) y
 // NUNCA se suma: mezclan ventanas y dejan fuera el tipo de cambio.
-function _intv944MoveMoney(row, chg, now, hasDriver) {
+function _intv944MoveMoney(row, chg, now, hasDriver, ignoreFresh) {
   try {
     if (hasDriver || !row || !row.a) return '';
     const r = Number(chg) / 100;
@@ -79652,8 +79682,8 @@ function _intv944MoveMoney(row, chg, now, hasDriver) {
     const val = (typeof _aurixAssessValuationCompleteness === 'function') ? _aurixAssessValuationCompleteness() : null;
     if (!val || !val.complete) return '';
     const fresh = (typeof _aurixQuoteFreshAt !== 'undefined') ? _aurixQuoteFreshAt[String(row.a.id)] : null;
-    if (!Number.isFinite(fresh) || now - fresh > 30 * 60e3) return '';
-    const win = row.type === 'crypto' ? 864e5 : 4 * 864e5;
+    if (!ignoreFresh && (!Number.isFinite(fresh) || now - fresh > 30 * 60e3)) return '';
+    const win = row.type === 'crypto' ? 864e5 : 5 * 864e5;   // 5 días: cubre un puente largo (jueves → martes)
     const txs = Array.isArray(row.a.transactions) ? row.a.transactions : [];
     if (txs.some(t => t && !t.opening && Number(t.ts) > now - win)) return '';
     const usd = Number(row.usd);
@@ -79706,11 +79736,11 @@ function _intv21TodayItemHtml(it, esc) {
   } catch (_) { icon = ''; }
   return `
     <article class="intv4-story intv21-today is-${esc(it.dir || 'flat')}${icon ? ' has-icon' : ''}" data-fact="${esc(it.factId)}"
-             data-kind="${esc(it.kind)}" data-family="${esc(it.family)}" data-period="${esc(it.period)}">
+             data-kind="${esc(it.kind)}" data-family="${esc(it.family)}" data-period="${esc(it.period)}"${it.moneyWait ? ' data-money-wait="1"' : ''}>
       ${/* V5.1 · por qué importa ESTA cotización a esta cartera: su peso actual. Es
             contexto, no impacto (peso × variación nunca se publica como contribución). */''}
       ${icon}<div class="intv3-today-txt"><p class="intv4-story-head">${esc(it.text)}</p>${it.kind === 'mover' && Number.isFinite(it.weight) && it.weight > 0
-        ? `<p class="intv4-story-why intv51-weight">${esc(_intv51WeightText(it.weight))}${it.moneyText ? ` <span class="intv944-money">${esc(it.moneyText)}</span>` : ''}</p>` : ''}</div>
+        ? `<p class="intv4-story-why intv51-weight">${esc(_intv51WeightText(it.weight))}${it.moneyText ? ` <span class="intv944-money"${Number.isFinite(it.moneyUntil) ? ` data-until="${esc(String(it.moneyUntil))}"` : ''}>${esc(it.moneyText)}</span>` : ''}</p>` : ''}</div>
     </article>`;
 }
 // UNA regla para recortar Hoy, la usan el renderer y la card: lo nuevo de
@@ -82525,6 +82555,7 @@ function _renderIntelligenceCommandCenter() {
   return `
     <div class="aurix-intcc aurix-intv5 aurix-intv6 aurix-intv21"${(typeof _intv12RetWait !== 'undefined' && _intv12RetWait) ? ' data-ret-wait="1"' : ''}
          data-f3-sig="${esc((typeof _intv23Sig === 'function') ? _intv23Sig() : '')}"
+         data-qgen="${esc(String((typeof _aurixQuoteFreshGen !== 'undefined') ? _aurixQuoteFreshGen : 0))}"
          data-tags="${_tags21.length}"
          data-changed-state="${esc(changed.state)}"
          data-changed-evidence="${changed.evidence ? '1' : '0'}"
