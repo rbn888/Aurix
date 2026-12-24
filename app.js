@@ -6702,6 +6702,7 @@ const T = {
     intv3_tag_driver: n => `${n}, principal movimiento de tu cartera en 24 h`,
     intv51_tag_quote: (n, p, per) => `${n}: ${p} · ${per}`, intv51_p_24h: '24 h', intv51_p_session: 'última sesión',
     intv51_today_weight: p => `${p} de tu cartera.`,
+    intv944_today_money: m => `Con tu posición actual, equivale a ≈ ${m}.`,
     intv51_today_weight_tiny: 'Menos del 0,1\u202f% de tu cartera.',
     intv3_tag_quote: n => `Cotización de ${n}`,
     intv3_tag_liq_up: w => `Más peso en liquidez ${w}`,
@@ -10775,6 +10776,7 @@ const T = {
     intv3_tag_driver: n => `${n}, your portfolio's main move in 24 h`,
     intv51_tag_quote: (n, p, per) => `${n}: ${p} · ${per}`, intv51_p_24h: '24 h', intv51_p_session: 'last session',
     intv51_today_weight: p => `${p} of your portfolio.`,
+    intv944_today_money: m => `On your current holding, that's ≈ ${m}.`,
     intv51_today_weight_tiny: 'Less than 0.1% of your portfolio.',
     intv3_tag_quote: n => `${n} price`,
     intv3_tag_liq_up: w => `More weight in cash ${w}`,
@@ -65447,6 +65449,10 @@ async function refreshPrices() {
   _refreshInFlight = _refreshPricesImpl().finally(() => { _refreshInFlight = null; });
   return _refreshInFlight;
 }
+// v944 · CUÁNDO llegó la variación de cada cotización EN ESTA SESIÓN (id → ms). Sólo memoria:
+// un `change24h` restaurado de la caché al arrancar NO cuenta como fresco. Lo lee
+// `_intv944MoveMoney` para no traducir a dinero una variación rancia.
+const _aurixQuoteFreshAt = Object.create(null);
 async function _refreshPricesImpl() {
   // FC-7/FC-8: track legacy refresh for reactive health
   PORTFOLIO_RUNTIME.lastReactiveSource     = 'legacy-refresh';
@@ -65532,6 +65538,7 @@ async function _refreshPricesImpl() {
         a.price = d.usd;
       }
       a.change24h = d.usd_24h_change ?? a.change24h;
+      if (d.usd_24h_change != null && Number.isFinite(Number(d.usd_24h_change))) _aurixQuoteFreshAt[String(a.id)] = Date.now();
     } else if (a.marketSymbol && marketPrices[a.marketSymbol]) {
       const m = marketPrices[a.marketSymbol];
       // PRICES-PRESERVE-1: same guard for stocks/ETFs/metals/funds.
@@ -65545,6 +65552,7 @@ async function _refreshPricesImpl() {
       }
       if (m.change24h != null) {
         a.change24h = m.change24h;
+        if (Number.isFinite(Number(m.change24h))) _aurixQuoteFreshAt[String(a.id)] = Date.now();
         if (a.marketSymbol === 'GC=F') goldChangePct = m.change24h;
       }
     } else if (a.type === 'fund'
@@ -79614,11 +79622,51 @@ function _intv21TodayItems(core, stories, W) {
         // PREMIUM v871 · A — la cifra publicada, redondeada UNA vez: la etiqueta del Hero
         // la reutiliza (redondear `value`, ya recortado a 4 decimales, daba 3,8 frente a 3,9).
         pctText: _intv21Pct(chg, 1, true),
+        moneyText: (typeof _intv944MoveMoney === 'function') ? _intv944MoveMoney(mover, chg, now, !!driver) : '',
         text: _intv4T((h24 ? 'intv21_today_mover' : 'intv21_today_mover_session') + (chg > 0 ? '_up' : '_down'), mover.name, _intv21Pct(Math.abs(chg), 1)) });
     });
   }
   { const bi = _intvBudTodayItem(now); if (bi) items.push(bi); }
   return items;
+}
+// v944 · EL MOVIMIENTO DE PRECIO, EN DINERO, SOBRE TU POSICIÓN ACTUAL (revisión financiera PRE:
+// COMPUTABLE WITH CONDITIONS). E = V_now · r/(1+r): lo que vale la variación de la cotización
+// sobre las unidades que tienes AHORA, al tipo de cambio de hoy. NO es lo que has ganado o
+// perdido — por eso la frase dice «con tu posición actual», sin verbos de resultado. Se calla:
+//   · si hay un «lo que más movió» (`driver`, contribución certificada): una estimación al lado
+//     de la cifra certificada podría contradecirla (p. ej. la sesión del viernes un lunes);
+//   · si la cotización no se refrescó en ESTA sesión (≤ 30 min), sin precios listos o con la
+//     valoración incompleta;
+//   · si ese activo tuvo operaciones en su ventana (24 h en cripto; 4 días en el resto, que
+//     cubren la última sesión y el fin de semana): con la cantidad cambiada, la lectura natural
+//     («he perdido esto») sería falsa;
+//   · con |E| redondeado < 1 unidad, o r no finito / 1+r ≤ 0.
+// Redondeado a la unidad de la moneda BASE (`toBase` desde USD, nunca `formatBase` sobre USD) y
+// NUNCA se suma: mezclan ventanas y dejan fuera el tipo de cambio.
+function _intv944MoveMoney(row, chg, now, hasDriver) {
+  try {
+    if (hasDriver || !row || !row.a) return '';
+    const r = Number(chg) / 100;
+    if (!Number.isFinite(r) || !(1 + r > 0)) return '';
+    if (typeof _aurixPricesReady === 'undefined' || _aurixPricesReady !== true) return '';
+    const val = (typeof _aurixAssessValuationCompleteness === 'function') ? _aurixAssessValuationCompleteness() : null;
+    if (!val || !val.complete) return '';
+    const fresh = (typeof _aurixQuoteFreshAt !== 'undefined') ? _aurixQuoteFreshAt[String(row.a.id)] : null;
+    if (!Number.isFinite(fresh) || now - fresh > 30 * 60e3) return '';
+    const win = row.type === 'crypto' ? 864e5 : 4 * 864e5;
+    const txs = Array.isArray(row.a.transactions) ? row.a.transactions : [];
+    if (txs.some(t => t && !t.opening && Number(t.ts) > now - win)) return '';
+    const usd = Number(row.usd);
+    if (!Number.isFinite(usd) || !(usd > 0)) return '';
+    const e = (typeof toBase === 'function') ? toBase(usd * r / (1 + r), 'USD') : NaN;
+    if (!Number.isFinite(e)) return '';
+    const rounded = Math.round(e);
+    if (Math.abs(rounded) < 1) return '';
+    const cur = String((typeof baseCurrency !== 'undefined' && baseCurrency) || 'USD').toUpperCase();
+    const txt = new Intl.NumberFormat((typeof lang !== 'undefined' && lang === 'en') ? 'en-US' : 'es-ES',
+      { style: 'currency', currency: cur, useGrouping: 'always', minimumFractionDigits: 0, maximumFractionDigits: 0 }).format(Math.abs(rounded));
+    return _intv4T('intv944_today_money', (rounded > 0 ? '+' : '−') + txt);
+  } catch (_) { return ''; }
 }
 // Lectura estructural de reserva: sólo si Hoy quedaría con menos de dos hechos.
 function _intv21TodayStructural(W, driversItems, need) {
@@ -79662,7 +79710,7 @@ function _intv21TodayItemHtml(it, esc) {
       ${/* V5.1 · por qué importa ESTA cotización a esta cartera: su peso actual. Es
             contexto, no impacto (peso × variación nunca se publica como contribución). */''}
       ${icon}<div class="intv3-today-txt"><p class="intv4-story-head">${esc(it.text)}</p>${it.kind === 'mover' && Number.isFinite(it.weight) && it.weight > 0
-        ? `<p class="intv4-story-why intv51-weight">${esc(_intv51WeightText(it.weight))}</p>` : ''}</div>
+        ? `<p class="intv4-story-why intv51-weight">${esc(_intv51WeightText(it.weight))}${it.moneyText ? ` <span class="intv944-money">${esc(it.moneyText)}</span>` : ''}</p>` : ''}</div>
     </article>`;
 }
 // UNA regla para recortar Hoy, la usan el renderer y la card: lo nuevo de

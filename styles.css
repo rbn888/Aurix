@@ -35419,3 +35419,6 @@ body.aurix-skeleton #totalValue.skeleton::after { display: none; }   /* una sola
 /* El historial de cobros usa el MISMO chevron que el resto de desplegables («›» girado), no «▾/▴». */
 .aurix-wsh details.wsrecv-hist > summary::after { content: '›'; font-size: 18px; width: 16px; text-align: center; color: rgba(159,194,255,0.62); transform: rotate(90deg) !important; }
 .aurix-wsh details.wsrecv-hist[open] > summary::after { content: '›'; transform: rotate(-90deg) !important; }
+
+/* v944 · el movimiento en dinero sobre la posición actual: mismo cuerpo que el peso, cifra legible. */
+.intv51-weight .intv944-money { color: rgba(225,232,248,0.78); font-variant-numeric: tabular-nums; white-space: normal; }
