@@ -26,7 +26,7 @@ body.cmp-page .hero-bg{
 }
 body.cmp-page .hero .container{ position:relative; z-index:1; display:flex; flex-direction:column; align-items:center; }
 body.cmp-page .crumbs{ font-size:13px; color:var(--dim); margin-bottom:26px; }
-body.cmp-page .crumbs a{ color:var(--dim); }
+body.cmp-page .crumbs a{ color:var(--dim); display:inline-flex; align-items:center; min-height:24px; }
 body.cmp-page .crumbs a:hover{ color:var(--text); }
 body.cmp-page .crumbs span{ margin:0 8px; opacity:.6; }
 body.cmp-page .hero .hero-title{
