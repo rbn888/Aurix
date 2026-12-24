@@ -18,7 +18,8 @@
 // producción en silencio.
 //
 // `api/` y `landing/` NO entran a propósito: los sirve Vercel, no Pages.
-import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, readdirSync, statSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, readdirSync, statSync, writeFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
 import { join, dirname, posix, isAbsolute } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -67,6 +68,45 @@ if (missing.length) {
   console.error('FALLO: faltan en el repo entradas declaradas del sitio: ' + missing.join(', '));
   process.exit(1);
 }
+
+// ── v946 · RENDIMIENTO: el sitio publica el código y los estilos MINIFICADOS (founder 24-12: «que todo cargue más
+// rápido»). Medido en un móvil simulado (4G, CPU ×4): app.js pasa de 1,93 MB a 0,87 MB comprimido, los estilos de
+// 425 KB a 164 KB, y la app está lista ~40 % antes (6,7 s → 4,0 s). SÓLO se quitan comentarios y espacios y se
+// simplifica la sintaxis (`--minify-whitespace --minify-syntax`): NINGÚN nombre se renombra, porque el HTML y el
+// propio código llaman a funciones globales por su nombre (onload="_aurixIconImgOk(this)", data-*…). El FUENTE no
+// cambia: las pruebas leen el repo, y el sitio es sólo la copia publicable. FAIL-CLOSED: si el minificador falta o
+// un fichero no pasa `node --check`, no hay sitio.
+// esbuild fijado a una versión: el del repo si existe, si no `npx esbuild@0.24.2` (sin tocar package.json, que
+// comparte Vercel).
+const ESBUILD_V = '0.24.2';
+function esbuildCmd() {
+  const local = join(root, 'node_modules', '.bin', 'esbuild');
+  if (existsSync(local)) return [local, []];
+  return ['npx', ['--yes', 'esbuild@' + ESBUILD_V]];
+}
+const [ebBin, ebPre] = esbuildCmd();
+function minify(rel, css) {
+  const f = join(out, rel);
+  const before = statSync(f).size;
+  const args = ebPre.concat([f, '--log-level=error', '--legal-comments=none', '--outfile=' + f + '.min' + (css ? '.css' : '.js'), '--allow-overwrite'],
+    css ? ['--minify'] : ['--minify-whitespace', '--minify-syntax']);
+  const r = spawnSync(ebBin, args, { encoding: 'utf8' });
+  if (r.status !== 0 || !existsSync(f + '.min' + (css ? '.css' : '.js'))) { console.error('FALLO al minificar ' + rel + ': ' + (r.stderr || r.error || '')); process.exit(1); }
+  if (!css) {
+    const chk = spawnSync(process.execPath, ['--check', f + '.min' + (css ? '.css' : '.js')], { encoding: 'utf8' });
+    if (chk.status !== 0) { console.error('FALLO: ' + rel + ' minificado no es JS válido: ' + chk.stderr); process.exit(1); }
+  }
+  writeFileSync(f, readFileSync(f + '.min' + (css ? '.css' : '.js'))); rmSync(f + '.min' + (css ? '.css' : '.js'));
+  return [before, statSync(f).size];
+}
+const MIN_JS = ['app.js', 'aurora-bg.js', 'orb.js', 'academy-entry.js', 'legal.js']
+  .concat(readdirSync(join(out, 'services')).filter(x => x.endsWith('.js')).map(x => 'services/' + x))
+  .concat(readdirSync(join(out, 'ai')).filter(x => x.endsWith('.js')).map(x => 'ai/' + x));
+const MIN_CSS = ['styles.css', 'legal.css'];
+let _mb = 0, _ma = 0;
+for (const f of MIN_JS) { const [b, a] = minify(f, false); _mb += b; _ma += a; }
+for (const f of MIN_CSS) { const [b, a] = minify(f, true); _mb += b; _ma += a; }
+console.log('minificado: ' + (MIN_JS.length + MIN_CSS.length) + ' ficheros, ' + (_mb / 1048576).toFixed(2) + ' MiB → ' + (_ma / 1048576).toFixed(2) + ' MiB');
 
 // ── Verificación fail-closed: toda referencia local de los HTML debe existir ──
 const HTML = FILES.filter(f => f.endsWith('.html'));

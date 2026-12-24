@@ -25,6 +25,10 @@
        frame-ancestors / X-Frame-Options are IGNORED in a <meta> CSP, so clickjacking
        is covered by the frame guard script below instead. -->
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; frame-src 'none'; form-action 'self'; manifest-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https://*.coingecko.com https://cdn.jsdelivr.net https://financialmodelingprep.com; connect-src 'self' https://isa-portfolio-ten.vercel.app https://ozcasyufbknnuemllwso.supabase.co wss://ozcasyufbknnuemllwso.supabase.co">
+  <!-- v946 · RENDIMIENTO: abrir YA la conexión (DNS + TLS) con el servidor de precios y la base de datos, mientras el
+       navegador descarga la app. La primera petición de precios y la de la cartera se ahorran ~1 RTT de handshake. -->
+  <link rel="preconnect" href="https://isa-portfolio-ten.vercel.app" crossorigin>
+  <link rel="preconnect" href="https://ozcasyufbknnuemllwso.supabase.co" crossorigin>
   <!-- Never leak the full app URL (path/query) to a third-party origin; same-origin
        navigation keeps the full referrer, so nothing internal changes. -->
   <meta name="referrer" content="strict-origin-when-cross-origin">
