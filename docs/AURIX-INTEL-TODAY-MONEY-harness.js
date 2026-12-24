@@ -49,27 +49,35 @@ ok('sin tipo de cambio ⇒ silencio (nunca dólares con símbolo de euro)', mk({
 ok('NUNCA se suma: no existe un total de estos importes en el código', !/intv944_today_total|_intv944Sum/.test(app));
 // REVIEW · el sello es la fecha del PROVEEDOR, no la hora de lectura (comportamiento, no regex).
 {
-  const S = { Number, String, Object, _aurixQuoteFreshAt: Object.create(null), _aurixQuoteFreshGen: 0 };
+  const S = { Number, String, Object, _aurixQuoteFreshAt: Object.create(null) };
   vm.createContext(S); vm.runInContext(fnSrc('_aurixQuoteSeal').replace('function _aurixQuoteSeal', 'this.seal = function') + ';', S);
-  // _aurixQuoteFreshGen es `let` de módulo en la app: aquí vive en el contexto.
   const old = NOW - 4 * 3600e3;
   S.seal({ id: 'a1' }, -2.4, old);
   ok('una fila de MARKET_DATA de hace 4 h se sella con SU fecha (4 h), no con la de lectura', S._aurixQuoteFreshAt.a1 === old);
   ok('…y por tanto el importe NO sale (su ventana de 24 h ya terminó hace 4 h)', mk({ _aurixQuoteFreshAt: { a1: old } }).M(row(), -2.4, NOW, false) === '');
   S.seal({ id: 'a2' }, -1, 0); S.seal({ id: 'a3' }, null, NOW);
   ok('sin fecha de proveedor o sin variación no se sella nada', !('a2' in S._aurixQuoteFreshAt) && !('a3' in S._aurixQuoteFreshAt));
-  const g0 = S._aurixQuoteFreshGen; S.seal({ id: 'a1' }, -2.4, old); const g1 = S._aurixQuoteFreshGen; S.seal({ id: 'a1' }, -2.5, NOW); 
-  ok('la generación sólo avanza cuando llega un dato NUEVO del proveedor (releer no repinta)', g1 === g0 && S._aurixQuoteFreshGen === g0 + 1);
+  S.seal({ id: 'a1' }, -2.5, NOW); ok('un dato nuevo del proveedor actualiza el sello de SU activo', S._aurixQuoteFreshAt.a1 === NOW);
 }
 {
-  const U = { Number, String, Object, IS_DEV: false, MARKET_DATA: [{ symbol: 'AAPL', price: 200, change24h: -1.2 }], MARKET_RUNTIME: { lastSuccessAt: 1234 },
+  // REVIEW 2 · el reloj COMÚN de Market (lastSuccessAt, adelantado por otra pestaña) no cuenta:
+  // manda la fecha de la FILA (`fetchedAt`).
+  const U = { Number, String, Object, IS_DEV: false, MARKET_DATA: [{ symbol: 'AAPL', price: 200, change24h: -1.2, fetchedAt: 1234 }], MARKET_RUNTIME: { lastSuccessAt: 999999 },
     normalizeSymbol: x => String(x || '').toUpperCase(), _fc2FallbackCache: { ts: 0 }, _fetchStocksFallbackFC2: async () => null, _fetchSymbolSnapshotFC2: async () => null };
   vm.createContext(U); vm.runInContext('this.G = async ' + fnSrc('getUnifiedMarketPrice') + ';', U);
-  U.G('AAPL').then(r => { ok('la cotización leída de MARKET_DATA lleva la fecha de su último refresco real (MARKET_RUNTIME)', r && r.asOf === 1234, JSON.stringify(r)); done(); });
+  U.MARKET_DATA.push({ symbol: 'MSFT', price: 400, change24h: 1 });
+  U.G('AAPL').then(r => { ok('la cotización de MARKET_DATA lleva la fecha de SU fila, no el reloj común de Market', r && r.asOf === 1234, JSON.stringify(r));
+    return U.G('MSFT'); }).then(r => { ok('una fila sin fecha propia (conservada o de caché) no cuenta como fresca', r && r.asOf === 0, JSON.stringify(r)); done(); });
 }
 ok('el registro es sólo de memoria (nunca persistido)', /const _aurixQuoteFreshAt = Object\.create\(null\);/.test(app) && !/localStorage[^;\n]*_aurixQuoteFreshAt/.test(app));
 ok('los dos caminos de precio sellan con `asOf` del proveedor', /_aurixQuoteSeal\(a, d\.usd_24h_change, d\.asOf\);/.test(app) && /_aurixQuoteSeal\(a, m\.change24h, m\.asOf\);/.test(app) && !/_aurixQuoteFreshAt\[String\(a\.id\)\] = Date\.now\(\)/.test(app));
-ok('el importe caduca en pantalla (data-until) y Hoy se repinta al llegar la cotización que esperaba', /intv944-money\[data-until\]/.test(app) && /data-money-wait="1"/.test(app) && /data-qgen=/.test(app));
+ok('el importe caduca en pantalla (data-until) y Hoy se repinta sólo cuando llega la cotización de SU activo', /intv944-money\[data-until\]/.test(app) && /data-wait-asset=/.test(app) && !/_aurixQuoteFreshGen/.test(app));
+{
+  const M = { Number, String, Set, Date, MARKET_DATA: [{ symbol: 'BTC', type: 'crypto' }, { symbol: 'BTC', type: 'etf' }, { symbol: 'ETH', type: 'crypto', fetchedAt: 5 }], normalizeSymbol: x => String(x || '').toUpperCase() };
+  vm.createContext(M); vm.runInContext(fnSrc('_aurixStampFetched') + '\nthis.F = _aurixStampFetched;', M);
+  M.F('crypto', ['btc']);
+  ok('el sello por fila marca SÓLO las filas de ese mercado que trajeron variación (ETH conserva la suya)', M.MARKET_DATA[0].fetchedAt > 1e12 && M.MARKET_DATA[1].fetchedAt === undefined && M.MARKET_DATA[2].fetchedAt === 5);
+}
 ok('ES y EN declaran la frase', /intv944_today_money: m => `Con tu posición actual, equivale a ≈ \$\{m\}\.`/.test(app) && /intv944_today_money: m => `On your current holding, that's ≈ \$\{m\}\.`/.test(app));
 
 function done() {

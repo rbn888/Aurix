@@ -19912,6 +19912,17 @@ async function withMarketRefreshLock(label, fn) {
 }
 
 // ── FC-5: Atomic write — validates and replaces one type-slice of MARKET_DATA ─
+// v944 · FECHA POR FILA (revisión REVIEW): `MARKET_RUNTIME.lastSuccessAt` es UN reloj para todos los
+// mercados y lo adelanta el refresco de cualquier pestaña. Cada fila que trae variación DEL
+// PROVEEDOR en este refresco se sella con su hora (`fetchedAt`); una fila conservada o
+// reconstruida de la caché conserva la suya (o ninguna).
+function _aurixStampFetched(type, syms) {
+  try {
+    const at = Date.now();
+    const set = new Set((syms || []).map(x => normalizeSymbol(x)));
+    MARKET_DATA.forEach(d => { if (d && (!type || d.type === type) && set.has(normalizeSymbol(d.symbol))) d.fetchedAt = at; });
+  } catch (_) {}
+}
 function commitMarketData(type, items) {
   if (!Array.isArray(items)) return false;
   const valid = items.filter(_isValidMarketItem);
@@ -65346,9 +65357,9 @@ async function getUnifiedMarketPrice(symbol) {
   const item = exactOnly ? null : MARKET_DATA.find(d => normalizeSymbol(d.symbol) === norm);
   if (item?.price > 0) {
     if (IS_DEV) console.log('[FC2] source: MARKET_DATA', symbol);
-    // v944 · `asOf` = cuándo trajo el PROVEEDOR este dato (no cuándo se leyó): MARKET_DATA sólo
-    // se renueva con el intervalo de Market, que se cancela al cambiar de pestaña.
-    return { price: item.price, change24h: item.change24h ?? null, asOf: MARKET_RUNTIME.lastSuccessAt || 0 };
+    // v944 · `asOf` = cuándo trajo el PROVEEDOR ESTA fila (`fetchedAt`), no cuándo se leyó ni el
+    // reloj común de Market: MARKET_DATA sólo se renueva con el intervalo de su pestaña.
+    return { price: item.price, change24h: item.change24h ?? null, asOf: Number(item.fetchedAt) || 0 };
   }
 
   // 2. Fallback: single cached batch snapshot for the stocks universe
@@ -65383,7 +65394,7 @@ async function getUnifiedCryptoPrices(cryptos) {
       result[a.coinId] = {
         usd:            price,
         usd_24h_change: item.price_change_percentage_24h ?? item.change24h ?? null,
-        asOf:           MARKET_RUNTIME.lastSuccessAt || 0,
+        asOf:           Number(item.fetchedAt) || 0,
       };
     } else {
       missing.push(a.coinId);
@@ -65461,14 +65472,13 @@ async function refreshPrices() {
 // un `change24h` restaurado de la caché al arrancar NO cuenta como fresco. Lo lee
 // `_intv944MoveMoney` para no traducir a dinero una variación rancia.
 const _aurixQuoteFreshAt = Object.create(null);
-let _aurixQuoteFreshGen = 0;
 // Sella con la fecha del PROVEEDOR (`asOf`), nunca con la hora de lectura (revisión REVIEW: una
 // fila de MARKET_DATA congelada horas se sellaba como fresca en cada refresco de 30 s).
 function _aurixQuoteSeal(a, chg, asOf) {
   const at = Number(asOf);
   if (!a || chg == null || !Number.isFinite(Number(chg)) || !(at > 0)) return;
   const k = String(a.id);
-  if (_aurixQuoteFreshAt[k] !== at) { _aurixQuoteFreshAt[k] = at; _aurixQuoteFreshGen++; }
+  _aurixQuoteFreshAt[k] = at;
 }
 async function _refreshPricesImpl() {
   // FC-7/FC-8: track legacy refresh for reactive health
@@ -71210,6 +71220,7 @@ async function _refreshCrypto() {
 
     if (!items.length) return;
     _setCryptoData(items);
+    _aurixStampFetched('crypto', items.filter(x => x.price_change_percentage_24h != null && Number.isFinite(Number(x.price_change_percentage_24h))).map(x => x.symbol));
     MARKET_RUNTIME.providers.coingecko = { successAt: Date.now(), latencyMs: Date.now() - t0, healthy: true };
     MARKET_RUNTIME.lastSuccessAt = Date.now();
     MARKET_RUNTIME.health = 'healthy';
@@ -71250,6 +71261,7 @@ async function _refreshStocks() {
       return;
     }
     _setStocksData(data);
+    _aurixStampFetched('stock', data.filter(d => d.price != null && d.change24h != null && Number.isFinite(Number(d.change24h))).map(d => d.symbol));
     MARKET_CACHE['stocks'] = [...MARKET_DATA];
     MARKET_RUNTIME.providers.stocksApi = { successAt: Date.now(), latencyMs: Date.now() - t0, healthy: true };
     MARKET_RUNTIME.lastSuccessAt = Date.now();
@@ -71313,6 +71325,7 @@ async function _refreshGeneric(tab, symbols, fallbackMap, title) {
     const safeResults = results.filter(item => item && item.symbol);
     if (commitMarketData(type, safeResults)) {
       _dedupeMarketData();
+      _aurixStampFetched(type, symbols.filter(sym => { const h = snapshotMap.get(normalizeSymbol(sym)); return h && Number.isFinite(h.change24h); }));
       MARKET_CACHE[tab] = [...MARKET_DATA];
       MARKET_RUNTIME.lastSuccessAt = Date.now();
       MARKET_RUNTIME.health = 'healthy';
@@ -72938,10 +72951,11 @@ function _aurixIntelScheduleRefresh() {
         // flujos: si su lectura ya no es la pintada, se repinta (un tick de precio no la mueve).
         || (!!screen.querySelector('.aurix-intcc[data-f3-sig]') && typeof _intv23Sig === 'function'
             && screen.querySelector('.aurix-intcc[data-f3-sig]').getAttribute('data-f3-sig') !== _intv23Sig())
-        // v944 · un hecho de precio que esperaba SÓLO una cotización fresca la tiene ya.
-        || (!!screen.querySelector('.intcc-watch [data-money-wait="1"]') && !!screen.querySelector('.aurix-intcc[data-qgen]')
-            && typeof _aurixQuoteFreshGen !== 'undefined'
-            && Number(screen.querySelector('.aurix-intcc[data-qgen]').getAttribute('data-qgen')) !== _aurixQuoteFreshGen);
+        // v944 · un hecho de precio que esperaba SÓLO una cotización fresca de SU activo la tiene
+        // ya (una fecha nueva de otro activo no repinta).
+        || (typeof _aurixQuoteFreshAt !== 'undefined' && [].slice.call(screen.querySelectorAll('.intcc-watch [data-money-wait="1"]')).some(n => {
+              const at = _aurixQuoteFreshAt[String(n.getAttribute('data-wait-asset'))];
+              return Number.isFinite(at) && at !== Number(n.getAttribute('data-wait-at')) && Date.now() - at <= 30 * 60e3; }));
       const changed = _intelRefreshSig != null && sig != null && sig !== _intelRefreshSig;
       if (_intelRefreshSig == null) _intelRefreshSig = sig;
       if (!hydrated && !changed) return;
@@ -79651,6 +79665,7 @@ function _intv21TodayItems(core, stories, W) {
         // fresca, Hoy se repinta; con cualquier otra causa de silencio no hay nada que esperar.
         moneyWait: (typeof _intv944MoveMoney === 'function') && !_intv944MoveMoney(mover, chg, now, !!driver)
           && !!_intv944MoveMoney(mover, chg, now, !!driver, true),
+        waitAt: (typeof _aurixQuoteFreshAt !== 'undefined' && Number.isFinite(_aurixQuoteFreshAt[String(mover.a.id)])) ? _aurixQuoteFreshAt[String(mover.a.id)] : 0,
         moneyUntil: (typeof _aurixQuoteFreshAt !== 'undefined' && Number.isFinite(_aurixQuoteFreshAt[String(mover.a.id)]))
           ? _aurixQuoteFreshAt[String(mover.a.id)] + 30 * 60e3 : null,
         text: _intv4T((h24 ? 'intv21_today_mover' : 'intv21_today_mover_session') + (chg > 0 ? '_up' : '_down'), mover.name, _intv21Pct(Math.abs(chg), 1)) });
@@ -79736,7 +79751,7 @@ function _intv21TodayItemHtml(it, esc) {
   } catch (_) { icon = ''; }
   return `
     <article class="intv4-story intv21-today is-${esc(it.dir || 'flat')}${icon ? ' has-icon' : ''}" data-fact="${esc(it.factId)}"
-             data-kind="${esc(it.kind)}" data-family="${esc(it.family)}" data-period="${esc(it.period)}"${it.moneyWait ? ' data-money-wait="1"' : ''}>
+             data-kind="${esc(it.kind)}" data-family="${esc(it.family)}" data-period="${esc(it.period)}"${it.moneyWait ? ` data-money-wait="1" data-wait-asset="${esc(String(it.assetId))}" data-wait-at="${esc(String(Number.isFinite(it.waitAt) ? it.waitAt : 0))}"` : ''}>
       ${/* V5.1 · por qué importa ESTA cotización a esta cartera: su peso actual. Es
             contexto, no impacto (peso × variación nunca se publica como contribución). */''}
       ${icon}<div class="intv3-today-txt"><p class="intv4-story-head">${esc(it.text)}</p>${it.kind === 'mover' && Number.isFinite(it.weight) && it.weight > 0
@@ -82555,7 +82570,6 @@ function _renderIntelligenceCommandCenter() {
   return `
     <div class="aurix-intcc aurix-intv5 aurix-intv6 aurix-intv21"${(typeof _intv12RetWait !== 'undefined' && _intv12RetWait) ? ' data-ret-wait="1"' : ''}
          data-f3-sig="${esc((typeof _intv23Sig === 'function') ? _intv23Sig() : '')}"
-         data-qgen="${esc(String((typeof _aurixQuoteFreshGen !== 'undefined') ? _aurixQuoteFreshGen : 0))}"
          data-tags="${_tags21.length}"
          data-changed-state="${esc(changed.state)}"
          data-changed-evidence="${changed.evidence ? '1' : '0'}"
