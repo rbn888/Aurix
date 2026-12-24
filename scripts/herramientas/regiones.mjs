@@ -535,7 +535,7 @@ ampliar('E7', { fuentesAdicionales: [['Banco de la República · Serie diaria hi
 ampliar('T4', { fuentesAdicionales: [utm, ['Superintendencia de Pensiones · Cotizaciones previsionales','https://www.spensiones.cl/portal/institucional/594/w3-article-12683.html']] });
 ampliar('T9', { fuentesAdicionales: [['SUNAFIL · Gratificación y bonificación extraordinaria','https://www.gob.pe/institucion/sunafil/noticias/1202932-mas-de-6-000-denuncias-atendio-la-sunafil-por-incumplimientos-en-el-pago-de-las-gratificaciones-en-este-2025'],['Ministerio de Trabajo del Perú · Guía de CTS','https://cdn.www.gob.pe/uploads/document/file/8050277/6757898-guia_compensacion_tiempo_servicios.pdf']] });
 ampliar('F7', { fuentesAdicionales: [lif2027, fuentes.cetes], relacionados: ['A6'] });
-ampliar('F8', { fuentesAdicionales: [['SAT · Acumulación de dividendos e impuesto adicional del artículo 140','https://wwwmatnp.sat.gob.mx/articulo/32450/articulo-140']] });
+ampliar('F8', { fuentesAdicionales: [['SAT · Acumulación de dividendos e impuesto adicional del artículo 140','https://wwwmat.sat.gob.mx/articulo/32450/articulo-140']] });
 ampliar('F9', { fuentesAdicionales: [['CONASAMI · Salarios mínimos vigentes desde enero de 2026','https://www.gob.mx/conasami/articulos/se-publican-en-el-diario-oficial-de-la-federacion-los-salarios-minimos-vigentes-a-partir-del-1-de-enero-de-2026?idiom=es']] });
 ampliar('F10', { fuentesAdicionales: [uvt], relacionados: ['A7'] });
 ampliar('F12', { fuentesAdicionales: [uvt] });
