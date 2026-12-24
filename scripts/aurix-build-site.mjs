@@ -45,7 +45,7 @@ const FILES = [
 // verificadas contra el tarball de npm). Y la documentación (`*.md`) de los directorios
 // publicados NO se publica: `ai/*.md` son especificaciones internas que ningún código carga.
 // `academy/` = Aurix Academy (plataforma compilada en ~/Aurix-Academy/plataforma/salida/academia; sin texto de lecciones).
-const DIRS = ['ai', 'services', 'splash', 'assets', 'vendor', 'academy'];
+const DIRS = ['ai', 'services', 'splash', 'assets', 'academy', 'vendor'];
 const SKIP_IN_DIRS = (p) => !/\.md$/i.test(p);
 
 rmSync(out, { recursive: true, force: true });
