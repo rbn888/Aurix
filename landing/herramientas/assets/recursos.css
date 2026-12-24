@@ -30,7 +30,7 @@ header { border-bottom: 1px solid var(--line); }
 .skip:focus { top:.5rem; }
 .intro { padding-block: .8rem 1.5rem; }
 .crumbs { display:flex; flex-wrap:wrap; gap:.3rem .6rem; align-items:center; font-size:.8rem; color:var(--muted); margin:0 0 1.1rem; }
-.crumbs a { color: var(--muted); }
+.crumbs a { color: var(--muted); display:inline-flex; align-items:center; min-height:24px; }
 h1,h2,h3,p { margin:0; }
 h1,h2,h3 { text-wrap:balance; line-height:1.13; }
 h1 { font-size:clamp(1.85rem, 4.6vw, 3.05rem); max-width:26ch; letter-spacing:-.04em; }
@@ -85,7 +85,7 @@ th { color:var(--blue); }
 footer { margin-top:3rem; border-top:1px solid var(--line); padding-block:1.35rem; }
 footer .wrap { display:flex; flex-wrap:wrap; align-items:center; gap:.6rem 1.3rem; }
 footer .brand { margin-right:auto; font-size:1.1rem; }
-footer a { font-size:.85rem; }
+footer a { font-size:.85rem; display:inline-flex; align-items:center; min-height:24px; }
 @media (max-width:44rem) {
   .calc { grid-template-columns:1fr; grid-template-areas:"head" "datos" "paso" "veredicto" "res"; }
   .salida { display:contents; }
