@@ -16,3 +16,8 @@ window.AURIX_API_BASE = 'https://isa-portfolio-ten.vercel.app';
 // del §7 hecho configuración en vez de código.
 // Cuando el founder despliegue la función, aquí va su URL https:// y nada más.
 window.AURIX_CHAT_URL = '';
+
+// AURIX FOUNDERS · interruptor del cartel y del perfil de fundador (decisión de Marketing, 24-12). Encendido NO
+// muestra nada mientras ninguna tanda esté abierta: el servidor responde `closed` y el cartel no es ofrecible. El
+// lanzamiento es abrir la tanda 1 desde Founder. Marcha atrás: false y desplegar.
+window.AURIX_FOUNDERS_UI = true;
