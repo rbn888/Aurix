@@ -44,7 +44,8 @@ const FILES = [
 // SECURITY V3 — `vendor/` aloja las librerías que antes venían de jsDelivr (mismas versiones,
 // verificadas contra el tarball de npm). Y la documentación (`*.md`) de los directorios
 // publicados NO se publica: `ai/*.md` son especificaciones internas que ningún código carga.
-const DIRS = ['ai', 'services', 'splash', 'assets', 'vendor'];
+// `academy/` = Aurix Academy (plataforma compilada en ~/Aurix-Academy/plataforma/salida/academia; sin texto de lecciones).
+const DIRS = ['ai', 'services', 'splash', 'assets', 'vendor', 'academy'];
 const SKIP_IN_DIRS = (p) => !/\.md$/i.test(p);
 
 rmSync(out, { recursive: true, force: true });
