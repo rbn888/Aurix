@@ -527,9 +527,12 @@ body.tiene-avanzado .rec-eti::after{content:' · ya lo tienes'}
   .pestanas span{display:none}
   .pestanas{margin-left:6px}
 }
+.volver-aurix{width:auto!important;padding:0 12px 0 9px;gap:6px;display:inline-flex!important;align-items:center;font-weight:600;font-size:13.5px;text-decoration:none;color:var(--suave);flex:none}.volver-aurix:hover{color:var(--txt)}
+@media (max-width:720px){.volver-aurix{width:44px!important;height:44px;padding:0;justify-content:center}.volver-aurix span{display:none}}
+@media (max-width:430px){.top:has(.volver-aurix) .marca span:last-child{display:none}.top:has(.volver-aurix) .usr{display:none}}
 @media (max-width:1100px){.usr-n{display:none}}
 @media (max-width:640px){.top:has(.pestanas) .usr{display:none}}
-@media (max-width:380px){.top-in{gap:4px;padding:0 10px}.pestanas{gap:0}.pestanas button{min-width:36px;padding:8px 6px}.top .der{gap:4px}.top .der .icono-btn{width:38px;height:38px}}
+@media (max-width:380px){.top-in{gap:4px;padding:0 10px}.pestanas{gap:0}.pestanas button{min-width:36px;padding:8px 6px}.top .der{gap:4px}.top .der .icono-btn{width:38px;height:38px}.top .volver-aurix{width:40px!important;height:44px}}
 @media (max-width:560px){
   :root{--lectura:17px}
   .top-in{padding:0 12px;gap:8px}
@@ -1228,6 +1231,7 @@ let seccion = 'cursos';
 function cabecera(curso, conBarra) {
   const oscuro = document.documentElement.dataset.tema === 'oscuro';
   return `<header class="top"><div class="top-in">
+    ${AURIX ? `<a class="icono-btn volver-aurix" href="/" aria-label="Volver a Aurix" title="Volver a Aurix">${I.izq}<span>Aurix</span></a>` : ''}
     ${curso ? `<button class="cajon-btn icono-btn" data-cajon="${curso.id}" aria-label="Ver el contenido del curso">${I.menu}</button>` : ''}
     <button class="marca" data-ir="#/cursos" aria-label="Mis cursos"><span class="logo">${MARCA}</span><span>${h(CFG.nombre)}</span></button>
     ${ESCAPARATE ? '' : curso ? `<span class="sep">/</span><button class="chip-curso" data-ir="#/curso/${curso.id}">${h(curso.nombre)}</button>` : `<nav class="pestanas" aria-label="Secciones"><button data-ir="#/cursos" class="${seccion === 'cursos' ? 'on' : ''}">${I.libro}<span>Mis cursos</span></button><button data-ir="#/comunidad" class="${seccion === 'comunidad' ? 'on' : ''}">${I.grupo}<span>Comunidad</span></button><button data-ir="#/recursos" class="${seccion === 'recursos' ? 'on' : ''}">${I.descarga}<span>Recursos</span></button><button data-ir="#/perfil" class="${seccion === 'perfil' ? 'on' : ''}" aria-label="Mi perfil">${I.usuario}<span>Perfil</span></button>${esAdmin() ? `<button data-ir="#/admin" class="${seccion === 'admin' ? 'on' : ''}">${I.grafico}<span>Panel</span></button>` : ''}</nav>`}
