@@ -65359,7 +65359,8 @@ async function getUnifiedMarketPrice(symbol) {
     if (IS_DEV) console.log('[FC2] source: MARKET_DATA', symbol);
     // v944 · `asOf` = cuándo trajo el PROVEEDOR ESTA fila (`fetchedAt`), no cuándo se leyó ni el
     // reloj común de Market: MARKET_DATA sólo se renueva con el intervalo de su pestaña.
-    return { price: item.price, change24h: item.change24h ?? null, asOf: Number(item.fetchedAt) || 0 };
+    // Precio de la caché con variación del proveedor: no se presenta como dato fresco.
+    return { price: item.price, change24h: item.change24h ?? null, asOf: item.priceProvenance === 'cached' ? 0 : (Number(item.fetchedAt) || 0) };
   }
 
   // 2. Fallback: single cached batch snapshot for the stocks universe
@@ -65394,7 +65395,7 @@ async function getUnifiedCryptoPrices(cryptos) {
       result[a.coinId] = {
         usd:            price,
         usd_24h_change: item.price_change_percentage_24h ?? item.change24h ?? null,
-        asOf:           Number(item.fetchedAt) || 0,
+        asOf:           item.priceProvenance === 'cached' ? 0 : (Number(item.fetchedAt) || 0),
       };
     } else {
       missing.push(a.coinId);
@@ -65476,8 +65477,10 @@ const _aurixQuoteFreshAt = Object.create(null);
 // fila de MARKET_DATA congelada horas se sellaba como fresca en cada refresco de 30 s).
 function _aurixQuoteSeal(a, chg, asOf) {
   const at = Number(asOf);
-  if (!a || chg == null || !Number.isFinite(Number(chg)) || !(at > 0)) return;
+  if (!a || chg == null || !Number.isFinite(Number(chg))) return;
   const k = String(a.id);
+  // Una variación aplicada SIN fecha de proveedor invalida el sello anterior: ya no describe la vigente.
+  if (!(at > 0)) { delete _aurixQuoteFreshAt[k]; return; }
   _aurixQuoteFreshAt[k] = at;
 }
 async function _refreshPricesImpl() {

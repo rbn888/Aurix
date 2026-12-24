@@ -57,6 +57,8 @@ ok('NUNCA se suma: no existe un total de estos importes en el código', !/intv94
   ok('…y por tanto el importe NO sale (su ventana de 24 h ya terminó hace 4 h)', mk({ _aurixQuoteFreshAt: { a1: old } }).M(row(), -2.4, NOW, false) === '');
   S.seal({ id: 'a2' }, -1, 0); S.seal({ id: 'a3' }, null, NOW);
   ok('sin fecha de proveedor o sin variación no se sella nada', !('a2' in S._aurixQuoteFreshAt) && !('a3' in S._aurixQuoteFreshAt));
+  S.seal({ id: 'a4' }, -1, NOW); S.seal({ id: 'a4' }, -3, 0);
+  ok('una variación nueva SIN fecha borra el sello anterior (ya no describe la vigente)', !('a4' in S._aurixQuoteFreshAt));
   S.seal({ id: 'a1' }, -2.5, NOW); ok('un dato nuevo del proveedor actualiza el sello de SU activo', S._aurixQuoteFreshAt.a1 === NOW);
 }
 {
@@ -65,9 +67,10 @@ ok('NUNCA se suma: no existe un total de estos importes en el código', !/intv94
   const U = { Number, String, Object, IS_DEV: false, MARKET_DATA: [{ symbol: 'AAPL', price: 200, change24h: -1.2, fetchedAt: 1234 }], MARKET_RUNTIME: { lastSuccessAt: 999999 },
     normalizeSymbol: x => String(x || '').toUpperCase(), _fc2FallbackCache: { ts: 0 }, _fetchStocksFallbackFC2: async () => null, _fetchSymbolSnapshotFC2: async () => null };
   vm.createContext(U); vm.runInContext('this.G = async ' + fnSrc('getUnifiedMarketPrice') + ';', U);
-  U.MARKET_DATA.push({ symbol: 'MSFT', price: 400, change24h: 1 });
+  U.MARKET_DATA.push({ symbol: 'MSFT', price: 400, change24h: 1 }, { symbol: 'NVDA', price: 100, change24h: 2, fetchedAt: 777, priceProvenance: 'cached' });
   U.G('AAPL').then(r => { ok('la cotización de MARKET_DATA lleva la fecha de SU fila, no el reloj común de Market', r && r.asOf === 1234, JSON.stringify(r));
-    return U.G('MSFT'); }).then(r => { ok('una fila sin fecha propia (conservada o de caché) no cuenta como fresca', r && r.asOf === 0, JSON.stringify(r)); done(); });
+    return U.G('MSFT'); }).then(r => { ok('una fila sin fecha propia (conservada o de caché) no cuenta como fresca', r && r.asOf === 0, JSON.stringify(r));
+    return U.G('NVDA'); }).then(r => { ok('precio de la caché con variación del proveedor ⇒ no fresco', r && r.asOf === 0); done(); });
 }
 ok('el registro es sólo de memoria (nunca persistido)', /const _aurixQuoteFreshAt = Object\.create\(null\);/.test(app) && !/localStorage[^;\n]*_aurixQuoteFreshAt/.test(app));
 ok('los dos caminos de precio sellan con `asOf` del proveedor', /_aurixQuoteSeal\(a, d\.usd_24h_change, d\.asOf\);/.test(app) && /_aurixQuoteSeal\(a, m\.change24h, m\.asOf\);/.test(app) && !/_aurixQuoteFreshAt\[String\(a\.id\)\] = Date\.now\(\)/.test(app));
