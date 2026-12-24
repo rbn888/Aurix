@@ -168,7 +168,7 @@ body.cmp-page .footer-col a[aria-current]{ color:var(--text); }
   body.cmp-page .cmp thead th:first-child{ display:none; }
   body.cmp-page .cmp thead th{ padding:16px; font-size:14px; }
   body.cmp-page .cmp tbody tr{ display:grid; grid-template-columns:1fr 1fr; }
-  body.cmp-page .cmp tbody th{ grid-column:1 / -1; padding:18px 16px 0; font-size:11.5px; border-top:1px solid var(--divider); }
+  body.cmp-page .cmp tbody th{ grid-column:1 / -1; padding:18px 16px 0; font-size:12px; border-top:1px solid var(--divider); }
   body.cmp-page .cmp tbody tr:first-child th{ border-top:0; }
   body.cmp-page .cmp tbody td{ padding:8px 16px 18px; font-size:14px; border-top:0 !important; }
   body.cmp-page .cmp tbody td.col-aurix{ background:transparent; color:var(--text); }

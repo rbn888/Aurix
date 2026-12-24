@@ -1834,3 +1834,8 @@ html[lang="es"] .iv2-shot .iv2-ans[data-q="3"]{ left:68.8%; top:67.02%; width:28
    acaba en el borde de la tarjeta; al abrir una pregunta vuelve a su alto completo (las abiertas no tienen franja). ── */
 .iv2-m-explore:not([data-open]){ aspect-ratio:756 / 443; }
 .iv2-m-explore:not([data-open]) > .iv2-m-card{ position:absolute; left:0; top:0; width:100%; }
+
+/* Orden tipográfico (24-12-2026): titulares equilibrados y sin palabras sueltas al final de párrafos y listas.
+   Selectores de elemento: cualquier regla con clase que ya fije text-wrap sigue mandando. */
+h1, h2, h3, h4 { text-wrap: balance; }
+p, li, dd, figcaption, summary { text-wrap: pretty; }
