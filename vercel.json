@@ -17,6 +17,10 @@
     {
       "source": "/api/control/promotions",
       "destination": "/api/read/control-promotions"
+    },
+    {
+      "source": "/api/control/academy",
+      "destination": "/api/read/control-academy"
     }
   ]
 }

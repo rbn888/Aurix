@@ -39,6 +39,7 @@ import { overviewHandler, healthHandler, affiliatesHandler } from '../_founder-r
 import { affiliateCodesControlHandler } from '../_affiliate-control.mjs';
 import { premiumAccessControlHandler } from '../_premium-control.mjs';
 import { promotionsControlHandler } from '../_promotions-control.mjs';
+import { academyControlHandler } from '../_academy-control.mjs';
 
 // AURIX-AFFILIATES-V1 · `affiliates` entra como SUPERFICIE, no como fichero: un
 // `api/read/affiliates.js` sería la función 13 y tumbaría el deployment entero.
@@ -48,10 +49,12 @@ const SURFACES = { overview: overviewHandler, health: healthHandler, affiliates:
 // credencial de CONTROL; las de arriba siguen siendo sólo GET.
 // AURIX-PREMIUM-ACCESS-V1: /api/control/premium-access, misma regla (POST + credencial propia).
 // AURIX-PROMOTIONS-V1: /api/control/promotions, misma regla (POST + credencial propia).
+// AURIX-ACADEMY-CONTROL-V1: /api/control/academy, misma regla (POST + credencial propia).
 const CONTROL = {
   'control-affiliate-codes': affiliateCodesControlHandler,
   'control-premium-access': premiumAccessControlHandler,
   'control-promotions': promotionsControlHandler,
+  'control-academy': academyControlHandler,
 };
 
 export default async function handler(req, res) {
