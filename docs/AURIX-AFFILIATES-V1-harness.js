@@ -204,7 +204,8 @@ const SECRET = 'whsec_test_affiliates_v1';
 function loadHandler(src, sandbox) {
   const body = src
     .replace(/export\s+const\s+config\s*=/, 'module.config =')
-    .replace(/export\s+default\s+async\s+function\s+handler/, 'module.handler = async function handler');
+    .replace(/export\s+default\s+async\s+function\s+handler/, 'module.handler = async function handler')
+    .replace(/export\s+async\s+function\s+/g, 'async function ');   // regla compartida de prueba (como M04)
   const sb = Object.assign({
     module: {}, console: { log() {}, warn() {}, error() {} },
     URL, URLSearchParams, TextEncoder, TextDecoder, crypto, Response, Request,

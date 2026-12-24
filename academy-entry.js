@@ -3,8 +3,9 @@
 // academia (catálogo con precios, todavía sin venta). En local abre la demo de la plataforma.
 (function () {
   var local = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
-  var url = window.AURIX_ACADEMY_URL || (local ? 'http://127.0.0.1:8780/#/cursos' : 'https://aurixsystem.io/academy/');
-  var abrir = function (e) { e.preventDefault(); window.open(url, '_blank', 'noopener'); };
+  // La academia vive en el mismo dominio que la app (/academy/): comparte la sesión y no pide volver a entrar.
+  var url = window.AURIX_ACADEMY_URL || (local ? 'http://127.0.0.1:8780/#/cursos' : '/academy/');
+  var abrir = function (e) { e.preventDefault(); if (local) window.open(url, '_blank', 'noopener'); else location.href = url; };
 
   var css = document.createElement('style');
   css.textContent =

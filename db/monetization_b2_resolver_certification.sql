@@ -137,6 +137,12 @@ begin
   select * into e from public.aurix_entitlements();
   if e.plan <> 'free' then raise exception 'S4: canceled dio plan=%', e.plan; end if;
   update public.subscriptions set status = 'past_due' where user_id = v_a;
+  -- Desde billing_grace_48h_1 un past_due RECIENTE mantiene Premium 48 h; aquí se
+  -- certifica el past_due ya vencido (sin efecto si la migración no está aplicada).
+  if exists (select 1 from information_schema.columns where table_schema = 'public'
+              and table_name = 'subscriptions' and column_name = 'past_due_since') then
+    execute 'update public.subscriptions set past_due_since = now() - interval ''49 hours'' where user_id = $1' using v_a;
+  end if;
   select * into e from public.aurix_entitlements();
   if e.plan <> 'free' then raise exception 'S4: past_due dio plan=%', e.plan; end if;
   update public.subscriptions set status = 'expired' where user_id = v_a;

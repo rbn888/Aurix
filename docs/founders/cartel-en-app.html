@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cartel Founders · prueba en la app</title>
+<style>body{margin:0;background:#05070f;color:#cfd6e4;font:14px system-ui}#log{position:fixed;left:8px;top:8px;z-index:1;font:12px ui-monospace,monospace;white-space:pre;opacity:.8}</style></head>
+<body>
+<div id="log"></div>
+<section class="dashboard-top" style="margin:60px 16px 0;height:80px;border:1px dashed #263048;border-radius:16px;display:grid;place-items:center">Panel · tu patrimonio (simulado)</section>
+<!-- Simulación de lo que la app ya tiene (supabaseClient, sesión, pago y bienvenida). NO se publica: docs/ no entra en el sitio. -->
+<script>
+  var lang = new URLSearchParams(location.search).get('lang') === 'en' ? 'en' : 'es';
+  var LOG = []; function log(x) { LOG.push(x); document.getElementById('log').textContent = LOG.join('\n'); }
+  window.__calls = [];
+  var Q = new URLSearchParams(location.search);
+  var SIM = { state: Q.get('state') || 'not_shown', expires: null, hold: Q.get('hold') || 'ok', seat: 5, minutes: Number(Q.get('min') || 900) };
+  function stateObj() {
+    var now = new Date();
+    return { state: SIM.state, serverNow: now.toISOString(), expiresAt: SIM.expires ? new Date(SIM.expires).toISOString() : null,
+             inviteMinutes: SIM.minutes, capacity: 20, seatNumber: SIM.state === 'full' ? null : SIM.seat, invitationId: SIM.expires ? 'inv1' : null };
+  }
+  var supabaseClient = {
+    auth: { getSession: function () { return Promise.resolve({ data: { session: { access_token: 't' } } }); } },
+    rpc: function (fn, args) {
+      window.__calls.push(fn + (args && args.p_kind ? ':' + args.p_kind : '')); log(fn + (args && args.p_kind ? ' ' + args.p_kind : ''));
+      var d;
+      if (fn === 'aurix_founders_offer_open') { if (SIM.state === 'not_shown') { SIM.state = 'open'; SIM.expires = Date.now() + SIM.minutes * 60000; } d = stateObj(); }
+      else if (fn === 'aurix_founders_offer_state') { if (SIM.expires && Date.now() >= SIM.expires) SIM.state = 'expired'; d = stateObj(); }
+      else if (fn === 'aurix_founders_hold') d = SIM.hold;
+      else if (fn === 'aurix_founders_offer_event') d = true;
+      return Promise.resolve({ data: d, error: null });
+    }
+  };
+  function hasAurixPremiumAccess() { return Q.get('premium') === '1'; }
+  function _pwTrialDays() { return 30; }
+  function _aurixBillingCheckout(iv, src) { window.__checkout = iv + ':' + src; log('CHECKOUT ' + iv + ' ' + src); return false; }
+  function _aurixBillingToast(m) { window.__toast = m; log('TOAST ' + m); }
+  if (Q.get('appwelcome') === '1') {
+    // Bienvenida de la app simulada (#welcomeOfferOverlay con su botón «Activar mis 30 días gratis»).
+    window._aurixWoSeenFlag = false;
+    function aurixWelcomeOfferEligible() { return { days: 30 }; }
+    function _aurixWoSeen() { return window._aurixWoSeenFlag; }
+    function _aurixWoClose(r) { var o = document.getElementById('welcomeOfferOverlay'); o.classList.remove('is-open'); o.hidden = true; window._aurixWoSeenFlag = true; log('WO close ' + r); }
+    document.addEventListener('DOMContentLoaded', function () {
+      var o = document.createElement('div'); o.id = 'welcomeOfferOverlay'; o.className = 'is-open';
+      o.innerHTML = '<button type="button" class="wo-cta" data-wo="cta">Activar mis 30 días gratis</button>';
+      o.addEventListener('click', function (e) { if (e.target.closest('[data-wo="cta"]')) { window.__appCta = true; log('APP CTA (pago directo)'); } });
+      document.body.appendChild(o);
+    });
+  }
+  localStorage.setItem('aurix_founders_ui', '1'); sessionStorage.removeItem('aurix_founders_dismissed');
+</script>
+<script src="../../services/academy-founders-engine.js"></script>
+<script src="../../services/promo-countdown.js"></script>
+<script src="../../founders-offer.js"></script>
+</body></html>

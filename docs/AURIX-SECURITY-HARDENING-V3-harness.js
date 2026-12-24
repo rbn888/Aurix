@@ -345,7 +345,8 @@ console.log('— 9 · Stripe (webhook real, fetch simulado)');
 {
   const WH = read('api/billing/webhook.mjs');
   const body = WH.replace(/export\s+const\s+config\s*=/, 'module.config =')
-    .replace(/export\s+default\s+async\s+function\s+handler/, 'module.handler = async function handler');
+    .replace(/export\s+default\s+async\s+function\s+handler/, 'module.handler = async function handler')
+    .replace(/export\s+async\s+function\s+/g, 'async function ');
   const SECRET = 'whsec_test_v3_harness_secret';
   const LIVE_KEY = ['sk', 'live', 'harness000000000000000000000'].join('_');   // compuesto: nunca la forma literal
   async function sign(ts, payload) {

@@ -1,4 +1,6 @@
 'use strict';
+// Nota (2026-12-23): las cuentas de llamadas excluyen `aurix_founders_transition`, el paso de plaza
+// de Aurix Founders, que va después y sin plaza retenida no cambia nada (ver AURIX-FOUNDERS-WEBHOOK-harness).
 // ════════════════════════════════════════════════════════════════════════════
 // AURIX-PARTNER-ENGINE-V2 — desglose del cobro (base de una comisión por %)
 // ════════════════════════════════════════════════════════════════════════════
@@ -111,7 +113,8 @@ const SECRET = 'whsec_test_partner_engine_v2';
 function loadHandler(src, sandbox) {
   const body = src
     .replace(/export\s+const\s+config\s*=/, 'module.config =')
-    .replace(/export\s+default\s+async\s+function\s+handler/, 'module.handler = async function handler');
+    .replace(/export\s+default\s+async\s+function\s+handler/, 'module.handler = async function handler')
+    .replace(/export\s+async\s+function\s+/g, 'async function ');
   const errors = [];
   const sb = Object.assign({
     module: {}, console: { log() {}, warn() {}, error(...a) { errors.push(a.join(' ')); } },
@@ -180,7 +183,7 @@ const INV_BASIL = { id: 'in_new', object: 'invoice', customer: 'cus_1', amount_p
   const a = await callWebhook(EV('invoice.paid', INV_OLD));
   const bd = a.rpc[1] && a.rpc[1].body;
   ok('B.1 invoice.paid (antigua): primero el cobro, DESPUÉS el desglose, y 200',
-    a.status === 200 && a.json.outcome === 'recorded' && a.rpc.length === 2 &&
+    a.status === 200 && a.json.outcome === 'recorded' && a.rpc.filter(x => !/aurix_founders_transition/.test(x.url)).length === 2 &&
     /\/rpc\/aurix_billing_record_payment_event$/.test(a.rpc[0].url) &&
     /\/rpc\/aurix_billing_record_payment_breakdown$/.test(a.rpc[1].url), JSON.stringify(a.rpc.map(r => r.url)));
   ok('B.2 …con exactamente los argumentos del escritor SQL y not_computed / tax null',
@@ -198,7 +201,7 @@ const INV_BASIL = { id: 'in_new', object: 'invoice', customer: 'cus_1', amount_p
     Object.keys(n.rpc[0].body).length === 17 && n.rpc[0].body.p_amount === 6499 && n.rpc[0].body.p_payment_intent_id === 'pi_from_api');
   const dup = await callWebhook(EV('invoice.paid', INV_OLD), { recordOutcome: 'duplicate', bdOutcome: 'duplicate' });
   ok('B.5 entrega DUPLICADA: se vuelve a llamar al desglose (inocuo, primera escritura gana) y 200 duplicate',
-    dup.status === 200 && dup.json.outcome === 'duplicate' && dup.rpc.length === 2 &&
+    dup.status === 200 && dup.json.outcome === 'duplicate' && dup.rpc.filter(x => !/aurix_founders_transition/.test(x.url)).length === 2 &&
     /record_payment_breakdown$/.test(dup.rpc[1].url));
   const bf = await callWebhook(EV('invoice.paid', INV_OLD), { bdFail: true });
   ok('B.6 el desglose falla (non-2xx) ⇒ 500 para que Stripe reintente',
@@ -228,7 +231,7 @@ const INV_BASIL = { id: 'in_new', object: 'invoice', customer: 'cus_1', amount_p
   const rs = [];
   for (const e of others) rs.push(await callWebhook(e));
   ok('B.12 ningún otro evento llama al desglose (reembolso, disputas, suscripción, no manejados)',
-    rs.every(r => r.status === 200 && r.rpc.length === 1 && !r.rpc.some(x => /breakdown/.test(x.url))),
+    rs.every(r => r.status === 200 && r.rpc.filter(x => !/aurix_founders_transition/.test(x.url)).length === 1 && !r.rpc.some(x => /breakdown/.test(x.url))),
     JSON.stringify(rs.map(r => [r.status, r.rpc.map(x => x.url)])));
   const bad = await callWebhook(EV('invoice.paid', INV_OLD), { badSig: true });
   ok('B.13 firma mala ⇒ 400 y cero llamadas (verificación intacta)', bad.status === 400 && bad.rpc.length === 0);
@@ -238,7 +241,7 @@ const INV_BASIL = { id: 'in_new', object: 'invoice', customer: 'cus_1', amount_p
   const tmOk = await callWebhook(EV('invoice.paid', INV_OLD, { livemode: false }),
     { env: { BILLING_ALLOW_TEST_EVENTS: '1', STRIPE_SECRET_KEY: 'sk_test_x' } });
   ok('B.15 en un deployment de TEST con permiso, el desglose también se registra',
-    tmOk.status === 200 && tmOk.rpc.length === 2 && /breakdown$/.test(tmOk.rpc[1].url));
+    tmOk.status === 200 && tmOk.rpc.filter(x => !/aurix_founders_transition/.test(x.url)).length === 2 && /breakdown$/.test(tmOk.rpc[1].url));
   ok('B.16 el webhook no calcula impuestos, porcentajes ni comisiones',
     !/commission|comision|percent|vat_rate|\* 0\.\d|\/ 1\.\d/i.test(BD_SRC) && !/'premium'/.test(WH));
 }

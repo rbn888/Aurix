@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Perfil de fundador</title>
+<style>
+  /* Perfil de fundador (Marketing, 23-12-2026). Prototipo para integrar en el menú de cuenta y en Configuración →
+     Membresía, tras el interruptor del lanzamiento. Datos: public.aurix_founders_me() + estado Premium de la app.
+     A PRUEBA DE CAMBIOS: la identidad sale de la PLAZA (seat.status/seatNo/tanda), nunca del precio ni del plan;
+     ningún texto dice «gratis» ni una cifra; si mañana los cursos son de pago, el fundador sigue viendo «incluida». */
+  :root { --bg: #040507; --card: #0b111d; --card-2: #101828; --line: rgba(255,255,255,.08); --gold: 230,196,128; --blue: #4A82F0;
+          --text-bright: #fff; --text: #e8ecf4; --text-2: #b8bfcc; --text-3: #8a93a5; --ok: #6fd6a0; }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; background: var(--bg); color: var(--text); font: 15px/1.5 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif; }
+  button { font: inherit; color: inherit; }
+  button:focus-visible { outline: 2px solid rgba(77,141,255,.95); outline-offset: 2px; }
+  .sim { max-width: 980px; margin: 0 auto; padding: 10px 16px; display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; font-size: 12.5px; color: var(--text-3); border-bottom: 1px dashed #263048; }
+  .sim strong { color: #f3c26b; letter-spacing: .08em; font-size: 11px; text-transform: uppercase; }
+  .sim select { font: inherit; color: var(--text); background: #111829; border: 1px solid #2B3140; border-radius: 8px; padding: 6px 8px; min-height: 32px; }
+  .wrap { max-width: 980px; margin: 0 auto; padding: 24px 16px 48px; display: grid; gap: 24px; grid-template-columns: minmax(0, 340px) minmax(0, 1fr); align-items: start; }
+  @media (max-width: 760px) { .wrap { grid-template-columns: minmax(0, 1fr); } }
+  .label { font-size: 11.5px; font-weight: 750; letter-spacing: .1em; text-transform: uppercase; color: var(--text-3); margin: 0 0 8px 2px; }
+
+  /* Menú de cuenta */
+  .menu { border-radius: 18px; background: var(--card); border: 1px solid var(--line); overflow: hidden; }
+  .who { display: flex; gap: 14px; align-items: center; padding: 18px; }
+  .avatar { position: relative; flex: none; width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center;
+            font-weight: 800; font-size: 19px; color: #fff; background: linear-gradient(145deg, #2a3a5e, #141c2e); }
+  .founder .avatar { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px rgb(var(--gold)), 0 0 22px -2px rgba(var(--gold), .55); }
+  .avatar .mark { position: absolute; right: -4px; bottom: -4px; width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center;
+                  background: linear-gradient(180deg, #fff3d6, #c99a4a); box-shadow: 0 0 0 2px var(--card); }
+  .avatar .mark svg { width: 11px; height: 11px; }
+  .who b { display: block; color: var(--text-bright); font-size: 16px; }
+  .who small { display: inline-flex; align-items: center; gap: 6px; margin-top: 3px; font-size: 12.5px; font-weight: 650; color: var(--text-2); }
+  .founder .who small { color: rgb(var(--gold)); }
+  .menu ul { list-style: none; margin: 0; padding: 6px; border-top: 1px solid var(--line); }
+  .menu li { display: flex; justify-content: space-between; align-items: center; min-height: 44px; padding: 0 12px; border-radius: 10px; color: var(--text); font-size: 14.5px; }
+  .menu li em { font-style: normal; font-size: 12px; font-weight: 700; color: rgb(var(--gold)); }
+
+  /* Membresía */
+  .pane { display: grid; gap: 14px; }
+  .fcard { position: relative; overflow: hidden; border-radius: 22px; padding: 22px; border: 1px solid rgba(var(--gold), .42);
+           background: radial-gradient(80% 70% at 100% 0%, rgba(var(--gold), .18), transparent 60%),
+                       radial-gradient(70% 60% at 0% 100%, rgba(77,141,255,.14), transparent 60%), linear-gradient(160deg, #121a2e, #080c18); }
+  .fcard .top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+  .crest { flex: none; width: 64px; height: 64px; border-radius: 18px; display: grid; place-items: center;
+           background: linear-gradient(145deg, rgba(var(--gold), .30), rgba(var(--gold), .05)); border: 1px solid rgba(var(--gold), .55);
+           box-shadow: 0 0 36px -8px rgba(var(--gold), .6), inset 0 1px 0 rgba(255,240,210,.25); }
+  .crest svg { width: 34px; height: 34px; }
+  .eyebrow { font-size: 11px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: rgb(var(--gold)); }
+  .fcard h2 { margin: 4px 0 2px; font-size: 26px; line-height: 1.1; font-weight: 820; color: var(--text-bright); letter-spacing: -.01em; }
+  .fcard .since { margin: 0; font-size: 13.5px; color: var(--text-2); }
+  .num { font-variant-numeric: tabular-nums; }
+  .perks { list-style: none; margin: 18px 0 0; padding: 0; display: grid; gap: 10px; }
+  .perks li { display: grid; grid-template-columns: 16px minmax(0, 1fr) auto; gap: 12px; align-items: start; font-size: 14px; color: var(--text-2); }
+  .perks li svg { width: 14px; height: 14px; margin-top: 3px; filter: drop-shadow(0 0 5px rgba(var(--gold), .55)); }
+  .perks li b { display: block; color: var(--text-bright); font-size: 14.5px; }
+  .perks li .ok { font-size: 11.5px; font-weight: 750; color: var(--ok); white-space: nowrap; }
+  .progress { margin-top: 18px; padding: 14px; border-radius: 14px; background: rgba(4,6,12,.5); border: 1px solid rgba(var(--gold), .2); display: grid; gap: 8px; }
+  .progress .row { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; font-size: 13.5px; color: var(--text-2); }
+  .progress .row b { color: var(--text-bright); font-size: 15px; }
+  .bar { height: 6px; border-radius: 999px; background: rgba(255,255,255,.08); overflow: hidden; }
+  .bar i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #c99a4a, #fff3d6); }
+  .plan { border-radius: 16px; background: var(--card); border: 1px solid var(--line); padding: 16px; display: grid; gap: 4px; }
+  .plan .row { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+  .plan b { color: var(--text-bright); }
+  .plan small { color: var(--text-2); font-size: 13px; }
+  .pill { font-size: 11.5px; font-weight: 750; padding: 4px 10px; border-radius: 999px; background: rgba(77,141,255,.14); color: #a9c4ff; border: 1px solid rgba(110,150,230,.35); white-space: nowrap; }
+  .pill.gold { background: rgba(var(--gold), .12); color: rgb(var(--gold)); border-color: rgba(var(--gold), .4); }
+  .soft { border-radius: 16px; background: var(--card); border: 1px solid var(--line); padding: 16px; display: grid; gap: 6px; }
+  .soft b { color: var(--text-bright); }
+  .soft p { margin: 0; color: var(--text-2); font-size: 14px; }
+  .reserved { border-color: rgba(var(--gold), .35); background: linear-gradient(180deg, rgba(var(--gold), .07), rgba(var(--gold), .02)); }
+  @media (prefers-reduced-motion: no-preference) {
+    .founder .avatar { animation: ring 2.4s ease-in-out 1 both; }
+    .fcard .crest { animation: crest .9s cubic-bezier(.22,1,.36,1) both; }
+  }
+  @keyframes ring { 0% { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px rgba(var(--gold), 0); } 60% { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px rgb(var(--gold)), 0 0 30px 2px rgba(var(--gold), .7); } 100% { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px rgb(var(--gold)), 0 0 22px -2px rgba(var(--gold), .55); } }
+  @keyframes crest { from { opacity: 0; transform: scale(.85) rotate(-6deg); } to { opacity: 1; transform: none; } }
+</style>
+</head>
+<body>
+<div class="sim" role="region" aria-label="Controles de simulación">
+  <strong>Simulación local · perfil</strong>
+  <label>Estado <select id="who">
+    <option value="founder">Fundador</option>
+    <option value="trial">En prueba con plaza reservada</option>
+    <option value="premium">Premium sin plaza</option>
+    <option value="former">Antiguo fundador</option>
+    <option value="free">Free</option>
+  </select></label>
+</div>
+<div class="wrap">
+  <section><p class="label">Menú de cuenta</p><div id="menu"></div></section>
+  <section><p class="label">Configuración · Membresía</p><div class="pane" id="pane"></div></section>
+</div>
+<script src="../../services/academy-founders-engine.js"></script>
+<script>
+(function () {
+  'use strict';
+  var F = window.AurixFounders, D = 864e5, NOW = Date.now();
+  var fmt = function (t) { return new Intl.DateTimeFormat('es-ES', { timeZone: 'Europe/Madrid', day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(t)); };
+  var fmtShort = function (t) { return new Intl.DateTimeFormat('es-ES', { timeZone: 'Europe/Madrid', day: 'numeric', month: 'long' }).format(new Date(t)); };
+  var STAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="pS" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff3d6"/><stop offset=".6" stop-color="#e2bd78"/><stop offset="1" stop-color="#b8893f"/></linearGradient></defs><path d="M12 2.5c.5 4.6 2.4 6.9 9.5 9.5-7.1 2.6-9 4.9-9.5 9.5-.5-4.6-2.4-6.9-9.5-9.5 7.1-2.6 9-4.9 9.5-9.5Z" fill="url(#pS)"/></svg>';
+  var CREST = '<svg viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="pC" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff3d6"/><stop offset=".55" stop-color="#e2bd78"/><stop offset="1" stop-color="#a87a35"/></linearGradient></defs><path d="M12 2.6 19 5.4v5.4c0 4.5-2.9 8.1-7 9.7-4.1-1.6-7-5.2-7-9.7V5.4Z" fill="url(#pC)" opacity=".22" stroke="url(#pC)" stroke-width="1.3" stroke-linejoin="round"/><path d="m9 15.2 3-7.4 3 7.4" fill="none" stroke="url(#pC)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  var MARK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.5 18 12 6l4.5 12" fill="none" stroke="#2a1d08" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
+  // Lo que devolvería el servidor (public.aurix_founders_me) + el estado Premium de la app.
+  function data(who) {
+    var P = NOW - 12 * D;
+    var me = { founder: { seat: { status: 'confirmed', seatNo: 5, tanda: 1, firstPaymentAt: P },
+                          choices: [{ course: 'inversion', at: P }, { course: 'riesgo', at: P + D }], premium: 'active' },
+               trial: { seat: { status: 'reserved', seatNo: 5, tanda: 1, trialEnd: NOW + 18 * D }, choices: [], premium: 'trialing' },
+               premium: { seat: null, choices: [], premium: 'active' },
+               former: { seat: { status: 'lost', seatNo: 5, tanda: 1 }, choices: [{ course: 'inversion' }], premium: 'none' },
+               free: { seat: null, choices: [], premium: 'none' } };
+    return me[who];
+  }
+  function account(d) {
+    var P = d.seat && d.seat.firstPaymentAt;
+    if (d.seat && d.seat.status === 'confirmed') return { billing: { known: true, subscriptionId: 's', status: 'active', periodEnd: NOW + 18 * D,
+      payments: [{ amount: 799, subscriptionId: 's', paidAt: P }], failures: [] }, seat: { status: 'confirmed', subscriptionId: 's', firstPaymentAt: P },
+      choices: d.choices.map(function (c) { return { courseId: c.course, at: c.at, kind: 'founder' }; }), purchases: [] };
+    return null;
+  }
+
+  function menu(d) {
+    var f = d.seat && (d.seat.status === 'confirmed' || d.seat.status === 'reserved');
+    var tag = d.seat && d.seat.status === 'confirmed' ? 'Fundador nº ' + d.seat.seatNo
+            : d.seat && d.seat.status === 'reserved' ? 'Plaza de fundador nº ' + d.seat.seatNo + ' reservada'
+            : d.premium === 'active' ? 'Aurix Premium' : d.premium === 'trialing' ? 'Prueba de Premium' : 'Aurix Free';
+    return '<div class="menu' + (d.seat && d.seat.status === 'confirmed' ? ' founder' : '') + '"><div class="who">' +
+      '<div class="avatar">R' + (d.seat && d.seat.status === 'confirmed' ? '<span class="mark">' + MARK + '</span>' : '') + '</div>' +
+      '<div><b>Rubén</b><small>' + (f ? STAR.replace('viewBox', 'width="11" height="11" viewBox') : '') + tag + '</small></div></div>' +
+      '<ul><li>Configuración</li><li>Membresía' + (d.seat && d.seat.status === 'confirmed' ? '<em>Fundador</em>' : '') + '</li><li>Academy</li><li>Ayuda y soporte</li></ul></div>';
+  }
+
+  function pane(d) {
+    var s = d.seat;
+    if (s && s.status === 'confirmed') {
+      var r = F.resolve(account(d), NOW, {}), opened = Object.keys(r.courses).length, total = F.CATALOG.length;
+      return '<article class="fcard"><div class="top"><div><span class="eyebrow">Aurix Founders</span>' +
+        '<h2>Fundador <span class="num">nº ' + s.seatNo + '</span></h2><p class="since">Tanda ' + s.tanda + ' · Desde el ' + fmt(s.firstPaymentAt) + '</p></div>' +
+        '<div class="crest">' + CREST + '</div></div>' +
+        '<ul class="perks">' +
+          '<li>' + STAR + '<span><b>Aurix Academy incluida</b>Acceso a todos los cursos mientras sigas en Premium</span><span class="ok">Activa</span></li>' +
+          '<li>' + STAR + '<span><b>Comunidad Aurix</b>Con tu insignia de fundador</span><span class="ok">Activa</span></li>' +
+          '<li>' + STAR + '<span><b>Ventajas exclusivas de Founder</b>Lo próximo que lancemos, primero para ti</span><span class="ok">Activa</span></li>' +
+        '</ul>' +
+        '<div class="progress"><div class="row"><span>Tus cursos</span><b class="num">' + opened + ' de ' + total + '</b></div>' +
+          '<div class="bar"><i style="width:' + Math.round(opened / total * 100) + '%"></i></div>' +
+          '<div class="row"><span>' + (r.choices.available ? 'Tienes un curso por elegir' : r.choices.next ? 'Tu próximo curso se abre el ' + fmtShort(r.choices.next) : 'Todos tus cursos están abiertos') + '</span></div></div></article>' +
+        '<div class="plan"><div class="row"><b>Aurix Premium</b><span class="pill gold">Fundador</span></div><small>Próxima renovación el ' + fmtShort(NOW + 18 * D) + ' · Gestionar mi plan</small></div>';
+    }
+    if (s && s.status === 'reserved') {
+      return '<div class="soft reserved"><span class="eyebrow">Aurix Founders</span><b>Tu plaza de fundador nº ' + s.seatNo + ' está reservada</b>' +
+        '<p>Se confirma con tu primer pago, el ' + fmtShort(s.trialEnd) + '. Ese día recibes tu insignia y se abre tu academia.</p></div>' +
+        '<div class="plan"><div class="row"><b>Prueba de Aurix Premium</b><span class="pill">Prueba</span></div><small>Quedan 18 días · Gestionar mi plan</small></div>';
+    }
+    if (s && s.status === 'lost') {
+      return '<div class="soft"><b>Fuiste fundador nº ' + s.seatNo + ' de Aurix</b><p>Tus avances, notas y certificados siguen en tu perfil. Los cursos que compres serán tuyos para siempre.</p></div>' +
+        '<div class="plan"><div class="row"><b>Aurix Free</b></div><small>Pasa a Premium cuando quieras.</small></div>';
+    }
+    if (d.premium === 'active') return '<div class="plan"><div class="row"><b>Aurix Premium</b><span class="pill">Activo</span></div><small>Intelligence y Workspace completos · Gestionar mi plan</small></div>';
+    return '<div class="plan"><div class="row"><b>Aurix Free</b></div><small>Tu patrimonio, sin límite de activos.</small></div>';
+  }
+
+  function render() { var d = data(document.getElementById('who').value); document.getElementById('menu').innerHTML = menu(d); document.getElementById('pane').innerHTML = pane(d); }
+  document.getElementById('who').onchange = render;
+  window.__perfil = { go: function (w) { document.getElementById('who').value = w; render(); } };
+  render();
+})();
+</script>
+</body>
+</html>
