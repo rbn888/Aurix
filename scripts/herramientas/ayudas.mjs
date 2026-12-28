@@ -14,7 +14,9 @@ const porPagina = {
   'ahorro-mensual-para-una-meta': {'Tasa efectiva anual': 'Lo que esperas que crezca tu dinero cada año. Si lo guardas sin invertir, pon 0.'},
   'regla-del-72': {'Tasa efectiva anual': 'Lo que esperas que crezca tu dinero cada año.'},
   'dinero-parado-inflacion': {'Interés efectivo anual': 'Lo que te paga tu cuenta al año. Si no paga nada, pon 0.'},
-  'proyeccion-ahorro-afore': {'Plazo en años': 'En cuántos años quieres proyectar tu ahorro, por ejemplo los que faltan para tu retiro.'}
+  'proyeccion-ahorro-afore': {'Plazo en años': 'En cuántos años quieres proyectar tu ahorro, por ejemplo los que faltan para tu retiro.'},
+  // A08-04 · la referencia de tasas de Perú junto al campo, no sólo en las fuentes.
+  'interes-deposito-a-plazo': {'TEA o TREA de la oferta': 'La tasa anual que te ofrece la entidad. Puedes consultar y comparar la TREA de cada entidad en «Compara y elige» de la SBS del Perú.'}
 };
 
 const reglas = [

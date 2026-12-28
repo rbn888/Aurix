@@ -326,16 +326,25 @@ const CONTEXTO = {
   // AUR-034 · exposición indirecta y cierre mensual.
   'msci-world-sp500': ['I23', 'Calcular tu exposición a una empresa a través de tus fondos'],
   'peso-inversion-cartera': ['I23', 'Ver tu exposición a una empresa a través de tus fondos'],
-  'rendimiento-cdt': ['T12', 'Ordenar las fechas de vencimiento de tus CDT'],
-  'registro-dividendos': ['T11', 'Hacer el cierre del mes de tu cartera'],
-  'patrimonio-neto': ['T11', 'Hacer el cierre del mes de tu cartera'],
+  'rendimiento-cdt': ['T12', '¿Cuándo recuperas el dinero de cada depósito?'],
+  'registro-dividendos': ['T11', 'Separa tus aportaciones del cambio de valor', 'Un traspaso entre tus cuentas incluidas no es una entrada de dinero.'],
+  'patrimonio-neto': ['T11', 'Separa tus aportaciones del cambio de valor', 'Un traspaso entre tus cuentas incluidas no es una entrada de dinero.'],
   // AUR-033 · préstamo personal (ES) y cuota fija (PE, MX, CL) → comparar el coste total de dos ofertas.
   'prestamo-personal': ['D20', 'Comparar el coste total de dos préstamos'],
   'tae-prestamo': ['D20', 'Comparar el coste total de dos préstamos'],
-  'cat-credito-cuotas-fijas': ['D20', 'Comparar el coste total de dos préstamos'],
-  'tcea-prestamo-cuotas-fijas': ['D20', 'Comparar el coste total de dos préstamos'],
-  'cae-credito-consumo': ['D20', 'Comparar el coste total de dos préstamos'],
+  'cat-credito-cuotas-fijas': ['D20', 'Compara el coste en dinero de dos ofertas'],
+  'tcea-prestamo-cuotas-fijas': ['D20', 'Compara el coste en dinero de dos ofertas'],
+  'cae-credito-consumo': ['D20', 'Compara el coste en dinero de dos ofertas'],
+  // A08-04 · una continuación destacada por resultado (vehículo CO y depósito PE ya la tienen en el enlace del resultado).
+  'credito-automotriz-mexico': ['D20', '¿Tienes otra oferta? Compara lo que pagarías en total'],
+  'precio-medio-compra': ['I21', '¿Cuánto representa en tu cartera?'],
+  'exposicion-indirecta': ['I21', '¿Cuánto representa en tu cartera?'],
 };
+// A08-04 · continuación destacada: UNA por resultado, justo debajo del cálculo, a otra herramienta gratuita. Enlace
+// HTML normal a la URL canónica (sin UTM internos ni cifras); la persona decide si sigue.
+function continuacion(destino, [, texto, nota]) {
+  return '<section class="panel continua" aria-label="Siguiente cálculo"><p class="eyebrow">Siguiente cálculo</p><p><a class="action" href="'+rutaDe(destino)+'">'+esc(texto)+' →</a></p>'+(nota?'<p class="small">'+esc(nota)+'</p>':'')+'</section>';
+}
 function relacionadas(p) {
   const explicitas = (p.relacionados||[]).map(id=>porId.get(id)).filter(Boolean);
   const lecturas = catalogo.filter(q=>q.calculadoraId && p.ids.includes(q.calculadoraId));
@@ -382,12 +391,13 @@ for (const p of catalogo) {
     : '<section class="article"><h2>'+titularMetodo+'</h2><p>'+esc(p.metodo)+'</p>'+profundo+'</section>';
   const cuerpo = [
     p.calcular ? calculadora(p, ctaUrl) : p.interactiva ? p.interactiva.html(ctaUrl) : p.descarga ? descargar(p) : '',
+    util && ctx ? continuacion(ctx, CONTEXTO[p.slug]) : '',
     util ? cta : '',
     util ? articulo : '',
     p.enlaces ? '<section class="panel"><h2>Siguiente paso</h2><div class="actions">'+p.enlaces.map(([u,t])=>'<a class="action" href="'+esc(u)+'">'+esc(t)+' →</a>').join('')+'</div></section>' : '',
     p.tabla ? '<section class="compara"><h2>Qué comparar</h2>'+tabla(p.tabla)+'</section>' : '',
     util ? '' : articulo,
-    ctx ? '<section class="panel"><p><a href="'+rutaDe(ctx)+'">'+esc(CONTEXTO[p.slug][1])+' →</a></p></section>' : '',
+    !util && ctx ? '<section class="panel"><p><a href="'+rutaDe(ctx)+'">'+esc(CONTEXTO[p.slug][1])+' →</a></p></section>' : '',
     util && profundo ? '<section class="article"><h2>Para entenderlo mejor</h2>'+profundo+'</section>' : '',
     siguiente ? '<section class="panel"><h2>Haz tus cuentas</h2><p>'+esc(siguiente.resumen)+'</p><div class="actions"><a class="action" href="'+rutaDe(siguiente)+'">'+esc(siguiente.titulo)+' →</a></div></section>' : '',
     !util ? cta : '',
@@ -408,7 +418,7 @@ for (const p of catalogo) {
 
 // AUR-031 · Intervención 6 · catálogo por TAREA (enlaces HTML, sin JavaScript). Solo se pintan las fichas que existen.
 const TAREAS = [
-  ['Entender mi cartera', ['peso-inversion-cartera','sumar-mismo-etf-dos-brokeres','exposicion-indirecta','precio-medio-compra','rebalanceo-dos-activos','patrimonio-neto']],
+  ['Entender mi cartera', ['peso-inversion-cartera','sumar-mismo-etf-dos-brokeres','exposicion-indirecta','precio-medio-compra','rebalanceo-dos-activos','patrimonio-neto','cierre-mensual-cartera']],
   ['Comparar financiación', ['coste-total-dos-prestamos','bola-de-nieve-o-avalancha','ratio-endeudamiento','recuperar-gastos-refinanciacion']],
   ['Organizar mi ahorro', ['fondo-de-emergencia','ahorro-mensual-para-una-meta','calendario-vencimientos','control-gastos-mensuales','cierre-mensual-cartera']],
 ];

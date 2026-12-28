@@ -228,3 +228,9 @@ input[type=number]::-webkit-outer-spin-button, input[type=number]::-webkit-inner
   .bk [data-res] table:not(.vc-vacia) td::before { content:attr(data-label); color:var(--blue); font-size:.78rem; font-weight:650; }
   .bk [data-res] table:not(.vc-vacia) td:nth-child(n+2) { white-space:normal; overflow-wrap:anywhere; }
 }
+
+/* A08-04 · continuación destacada bajo el resultado: una sola, discreta, con el mismo botón de acción. */
+.continua { border-color:#3c6a99; background:linear-gradient(180deg,#0f2036,#0c1829); }
+.continua .eyebrow { margin:0 0 .45rem; }
+.continua p { margin:0; }
+.continua .small { margin-top:.55rem; color:#c8d6e6; }
