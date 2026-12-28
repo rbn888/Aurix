@@ -37,7 +37,7 @@ test('casos dirigidos del anexo (modelo continuo)', () => {
   const vacia = filas(0, 0, 40, 1, 100);
   assert.equal(vacia['Aportar a A'].v, 40); assert.equal(vacia['Aportar a B'].v, 60);
   assert.equal(vacia['Peso de A tras aportar'].v, 40); assert.equal(vacia['Aportación total mínima para llegar sin vender'].v, 0);
-  assert.ok(!('Peso actual de A' in vacia), 'sin posiciones no hay peso actual que mostrar');
+  assert.ok(!('Peso actual de A (sin aportar)' in vacia), 'sin posiciones no hay peso actual que mostrar');
 });
 
 test('objetivo extremo inalcanzable y datos vacíos', () => {
@@ -84,4 +84,19 @@ test('efecto divisa: ejemplo, tipo constante, pérdida total y bases inválidas'
   const r3 = v(1000, 0, 1, .8); cerca(r3[0], -1000); cerca(r3[3], 0); cerca(r3[6], -100);
   assert.throws(() => efectoDivisa.calcular(100, 110, 0, .95), /mayores que cero/);
   assert.throws(() => efectoDivisa.calcular(0, 110, 1, .95), /mayores que cero/);
+});
+
+// Org. 10 · «Solo aportar» es el estado inicial y el resultado destacado es el peso de A tras aportar (61,90 %).
+test('estado inicial «Solo aportar» y comparación 0 / 500 / 1.000', () => {
+  const modo = f.campos.find(c => c[0] === 'Modo');
+  assert.equal(modo[1], 1);
+  const r = f.calcular(...f.campos.map(c => c[1]));
+  assert.equal(r[0][0], 'Peso de A tras aportar');
+  assert.equal(mostrar(r[0][1], r[0][2]), '61,90 %');
+  const k = Object.fromEntries(r.map(([e, v, u]) => [e, mostrar(v, u)]));
+  assert.equal(k['Peso actual de A (sin aportar)'], '65,00 %');
+  assert.equal(k['Peso de A aportando 500'], '61,90 %');
+  assert.equal(k['Peso de A aportando 1.000 (el doble)'], '60,00 %');
+  assert.equal(k['Peso de B tras aportar'], '38,10 %');
+  assert.ok(!f.calcular(6500, 3500, 60, 1, 0).some(([e]) => /aportando/.test(e)), 'sin aportación no hay comparación');
 });

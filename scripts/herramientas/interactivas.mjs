@@ -25,6 +25,18 @@ function tablaHtml(r, nombres) {
     r.filas.map(f=>'<tr>'+[f.id, ...nombres.map(n=>f.porBroker[n]||'—'), f.total].map((c,i)=>'<td data-label="'+esc(cab[i])+'">'+esc(c)+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>'+
     '<ul class="bk-notas">'+r.filas.map(f=>'<li><strong>'+esc(f.id)+'</strong> · '+esc(notaDe(f))+'</li>').join('')+'</ul>';
 }
+// Lo que el importador de la app acepta de verdad (app.js · «IMPORTAR DESDE EXCEL O CSV»), dicho sin prometer más.
+function importarHtml() {
+  return '<section class="panel" id="importar" aria-labelledby="importar-t"><h2 id="importar-t">Cómo importar un Excel o CSV en Aurix</h2>'+
+    '<ol class="pasos-imp"><li>Descarga de cada bróker el informe de posiciones o de operaciones en CSV o Excel (.xlsx), hasta 8 MB.</li>'+
+    '<li>En Aurix, abre «Importar» y elige el archivo. Se lee en tu dispositivo: el archivo no se sube.</li>'+
+    '<li>Aurix reconoce las columnas por su nombre, en español o en inglés: ISIN o símbolo, nombre, cantidad, precio de compra, moneda, fecha y compra o venta. Revisas la lista y solo se añade lo que confirmas.</li></ol>'+
+    '<p>Archivo de ejemplo con datos ficticios: <a download href="/herramientas/descargas/ejemplo-importacion-aurix.csv">ejemplo-importacion-aurix.csv</a>. Para probar, usa este archivo, no tus extractos.</p>'+
+    '<h3>Errores frecuentes</h3><ul><li>El .xls antiguo no se lee: guárdalo como .xlsx o .csv.</li>'+
+    '<li>Un «precio de cierre» o «valor actual» no es un precio de compra y no se usa como tal.</li>'+
+    '<li>Si una posición ya está en tu cartera, aparece sin marcar para no contarla dos veces.</li>'+
+    '<li>La liquidez, el oro físico y los inmuebles se añaden a mano.</li></ul></section>';
+}
 function brokeresHtml(ctaUrl) {
   const r = reunir(EJEMPLO), nombres = EJEMPLO.brokers.map(b => b.nombre);
   if (r.filas[0]?.total !== '20,25') throw Error('El ejemplo del bróker debe sumar 20,25 unidades');
@@ -101,7 +113,9 @@ export default [
     'Escribe, para cada bróker, el saldo en unidades de cada activo en la misma fecha de corte. Usa el mismo identificador en las dos cuentas, preferiblemente el ISIN: un símbolo puede corresponder a activos distintos según el mercado. Ejemplo: 12,5 unidades de un ETF en el bróker A y 7,75 del mismo ETF en el bróker B suman 20,25 unidades. Si los saldos son de fechas distintas, no se suman: una compra o una venta entre una fecha y otra cambiaría el resultado. La herramienta no suma importes ni convierte divisas, y no borra coincidencias: dos compras del mismo activo en cuentas distintas pueden ser legítimas. Después puedes ver el peso de esa posición en tu cartera con la calculadora de peso, o subir el Excel o el CSV de cada bróker a Aurix.',
     isin, [], null),
     {tipo: 'calculadoras', interactiva: {html: brokeresHtml, modulo: 'brokeres.mjs'}, relacionados: ['I21'],
-     enlaces: [['/herramientas/calculadoras/peso-inversion-cartera/', 'Calcular el peso de esa posición en tu cartera'], ['/#faq', 'Cómo funciona la importación de un Excel o CSV en Aurix']]}),
+     enlaces: [['/herramientas/calculadoras/peso-inversion-cartera/', 'Calcular el peso de esa posición en tu cartera'], ['#importar', 'Cómo importar un Excel o CSV en Aurix']],
+     // Org. 10 · el enlace a «/#faq» acababa en la portada sin explicación: la explicación vive en la propia página.
+     extra: importarHtml()}),
   Object.assign(ficha(['T12'],'calendario-vencimientos','Calendario de vencimientos de tus depósitos a plazo','Ahorro',
     '¿Cuándo recuperas tu dinero? Ordena tus depósitos por fecha de vencimiento y mira cuánto tendrás disponible en cada momento, por divisa.',
     'Escribe el importe, la divisa y la fecha de vencimiento de cada depósito. La hoja los ordena por fecha, cuenta los días que faltan desde la fecha de referencia y acumula el principal que vence hasta cada fecha, por separado para cada divisa: nunca suma soles con dólares. Ejemplo, visto el 18/12/2026: 2.000 soles vencen el 17/01/2027 (faltan 30 días), 3.000 el 18/03/2027 y 4.000 el 16/06/2027; el disponible acumulado en soles pasa de 2.000 a 5.000 y a 9.000. Si solo conoces la apertura y el plazo en meses, la ayuda calcula la fecha: si ese día no existe en el mes de vencimiento, vence el último día del mes (31/01/2028 + 1 mes = 29/02/2028, año bisiesto). No calcula intereses, impuestos, comisiones, renovaciones ni retiradas anticipadas: para el interés de un depósito usa una calculadora de depósitos.',

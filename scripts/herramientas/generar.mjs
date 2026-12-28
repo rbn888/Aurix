@@ -71,7 +71,7 @@ function guardar(ruta, contenido) {
 // Familias del embudo: deciden QUÉ mensaje de Aurix acompaña a cada recurso. No afectan al SEO.
 const FAMILIAS = {
   a: new Set('calendario-vencimientos interes-compuesto ahorro-mensual-para-una-meta fondo-de-emergencia tasa-de-ahorro capital-jubilacion aportacion-mensual-fondo-indexado regla-del-72 regla-del-4 interes-simple-vs-compuesto dinero-parado-inflacion proyeccion-ahorro-afore pension-jubilacion-2026 control-gastos-mensuales ingresos-y-gastos-personales presupuesto-50-30-20 ahorrar-en-soles-o-dolares'.split(' ')),
-  b: new Set('exposicion-indirecta peso-inversion-cartera sumar-mismo-etf-dos-brokeres rebalanceo-dos-activos patrimonio-neto patrimonio-neto-personal msci-world-sp500 fondo-indexado-o-etf comparar-comisiones-brokers coste-comision-fondo aurix-excel-kubera-getquin comisiones-brokers-apps-inversion-latinoamerica registro-dividendos'.split(' ')),
+  b: new Set('solapamiento-fondos exposicion-indirecta peso-inversion-cartera sumar-mismo-etf-dos-brokeres rebalanceo-dos-activos patrimonio-neto patrimonio-neto-personal msci-world-sp500 fondo-indexado-o-etf comparar-comisiones-brokers coste-comision-fondo aurix-excel-kubera-getquin comisiones-brokers-apps-inversion-latinoamerica registro-dividendos'.split(' ')),
   c: new Set('cierre-mensual-cartera rentabilidad-real rentabilidad-anualizada precio-medio-compra dividendo-bruto-neto dividendos-estados-unidos-w8ben ganancia-venta-acciones-fondos isr-dividendos-y-acciones-en-bolsa retencion-dividendos-persona-natural ganancia-acciones-articulo-107-2026-2027 rendimiento-cedears-pesos-dolares intereses-netos-deposito rentabilidad-letras-tesoro letra-deposito-cuenta-remunerada tin-tae-cuenta-remunerada rendimiento-cetes cetes-pagare-cuenta-rendimiento rendimiento-cdt cdt-o-cuenta-de-ahorros plazo-fijo-tradicional-o-uva deposito-a-plazo-uf-o-pesos deposito-o-fondo-mutuo interes-deposito-a-plazo garantia-depositos-plazo-fijo impuesto-intereses-depositos-renta-segunda retencion-isr-intereses-capital retencion-rendimientos-uvt-2026'.split(' '))
 };
 const PRESTAMOS = /hipotec|prestamo|credito|coche|renting|revolving|bola-de-nieve|alquil|vivienda|tae-prestamo|tcea|cat-credito|cae-credito|cuotas-sin|ratio-endeudamiento|plan-pagar-deudas|limites-tae|tir-vs-tin|diferencia-tin|convertir-(tin|tna|tea)|tasa-mensual|itp-|refinanciacion|precalificacion|que-es-ter/;
@@ -152,6 +152,7 @@ ${cuerpo}
 </main>
 <footer><div class="wrap"><a class="brand" href="/">AURIX</a>${enlace(metodologia,'Metodología y fuentes')}${enlace('https://app.aurixsystem.io/privacy.html?lang=es','Privacidad')}${enlace('https://app.aurixsystem.io/support.html?lang=es','Contacto')}</div></footer>
 ${script}
+<script>/* Org. 10 · si la imagen de la tarjeta no carga, la tarjeta se queda en una columna (sin marco vacío) */document.querySelectorAll('.cta-img img').forEach(function(i){var f=function(){var c=i.closest('.cta-aurix');if(c)c.classList.add('sin-img')};i.addEventListener('error',f);if(i.complete&&i.getAttribute('src')&&!i.naturalWidth&&i.offsetParent)f()});</script>
 <script>/* AUR-008 · la campaña de origen (utm_*) acompaña a los enlaces internos sin guardarse en el dispositivo */(function(){try{var q=new URLSearchParams(location.search),p=[];['utm_source','utm_medium','utm_campaign','utm_content'].forEach(function(n){var r=String(q.get(n)||'');if(/[@:\/]/.test(r))return;var v=r.toLowerCase().replace(/[^a-z0-9_-]/g,'').slice(0,40);if(v)p.push(n+'='+v)});if(!p.length)return;document.querySelectorAll('a[href^="/"]').forEach(function(a){var h=a.getAttribute('href');a.setAttribute('href',h+(h.indexOf('?')<0?'?':'&')+p.join('&'))})}catch(e){}})();</script>
 </body></html>
 `);
@@ -202,8 +203,8 @@ const PILOTOS = {
     titulo: '¿Qué porcentaje de tu cartera representa una inversión?',
     resumen: '¿Cuánto de tu dinero depende de una sola inversión? Calcula su peso en tu cartera y cuánto cambiaría el total si solo esa inversión subiera o bajara.',
     supuestos: 'Supuestos del cálculo: la cartera completa ya incluye esta inversión y los dos importes están en la misma moneda. La variación es un supuesto: solo cambia esta inversión y el resto se mantiene igual. El peso describe el reparto de hoy; el cambio en dinero es lo que movería el supuesto, no una previsión.',
-    cta: 'Ver el reparto de mi cartera',
-    edicion: '22 de diciembre de 2026',
+    oferta: 'Sigue cómo cambia el reparto de tu cartera',
+    edicion: '28 de diciembre de 2026',
   },
   // AUR-032 · Intervención 6 · sexta herramienta (después de Peso).
   'coste-total-dos-prestamos': {
@@ -234,6 +235,14 @@ const PILOTOS = {
     tituloSeo: 'Rebalancear una cartera con aportaciones o sin ellas | Aurix',
     resumen: 'Sí, si aportas lo suficiente a la posición que se ha quedado corta. Elige el peso que quieres y mira cuánto mover si redistribuyes lo que tienes, o cómo repartir una aportación para acercarte sin vender.',
     supuestos: 'Supuestos: dos posiciones en la misma moneda y el peso objetivo lo eliges tú. Sin cotizaciones, compras mínimas, gastos ni impuestos. Es una comparación, no una recomendación.',
+    oferta: 'Sigue cómo cambia el reparto de tu cartera',
+    edicion: '28 de diciembre de 2026',
+  },
+  // Org. 10 · consulta objetivo «calcular solapamiento entre dos fondos por peso».
+  'solapamiento-fondos': {
+    titulo: '¿Cuánto se parecen tus dos fondos?',
+    resumen: 'Pega las composiciones completas de dos fondos o ETF y mira qué parte de cada 100 € está en las mismas posiciones, con el peso que cada una tiene en los dos.',
+    tituloSeo: 'Solapamiento entre fondos y ETF por peso | Aurix',
     edicion: '28 de diciembre de 2026',
   },
   'calendario-vencimientos': {
@@ -269,6 +278,11 @@ const PILOTOS = {
     cta: 'Ver cómo organizar mis inversiones',
   },
 };
+// Org. 10 · el siguiente beneficio aparece tras el SEGUNDO cálculo propio (no con el ejemplo): una sola invitación a la
+// app, sin prometer que las cifras viajan. Hasta entonces no hay enlace a la app dentro del resultado (la tarjeta de abajo sí).
+function oferta(texto, ctaUrl) {
+  return '<div class="oferta" data-oferta hidden><p class="oferta-t">'+esc(texto)+'</p><a data-cta="oferta" class="cta-btn" href="'+esc(ctaUrl)+'">Crear cuenta gratis <span aria-hidden="true">→</span></a><p class="small">Las cifras de esta página no se copian a tu cuenta: allí añades tus posiciones reales.</p></div>';
+}
 function calculadora(p, ctaUrl) {
   const piezas = p.campos.map(([nombre,valor,min,max,step,opciones],i) => {
     const {texto: crudo, unidad} = partirEtiqueta(nombre);
@@ -309,7 +323,7 @@ function calculadora(p, ctaUrl) {
 <fieldset disabled aria-labelledby="calc-titulo"><div class="fields">${campos}${cambioMoneda}</div>${masCampos}</fieldset></div>
 <div class="salida" aria-live="polite" aria-atomic="true"><p class="paso"><span>2</span>${d?'Qué te conviene':'Tu resultado'}</p>${PILOTOS[p.slug]?.supuestos?'<p class="small supuestos">'+esc(PILOTOS[p.slug].supuestos)+'</p>':''}
 <div class="veredicto${d?'':' neutro'}" data-veredicto><span class="v-pre">${esc(principal.pre)}</span><strong class="v-titulo">${esc(principal.titulo)}</strong><span class="v-detalle">${esc(principal.detalle)}</span></div>
-<div class="res">${opciones}<dl>${dl}</dl><p role="status"></p>${d?'<p class="small nota">Resultado orientativo, según los supuestos de «Cómo se calcula».</p>':''}<a data-cta="resultado" class="micro" href="${esc(PILOTOS[p.slug]?.ctaHref || ctaUrl)}">${esc(PILOTOS[p.slug]?.cta || 'Ver cómo encaja en mi patrimonio')} <span aria-hidden="true">→</span></a></div></div>
+<div class="res">${opciones}<dl>${dl}</dl><p role="status"></p>${d?'<p class="small nota">Resultado orientativo, según los supuestos de «Cómo se calcula».</p>':''}${PILOTOS[p.slug]?.oferta ? oferta(PILOTOS[p.slug].oferta, ctaUrl) : '<a data-cta="resultado" class="micro" href="'+esc(PILOTOS[p.slug]?.ctaHref || ctaUrl)+'">'+esc(PILOTOS[p.slug]?.cta || 'Ver cómo encaja en mi patrimonio')+' <span aria-hidden="true">→</span></a>'}</div></div>
 <noscript>El resultado corresponde a los datos del ejemplo. Activa JavaScript para modificarlos.</noscript></section>`;
 }
 // AUR-034 · campo de fecha: la fórmula recibe días desde 1970-01-01 (UTC), igual en el HTML inicial y en el navegador.
@@ -349,6 +363,8 @@ const CONTEXTO = {
   'precio-medio-compra': ['I21', '¿Cuánto representa en tu cartera?'],
   'rebalanceo-dos-activos': ['I21', '¿Cuánto representa cada posición en tu cartera?'],
   'exposicion-indirecta': ['I21', '¿Cuánto representa en tu cartera?'],
+  // Org. 10 · del solapamiento entre dos fondos a lo que pesa UNA empresa en tu cartera.
+  'solapamiento-fondos': ['I23', '¿Cuánto representa una empresa en tu cartera?'],
 };
 // A08-04 · continuación destacada: UNA por resultado, justo debajo del cálculo, a otra herramienta gratuita. Enlace
 // HTML normal a la URL canónica (sin UTM internos ni cifras); la persona decide si sigue.
@@ -388,7 +404,8 @@ for (const p of catalogo) {
   const cta = '<section class="cta-aurix" aria-labelledby="cta-t"><div class="cta-txt"><p class="eyebrow">Aurix</p><h2 id="cta-t">'+titularCta+'</h2>'+
     '<p>'+esc(lineaCta)+'</p>'+
     '<a data-cta="tarjeta" class="cta-btn" href="'+esc(ctaUrl)+'">'+esc(botonCta)+' <span aria-hidden="true">→</span></a></div>'+
-    '<div class="cta-img" role="img" aria-label="Panel de Aurix con un patrimonio de ejemplo"><span>Datos de ejemplo</span></div></section>';
+    // Org. 10 · imagen real (no fondo CSS): si no carga, la tarjeta pasa a una columna en vez de dejar un marco vacío.
+    '<figure class="cta-img"><img src="/assets/hero-dashboard-v3-full-es.jpg" srcset="/assets/hero-dashboard-v3-full-es.jpg 1x, /assets/hero-dashboard-v3-full-es-2x.jpg 2x" width="1248" height="406" alt="Panel de Aurix con un patrimonio de ejemplo" loading="lazy" decoding="async"><figcaption>Datos de ejemplo</figcaption></figure></section>';
   const siguiente = p.calculadoraId && porId.get(p.calculadoraId);
   if (p.calculadoraId && !siguiente?.calcular) throw Error('Calculadora sin resolver: '+p.slug);
   const titularMetodo = p.calcular?'Cómo se calcula':p.interactiva?'Cómo funciona':p.descarga?'Cómo funciona la plantilla':'Cómo interpretarlo';
@@ -404,6 +421,7 @@ for (const p of catalogo) {
     util && ctx ? continuacion(ctx, CONTEXTO[p.slug]) : '',
     util ? cta : '',
     util ? articulo : '',
+    p.extra || '',
     p.enlaces ? '<section class="panel"><h2>Siguiente paso</h2><div class="actions">'+p.enlaces.map(([u,t])=>'<a class="action" href="'+esc(u)+'">'+esc(t)+' →</a>').join('')+'</div></section>' : '',
     p.tabla ? '<section class="compara"><h2>Qué comparar</h2>'+tabla(p.tabla)+'</section>' : '',
     util ? '' : articulo,
@@ -414,7 +432,7 @@ for (const p of catalogo) {
     '<section class="source"><h2>Fuentes y alcance</h2><p>'+fuentes+'</p><p class="small">Equipo Aurix · Edición del '+esc((PILOTOS[p.slug]||{}).edicion||'14 de diciembre de 2026')+'. Información educativa. '+enlace(metodologia,'Consulta la metodología')+'.</p></section>',
     afin.length?'<section><h2>Recursos relacionados</h2>'+tarjetas(afin)+'</section>':''
   ].filter(Boolean).join('\n');
-  const formula = p.interactiva ? "import '"+assets+p.interactiva.modulo+"';\n" : p.calcular ? "import {cuota, futuro} from '"+assets+"calculo.mjs';\nimport {activar} from '"+assets+"interaccion.mjs';\nactivar("+p.calcular.toString()+(comparadores[p.slug]?", "+JSON.stringify(comparadores[p.slug]):"")+");\n" : '';
+  const formula = (p.modulos||[]).map(m=>"import '"+assets+m+"';\n").join('') + (p.interactiva ? "import '"+assets+p.interactiva.modulo+"';\n" : p.calcular ? "import {cuota, futuro} from '"+assets+"calculo.mjs';\nimport {activar} from '"+assets+"interaccion.mjs';\nactivar("+p.calcular.toString()+(comparadores[p.slug]?", "+JSON.stringify(comparadores[p.slug]):"")+");\n" : '');
   if (p.calcular || p.interactiva) {
     const m = medirDe(p);
     if (medibles.has(m)) throw Error('Página de resultado duplicada: ' + m);
@@ -428,7 +446,7 @@ for (const p of catalogo) {
 
 // AUR-031 · Intervención 6 · catálogo por TAREA (enlaces HTML, sin JavaScript). Solo se pintan las fichas que existen.
 const TAREAS = [
-  ['Entender mi cartera', ['peso-inversion-cartera','sumar-mismo-etf-dos-brokeres','exposicion-indirecta','precio-medio-compra','rebalanceo-dos-activos','patrimonio-neto','cierre-mensual-cartera']],
+  ['Entender mi cartera', ['peso-inversion-cartera','sumar-mismo-etf-dos-brokeres','exposicion-indirecta','solapamiento-fondos','precio-medio-compra','rebalanceo-dos-activos','patrimonio-neto','cierre-mensual-cartera']],
   ['Comparar financiación', ['coste-total-dos-prestamos','bola-de-nieve-o-avalancha','ratio-endeudamiento','recuperar-gastos-refinanciacion']],
   ['Organizar mi ahorro', ['fondo-de-emergencia','ahorro-mensual-para-una-meta','calendario-vencimientos','control-gastos-mensuales','cierre-mensual-cartera']],
 ];

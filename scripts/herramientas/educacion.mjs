@@ -65,7 +65,7 @@ export default [
     ],
     fuente: ['MSCI · Ficha del MSCI World Index', 'https://www.msci.com/indexes/index/990100/msci-world-index'],
     fuentesAdicionales: [['S&P Dow Jones Indices · Ficha del S&P 500', 'https://www.spglobal.com/spdji/en/indices/equity/sp-500/']],
-    calculadoraId: 'I4', relacionados: ['I4','I9','G17']
+    calculadoraId: 'I4', relacionados: ['I24','I4','I9','G17']
   },
   {
     ids: ['G32'], slug: 'regla-del-4', grupo: 'Patrimonio',

@@ -114,6 +114,16 @@ export function activar(calcular, comparador) {
     if (numerico(e) && /^\s*[+-]?\d+,\d+\s*$/.test(texto)) { e.preventDefault(); document.execCommand('insertText', false, texto.trim().replace(',', '.')); }
   });
 
+  // Org. 10 · la oferta de la app aparece tras el SEGUNDO cálculo propio con resultado (un «change» es un dato confirmado,
+  // no cada tecla). El ejemplo inicial no cuenta. Un cálculo con error tampoco.
+  const ofertaEl = panel.querySelector('[data-oferta]');
+  let calculos = 0;
+  if (ofertaEl) panel.addEventListener('change', () => {
+    if (resultado.hidden || ++calculos < 2 || !ofertaEl.hidden) return;
+    ofertaEl.hidden = false;
+    window.va?.('event', { name: 'oferta_vista', data: { recurso: location.pathname } });
+  });
+
   panel.querySelector('fieldset').disabled = false;
   panel.addEventListener('input', actualizar);
 }

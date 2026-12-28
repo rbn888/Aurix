@@ -27,6 +27,8 @@ export function mostrar(valor, unidad, moneda = 'EUR', idioma = 'es') {
     }
     return formato.format(valor);
   }
+  // Pesos de una cartera con dos decimales fijos (61,90 %, 60,00 %).
+  if (unidad === 'pct2') return new Intl.NumberFormat(idioma, {minimumFractionDigits: 2, maximumFractionDigits: 2, useGrouping: 'always'}).format(valor) + ' %';
   if (unidad === 'log10-porcentaje') {
     const exponente = Math.floor(valor);
     const mantisa = Number((10 ** (valor - exponente)).toPrecision(4));

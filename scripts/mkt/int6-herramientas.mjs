@@ -39,11 +39,12 @@ export const HERRAMIENTAS = [
     invalidos: [{ 1: 9000 }, { 4: 0 }, { 4: 1.5 }, { 2: '' }, { 0: 0 }] },
   { slug: 'cierre-mensual-cartera', ruta: '/herramientas/plantillas/cierre-mensual-cartera/', h1: '¿Cuánto aportaste y cuánto cambió tu cartera?',
     entrantes: ['/herramientas/plantillas/registro-dividendos/', '/herramientas/conversores/patrimonio-neto/', '/herramientas/'],
-    inicial: ['300,00', '800,00', '500,00'],
+    // Org. 10 · el ejemplo es el del cierre anual: 8.200 + 400 − 100 frente a 8.620.
+    inicial: ['120,00', '420,00', '300,00'],
     casos: [
-      { d: 'aportación sin cambio de mercado', v: { 3: 10500 }, ver: ['Cambio sin contar aportaciones ni retiradas', '0,00'] },
-      { d: 'retirada', v: { 1: 0, 2: 800, 3: 9300 }, ver: ['100,00', '-700,00', '-800,00'] },
-      { d: 'pérdidas', v: { 3: 9800 }, ver: ['-700,00', '-200,00'] },
+      { d: 'aportación sin cambio de mercado', v: { 0: 10000, 1: 500, 2: 0, 3: 10500 }, ver: ['Cambio sin contar aportaciones ni retiradas', '0,00'] },
+      { d: 'retirada', v: { 0: 10000, 1: 0, 2: 800, 3: 9300 }, ver: ['100,00', '-700,00', '-800,00'] },
+      { d: 'pérdidas', v: { 0: 10000, 1: 500, 2: 0, 3: 9800 }, ver: ['-700,00', '-200,00'] },
     ],
     invalidos: [{ 0: '' }, { 1: -1 }, { 3: '' }] },
   { slug: 'exposicion-indirecta', ruta: '/herramientas/calculadoras/exposicion-indirecta/', h1: '¿Cuánto tienes en una empresa a través de tus fondos?',
@@ -99,8 +100,9 @@ for (const [bn, bt] of browsers) {
         await p.reload({ waitUntil: 'load' }); await p.waitForTimeout(300);
         let alcanzados = new Set();
         for (let i = 0; i < 40; i++) { await p.keyboard.press(bn === 'webkit' ? 'Alt+Tab' : 'Tab'); const a = await p.evaluate(() => { const e = document.activeElement; return e ? (e.id || e.getAttribute('data-cta') || e.tagName) : ''; }); alcanzados.add(a); }
-        ok(`${tag} · teclado: campos y enlace a Aurix alcanzables`, alcanzados.has('v0') && alcanzados.has('resultado'), [...alcanzados].join(','));
-        const cta = await p.getAttribute('[data-cta="resultado"]', 'href');
+        ok(`${tag} · teclado: campos y enlace a Aurix alcanzables`, alcanzados.has('v0') && (alcanzados.has('resultado') || alcanzados.has('tarjeta')), [...alcanzados].join(','));
+        // Org. 10 · Peso y Rebalanceo llevan la invitación tras el segundo cálculo (data-cta="oferta"), no en el resultado inicial.
+        const cta = await p.getAttribute('[data-cta="resultado"], [data-cta="oferta"]', 'href');
         ok(`${tag} · el enlace a Aurix va a la salida existente y no lleva importes`, cta === '/herramientas/ir/' + h.slug + '/' || cta === 'https://aurixsystem.io/herramientas/ir/' + h.slug + '/', cta);
         await p.emulateMedia({ media: 'print' }); const imp = await p.evaluate(() => { const v = document.querySelector('[data-veredicto]'); return !!v && getComputedStyle(v).display !== 'none' && v.getBoundingClientRect().height > 0; });
         ok(`${tag} · impresión: el resultado se imprime`, imp); await p.emulateMedia({ media: 'screen' });
@@ -229,16 +231,17 @@ for (const [bn, bt] of browsers) {
 }
 { const html = fs.readFileSync(path.join(LANDING, VC, 'index.html'), 'utf8');
   ok('vencimientos · HTML sin JS con el calendario de ejemplo, canonical e indexable', /9\.000,00\u00a0PEN|9\.000,00 PEN/.test(html) && html.includes('<link rel="canonical" href="https://aurixsystem.io' + VC + '">') && !/noindex/.test(html));
-  ok('vencimientos · dos enlaces entrantes (CDT de Colombia y catálogo) sin tocar el piloto de Perú del 21-12',
-    fs.readFileSync(path.join(LANDING, '/co/calculadoras/rendimiento-cdt/index.html'), 'utf8').includes(VC) && fs.readFileSync(path.join(LANDING, '/herramientas/index.html'), 'utf8').includes(VC) && !fs.readFileSync(path.join(LANDING, '/pe/calculadoras/interes-deposito-a-plazo/index.html'), 'utf8').includes(VC));
+  // A08-03 enlazó a propósito el depósito de Perú con el calendario (admite soles): ya no se exige su ausencia.
+  ok('vencimientos · enlaces entrantes (CDT de Colombia, depósito de Perú y catálogo)',
+    ['/co/calculadoras/rendimiento-cdt/', '/pe/calculadoras/interes-deposito-a-plazo/', '/herramientas/'].every(r => fs.readFileSync(path.join(LANDING, r, 'index.html'), 'utf8').includes(VC)));
 }
 { const html = fs.readFileSync(path.join(LANDING, BK, 'index.html'), 'utf8'); const texto = html.replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/g, '').replace(/<[^>]+>/g, ' ');
   ok('brókeres · HTML sin JS: pregunta, ejemplo 20,25, límite de fechas y enlaces a Peso e importación',
-    /¿Tienes el mismo ETF en dos cuentas\?/.test(texto) && /20,25/.test(texto) && /fechas distintas, no se suman/.test(texto) && html.includes('href="/herramientas/calculadoras/peso-inversion-cartera/"') && html.includes('href="/#faq"'));
+    /¿Tienes el mismo ETF en dos cuentas\?/.test(texto) && /20,25/.test(texto) && /fechas distintas, no se suman/.test(texto) && html.includes('href="/herramientas/calculadoras/peso-inversion-cartera/"') && html.includes('href="#importar"') && html.includes('id="importar"'));
   ok('brókeres · título, canonical e indexable (sin noindex)', /<title>Cómo sumar el mismo ETF en dos brókeres \| Aurix<\/title>/.test(html) && html.includes('<link rel="canonical" href="https://aurixsystem.io' + BK + '">') && !/noindex/.test(html));
   ok('brókeres · CTA «Cómo importar mis posiciones» por la salida /ir/ y sin prometer sincronización', /data-cta="resultado"[^>]*href="\/herramientas\/ir\/sumar-mismo-etf-dos-brokeres\/">Cómo importar mis posiciones/.test(html) && !/sincroniz/i.test(texto));
   for (const r of ['/es/fiscalidad/comparar-comisiones-brokers/', '/herramientas/fiscalidad/comisiones-brokers-apps-inversion-latinoamerica/'])
-    ok(`brókeres · enlace contextual «Reunir las posiciones de dos brókeres» desde ${r}`, fs.readFileSync(path.join(LANDING, r, 'index.html'), 'utf8').includes('<a href="' + BK + '">Reunir las posiciones de dos brókeres →</a>'));
+    ok(`brókeres · enlace contextual «Reunir las posiciones de dos brókeres» desde ${r}`, fs.readFileSync(path.join(LANDING, r, 'index.html'), 'utf8').match(new RegExp('<a (class="action" )?href="' + BK + '">Reunir las posiciones de dos brókeres →</a>')));
 }
 
 // Enlaces entrantes y sitemap (HTML estático, sin JavaScript)
