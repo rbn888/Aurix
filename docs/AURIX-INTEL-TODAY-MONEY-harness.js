@@ -80,13 +80,19 @@ ok('el importe caduca en pantalla (data-until) y Hoy se repinta sólo cuando lle
   const T0 = Date.now() - 120e3;
   const M = { Number, String, Set, Map, Date, Math, MARKET_DATA: [{ symbol: 'BTC', type: 'crypto' }, { symbol: 'BTC', type: 'etf' }, { symbol: 'ETH', type: 'crypto', fetchedAt: 5 }, { symbol: 'SOL', type: 'crypto', fetchedAt: 9 }],
     normalizeSymbol: x => String(x || '').toUpperCase() };
-  vm.createContext(M); vm.runInContext(fnSrc('_aurixSnapAsOf') + '\n' + fnSrc('_aurixStampFetched') + '\nthis.F = _aurixStampFetched; this.A = _aurixSnapAsOf;', M);
+  vm.createContext(M); vm.runInContext(fnSrc('_aurixSnapClock') + '\n' + fnSrc('_aurixSnapAsOf') + '\n' + fnSrc('_aurixStampFetched') + '\nthis.F = _aurixStampFetched; this.A = _aurixSnapAsOf; this.C = _aurixSnapClock;', M);
   M.F('crypto', [{ symbol: 'btc', change24h: -2.4, timestamp: T0 }, { symbol: 'SOL', change24h: 1, timestamp: T0 - 4 * 3600e3, stale: true }]);
   ok('el sello por fila marca SÓLO las filas de ese mercado que trajeron variación (ETH conserva la suya)', M.MARKET_DATA[1].fetchedAt === undefined && M.MARKET_DATA[2].fetchedAt === 5);
   ok('la fecha sellada es la del SERVIDOR, no la de llegada al cliente', M.MARKET_DATA[0].fetchedAt === T0);
   ok('una fila que el servidor sirve CADUCADA (stale) borra el sello anterior: nunca cuenta como fresca', M.MARKET_DATA[3].fetchedAt === undefined);
   ok('sin timestamp o con stale ⇒ fecha 0; un reloj de servidor adelantado se recorta a ahora',
     M.A({ change24h: 1 }) === 0 && M.A({ timestamp: T0, stale: true }) === 0 && M.A({ timestamp: Date.now() + 3600e3 }) <= Date.now() + 5);
+  // REVIEW · desfase de relojes: el servidor dice que el dato tiene 85 min (generatedAt − timestamp).
+  // Aunque el reloj del móvil vaya 1 h atrasado respecto al del servidor, la edad sigue siendo 85 min.
+  const G = Date.now() + 3600e3;   // reloj del servidor 1 h por delante del cliente
+  const J = { generatedAt: G, snapshot: [{ symbol: '0P1', change24h: -1, timestamp: G - 85 * 60e3 }] };
+  M.C(J); const a = M.A(J.snapshot[0]);
+  ok('móvil con el reloj 1 h atrasado: un dato de hace 85 min sigue teniendo 85 min (no 25)', Math.abs((Date.now() - a) - 85 * 60e3) < 2000, String(Date.now() - a));
 }
 ok('ES y EN declaran la frase', /intv944_today_money: m => `Con tu posición actual, equivale a ≈ \$\{m\}\.`/.test(app) && /intv944_today_money: m => `On your current holding, that's ≈ \$\{m\}\.`/.test(app));
 

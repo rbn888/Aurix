@@ -19927,9 +19927,22 @@ async function withMarketRefreshLock(label, fn) {
 // v948 · La fecha de una fila de `/snapshot` es la del SERVIDOR (`timestamp`: cuándo la trajo el
 // proveedor o cuándo entró en su caché), no la de llegada al cliente. Si el proveedor falló, el
 // servidor sirve su caché con `stale: true`: eso nunca es «fresco» (devuelve 0).
+// La EDAD del dato se mide con el reloj del servidor (`generatedAt − timestamp`) y se ancla a la
+// llegada en el reloj del cliente: así ningún desfase entre relojes (móvil atrasado) rejuvenece
+// un dato. Sin esos campos, se recorta a «ahora» (sólo protege del reloj de servidor adelantado).
+function _aurixSnapClock(json) {
+  try {
+    const gen = Number(json && json.generatedAt), arr = Date.now();
+    (json && Array.isArray(json.snapshot) ? json.snapshot : []).forEach(p => {
+      const ts = Number(p && p.timestamp);
+      if (p && Number.isFinite(gen) && Number.isFinite(ts)) { p._age = Math.max(0, gen - ts); p._arr = arr; }
+    });
+  } catch (_) {}
+}
 function _aurixSnapAsOf(p) {
   try {
     if (!p || p.stale === true) return 0;
+    if (Number.isFinite(p._age) && Number.isFinite(p._arr)) return p._arr - p._age;
     const ts = Number(p.timestamp);
     if (!Number.isFinite(ts) || !(ts > 0)) return 0;
     return Math.min(ts, Date.now());   // un reloj de servidor adelantado no inventa frescura futura
@@ -19940,7 +19953,7 @@ function _aurixSnapAsOf(p) {
 function _aurixStampFetched(type, rows) {
   try {
     const by = new Map();
-    (rows || []).forEach(p => { if (p && p.symbol != null && p.change24h != null && Number.isFinite(Number(p.change24h))) by.set(normalizeSymbol(p.symbol), _aurixSnapAsOf(p)); });
+    (rows || []).forEach(p => { if (p && p.symbol != null && p.change24h != null && Number.isFinite(Number(p.change24h))) by.set(normalizeSymbol(p.symbol), (typeof _aurixSnapAsOf === 'function') ? _aurixSnapAsOf(p) : 0); });
     MARKET_DATA.forEach(d => {
       if (!d || (type && d.type !== type)) return;
       const k = normalizeSymbol(d.symbol);
@@ -65339,9 +65352,10 @@ async function _fetchStocksFallbackFC2() {
     const res  = await fetch(url, { signal: AbortSignal.timeout(8000) });
     if (!res.ok) return null;
     const json = await res.json();
+    if (typeof _aurixSnapClock === 'function') _aurixSnapClock(json);   // v948 · edad con el reloj del SERVIDOR
     const data = (json?.snapshot ?? [])
       .filter(p => Number.isFinite(p.price))
-      .map(p => ({ symbol: p.symbol, name: p.symbol, price: p.price, change24h: p.change24h ?? null, asOf: _aurixSnapAsOf(p) }));
+      .map(p => ({ symbol: p.symbol, name: p.symbol, price: p.price, change24h: p.change24h ?? null, asOf: (typeof _aurixSnapAsOf === 'function') ? _aurixSnapAsOf(p) : 0 }));
     if (data.length) { _fc2FallbackCache.data = data; _fc2FallbackCache.ts = now; }
     return data.length ? data : null;
   } catch { return null; }
@@ -65364,10 +65378,11 @@ async function _fetchSymbolSnapshotFC2(symbol) {
     const res = await fetch(url, { signal: AbortSignal.timeout(8000) });
     if (!res.ok) return null;
     const json = await res.json();
+    if (typeof _aurixSnapClock === 'function') _aurixSnapClock(json);   // v948 · edad con el reloj del SERVIDOR
     // Sólo la cotización EXACTA de este listado (ver `_aurixListingQuoteOk`).
     const p = (json?.snapshot ?? []).find(x => Number.isFinite(x.price) && _aurixListingQuoteOk(x, symbol));
     if (!p) return null;
-    const rec = { price: Number(p.price), change24h: p.change24h ?? null, currency: p.currency || null, ts: now, asOf: _aurixSnapAsOf(p) };
+    const rec = { price: Number(p.price), change24h: p.change24h ?? null, currency: p.currency || null, ts: now, asOf: (typeof _aurixSnapAsOf === 'function') ? _aurixSnapAsOf(p) : 0 };
     _fc2SymbolCache.set(symbol, rec);
     return rec;
   } catch { return null; }
@@ -71230,6 +71245,7 @@ async function _refreshCrypto() {
     const res     = await fetch(url, { signal: AbortSignal.timeout(8000) });
     if (!res.ok) throw new Error(`http_${res.status}`);
     const json     = await res.json();
+    if (typeof _aurixSnapClock === 'function') _aurixSnapClock(json);   // v948 · edad con el reloj del SERVIDOR
     const priceBy  = new Map();
     for (const p of (json?.snapshot ?? [])) {
       if (p?.symbol && Number.isFinite(p.price)) priceBy.set(p.symbol, p);
@@ -71273,6 +71289,7 @@ async function _refreshStocks() {
     const res  = await fetch(url, { signal: AbortSignal.timeout(8000) });
     if (!res.ok) throw new Error(`http_${res.status}`);
     const json = await res.json();
+    if (typeof _aurixSnapClock === 'function') _aurixSnapClock(json);   // v948 · edad con el reloj del SERVIDOR
     // MARKET-ROW-PRICE-TRUTH · PRICE ENGINE — este filtro descartaba la ENTRADA de un
     // símbolo sin precio, y como `commitMarketData` reemplaza todas las filas del tipo,
     // el activo desaparecía de la pestaña. Ahora la entrada viaja con precio null y el
@@ -71323,6 +71340,7 @@ async function _refreshGeneric(tab, symbols, fallbackMap, title) {
       const res = await fetch(url, { signal: AbortSignal.timeout(8000) });
       if (res.ok) {
         const json = await res.json();
+        if (typeof _aurixSnapClock === 'function') _aurixSnapClock(json);   // v948 · edad con el reloj del SERVIDOR
         for (const item of (json?.snapshot ?? [])) {
           if (item?.symbol && Number.isFinite(item.price)) {
             // MARKET-EXCELLENCE-B4 — el endpoint responde con el símbolo CANÓNICO
