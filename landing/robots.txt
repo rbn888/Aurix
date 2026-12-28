@@ -1,5 +1,11 @@
+# Aurix · política de rastreo (A08-07, 28-12-2026)
+# La web pública es contenido educativo para que buscadores y asistentes la encuentren y la citen:
+# buscadores (Googlebot, Bingbot), búsqueda con IA (OAI-SearchBot, ChatGPT-User, PerplexityBot, Claude-SearchBot)
+# y entrenamiento (GPTBot, Google-Extended, ClaudeBot) pueden leerla entera.
+# Las salidas a la app (/herramientas/ir/) y las páginas de medición (/herramientas/r/) llevan noindex: se dejan
+# rastrear para que los buscadores VEAN ese noindex (un Disallow lo ocultaría y la URL podría salir sin contenido).
+# Las áreas de cuenta están en app.aurixsystem.io con noindex.
 User-agent: *
 Allow: /
-Disallow: /herramientas/ir/
 
 Sitemap: https://aurixsystem.io/sitemap.xml
