@@ -214,14 +214,15 @@ for (const m of MARCAS) {
   es = es
     .replace('<html lang="en">', '<html lang="es">')
     .split(`href="${urlEn(m)}"`).join(`href="${urlEs(m)}"`)
-    .replace(/<link rel="alternate" hreflang="en" href="[^"]+">/, `<link rel="alternate" hreflang="en" href="${urlEn(m)}">`)
-    .replace(/<link rel="alternate" hreflang="x-default" href="[^"]+">/, `<link rel="alternate" hreflang="x-default" href="${urlEn(m)}">`)
     .split(`content="${urlEn(m)}"`).join(`content="${urlEs(m)}"`)
     .split(`"${urlEn(m)}"`).join(`"${urlEs(m)}"`)
     .replace('og-aurix-v3-en.png', 'og-aurix-v3-es.png').replace('og-aurix-v3-en.png', 'og-aurix-v3-es.png')
     .replace('"inLanguage": "en"', '"inLanguage": "es"').replace(/"dateModified": "[^"]+"/, '"dateModified": "2026-12-28"')
     .split('login.html?lang=en&amp;').join('login.html?lang=es&amp;')
-    .split(`utm_content=${m}&amp;`).join(`utm_content=${m}_es&amp;`);
+    .split(`utm_content=${m}&amp;`).join(`utm_content=${m}_es&amp;`)
+    // hreflang AL FINAL: los reemplazos de URL de arriba también cambian los href de estas etiquetas.
+    .replace(/<link rel="alternate" hreflang="en" href="[^"]+">/, `<link rel="alternate" hreflang="en" href="${urlEn(m)}">`)
+    .replace(/<link rel="alternate" hreflang="x-default" href="[^"]+">/, `<link rel="alternate" hreflang="x-default" href="${urlEn(m)}">`);
   // Enlaces entre comparativas → versiones en español.
   for (const o of MARCAS) es = es.split(`href="/compare/${o}"`).join(`href="/es/comparar/aurix-vs-${o}/"`);
   const destino = join(raiz, 'es', 'comparar', `aurix-vs-${m}`, 'index.html');
