@@ -61,7 +61,9 @@ for (const [lang, h] of [['es', ES], ['en', EN]]) {
   ok(`D.${lang} la cifra inicial (69) y el resumen están en el HTML`, /id="share">69</.test(h) && plain(h).includes(lang === 'es' ? 'El 69 % está en tres posiciones. Si Apple cayera un 20 %, la cartera perdería un 5,8 %.' : '69% sits in three positions. If Apple fell 20%, the portfolio would lose 5.8%.'));
   ok(`D.${lang} estado inicial del escenario: Apple +10 % ⇒ 10.290`, h.includes(lang === 'es' ? 'Una cartera de 10.000 € subiría a 10.290 €.' : 'A €10,000 portfolio would rise to €10,290.'));
   ok(`D.${lang} descripción textual del anillo`, /<figcaption class="sr" id="ringDesc"/.test(h));
-  ok(`D.${lang} sin promesas de rentabilidad ni «Cartera de ejemplo»`, !/rentabilidad garantizada|guaranteed return|Cartera de ejemplo|Selecciona una posición|Sin conectar tu banco/i.test(h));
+  // A11 · la V7 rotula «Cartera de ejemplo» en el panel del Dashboard (deja claro que es ilustrativo); la primera pantalla sigue sin él.
+  const hero = h.slice(h.indexOf('<main id="inicio"'), h.indexOf('</main>'));
+  ok(`D.${lang} sin promesas de rentabilidad, y sin «Cartera de ejemplo» en la primera pantalla`, !/rentabilidad garantizada|guaranteed return|Selecciona una posición|Sin conectar tu banco/i.test(h) && !/Cartera de ejemplo|Sample portfolio/i.test(hero));
 }
 console.log('\nE · atribución y enlaces');
 {
@@ -75,6 +77,23 @@ console.log('\nE · atribución y enlaces');
   ok('E.5 selector de idioma y herramientas', /class="lang-btn" data-lang="es"/.test(ES) && /class="lang-btn" data-lang="en"/.test(ES) && ES.includes('href="/herramientas/"'));
   ok('E.6 la portada usa landing/app.js (idioma, enlaces, afiliación) y v3.js', /<script src="\/app\.js\?v=/.test(ES) && /<script src="\/v3\.js\?v=/.test(ES));
 }
+
+console.log('\nF · Portada V7 (A11): orden, un solo simulador, cifras ilustrativas coherentes');
+for (const [lang, h] of [['es', ES], ['en', EN]]) {
+  const ids = [...h.matchAll(/<section class="wrap[^"]*" id="([a-z]+)"/g)].map(m => m[1]).join(',');
+  ok(`F.${lang} orden: panel, intel, more, como y planes`, ids === 'panel,intel,more,como,planes', ids);
+  ok(`F.${lang} un solo simulador, dentro del desplegable #demo`, (h.match(/id="slider"/g) || []).length === 1 && /<details class="scenario" id="demo">[\s\S]*id="slider"[\s\S]*<\/details>/.test(h));
+  ok(`F.${lang} «Probar un escenario» va a #demo e Intelligence a #intel`, /class="textlink" href="#demo"/.test(h) && /<a href="#intel" data-i18n="v3.nav.intel">/.test(h));
+  const cel = t => (h.match(new RegExp('<i class="t' + t + ' ', 'g')) || []).length, ago = t => (h.match(new RegExp(' g' + t + '"></i>', 'g')) || []).length;
+  ok(`F.${lang} 100 celdas: hoy 29/22/18 y hace 30 días 25/21/17`, [cel('a'), cel('b'), cel('c'), cel('r')].join() === '29,22,18,31' && [ago('a'), ago('b'), ago('c'), ago('r')].join() === '25,21,17,37');
+  ok(`F.${lang} la lectura histórica es la de la mayor inversión (la que mide Intelligence), no la de las tres juntas`, !/\+6 (puntos|pts)/.test(h) && (lang === 'es' ? /Apple \+4 puntos/ : /Apple \+4 pts/).test(h));
+  const m = lang === 'es' ? ['16 meses más', '8 meses más', '5 meses más'] : ['16 more months', '8 more months', '5 more months'];
+  ok(`F.${lang} Workspace: 3.000 de 5.000 = 60 %, faltan 2.000 ⇒ 16, 8 y 5 meses con 125, 250 y 400`, m.every(x => h.includes(x)) && [125, 250, 400].map(a => Math.ceil(2000 / a)).join() === '16,8,5' && 3000 / 5000 === 0.6);
+  ok(`F.${lang} etiquetas de ejemplo: valores ilustrativos y sin «Origen» ni cuentas inventadas`, (lang === 'es' ? /valores ilustrativos|Valores ilustrativos/ : /illustrative values|Illustrative values/).test(h) && !/data-show="accounts"|Cuenta de inversión|>Origen</.test(h));
+  ok(`F.${lang} sin promesas de sincronización ni importación automática`, !/sincroniza|importación automática|automatic import|syncs? your/i.test(h.slice(h.indexOf('id="panel"'), h.indexOf('id="planes"'))));
+  ok(`F.${lang} el CTA de primeros pasos usa el origen demo existente`, /id="como"[\s\S]*data-app-link data-cta="demo"/.test(h));
+}
+ok('F.en sin formatos españoles en los bloques V7', !/\d+ %|\d\.\d{3} €/.test(EN.slice(EN.indexOf('id="panel"'), EN.indexOf('id="planes"')).replace(/<[^>]+>/g, ' ')));
 
 console.log(`\n${pass} passed, ${fail} failed`);
 if (fail) { console.log('FALLARON: ' + failed.join(' | ')); process.exit(1); }

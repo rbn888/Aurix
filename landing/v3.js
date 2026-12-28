@@ -4,6 +4,7 @@
    Cartera financiera ILUSTRATIVA de 10.000 €: sin precios externos ni datos de nadie.
    Impacto = peso (pp) × variación (pp) / 100; saldo = 10.000 × (1 + impacto / 100). Sin redondear antes de calcular.
    El HTML inicial (69 %, Apple +10 %) ya trae el estado de arranque: sin JS la portada se lee igual.
+   A11 · V7: el simulador pasa a un desplegable dentro de Intelligence (#demo); su lógica no cambia.
    ============================================================ */
 (function () {
   'use strict';
@@ -152,6 +153,29 @@
     document.addEventListener('click', function (e) { if (nav.classList.contains('open') && !menu.contains(e.target) && !nav.contains(e.target)) toggle(false); });
     nav.addEventListener('click', function (e) { if (e.target.closest('a')) toggle(false); });
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && nav.classList.contains('open')) { toggle(false); menu.focus(); } });
+  }
+
+  // A11 · V7 · El simulador vive en un desplegable (#demo). «Probar un escenario», un enlace antiguo con #demo o la URL con
+  // ese ancla lo abren en un solo gesto y con el activo que la persona eligió en el anillo. Elegir un activo no desplaza.
+  var scn = $('#demo');
+  if (scn && scn.tagName === 'DETAILS') {
+    var abrir = function (mover) {
+      scn.open = true;
+      if (mover) scn.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+    };
+    document.addEventListener('click', function (e) {
+      var a = e.target.closest('a[href="#demo"]'); if (!a) return;
+      e.preventDefault();
+      if (location.hash !== '#demo') history.pushState(null, '', '#demo');
+      abrir(true);
+    });
+    if (location.hash === '#demo') abrir(true);
+    window.addEventListener('hashchange', function () { if (location.hash === '#demo') abrir(true); });
+  }
+  // Animación al entrar en pantalla: el contenido ya está visible; la clase sólo dispara un trazo o un brillo breve.
+  if ('IntersectionObserver' in window && !reduce) {
+    var io = new IntersectionObserver(function (es) { es.forEach(function (en) { if (en.isIntersecting) { en.target.classList.add('on'); io.unobserve(en.target); } }); }, { threshold: 0.18 });
+    document.querySelectorAll('section.v7').forEach(function (el) { io.observe(el); });
   }
 
   // Fondo de ondas: se pinta una vez y solo se repinta si cambia el ANCHO (la barra del navegador móvil cambia el

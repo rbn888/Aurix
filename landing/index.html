@@ -46,7 +46,7 @@
        las mismas fuentes de la maqueta V3, sin dependencias externas. -->
   <link rel="preload" href="/fonts/manrope-700.ttf" as="font" type="font/ttf" crossorigin>
   <link rel="preload" href="/fonts/manrope-400.ttf" as="font" type="font/ttf" crossorigin>
-  <link rel="stylesheet" href="/v3.css?v=a09-1">
+  <link rel="stylesheet" href="/v3.css?v=a11-1">
 </head>
 <body class="v3">
 <div class="intro">
@@ -56,7 +56,7 @@
       <svg viewBox="0 0 158 30" aria-hidden="true"><defs><linearGradient id="ice" x2="0" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#bad9fe"/></linearGradient></defs><path d="M3 27L15 3L27 27" stroke="#abd7ff" stroke-width="4" fill="none" stroke-linejoin="round" stroke-linecap="round"/><path d="M40 3V17C40 30.8 61 30.8 61 17V3 M76 27V3H88C100 3 100 16.5 88 16.5H76 M87 16.5L97 27 M112 3V27 M128 3L151 27 M151 3L128 27" stroke="url(#ice)" fill="none" stroke-width="3.45" stroke-linecap="round" stroke-linejoin="round"/></svg>
     </a>
     <nav id="nav" data-i18n-aria="v3.nav.label" aria-label="Principal">
-      <a href="#demo" data-i18n="v3.nav.intel">Intelligence</a>
+      <a href="#intel" data-i18n="v3.nav.intel">Intelligence</a>
       <a href="#como" data-i18n="v3.nav.how">Cómo funciona</a>
       <a href="#planes" data-i18n="nav.plans">Planes</a>
       <a href="/herramientas/" data-i18n="v3.nav.tools">Herramientas ↗</a>
@@ -104,49 +104,136 @@
 
 <div class="band"><ul class="wrap" data-i18n-aria="v3.fam.label" aria-label="Tipos de inversión que puedes reunir"><li data-i18n="v3.fam.0">Acciones</li><li data-i18n="v3.fam.1">Fondos</li><li data-i18n="v3.fam.2">ETF</li><li data-i18n="v3.fam.3">Criptomonedas</li><li data-i18n="v3.fam.4">Metales</li><li data-i18n="v3.fam.5">Inmuebles</li><li data-i18n="v3.fam.6">Liquidez</li></ul></div>
 
-<section class="wrap split" id="demo" aria-labelledby="scnTitle">
-  <div>
-    <p class="eyebrow" data-i18n="v3.demo.eyebrow">Aurix Intelligence</p>
-    <h2 id="scnTitle"><span id="scnA" data-i18n="v3.demo.h2a">¿Y si</span> <em id="asset" data-i18n="v3.demo.asset">Apple</em> <span id="scnB" data-i18n="v3.demo.h2b">subiera un 10 %?</span></h2>
-    <p id="effect" data-i18n="v3.demo.effect">Una cartera de 10.000 € subiría a 10.290 €.</p>
+<section class="wrap v7 duo" id="panel" aria-labelledby="panelT">
+  <div class="v7-copy">
+    <p class="tag" data-i18n="v7.panel.tag">Tu patrimonio</p>
+    <h2 id="panelT"><span data-i18n="v7.panel.h2a">Deja de sumar saldos.</span> <em data-i18n="v7.panel.h2b">Ve el total de un vistazo.</em></h2>
+    <p data-i18n="v7.panel.p">Fondos en un banco, acciones en otro y cripto en una tercera app. Reúne tus inversiones en Aurix y mira su valor conjunto, cómo se reparte y qué ha cambiado desde la última vez.</p>
+    <a class="textlink" href="#como" data-i18n="v7.panel.link">Ver cómo empezar ↓</a>
   </div>
-  <div class="lab">
-    <div class="tabs" id="tabs" role="group" data-i18n-aria="v3.tabs.label" aria-label="Inversión del escenario">
-      <button type="button" data-i="0" aria-pressed="true" data-i18n="v3.tab.0">Apple</button>
-      <button type="button" data-i="1" aria-pressed="false" data-i18n="v3.tab.1">Bitcoin</button>
-      <button type="button" data-i="2" aria-pressed="false" data-i18n="v3.tab.2">Oro</button>
+  <div class="glass dash">
+    <input type="radio" name="pv" id="pv-hist" class="sr" checked><input type="radio" name="pv" id="pv-dist" class="sr"><input type="radio" name="pv" id="pv-cat" class="sr">
+    <div class="g-row"><small data-i18n="v7.panel.sample">Cartera de ejemplo</small><small>EUR</small></div>
+    <b class="g-big" data-i18n="v7.panel.total">10.000 €</b>
+    <div class="views">
+      <div class="view v-hist">
+        <div class="g-row"><span data-i18n="v7.hist.range">Últimos 30 días</span><span class="mint" data-i18n="v7.hist.delta">+380 € de variación</span></div>
+        <svg class="chart" viewBox="0 0 430 140" preserveAspectRatio="none" role="img" data-i18n-aria="v7.hist.aria" aria-label="Valores ilustrativos de la cartera de ejemplo: de 9.620 € a 10.000 € en 30 días"><defs><linearGradient id="wash" x1="0" x2="0" y1="0" y2="1"><stop stop-color="#66dece" stop-opacity=".26"/><stop offset="1" stop-color="#66dece" stop-opacity="0"/></linearGradient></defs><path d="M0 25H430M0 70H430M0 115H430" stroke="#9cc8ff14"/><path class="area" d="M3 109L19 102 29 109 40 95 58 99 72 88 90 91 103 76 117 77 133 60 146 69 168 67 183 83 201 73 220 77 235 58 248 64 263 55 279 37 293 44 311 41 328 57 339 51 347 55 371 35 385 32 399 21 410 29 426 14V140H3Z" fill="url(#wash)"/><path class="trace" pathLength="1" d="M3 109L19 102 29 109 40 95 58 99 72 88 90 91 103 76 117 77 133 60 146 69 168 67 183 83 201 73 220 77 235 58 248 64 263 55 279 37 293 44 311 41 328 57 339 51 347 55 371 35 385 32 399 21 410 29 426 14" fill="none" stroke="#7fe3d0" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>
+        <div class="g-row g-foot"><span data-i18n="v7.hist.from">9.620 €</span><span data-i18n="v7.hist.to">Hoy · 10.000 €</span></div>
+      </div>
+      <div class="view v-dist">
+        <div class="bars"><i style="--c:#86caff;--w:29%"></i><i style="--c:#918cff;--w:22%"></i><i style="--c:#f1cb85;--w:18%"></i><i style="--c:#4d6789;--w:31%"></i></div>
+        <ul class="lines"><li><span class="dot" style="--c:#86caff"></span>Apple<b data-i18n="v7.e.2900">2.900 €</b><b data-i18n="v7.n.29">29 %</b></li><li><span class="dot" style="--c:#918cff"></span>Bitcoin<b data-i18n="v7.e.2200">2.200 €</b><b data-i18n="v7.n.22">22 %</b></li><li><span class="dot" style="--c:#f1cb85"></span><span data-i18n="v7.dist.gold">Oro</span><b data-i18n="v7.e.1800">1.800 €</b><b data-i18n="v7.n.18">18 %</b></li><li><span class="dot" style="--c:#4d6789"></span><span data-i18n="v7.dist.rest">Resto de la cartera</span><b data-i18n="v7.dist.restv">3.100 €</b><b data-i18n="v7.n.31">31 %</b></li></ul>
+      </div>
+      <div class="view v-cat">
+        <ul class="lines"><li><span data-i18n="v7.cat.0">Acciones</span><b data-i18n="v7.n.29">29 %</b></li><li><span data-i18n="v7.cat.1">Fondos y ETF</span><b data-i18n="v7.n.23">23 %</b></li><li><span data-i18n="v7.cat.2">Cripto</span><b data-i18n="v7.n.22">22 %</b></li><li><span data-i18n="v7.cat.3">Metales</span><b data-i18n="v7.n.18">18 %</b></li><li><span data-i18n="v7.cat.4">Liquidez</span><b data-i18n="v7.n.8">8 %</b></li></ul>
+      </div>
     </div>
-    <div class="row"><label for="slider" data-i18n="v3.lab.var">Variación del precio</label><strong id="delta" data-i18n="v3.lab.delta">+10 %</strong></div>
-    <input id="slider" type="range" min="-30" max="30" step="1" value="10" aria-describedby="delta">
-    <div class="result">
-      <div class="small" data-i18n="v3.lab.port">Variación de la cartera</div>
-      <div class="number" id="number" data-i18n="v3.lab.number">+2,9 %</div>
-      <div class="track" aria-hidden="true"><div id="fill" style="left:50%;width:14.5%"></div></div>
-    </div>
-    <p id="detail" data-i18n="v3.lab.detail">Peso de Apple · 29 %</p>
-    <small data-i18n="v3.lab.note">Los demás precios se mantienen estables.</small>
-    <p class="sr" id="scnStatus" role="status"></p>
-    <a class="textlink go" href="https://app.aurixsystem.io/login.html" data-app-link data-cta="demo" data-i18n="v3.lab.cta">Crear cuenta gratis →</a>
-    <p class="premium"><span data-i18n="v3.lab.premium">Escenarios personalizados con Premium</span> · <a href="#planes" data-i18n="v3.lab.plans">Ver planes</a></p>
+    <div class="seg" role="radiogroup" data-i18n-aria="v7.panel.views" aria-label="Vistas de la cartera de ejemplo"><label for="pv-hist" data-i18n="v7.panel.v0">Evolución</label><label for="pv-dist" data-i18n="v7.panel.v1">Reparto</label><label for="pv-cat" data-i18n="v7.panel.v2">Categorías</label></div>
+    <p class="g-note" data-i18n="v7.panel.note">Valores ilustrativos. Aurix construye tu historial desde el día en que añades tus inversiones.</p>
   </div>
 </section>
 
-<section class="wrap" id="como" aria-labelledby="comoT">
-  <p class="eyebrow" data-i18n="v3.how.eyebrow">Cómo funciona</p>
-  <h2 id="comoT"><span data-i18n="v3.how.h2a">Tu cartera,</span> <em data-i18n="v3.how.h2b">paso a paso.</em></h2>
-  <ol class="cards">
-    <li><span aria-hidden="true">01</span><h3 data-i18n="v3.how.1t">Añade tus inversiones</h3><p data-i18n="v3.how.1p">Importa un archivo compatible de tu bróker o añade tus posiciones a mano.</p></li>
-    <li><span aria-hidden="true">02</span><h3 data-i18n="v3.how.2t">Analiza el reparto</h3><p data-i18n="v3.how.2p">Consulta qué parte del total representan tus tres mayores inversiones.</p></li>
-    <li><span aria-hidden="true">03</span><h3 data-i18n="v3.how.3t">Consulta tu historial</h3><p data-i18n="v3.how.3p">Compara el valor de tu cartera en distintas fechas desde que añades tus inversiones.</p></li>
-  </ol>
+<section class="wrap v7 duo" id="intel" aria-labelledby="intelT">
+  <div class="v7-copy">
+    <p class="tag" data-i18n="v7.intel.tag">Aurix Intelligence</p>
+    <h2 id="intelT"><span data-i18n="v7.intel.h2a">¿Estás tan diversificado</span> <em data-i18n="v7.intel.h2b">como crees?</em></h2>
+    <p><span data-i18n="v7.intel.p1a">En esta cartera de 10.000 €,</span> <strong data-i18n="v7.intel.p1b">6.900 € dependen de solo tres inversiones.</strong></p>
+    <p data-i18n="v7.intel.p2">Hace 30 días, Apple, la mayor, pesaba el 25 %. Hoy pesa el 29 %. Aurix te muestra qué inversiones pesan más y cómo cambia ese peso con el tiempo.</p>
+    <details class="scenario" id="demo">
+      <summary data-i18n="v7.intel.sim">Simular una subida o una caída</summary>
+      <div class="scn">
+        <h3 id="scnTitle"><span id="scnA" data-i18n="v3.demo.h2a">¿Y si</span> <em id="asset" data-i18n="v3.demo.asset">Apple</em> <span id="scnB" data-i18n="v3.demo.h2b">subiera un 10 %?</span></h3>
+        <p id="effect" data-i18n="v3.demo.effect">Una cartera de 10.000 € subiría a 10.290 €.</p>
+        <div class="lab">
+          <div class="tabs" id="tabs" role="group" data-i18n-aria="v3.tabs.label" aria-label="Inversión del escenario">
+            <button type="button" data-i="0" aria-pressed="true" data-i18n="v3.tab.0">Apple</button>
+            <button type="button" data-i="1" aria-pressed="false" data-i18n="v3.tab.1">Bitcoin</button>
+            <button type="button" data-i="2" aria-pressed="false" data-i18n="v3.tab.2">Oro</button>
+          </div>
+          <div class="row"><label for="slider" data-i18n="v3.lab.var">Variación del precio</label><strong id="delta" data-i18n="v3.lab.delta">+10 %</strong></div>
+          <input id="slider" type="range" min="-30" max="30" step="1" value="10" aria-describedby="delta">
+          <div class="result">
+            <div class="small" data-i18n="v3.lab.port">Variación de la cartera</div>
+            <div class="number" id="number" data-i18n="v3.lab.number">+2,9 %</div>
+            <div class="track" aria-hidden="true"><div id="fill" style="left:50%;width:14.5%"></div></div>
+          </div>
+          <p id="detail" data-i18n="v3.lab.detail">Peso de Apple · 29 %</p>
+          <small data-i18n="v3.lab.note">Los demás precios se mantienen estables.</small>
+          <p class="sr" id="scnStatus" role="status"></p>
+          <p class="premium"><span data-i18n="v3.lab.premium">Escenarios personalizados con Premium</span> · <a href="#planes" data-i18n="v3.lab.plans">Ver planes</a></p>
+        </div>
+      </div>
+    </details>
+  </div>
+  <div class="glass focus">
+    <input type="radio" name="iv" id="iv-ago" class="sr"><input type="radio" name="iv" id="iv-now" class="sr" checked>
+    <div class="g-row"><small data-i18n="v7.intel.panel">Reparto de la cartera de ejemplo</small><span class="chip"><span class="n-now" data-i18n="v7.intel.chip">Apple +4 puntos</span><span class="n-ago" data-i18n="v7.intel.chip0">Punto de partida</span></span></div>
+    <div class="field">
+      <div class="pixels" role="img" data-i18n-aria="v7.intel.cells" aria-label="Cien celdas, una por punto porcentual: hoy Apple 29, Bitcoin 22, oro 18 y resto 31; hace 30 días Apple 25, Bitcoin 21, oro 17 y resto 37"><i class="ta ga"></i><i class="ta ga"></i><i class="ta ga"></i><i class="ta ga"></i><i class="ta ga"></i><i class="ta ga"></i><i class="ta ga"></i><i class="ta ga"></i><i class="ta ga"></i><i class="ta ga"></i><i class="ta ga"></i><i class="ta ga"></i><i class="ta ga"></i><i class="ta ga"></i><i class="ta ga"></i><i class="ta ga"></i><i class="ta ga"></i><i class="ta ga"></i><i class="ta ga"></i><i class="ta ga"></i><i class="ta ga"></i><i class="ta ga"></i><i class="ta ga"></i><i class="ta ga"></i><i class="ta ga"></i><i class="ta gb"></i><i class="ta gb"></i><i class="ta gb"></i><i class="ta gb"></i><i class="tb gb"></i><i class="tb gb"></i><i class="tb gb"></i><i class="tb gb"></i><i class="tb gb"></i><i class="tb gb"></i><i class="tb gb"></i><i class="tb gb"></i><i class="tb gb"></i><i class="tb gb"></i><i class="tb gb"></i><i class="tb gb"></i><i class="tb gb"></i><i class="tb gb"></i><i class="tb gb"></i><i class="tb gb"></i><i class="tb gb"></i><i class="tb gc"></i><i class="tb gc"></i><i class="tb gc"></i><i class="tb gc"></i><i class="tb gc"></i><i class="tc gc"></i><i class="tc gc"></i><i class="tc gc"></i><i class="tc gc"></i><i class="tc gc"></i><i class="tc gc"></i><i class="tc gc"></i><i class="tc gc"></i><i class="tc gc"></i><i class="tc gc"></i><i class="tc gc"></i><i class="tc gc"></i><i class="tc gr"></i><i class="tc gr"></i><i class="tc gr"></i><i class="tc gr"></i><i class="tc gr"></i><i class="tc gr"></i><i class="tr gr"></i><i class="tr gr"></i><i class="tr gr"></i><i class="tr gr"></i><i class="tr gr"></i><i class="tr gr"></i><i class="tr gr"></i><i class="tr gr"></i><i class="tr gr"></i><i class="tr gr"></i><i class="tr gr"></i><i class="tr gr"></i><i class="tr gr"></i><i class="tr gr"></i><i class="tr gr"></i><i class="tr gr"></i><i class="tr gr"></i><i class="tr gr"></i><i class="tr gr"></i><i class="tr gr"></i><i class="tr gr"></i><i class="tr gr"></i><i class="tr gr"></i><i class="tr gr"></i><i class="tr gr"></i><i class="tr gr"></i><i class="tr gr"></i><i class="tr gr"></i><i class="tr gr"></i><i class="tr gr"></i><i class="tr gr"></i></div>
+      <div class="key">
+        <b class="pct"><span class="n-now" data-i18n="v7.n.69">69 %</span><span class="n-ago" data-i18n="v7.n.63">63 %</span></b>
+        <small class="key-w" data-i18n="v7.intel.three">en tres inversiones</small>
+        <div><span class="dot" style="--c:#86caff"></span>Apple<b><span class="n-now" data-i18n="v7.n.29">29 %</span><span class="n-ago" data-i18n="v7.n.25">25 %</span></b></div>
+        <div><span class="dot" style="--c:#918cff"></span>Bitcoin<b><span class="n-now" data-i18n="v7.n.22">22 %</span><span class="n-ago" data-i18n="v7.n.21">21 %</span></b></div>
+        <div><span class="dot" style="--c:#f1cb85"></span><span data-i18n="v7.dist.gold">Oro</span><b><span class="n-now" data-i18n="v7.n.18">18 %</span><span class="n-ago" data-i18n="v7.n.17">17 %</span></b></div>
+        <div><span class="dot" style="--c:#3a5274"></span><span data-i18n="v7.intel.rest">Resto</span><b><span class="n-now" data-i18n="v7.n.31">31 %</span><span class="n-ago" data-i18n="v7.n.37">37 %</span></b></div>
+      </div>
+    </div>
+    <div class="seg" role="radiogroup" data-i18n-aria="v7.intel.dates" aria-label="Fecha del reparto de ejemplo"><label for="iv-ago" data-i18n="v7.intel.ago">Hace 30 días</label><label for="iv-now" data-i18n="v7.intel.now">Hoy</label></div>
+    <p class="g-note" data-i18n="v7.intel.note">Cada celda es un punto porcentual. Datos ilustrativos.</p>
+  </div>
+</section>
+
+<section class="wrap v7" id="more" aria-labelledby="moreT">
+  <h2 class="head" id="moreT"><span data-i18n="v7.more.h2a">Lo que sigues hoy.</span> <em data-i18n="v7.more.h2b">Lo que planeas para mañana.</em></h2>
+  <div class="wide">
+    <article class="glass">
+      <p class="tag split-tag"><span>Market</span><span class="plan" data-i18n="v7.plan.free">Gratis</span></p>
+      <h3 data-i18n="v7.mkt.h3">Tu próxima inversión empieza en una lista.</h3>
+      <p data-i18n="v7.mkt.p">Guarda en tu lista las inversiones que te interesan y vuelve para ver qué ha cambiado.</p>
+      <div class="push"><small data-i18n="v7.mkt.cap">Variación en 24 h · valores ilustrativos</small>
+        <ul class="watch"><li>Microsoft<svg viewBox="0 0 82 24" aria-hidden="true"><polyline points="1,21 12,16 22,18 31,11 44,13 54,9 62,11 81,3" fill="none" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><b class="up" data-i18n="v7.mkt.0">+0,82 %</b></li><li>Ethereum<svg viewBox="0 0 82 24" aria-hidden="true"><polyline points="1,5 12,9 22,4 34,12 40,11 48,17 61,14 69,19 81,21" fill="none" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><b class="down" data-i18n="v7.mkt.1">−1,24 %</b></li><li><span data-i18n="v7.mkt.silver">Plata</span><svg viewBox="0 0 82 24" aria-hidden="true"><polyline points="1,19 13,12 22,15 34,10 43,16 54,13 64,14 71,8 81,9" fill="none" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><b class="up" data-i18n="v7.mkt.2">+0,36 %</b></li></ul>
+      </div>
+    </article>
+    <article class="glass">
+      <p class="tag split-tag"><span>Workspace</span><span class="plan">Premium</span></p>
+      <h3 data-i18n="v7.ws.h3">Pon fecha a tu colchón de seguridad.</h3>
+      <p data-i18n="v7.ws.p">Marca un objetivo y una aportación mensual para ver cuánto te falta y cuánto podrías tardar.</p>
+      <div class="push savings">
+        <input type="radio" name="wv" id="wv-125" class="sr"><input type="radio" name="wv" id="wv-250" class="sr" checked><input type="radio" name="wv" id="wv-400" class="sr">
+        <div class="goal"><svg viewBox="0 0 100 100" role="img" data-i18n-aria="v7.ws.aria" aria-label="60 % del objetivo"><circle cx="50" cy="50" r="43" stroke="#2b4263" stroke-width="7" fill="none"/><circle class="ring" cx="50" cy="50" r="43" stroke="#8fd3ff" stroke-width="7" fill="none" pathLength="100" stroke-dasharray="60 100" stroke-linecap="round" transform="rotate(-90 50 50)"/><text x="50" y="56" text-anchor="middle" fill="#f4f8ff" font-size="17" font-weight="700" data-i18n="v7.ws.pct">60 %</text></svg>
+          <div><small data-i18n="v7.ws.of">3.000 € de 5.000 € · faltan 2.000 €</small><b><span class="m125" data-i18n="v7.ws.m125">16 meses más</span><span class="m250" data-i18n="v7.ws.m250">8 meses más</span><span class="m400" data-i18n="v7.ws.m400">5 meses más</span></b><small><span class="m125" data-i18n="v7.ws.s125">Ahorrando 125 € al mes</span><span class="m250" data-i18n="v7.ws.s250">Ahorrando 250 € al mes</span><span class="m400" data-i18n="v7.ws.s400">Ahorrando 400 € al mes</span></small></div></div>
+        <div class="seg" role="radiogroup" data-i18n-aria="v7.ws.group" aria-label="Aportación mensual del ejemplo"><label for="wv-125" data-i18n="v7.ws.l125">125 €</label><label for="wv-250" data-i18n="v7.ws.l250">250 €</label><label for="wv-400" data-i18n="v7.ws.l400">400 €</label></div>
+      </div>
+    </article>
+  </div>
+</section>
+
+<section class="wrap v7 duo" id="como" aria-labelledby="comoT">
+  <div class="v7-copy">
+    <p class="tag" data-i18n="v7.start.tag">Primeros pasos</p>
+    <h2 id="comoT"><span data-i18n="v7.start.h2a">Empieza con</span> <em data-i18n="v7.start.h2b">una sola inversión.</em></h2>
+    <p data-i18n="v7.start.p">Importa un archivo Excel o CSV compatible de tu bróker o añade tu primera inversión a mano.</p>
+  </div>
+  <div class="steps">
+    <ol><li><span aria-hidden="true">01</span><b data-i18n="v7.start.1">Añade tus posiciones</b></li><li><span aria-hidden="true">02</span><b data-i18n="v7.start.2">Consulta el valor conjunto</b></li><li><span aria-hidden="true">03</span><b data-i18n="v7.start.3">Revisa los cambios cuando vuelvas</b></li></ol>
+    <a class="primary" href="https://app.aurixsystem.io/login.html" data-app-link data-cta="demo"><span data-i18n="v3.cta">Crear cuenta gratis</span> <span aria-hidden="true">→</span></a>
+  </div>
+</section>
+
+<section class="wrap v7 foot" aria-labelledby="footT">
+  <h2 id="footT"><span data-i18n="v7.foot.h2a">Todo a la vista.</span> <em data-i18n="v7.foot.h2b">El control es tuyo.</em></h2>
+  <p data-i18n="v7.foot.p">Tu dinero sigue en tu banco o bróker. Aurix te ayuda a entender tus inversiones y no puede mover tu dinero.</p>
+  <a class="textlink" href="/academy/" data-i18n="v7.foot.academy">Explorar Aurix Academy ↗</a>
 </section>
 
 <section class="wrap" id="planes" aria-labelledby="planesT">
   <p class="eyebrow" data-i18n="v3.plans.eyebrow">Planes</p>
   <h2 id="planesT"><span data-i18n="v3.plans.h2a">Elige</span> <em data-i18n="v3.plans.h2b">tu plan.</em></h2>
   <div class="plans">
-    <article><h3>Free</h3><b data-i18n="v3.free.price">0 €</b><p data-i18n="v3.free.p">Sigue tus inversiones y recibe un primer análisis de Intelligence cuando haya datos suficientes.</p><a class="primary" href="https://app.aurixsystem.io/login.html" data-app-link data-cta="plans_free" data-i18n="v3.free.cta">Crear cuenta gratis →</a></article>
-    <article><h3>Premium</h3><b data-i18n="v3.prem.price">7,99 €/mes o 69,99 €/año</b><p data-i18n="v3.prem.p">Prueba escenarios con tus propias inversiones en Intelligence. Organiza presupuestos, objetivos y préstamos en Workspace.</p><small data-i18n="v3.prem.small">Renovación automática. Cancela desde «Gestionar mi plan».</small><a class="textlink" href="https://app.aurixsystem.io/login.html" data-app-link data-app-intent="premium" data-cta="plans_premium" data-i18n="v3.prem.cta">Consultar planes en Aurix ↗</a></article>
+    <article><h3>Free</h3><b data-i18n="v3.free.price">0 €</b><p data-i18n="v3.free.p">Sigue tus inversiones, consulta Market y recibe una primera lectura de Intelligence cuando haya datos suficientes.</p><a class="primary" href="https://app.aurixsystem.io/login.html" data-app-link data-cta="plans_free" data-i18n="v3.free.cta">Crear cuenta gratis →</a></article>
+    <article><h3>Premium</h3><b data-i18n="v3.prem.price">7,99 €/mes o 69,99 €/año</b><p data-i18n="v3.prem.p">Intelligence completo, con escenarios sobre tus propias inversiones. Presupuestos, objetivos y préstamos en Workspace.</p><small data-i18n="v3.prem.small">Renovación automática. Cancela desde «Gestionar mi plan».</small><a class="textlink" href="https://app.aurixsystem.io/login.html" data-app-link data-app-intent="premium" data-cta="plans_premium" data-i18n="v3.prem.cta">Consultar planes en Aurix ↗</a></article>
   </div>
 </section>
 
@@ -165,8 +252,8 @@
   <nav class="foot-social" data-i18n-aria="v3.foot.social" aria-label="Redes"><a href="https://x.com/AurixSystem" target="_blank" rel="noopener noreferrer">X</a><a href="https://www.instagram.com/aurixsystem.io/" target="_blank" rel="noopener noreferrer">Instagram</a><a href="https://www.tiktok.com/@aurixsystem" target="_blank" rel="noopener noreferrer">TikTok</a><a href="https://t.me/aurix_system" target="_blank" rel="noopener noreferrer">Telegram</a></nav>
 </footer>
 
-<script src="/app.js?v=a09-1"></script>
-<script src="/v3.js?v=a09-1"></script>
+<script src="/app.js?v=a11-1"></script>
+<script src="/v3.js?v=a11-1"></script>
 <script defer src="/_vercel/insights/script.js"></script>
 </body>
 </html>
