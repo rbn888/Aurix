@@ -19,7 +19,8 @@ a { color: var(--blue); text-underline-offset: .22em; }
 a:hover { color: white; }
 .wrap { max-width: 74rem; margin-inline: auto; padding-inline: clamp(1.1rem, 5vw, 4rem); }
 header { border-bottom: 1px solid var(--line); }
-.top { display: flex; align-items: center; justify-content: space-between; min-height: 4.2rem; }
+/* A12.1 · la regla de la cabecera, acotada a la cabecera: como «.top» suelta, convertía en flex cualquier fila de tabla con esa clase */
+header > .top { display: flex; align-items: center; justify-content: space-between; min-height: 4.2rem; }
 .brand { font-size: 1.48rem; font-weight: 760; letter-spacing: .16em; color: var(--text); text-decoration: none; }
 .top-r { display:flex; align-items:center; gap:1.1rem; }
 .top-r > a:first-child { color: var(--muted); font-size: .9rem; }
@@ -297,7 +298,7 @@ input[type=number]::-webkit-outer-spin-button, input[type=number]::-webkit-inner
 .tb [data-res] td:nth-child(n+2) { font-variant-numeric:tabular-nums; white-space:nowrap; }
 .tb tr.fuera td { background:rgba(251,191,36,.08); }
 .tb tr.fuera td:first-child { box-shadow:inset 3px 0 0 #fbbf24; }
-.tb tr.top td:first-child { box-shadow:inset 3px 0 0 var(--blue); }
+.tb tr.destacada td:first-child { box-shadow:inset 3px 0 0 var(--blue); }
 .tb-h3 { margin-top:1.2rem; font-size:1.05rem; }
 .tb [data-res] dl + .scroll { margin-top:.4rem; }
 /* A12 · las herramientas con filas y las calculadoras de muchas casillas, a una columna en cualquier ancho: en dos, las
@@ -329,8 +330,8 @@ input[type=number]::-webkit-outer-spin-button, input[type=number]::-webkit-inner
   .tb [data-res] td::before { content:attr(data-label); color:#c8d6e6; font-size:.8rem; font-weight:600; }
   .tb [data-res] td:first-child { font-weight:700; border-bottom:1px solid var(--line); padding-bottom:.45rem; }
   .tb [data-res] td:first-child::before { content:none; }
-  .tb tr.fuera td, .tb tr.fuera td:first-child, .tb tr.top td:first-child { box-shadow:none; background:none; }
-  .tb tr.top { border-color:#5d8fc2 !important; }
+  .tb tr.fuera td, .tb tr.fuera td:first-child, .tb tr.destacada td:first-child { box-shadow:none; background:none; }
+  .tb tr.destacada { border-color:#5d8fc2 !important; }
   .tb tr.fuera { border-color:#fbbf24 !important; }
 }
 /* A12 · un desplegable en una rejilla de dos casillas cortaba su opción («Comunidad de Madrid»): ocupa la fila. */
@@ -341,3 +342,7 @@ input[type=number]::-webkit-outer-spin-button, input[type=number]::-webkit-inner
 .tb-ics .bk-mas { margin-top:0; }
 .tb-ics .small { flex:1 1 16rem; }
 .lab label { text-wrap:balance; }
+
+/* A12.1 · el buscador ocupa su sitio desde el primer pintado (sin salto) y se muestra al cargar su script */
+.find[data-espera] { visibility:hidden; }
+.find + .hub-aurix, .find + nav { margin-top:1.4rem; }

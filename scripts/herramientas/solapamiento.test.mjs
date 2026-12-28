@@ -48,7 +48,7 @@ test('rechazos con fondo y línea', () => {
   assert.throws(() => cmp('X 50\nesto no vale\nY 50', B), /Fondo A, línea 2/);
 });
 test('fecha común obligatoria y mismo tipo de identificador', () => {
-  assert.throws(() => cmp(A, B, '2026-11-28', '2026-10-31'), /fechas distintas \(28\/11\/2026 y 31\/10\/2026\)/);
+  assert.throws(() => cmp(A, B, '2026-11-28', '2026-10-31'), /fechas distintas \(28\snov\s2026 y 31\soct\s2026\)/);
   assert.throws(() => cmp(A, B, '', F), /Indica la fecha/);
   assert.throws(() => cmp('IE00B4L5Y983 100', 'SWDA 100'), /Un fondo usa ISIN y el otro símbolos/);
   assert.equal(cmp('IE00B4L5Y983 60\nIE00B5BMR087 40', 'IE00B4L5Y983 100').total, 60 * 10000);

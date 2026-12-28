@@ -95,7 +95,7 @@ function vencimientosHtml(ctaUrl) {
 <div class="actions bk-acciones"><button type="button" class="bk-mas" data-anadir hidden>Añadir depósito</button><button type="button" class="bk-vaciar" data-vaciar hidden>Vaciar todo</button><button type="button" class="bk-imprimir" data-imprimir hidden>Imprimir calendario</button></div>
 <details class="vc-ayuda" data-ayuda><summary>¿No sabes la fecha exacta? Calcúlala con la apertura y el plazo en meses</summary>
 <div class="fields"><div class="control"><label for="vc-apertura">Fecha de apertura</label><input type="date" id="vc-apertura" value="2028-01-31"></div><div class="control"><label for="vc-meses">Plazo en meses</label><input type="number" id="vc-meses" value="1" min="1" max="600" step="1"></div></div>
-<p class="small" data-ayuda-res aria-live="polite">Vence el 29/02/2028.</p>
+<p class="small" data-ayuda-res aria-live="polite">Vence el 29 feb 2028.</p>
 <p class="small">Si el día de apertura no existe en el mes de vencimiento, vence el último día de ese mes (31 de enero + 1 mes = 28 de febrero, o 29 en año bisiesto). Confirma la fecha con tu entidad: algunas usan plazos en días.</p>
 <button type="button" class="bk-vaciar" data-usar-fecha hidden>Usar esta fecha en un depósito</button></details>
 <p class="small" data-sin-js>Activa JavaScript para añadir o quitar depósitos y recalcular.</p></div>
@@ -117,8 +117,8 @@ export default [
      // Org. 10 · el enlace a «/#faq» acababa en la portada sin explicación: la explicación vive en la propia página.
      extra: importarHtml()}),
   Object.assign(ficha(['T12'],'calendario-vencimientos','Calendario de vencimientos de tus depósitos a plazo','Ahorro',
-    '¿Cuándo recuperas tu dinero? Ordena tus depósitos por fecha de vencimiento y mira cuánto tendrás disponible en cada momento, por divisa.',
-    'Escribe el importe, la divisa y la fecha de vencimiento de cada depósito. La hoja los ordena por fecha, cuenta los días que faltan desde la fecha de referencia y acumula el principal que vence hasta cada fecha, por separado para cada divisa: nunca suma soles con dólares. Ejemplo, visto el 18/12/2026: 2.000 soles vencen el 17/01/2027 (faltan 30 días), 3.000 el 18/03/2027 y 4.000 el 16/06/2027; el disponible acumulado en soles pasa de 2.000 a 5.000 y a 9.000. Si solo conoces la apertura y el plazo en meses, la ayuda calcula la fecha: si ese día no existe en el mes de vencimiento, vence el último día del mes (31/01/2028 + 1 mes = 29/02/2028, año bisiesto). No calcula intereses, impuestos, comisiones, renovaciones ni retiradas anticipadas: para el interés de un depósito usa una calculadora de depósitos.',
+    'Ordena tus depósitos por fecha de vencimiento y mira cuánto tendrás disponible en cada momento, por divisa.',
+    'Escribe el importe, la divisa y la fecha de vencimiento de cada depósito. La hoja los ordena por fecha, cuenta los días que faltan desde la fecha de referencia y acumula el principal que vence hasta cada fecha, por separado para cada divisa: nunca suma soles con dólares. Ejemplo, visto el 18 de diciembre de 2026: 2.000 soles vencen el 17 de enero de 2027 (faltan 30 días), 3.000 el 18 de marzo de 2027 y 4.000 el 16 de junio de 2027; el disponible acumulado en soles pasa de 2.000 a 5.000 y a 9.000. Si solo conoces la apertura y el plazo en meses, la ayuda calcula la fecha: si ese día no existe en el mes de vencimiento, vence el último día del mes (31 de enero de 2028 + 1 mes = 29 de febrero de 2028, año bisiesto). No calcula intereses, impuestos, comisiones, renovaciones ni retiradas anticipadas: para el interés de un depósito usa una calculadora de depósitos.',
     ['Banco de España · Simulador de depósitos','https://clientebancario.bde.es/pcb/es/menu-horizontal/podemosayudarte/simuladores/simulador_intereses_tae_deposito.html'], [], null),
     {tipo: 'plantillas', interactiva: {html: vencimientosHtml, modulo: 'vencimientos.mjs'}}),
 ];

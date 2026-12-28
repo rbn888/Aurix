@@ -205,7 +205,7 @@ const PILOTOS = {
   'peso-inversion-cartera': {
     tituloSeo: 'Peso de una inversión en tu cartera: calculadora | Aurix',
     titulo: '¿Qué porcentaje de tu cartera representa una inversión?',
-    resumen: '¿Cuánto de tu dinero depende de una sola inversión? Calcula su peso en tu cartera y cuánto cambiaría el total si solo esa inversión subiera o bajara.',
+    resumen: 'Calcula qué parte de tu cartera depende de una sola inversión y cuánto cambiaría el total si solo esa inversión subiera o bajara.',
     supuestos: 'Supuestos del cálculo: la cartera completa ya incluye esta inversión y los dos importes están en la misma moneda. La variación es un supuesto: solo cambia esta inversión y el resto se mantiene igual. El peso describe el reparto de hoy; el cambio en dinero es lo que movería el supuesto, no una previsión.',
     oferta: 'Sigue cómo cambia el reparto de tu cartera',
     edicion: '28 de diciembre de 2026',
@@ -533,13 +533,15 @@ function listado(lista, pais) {
   const resumen = pais ? 'Consulta cálculos, ejemplos y referencias de '+paises[pais]+' para tus decisiones de ahorro, vivienda e inversión.' : 'Calcula una cuota, compara inversiones o descarga una plantilla para tus cuentas. Elige el recurso que necesitas y prueba tus propios datos.';
   const grupos = agrupar(lista,tipoDe);
   const navegacion = Object.entries(paises).filter(([codigo])=>catalogo.some(p=>p.pais===codigo)).map(([codigo,nombre])=>enlace('/'+codigo.toLowerCase()+'/',nombre)).join('');
-  const buscador = '<div class="find" hidden><label for="busqueda">Buscar en este catálogo</label><input type="search" id="busqueda" placeholder="Hipoteca, interés compuesto, dividendos…" autocomplete="off"><p role="status" id="coincidencias"></p></div>';
+  // A12.1 · el buscador va primero (visible sin desplazarse, también en móvil). Reserva su sitio desde el HTML para no
+  // empujar la página al activarse; sin JavaScript no se muestra. Mientras se busca, se apartan los bloques de entrada.
+  const buscador = '<noscript><style>.find{display:none}</style></noscript><div class="find" data-espera><label for="busqueda">Buscar en este catálogo</label><input type="search" id="busqueda" placeholder="Hipoteca, interés compuesto, dividendos…" autocomplete="off"><p role="status" id="coincidencias"></p></div>';
   const secciones = Object.entries(tipos).filter(([clave])=>grupos.has(clave)).map(([clave,nombre])=>{
     const recursos = grupos.get(clave).sort((a,b)=>a.titulo.localeCompare(b.titulo,'es'));
     return '<section id="'+clave+'" data-listado><h2>'+nombre+'</h2>'+tarjetas(recursos)+'</section>';
   });
   const franja = pais ? '' : '<aside class="hub-aurix"><p><strong>Estas calculadoras son gratis y funcionan sin cuenta.</strong> Si quieres ver tus números reales, Aurix junta toda tu cartera en un sitio y te dice de qué depende.</p><a class="cta-btn" href="'+irA('hub')+'">Crear cuenta gratis <span aria-hidden="true">→</span></a></aside>';
-  const cuerpo = franja+(pais?'':porTarea())+'<nav aria-label="Recursos por país"><h2>Explorar por país</h2><div class="filter">'+(pais?enlace(hub,'Todos los países'):'')+navegacion+'</div></nav>'+buscador+
+  const cuerpo = buscador+franja.replace('<aside ','<aside data-sin-busqueda ')+(pais?'':porTarea().replace('<nav ','<nav data-sin-busqueda '))+'<nav data-sin-busqueda aria-label="Recursos por país"><h2>Explorar por país</h2><div class="filter">'+(pais?enlace(hub,'Todos los países'):'')+navegacion+'</div></nav>'+
     '<nav aria-label="Tipos de recurso" class="filter">'+Object.entries(tipos).filter(([clave])=>grupos.has(clave)).map(([clave,nombre])=>enlace('#'+clave,nombre)).join('')+'</nav><div class="space">'+secciones.join('\n')+'</div>';
   const variantes = [['es',hub], ...Object.keys(paises).filter(c=>catalogo.some(p=>p.pais===c)).map(c=>['es-'+c,'/'+c.toLowerCase()+'/']), ['x-default',hub]];
   const alternas = variantes.map(([idioma,path])=>'<link rel="alternate" hreflang="'+idioma+'" href="'+dominio+path+'">').join('\n');

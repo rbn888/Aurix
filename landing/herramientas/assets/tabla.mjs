@@ -24,7 +24,8 @@ export const h = {
   pp: n => (Math.round(n * 100) > 0 ? '+' : Math.round(n * 100) < 0 ? '−' : '') + f2(Math.abs(n)) + NB + 'p. p.',
   entero: n => f2(n, 0, 0),
   cifra: (n, d = 2) => f2(n, d, 0),
-  fecha: iso => iso.split('-').reverse().join('/'),
+  // A12.1 · fecha de resultado sin ambigüedad («5 ene 2027»): el campo nativo usa el formato del navegador (en-US: mm/dd).
+  fecha: iso => { const [a, m, d] = String(iso).split('-'); return Number(d) + '\u00a0' + ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'][m - 1] + '\u00a0' + a; },
   // Reparto en céntimos que conserva el total exacto (mayores restos).
   centimos(partes, total) {
     const cent = Math.round(total * 100), suma = partes.reduce((s, x) => s + x, 0);

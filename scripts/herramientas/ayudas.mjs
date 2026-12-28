@@ -25,6 +25,7 @@ const porPagina = {
 };
 
 const reglas = [
+  [/^De esos gastos, ya pagó la persona A/, 'Lo que la persona A ya ha pagado de los gastos comunes de este periodo. Se presupone que la persona B pagó el importe restante.'],
   [/^Gasto anual que cubrirá/, 'Lo que necesitas gastar al año cuando te jubiles, una vez descontadas la pensión y otros ingresos.'],
   [/^Cuota mensual con seguros obligatorios/, 'Lo que pagas cada mes por el préstamo del coche, con los seguros obligatorios incluidos.'],
   [/^Cuota mensual del renting/, 'Lo que pagas cada mes al renting, con el IVA incluido.'],

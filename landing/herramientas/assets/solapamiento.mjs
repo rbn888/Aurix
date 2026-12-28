@@ -11,7 +11,8 @@ const RESIDUALES = /^(OTROS?|OTRAS?|RESTO|OTHERS?|REST|VARIOS|MISC|MISCELLANEOUS
 const TOPE_REDONDEO = 5000;                            // nunca más de 0,5 puntos de diferencia por redondeo
 
 const fechaValida = f => /^\d{4}-\d{2}-\d{2}$/.test(f || '') && !Number.isNaN(Date.parse(f + 'T00:00:00Z')) && new Date(f + 'T00:00:00Z').toISOString().slice(0, 10) === f;
-const legible = f => f.split('-').reverse().join('/');
+// A12.1 · fecha de resultado sin ambigüedad («5 ene 2027»): el campo nativo la muestra en el formato del navegador (en-US: mm/dd).
+const legible = iso => { const [a, m, d] = String(iso).split('-'); return Number(d) + '\u00a0' + ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'][m - 1] + '\u00a0' + a; };
 export const pct = n => (n / ESCALA).toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 4 }) + ' %';
 
 // Una línea: «IDENTIFICADOR peso», separados por tabulador, punto y coma o espacios (lo que sale al pegar dos columnas

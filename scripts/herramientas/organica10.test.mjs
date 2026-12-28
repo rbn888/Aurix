@@ -89,7 +89,7 @@ test('gastos compartidos · compensación según lo que ya pagó cada una', () =
   assert.deepEqual(c(2400, 1600, 1500, 900), ['Ninguna tiene que transferir', 0, 'dinero']);
   assert.deepEqual(c(1000, 2000, 100, 0), ['La persona A transfiere a la persona B', 33.33, 'dinero']);
   assert.throws(() => c(2400, 1600, 1500, 1600), /no puede superar/);
-  assert.match(F('gastos-compartidos-proporcionales').metodo, /B le transfiere 100/);
+  assert.match(F('gastos-compartidos-proporcionales').metodo, /persona B pagó el importe restante.*B pagó 500 y le transfiere 100/);
 });
 test('gastos irregulares · calendario .ics: cuota mensual y un pago anual por gasto', async () => {
   const {ics} = await import('../../landing/herramientas/assets/tabla.mjs');

@@ -32,7 +32,8 @@ export function formatoUnidades(n) {
 }
 
 const fechaValida = f => /^\d{4}-\d{2}-\d{2}$/.test(f || '') && !Number.isNaN(Date.parse(f + 'T00:00:00Z')) && new Date(f + 'T00:00:00Z').toISOString().slice(0, 10) === f;
-const fechaLegible = f => f.split('-').reverse().join('/');
+// A12.1 · fecha de resultado sin ambigüedad («5 ene 2027»): el campo nativo la muestra en el formato del navegador (en-US: mm/dd).
+const fechaLegible = iso => { const [a, m, d] = String(iso).split('-'); return Number(d) + '\u00a0' + ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'][m - 1] + '\u00a0' + a; };
 
 // Entrada: { corte:'AAAA-MM-DD', brokers:[{ nombre:'A', fecha:'AAAA-MM-DD', filas:[[activo, unidades], …] }, …] }
 // Salida: { filas:[{ id, tipo:'isin'|'simbolo', porBroker:{A:'12,5', B:'7,75'}, total:'20,25', enVarias:true }] } o Error.

@@ -8,7 +8,8 @@ export const DIVISAS = ['EUR', 'USD', 'PEN', 'COP', 'MXN', 'CLP', 'ARS'];
 const DIA = 864e5;
 const valida = f => /^\d{4}-\d{2}-\d{2}$/.test(f || '') && new Date(f + 'T00:00:00Z').toISOString().slice(0, 10) === f;
 const dias = f => Date.parse(f + 'T00:00:00Z') / DIA;
-export const legible = f => f.split('-').reverse().join('/');
+// A12.1 · fecha de resultado sin ambigüedad («5 ene 2027»): el campo nativo la muestra en el formato del navegador (en-US: mm/dd).
+export const legible = iso => { const [a, m, d] = String(iso).split('-'); return Number(d) + '\u00a0' + ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'][m - 1] + '\u00a0' + a; };
 
 // Apertura + n meses. Si el día no existe en el mes de destino, vence el último día de ese mes (31/01 + 1 mes → 28/02 o
 // 29/02 en año bisiesto; 31/03 + 1 mes → 30/04).

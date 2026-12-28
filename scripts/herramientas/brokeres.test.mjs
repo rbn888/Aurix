@@ -37,7 +37,7 @@ test('ISIN válido frente a símbolo ambiguo', () => {
 });
 
 test('saldos de fechas distintas: no se suman', () => {
-  assert.throws(() => reunir(dos([['X', '1']], [['X', '1']], C, '2026-12-17')), /fechas distintas.*17\/12\/2026.*18\/12\/2026/);
+  assert.throws(() => reunir(dos([['X', '1']], [['X', '1']], C, '2026-12-17')), /fechas distintas.*17\sdic\s2026.*18\sdic\s2026/);
   assert.throws(() => reunir({corte: '', brokers: []}), /fecha de corte/);
   assert.throws(() => reunir(dos([['X', '1']], [], '2026-02-30')), /fecha del saldo/);
 });

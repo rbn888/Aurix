@@ -100,7 +100,7 @@ function concentracion(filas, x, h) {
     detalle: 'La mayor, ' + pos[0].nombre + ', es el ' + h.pct(100 * w[0], 1) + ' del total.',
     datos: [['Valor total', h.dinero(V)], ['Posiciones', h.entero(pos.length)],
       ['Número efectivo de posiciones', h.cifra(1 / hhi, 1) + ' de ' + pos.length]],
-    tabla: {cab: ['Posición', 'Valor', 'Peso', 'Acumulado'], filas: pos.map((p, i) => { acum += w[i]; return {clase: i < top ? 'top' : '', celdas: [p.nombre, h.dinero(p.v), h.pct(100 * w[i]), h.pct(100 * acum)]}; })},
+    tabla: {cab: ['Posición', 'Valor', 'Peso', 'Acumulado'], filas: pos.map((p, i) => { acum += w[i]; return {clase: i < top ? 'destacada' : '', celdas: [p.nombre, h.dinero(p.v), h.pct(100 * w[i]), h.pct(100 * acum)]}; })},
     tabla2: porDivisa.size ? {titulo: 'Por divisa en la que cotiza', cab: ['Divisa', 'Valor', 'Peso'],
       filas: [...porDivisa].sort((a, b) => b[1] - a[1]).map(([d, v]) => [d, h.dinero(v), h.pct(100 * v / V)]).concat(sinDivisa > 0 ? [['Sin indicar', h.dinero(sinDivisa), h.pct(100 * sinDivisa / V)]] : [])} : null,
     notas: ['El número efectivo (1 ÷ suma de los pesos al cuadrado) dice a cuántas posiciones del mismo tamaño equivale tu reparto.',
@@ -162,8 +162,8 @@ function irregulares(filas, x, h, MES = ['Enero','Febrero','Marzo','Abril','Mayo
     pre: 'Cuota mensual para cubrirlos', titulo: h.dinero(cuota),
     detalle: inicial > 0 ? 'Empezando en ' + x.inicio.toLowerCase() + ', necesitas ' + h.dinero(inicial) + ' ya apartados para no quedarte corto antes de que la hucha se llene.' : 'Empezando en ' + x.inicio.toLowerCase() + ', la hucha llega a cada pago con saldo suficiente.',
     datos: [['Gastos irregulares al año', h.dinero(total)], ['Mes con más pagos', MES[caro] + ' (' + h.dinero(pagos[caro]) + ')'], ['Saldo inicial necesario', h.dinero(inicial)]],
-    tabla: {cab: ['Mes', 'Apartas', 'Pagas', 'Saldo sin saldo inicial'], filas: filasT},
-    notas: ['La cuota se redondea al céntimo hacia arriba. El saldo de la tabla no incluye el saldo inicial necesario.'],
+    tabla: {cab: ['Mes', 'Apartas', 'Pagas', 'Saldo si empiezas con 0 €'], filas: filasT},
+    notas: ['La cuota se redondea al céntimo hacia arriba. La columna «Saldo si empiezas con 0 €» no incluye el saldo inicial necesario.'],
     // Calendario descargable (.ics): cada pago se repite cada año en su mes; la cuota, cada mes desde el de inicio.
     calendario: [{mes: inicio, titulo: 'Apartar ' + h.dinero(cuota) + ' para gastos irregulares', cada: 'MONTHLY'},
       ...gastos.map(g => ({mes: MES.indexOf(g.mes), titulo: 'Pago: ' + g.nombre + ' · ' + h.dinero(g.v), cada: 'YEARLY'}))],
@@ -212,7 +212,7 @@ export default [
         {k: 'banda', nombre: 'Banda de tolerancia', tipo: 'num', valor: '5', unidad: 'puntos', ayuda: 'Cuántos puntos dejas que se aleje cada peso de su objetivo antes de considerarlo fuera. Lo eliges tú.'}],
       ejemplo: [{nombre: 'Fondo global', valor: '5200', objetivo: '50'}, {nombre: 'Bonos', valor: '2300', objetivo: '30'}, {nombre: 'Emergentes', valor: '1500', objetivo: '10'}, {nombre: 'Oro', valor: '1000', objetivo: '10'}]}}),
   Object.assign(ficha(['I26'], 'concentracion-cartera', 'Concentración de tu cartera: las cinco mayores y por divisa', 'Inversión',
-    '¿Cuánto depende tu cartera de unas pocas posiciones? Mira lo que pesan las cinco mayores, a cuántas posiciones iguales equivale tu reparto y, si quieres, cuánto tienes en cada divisa.',
+    'Mira lo que pesan tus cinco mayores posiciones, a cuántas posiciones iguales equivale tu reparto y, si quieres, cuánto tienes en cada divisa.',
     'Peso de cada posición = su valor ÷ valor total. Las cinco mayores se suman tras ordenar de mayor a menor. Número efectivo de posiciones = 1 ÷ (suma de los pesos al cuadrado): con diez posiciones iguales vale 10; si una domina, baja hacia 1. Ejemplo: 3.400, 2.100, 1.500, 1.000, 800, 600, 400 y 200 suman 10.000; las cinco mayores son el 88 % y el número efectivo es 4,9 de 8. El reparto por divisa suma las posiciones según la moneda en la que cotizan; esa moneda no es necesariamente la de las empresas en las que invierte un fondo. No mide correlación ni riesgo: dos posiciones distintas pueden moverse igual.',
     reparto, [], null),
     {tipo: 'calculadoras', relacionados: ['I21', 'I24', 'I25'], calcularTabla: concentracion, tablaFilas: {
@@ -235,7 +235,7 @@ export default [
   // ── Bloque 3 · comisiones y seguimiento ──
   Object.assign(ficha(['F20'], 'comision-compras-periodicas', 'Comisión fija en compras pequeñas: cada mes o cada trimestre', 'Inversión',
     'Una comisión fija pesa más cuanto más pequeña es la compra. Compara lo que pagas al año comprando cada mes o cada trimestre y cuánto tendría que subir cada compra solo para recuperar su comisión.',
-    'Importe de cada compra = aportación anual ÷ número de compras (12 al mes, 4 al trimestre); es el dinero que sale de tu cuenta, comisión incluida. Comisión de cada compra = comisión fija + comisión variable × importe. Peso de la comisión = comisión ÷ importe. Subida necesaria para recuperarla = comisión ÷ (importe − comisión), porque lo invertido es el importe menos la comisión. Ejemplo: 3.600 al año y 2 de comisión fija. Cada mes son 300: 24 al año, un 0,67 % de cada compra, y hace falta una subida del 0,67 % para recuperarlo. Cada trimestre son 900: 8 al año, un 0,22 %. A precio constante: no tiene en cuenta que, comprando cada trimestre, el dinero espera más tiempo antes de invertirse, ni cómo se mueve el precio entre compras.',
+    'Importe de cada compra = aportación anual ÷ número de compras al año (12 compras al año si compras cada mes o 4 al año si compras cada trimestre); es el dinero que sale de tu cuenta, comisión incluida. Comisión de cada compra = comisión fija + comisión variable × importe. Peso de la comisión = comisión ÷ importe. Subida necesaria para recuperarla = comisión ÷ (importe − comisión), porque lo invertido es el importe menos la comisión. Ejemplo: 3.600 al año y 2 de comisión fija. Cada mes son 300: 24 al año, un 0,67 % de cada compra, y hace falta una subida del 0,67 % para recuperarlo. Cada trimestre son 900: 8 al año, un 0,22 %. A precio constante: no tiene en cuenta que, comprando cada trimestre, el dinero espera más tiempo antes de invertirse, ni cómo se mueve el precio entre compras.',
     costes, [dinero('Aportación al año', 3600, 0.01), dinero('Comisión fija por compra', 2), tasa('Comisión variable por compra (%)', 0, 0, 10)],
     (anual, fija, variable) => {
       const fila = n => {
@@ -262,7 +262,7 @@ export default [
 
   // ── Bloque 4 · hogar y plantillas ──
   Object.assign(ficha(['E20'], 'meses-de-autonomia', 'Meses de autonomía con ingresos parciales', 'Ahorro',
-    '¿Cuántos meses aguantaría tu ahorro si tus ingresos bajan o haces una pausa? Calcula cuánto tiene que cubrir cada mes, cuántos meses llegas y cuánto te faltaría para la pausa que planeas.',
+    'Si tus ingresos bajan o haces una pausa, calcula cuánto tiene que cubrir tu ahorro cada mes, cuántos meses llegas y cuánto te faltaría para la pausa que planeas.',
     'Lo que tu ahorro cubre cada mes = gasto esencial mensual + gastos extra del año ÷ 12 − ingresos que seguirías teniendo. Meses de autonomía = ahorro disponible ÷ esa cantidad. Ahorro necesario para la pausa = esa cantidad × meses de la pausa. Ejemplo: 6.000 ahorrados, 1.500 de gasto esencial, 600 al año de gastos extra (seguros, colegio…) y 500 de ingresos parciales: el ahorro cubre 1.050 al mes, llega a 5,7 meses y, para una pausa de 6 meses, harían falta 6.300: faltan 300. No incluye intereses, impuestos ni cambios de precios.',
     emergencia, [dinero('Ahorro disponible', 6000), dinero('Gasto esencial al mes', 1500, 0.01), dinero('Ingresos que seguirías teniendo al mes', 500), dinero('Gastos extra al año', 600), ['Meses de pausa que quieres cubrir', 6, 1, 120, 1]],
     (ahorro, gasto, ingreso, extra, meses) => {
@@ -274,7 +274,7 @@ export default [
     }), {tipo: 'calculadoras', relacionados: ['E12', 'A11', 'E21']}),
   Object.assign(ficha(['E21'], 'gastos-compartidos-proporcionales', 'Repartir gastos comunes según los ingresos de cada uno', 'Ahorro',
     'Calcula cuánto pone cada persona si los gastos comunes se reparten en proporción a sus ingresos, compáralo con pagar a medias y mira quién compensa a quién según lo que ya ha pagado cada una.',
-    'Parte de cada persona = gastos comunes × sus ingresos ÷ ingresos de las dos. Así cada una pone el mismo porcentaje de lo que gana. Ejemplo: 2.400 y 1.600 de ingresos netos al mes y 1.500 de gastos comunes: la primera pone 900 (60 %) y la segunda 600 (40 %); las dos ponen el 37,5 % de sus ingresos. A medias, cada una pondría 750. Compensación = lo que ya pagó la persona A − su parte: si A pagó 1.000 de esos 1.500, B le transfiere 100 y las dos quedan en su parte. Es una forma de repartir entre otras: también se puede repartir a medias, por uso o con un fondo común. Usa ingresos netos del mismo periodo.',
+    'Parte de cada persona = gastos comunes × sus ingresos ÷ ingresos de las dos. Así cada una pone el mismo porcentaje de lo que gana. Ejemplo: 2.400 y 1.600 de ingresos netos al mes y 1.500 de gastos comunes: la primera pone 900 (60 %) y la segunda 600 (40 %); las dos ponen el 37,5 % de sus ingresos. A medias, cada una pondría 750. Compensación = lo que ya pagó la persona A − su parte. Se presupone que la persona B pagó el importe restante de los gastos comunes: si A pagó 1.000 de esos 1.500, B pagó 500 y le transfiere 100 y las dos quedan en su parte. Es una forma de repartir entre otras: también se puede repartir a medias, por uso o con un fondo común. Usa ingresos netos del mismo periodo.',
     presupuesto, [dinero('Ingresos netos al mes de la persona A', 2400), dinero('Ingresos netos al mes de la persona B', 1600), dinero('Gastos comunes al mes', 1500), dinero('De esos gastos, ya pagó la persona A', 1000)],
     (a, b, gastos, pagoA) => {
       if (!(a + b > 0)) throw new Error('Escribe los ingresos de al menos una de las dos personas.');
@@ -300,11 +300,11 @@ export default [
       ejemplo: [['Seguro del coche', '480', 'Marzo'], ['Revisión del coche', '240', 'Mayo'], ['Vacaciones', '1200', 'Agosto'], ['IBI', '360', 'Octubre'], ['Regalos', '400', 'Diciembre']].map(([nombre, importe, mes]) => ({nombre, importe, mes}))}}),
   Object.assign(ficha(['T14'], 'suscripciones-y-renovaciones', 'Inventario de suscripciones y renovaciones', 'Ahorro',
     'Apunta tus suscripciones con su importe, frecuencia y próxima renovación: cuánto suman al año, cuál pesa más y cuáles se renuevan en los próximos 30 días.',
-    'Coste anual de cada suscripción = importe × renovaciones al año (12 mensual, 4 trimestral, 2 semestral, 1 anual). Equivalente mensual = suma anual ÷ 12. Los días hasta la renovación se cuentan desde la fecha de referencia. Ejemplo, visto el 28/12/2026: vídeo 12,99 al mes, música 10,99 al mes, almacenamiento 29,99 al año (renueva el 15/01/2027), gimnasio 120 al trimestre (renueva el 05/01/2027) y prensa 7,99 al mes: 893,63 al año, 74,47 al mes. El gimnasio y el almacenamiento se renuevan en los próximos 30 días. No cancela nada ni se conecta a tus cuentas.',
+    'Coste anual de cada suscripción = importe × renovaciones al año (12 mensual, 4 trimestral, 2 semestral, 1 anual). Equivalente mensual = suma anual ÷ 12. Los días hasta la renovación se cuentan desde la fecha de referencia. Ejemplo, visto el 28 de diciembre de 2026: vídeo 12,99 al mes, música 10,99 al mes, almacenamiento 29,99 al año (renueva el 15 de enero de 2027), gimnasio 120 al trimestre (renueva el 5 de enero de 2027) y prensa 7,99 al mes: 893,63 al año, 74,47 al mes. El gimnasio y el almacenamiento se renuevan en los próximos 30 días. No cancela nada ni se conecta a tus cuentas.',
     presupuesto, [], null),
     {tipo: 'plantillas', relacionados: ['T-1', 'T13', 'E16'], calcularTabla: suscripciones, tablaFilas: {
       fila: 'Suscripción', titulo: 'Tus suscripciones', max: 30,
-      intro: 'Ejemplo: cinco suscripciones vistas el 28/12/2026. La fecha de renovación es opcional.',
+      intro: 'Ejemplo: cinco suscripciones vistas el 28 de diciembre de 2026. La fecha de renovación es opcional.',
       supuestos: 'Supuestos: importes con impuestos incluidos, tal como te los cobran. Las renovaciones se cuentan en días naturales desde la fecha de referencia.',
       columnas: [texto('nombre', 'Suscripción', 'minmax(0,1.4fr)', 'Servicio'), num('importe', 'Importe'), {k: 'frecuencia', nombre: 'Frecuencia', tipo: 'sel', opciones: ['Mensual', 'Trimestral', 'Semestral', 'Anual']}, {k: 'renueva', nombre: 'Próxima renovación', tipo: 'fecha', ancho: 'minmax(9.6rem,1fr)'}],
       extras: [{k: 'hoy', nombre: 'Fecha de referencia', tipo: 'fecha', valor: '2026-12-28'}],
