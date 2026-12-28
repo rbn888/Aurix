@@ -71,3 +71,17 @@ test('la ficha explica los dos modos y no recomienda', () => {
   assert.match(f.metodo, /Solo aportar/); assert.match(f.metodo, /no se vende nada/);
   assert.doesNotMatch(f.resumen + f.metodo, /te recomendamos|deberías/i);
 });
+
+// A08-06 · prototipo del efecto divisa (no publicado): casos del anexo de Marketing.
+import {efectoDivisa} from './prototipos.mjs';
+test('efecto divisa: ejemplo, tipo constante, pérdida total y bases inválidas', () => {
+  const v = (...d) => efectoDivisa.calcular(...d).map(r => r[1]);
+  const [res, ini, precio, cambio, fin, pctExt, pctLocal] = v(1000, 1100, .95, .85);
+  cerca(res, -15); cerca(ini, 950); cerca(precio, 95); cerca(cambio, -110); cerca(fin, 935); cerca(pctExt, 10); cerca(pctLocal, -1.57894736842);
+  cerca(precio + cambio, res);   // las dos partes suman el resultado; los porcentajes no se suman
+  assert.equal(v(1000, 1100, .9, .9)[3], 0);   // con tipo constante, el efecto divisa es cero
+  const r2 = v(1000, 1000, .9, 1); cerca(r2[2], 0); cerca(r2[3], 100); cerca(r2[6], 100 / 9);
+  const r3 = v(1000, 0, 1, .8); cerca(r3[0], -1000); cerca(r3[3], 0); cerca(r3[6], -100);
+  assert.throws(() => efectoDivisa.calcular(100, 110, 0, .95), /mayores que cero/);
+  assert.throws(() => efectoDivisa.calcular(0, 110, 1, .95), /mayores que cero/);
+});
