@@ -12,7 +12,9 @@ function cerca(real, esperado) {
 }
 
 // Combinaciones imposibles que una ficha rechaza A PROPÓSITO, con su mensaje (no un cálculo roto).
-const imposibles = {'peso-inversion-cartera': /no puede valer más que la cartera completa/, 'coste-total-dos-prestamos': /no te dan el mismo importe/};
+const imposibles = {'peso-inversion-cartera': /no puede valer más que la cartera completa/, 'coste-total-dos-prestamos': /no te dan el mismo importe/,
+  // A08-05 · «Solo aportar» rechaza a propósito un objetivo extremo inalcanzable y una cartera vacía sin aportación.
+  'rebalanceo-dos-activos': /No se puede alcanzar solo aportando|Escribe el valor/};
 for (const ficha of patrimonio) {
   test(ficha.slug+' admite el ejemplo y las combinaciones de extremos declarados', () => {
     const probar = datos => {

@@ -105,8 +105,9 @@ export default [
   ficha(['I9'],'rebalanceo-dos-activos','Rebalancear una cartera con aportaciones o sin ellas',inversion,
     'Compara el reparto de dos posiciones con el peso que tú elijas: cuánto mover si redistribuyes lo que tienes, o cómo repartir una aportación para acercarte sin vender.',
     'Redistribuir lo que tengo: el valor objetivo de la primera posición es el total multiplicado por el peso elegido y la segunda recibe el resto; el total no cambia. Solo aportar: la aportación va primero a la posición que se queda corta, hasta el peso elegido, y el resto se reparte para mantenerlo; no se vende nada. La aportación mínima para llegar sin vender es la mayor de A ÷ peso de A − total y B ÷ peso de B − total (con el total antes de aportar). Ejemplo: 6.500 y 3.500 con un objetivo 60/40. Con 500 todo va a B y A queda en el 61,90 %; harían falta 833,34 en total para alcanzar o cruzar el umbral. Con 1.000, 100 a A y 900 a B dan exactamente 60/40. El reparto se hace a céntimos, así que puede quedar una desviación pequeña que se muestra tal cual. Con un objetivo del 0 % o del 100 % no se puede llegar solo aportando si la otra posición tiene valor. No incluye cotizaciones, compras mínimas, gastos ni impuestos.',
-    reparto,[['Modo',0,0,1,1,['Redistribuir lo que tengo','Solo aportar']],dinero('Valor de la posición A',6500),dinero('Valor de la posición B',3500),tasa('Peso objetivo de A (%)',60),dinero('Aportación disponible',500)],
-    (modo,a,b,p,c=0)=>{
+    // Los tres primeros campos conservan su orden (y las pruebas del modo original); el modo y la aportación van detrás.
+    reparto,[dinero('Valor de la posición A',6500),dinero('Valor de la posición B',3500),tasa('Peso objetivo de A (%)',60),['Modo',0,0,1,1,['Redistribuir lo que tengo','Solo aportar']],dinero('Aportación disponible',500)],
+    (a,b,p,modo=0,c=0)=>{
       if (!modo) return [['Valor objetivo de A',(a+b)*p/100,'dinero'],['Ajuste de A',(a+b)*p/100-a,'dinero'],['Ajuste de B',a-(a+b)*p/100,'dinero']];
       const t = p/100, base = a+b, total = base+c;
       if (!(total > 0)) throw new Error('Escribe el valor de las posiciones o la aportación.');
