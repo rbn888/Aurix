@@ -19,7 +19,7 @@ async function ctx(vp, mobile) { const c = await b.newContext({ viewport: vp, is
   if (!process.env.PILOTOS_PRODUCCION) await c.route('https://aurixsystem.io/**', serve(path.join(ROOT, 'landing'))); await c.route('https://app.aurixsystem.io/**', serve(ROOT));
   await c.route('https://*.supabase.co/**', r => r.fulfill({ status: 200, contentType: 'application/json', body: '{}' })); return c; }
 const P = [
-  { slug: 'interes-deposito-a-plazo', url: 'https://aurixsystem.io/pe/calculadoras/interes-deposito-a-plazo/', title: 'Depósito a plazo fijo en Perú | Calcula intereses y monto final', h1: 'Calculadora de depósito a plazo fijo en Perú',
+  { slug: 'interes-deposito-a-plazo', url: 'https://aurixsystem.io/pe/calculadoras/interes-deposito-a-plazo/', title: 'Calculadora de depósito a plazo fijo en Perú | Aurix', h1: 'Calculadora de depósito a plazo fijo en Perú',
     filas: ['Total al vencimiento', 'Capital', 'Intereses'], entrada: [['input', '10000'], ['input', '6']], cts: /CTS/,
     cta: [/Organizar mis vencimientos/, '/herramientas/plantillas/calendario-vencimientos/'] },
   { slug: 'calcular-cuatro-por-mil', url: 'https://aurixsystem.io/co/calculadoras/calcular-cuatro-por-mil/', title: 'Calculadora del 4x1000 en Colombia | Aurix', h1: 'Calculadora del 4x1000 en Colombia',

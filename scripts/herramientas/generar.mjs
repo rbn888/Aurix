@@ -271,8 +271,9 @@ const PILOTOS = {
     edicion: '22 de diciembre de 2026',
   },
   'interes-deposito-a-plazo': {
-    // A13 · prueba de CTR: solo cambia la pestaña (el H1 se mantiene). Antes: «Calculadora de depósito a plazo fijo en Perú | Aurix».
-    tituloSeo: 'Depósito a plazo fijo en Perú | Calcula intereses y monto final',
+    // A13 · prueba de CTR PREPARADA y NO publicada: en Search Console (16-27 dic) domina la búsqueda de tasas vigentes,
+    // no la de simulación, que era la condición del encargo. Para probarla: 'Depósito a plazo fijo en Perú | Calcula intereses y monto final'.
+    tituloSeo: 'Calculadora de depósito a plazo fijo en Perú | Aurix',
     titulo: 'Calculadora de depósito a plazo fijo en Perú',
     resumen: '¿Cuánto recibirías al vencimiento? Calcula el capital, los intereses y el total de un depósito a plazo fijo en soles con la TEA o TREA y los días del plazo. También sirve para estimar los intereses de tu cuenta CTS.',
     // A08-03 · primero la utilidad gratuita siguiente (el calendario admite soles); la cuenta, aparte.
