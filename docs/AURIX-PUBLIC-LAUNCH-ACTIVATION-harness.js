@@ -54,10 +54,12 @@ ok('3 launch time is NOT computed from deploy time and NOT stored in localStorag
 // RE-DECIDIDO (LANDING COMERCIAL V2/V3, docs/AURIX-LANDING-COMMERCIAL-V1-SPEC.md §V2.1 y §V3): ni la
 // cabecera ni el menú móvil llevan CTA de registro (duplicaban el del hero). Lo que este check protege
 // no cambia: el registro es un único destino, la app, sin gate — desde el hero, los planes y el cierre.
-ok('4 landing: sin CTA de registro en cabecera ni menú móvil; el hero lleva a la app (cta.start)',
-  !/data-app-link/.test(lHtml.slice(lHtml.indexOf('class="header-right">'), lHtml.indexOf('</header>'))) &&
-  !/data-app-link/.test(lHtml.slice(lHtml.indexOf('id="mobileMenu"'), lHtml.indexOf('<main'))) &&
-  /class="hero-cta">\s*<a class="btn btn-primary btn-lg" href="https:\/\/app\.aurixsystem\.io\/" data-app-link data-cta="hero" data-i18n="cta\.start">/.test(lHtml)); // AUR-008: data-cta = botón de origen
+// RE-DECIDIDO A09-03 (portada V3, 28-12-2026): mismo contrato con el marcado nuevo. La cabecera (con su menú móvil,
+// que es el mismo <nav>) no lleva CTA de registro —«Entrar» es data-app-login—; el registro sale del botón principal
+// de la portada hacia la app, con su botón de origen (data-cta="hero").
+ok('4 landing: sin CTA de registro en cabecera ni menú móvil; el hero lleva a la app (cta=hero)',
+  !/data-app-link/.test(lHtml.slice(lHtml.indexOf('<header'), lHtml.indexOf('</header>'))) &&
+  /<div class="cta">\s*<a class="primary" href="https:\/\/app\.aurixsystem\.io\/login\.html" data-app-link data-cta="hero">/.test(lHtml)); // AUR-008: data-cta = botón de origen
 ok('5 no "Request Access" (cta.request) remains as a header / hero / mobile-actions CTA',
   !/mobile-actions[\s\S]{0,160}cta\.request/.test(lHtml) && !/header-right[\s\S]{0,160}cta\.request/.test(lHtml) && !/hero-cta-mobile[\s\S]{0,160}cta\.request/.test(lHtml));
 ok('6 CTAs de registro sin hook de gate y apuntando a la app (≥ header + hero + mobile)',

@@ -103,7 +103,7 @@ function absolutize(html) {
 function head(html, dict, lang) {
   const other = lang === 'es' ? 'en' : 'es';
   const title = dict['meta.title'], desc = dict['meta.desc'];
-  const ogImg = ORIGIN + '/og-aurix-v3-' + lang + '.png';
+  const ogImg = ORIGIN + '/og-aurix-v4-' + lang + '.png';   // A09-03 · carátula de la portada V3 (titular y anillo)
   html = html.replace(/<html[^>]*>/, '<html lang="' + lang + '" data-page-lang="' + lang + '">');
   html = html.replace(/<title>[^<]*<\/title>/, '<title>' + esc(title) + '</title>');
   const meta = (attr, key, val) => {

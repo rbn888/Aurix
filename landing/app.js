@@ -314,6 +314,80 @@
       'ref.more': 'Privacy',
   });
 
+  // A09-03 · PORTADA V3 (Marketing, 28-12-2026). Textos de la portada nueva; el HTML inicial de / y /en/ los
+  // escribe scripts/landing-lang-build.mjs. Las frases que cambian con el simulador las compone landing/v3.js
+  // con el MISMO modelo (estos textos son su estado inicial: Apple +10 %).
+  Object.assign(I18N.es, {
+      'meta.title': 'Aurix — Descubre qué mueve tu patrimonio',
+      'meta.desc': 'Aurix reúne tus inversiones y te muestra cuánto depende tu cartera de cada una. Análisis de cartera y patrimonio, gratis para empezar.',
+      'v3.nav.intel': 'Intelligence', 'v3.nav.how': 'Cómo funciona', 'v3.nav.tools': 'Herramientas ↗', 'v3.nav.menu': 'Menú', 'v3.nav.label': 'Principal', 'v3.lang': 'Idioma',
+      'v3.eyebrow': 'Inteligencia patrimonial',
+      'v3.h1a': 'Descubre qué', 'v3.h1m': 'mueve', 'v3.h1b': 'tu patrimonio.',
+      'v3.lead': 'Aurix reúne tus inversiones y te muestra cuánto depende tu cartera de cada una.',
+      'v3.cta': 'Crear cuenta gratis', 'v3.cta2': 'Probar un escenario ↓',
+      'v3.ring.what': 'en tres inversiones',
+      'v3.ring.desc': 'Gráfico ilustrativo de una cartera financiera de ejemplo: Apple pesa el 29 %, Bitcoin el 22 % y el oro el 18 %; las tres suman el 69 % del valor. El 31 % restante está en otras inversiones. Es peso por valor, no riesgo ni rendimiento.',
+      'v3.ring.legend': 'Ver el peso de cada inversión',
+      'v3.leg.0': 'Apple 29 %', 'v3.leg.1': 'Bitcoin 22 %', 'v3.leg.2': 'Oro 18 %',
+      'v3.insight': 'Apple y Bitcoin suman más de la mitad de la cartera.',
+      'v3.fam.label': 'Tipos de inversión que puedes reunir',
+      'v3.fam.0': 'Acciones', 'v3.fam.1': 'Fondos', 'v3.fam.2': 'ETF', 'v3.fam.3': 'Criptomonedas', 'v3.fam.4': 'Metales', 'v3.fam.5': 'Inmuebles', 'v3.fam.6': 'Liquidez',
+      'v3.demo.eyebrow': 'Aurix Intelligence', 'v3.demo.h2a': '¿Y si', 'v3.demo.asset': 'Apple', 'v3.demo.h2b': 'subiera un 10 %?',
+      'v3.demo.effect': 'Una cartera de 10.000 € subiría a 10.290 €.',
+      'v3.tab.0': 'Apple', 'v3.tab.1': 'Bitcoin', 'v3.tab.2': 'Oro', 'v3.tabs.label': 'Inversión del escenario',
+      'v3.lab.var': 'Variación del precio', 'v3.lab.delta': '+10 %', 'v3.lab.port': 'Variación de la cartera', 'v3.lab.number': '+2,9 %',
+      'v3.lab.detail': 'Peso de Apple · 29 %', 'v3.lab.note': 'Los demás precios se mantienen estables.',
+      'v3.lab.cta': 'Crear cuenta gratis →', 'v3.lab.premium': 'Escenarios personalizados con Premium', 'v3.lab.plans': 'Ver planes',
+      'v3.how.eyebrow': 'Cómo funciona', 'v3.how.h2a': 'Tu cartera,', 'v3.how.h2b': 'paso a paso.',
+      'v3.how.1t': 'Añade tus inversiones', 'v3.how.1p': 'Importa un archivo compatible de tu bróker o añade tus posiciones a mano.',
+      'v3.how.2t': 'Analiza el reparto', 'v3.how.2p': 'Consulta qué parte del total representan tus tres mayores inversiones.',
+      'v3.how.3t': 'Consulta tu historial', 'v3.how.3p': 'Compara el valor de tu cartera en distintas fechas desde que añades tus inversiones.',
+      'v3.plans.eyebrow': 'Planes', 'v3.plans.h2a': 'Elige', 'v3.plans.h2b': 'tu plan.',
+      'v3.free.price': '0 €', 'v3.free.p': 'Sigue tus inversiones y recibe un primer análisis de Intelligence cuando haya datos suficientes.', 'v3.free.cta': 'Crear cuenta gratis →',
+      'v3.prem.price': '7,99 €/mes o 69,99 €/año', 'v3.prem.p': 'Prueba escenarios con tus propias inversiones en Intelligence. Organiza presupuestos, objetivos y préstamos en Workspace.',
+      'v3.prem.small': 'Renovación automática. Cancela desde «Gestionar mi plan».', 'v3.prem.cta': 'Consultar planes en Aurix ↗',
+      'v3.faq.h2a': 'Preguntas', 'v3.faq.h2b': 'frecuentes.',
+      'v3.faq.1q': '¿Puede Aurix mover mi dinero?', 'v3.faq.1a': 'No. Aurix muestra y analiza tus inversiones. Las operaciones las haces en tu banco o bróker.',
+      'v3.faq.2q': '¿Qué archivos puedo importar?', 'v3.faq.2a': 'Archivos de Excel o CSV con un formato compatible con Aurix.',
+      'v3.faq.3q': '¿Puedo probar las herramientas sin registrarme?', 'v3.faq.3a': 'Sí.', 'v3.faq.3l': 'Explora las herramientas gratuitas ↗',
+      'v3.foot.top': 'Aurix ↑', 'v3.foot.tools': 'Herramientas gratuitas ↗', 'v3.foot.login': 'Entrar en Aurix ↗', 'v3.foot.legal': 'Legal y soporte', 'v3.foot.social': 'Redes'
+  });
+  Object.assign(I18N.en, {
+      'meta.title': 'Aurix — Discover what moves your wealth',
+      'meta.desc': 'Aurix brings your investments together and shows how much each one matters to your portfolio. Portfolio and wealth analysis, free to start.',
+      'v3.nav.intel': 'Intelligence', 'v3.nav.how': 'How it works', 'v3.nav.tools': 'Tools in Spanish ↗', 'v3.nav.menu': 'Menu', 'v3.nav.label': 'Main', 'v3.lang': 'Language',
+      'v3.eyebrow': 'Portfolio intelligence',
+      'v3.h1a': 'Discover what', 'v3.h1m': 'moves', 'v3.h1b': 'your wealth.',
+      'v3.lead': 'Aurix brings your investments together and shows how much each one matters to your portfolio.',
+      'v3.cta': 'Create a free account', 'v3.cta2': 'Explore a scenario ↓',
+      'v3.ring.what': 'in three investments',
+      'v3.ring.desc': 'Illustrative chart of an example investment portfolio: Apple weighs 29%, Bitcoin 22% and gold 18%; together they make up 69% of its value. The remaining 31% is in other investments. It shows weight by value, not risk or return.',
+      'v3.ring.legend': 'See the weight of each investment',
+      'v3.leg.0': 'Apple 29%', 'v3.leg.1': 'Bitcoin 22%', 'v3.leg.2': 'Gold 18%',
+      'v3.insight': 'Apple and Bitcoin account for more than half of the portfolio.',
+      'v3.fam.label': 'Types of investment you can bring together',
+      'v3.fam.0': 'Stocks', 'v3.fam.1': 'Funds', 'v3.fam.2': 'ETFs', 'v3.fam.3': 'Crypto', 'v3.fam.4': 'Metals', 'v3.fam.5': 'Real estate', 'v3.fam.6': 'Cash',
+      'v3.demo.eyebrow': 'Aurix Intelligence', 'v3.demo.h2a': 'What if', 'v3.demo.asset': 'Apple', 'v3.demo.h2b': 'rose by 10%?',
+      'v3.demo.effect': 'A €10,000 portfolio would rise to €10,290.',
+      'v3.tab.0': 'Apple', 'v3.tab.1': 'Bitcoin', 'v3.tab.2': 'Gold', 'v3.tabs.label': 'Investment in the scenario',
+      'v3.lab.var': 'Price change', 'v3.lab.delta': '+10%', 'v3.lab.port': 'Portfolio change', 'v3.lab.number': '+2.9%',
+      'v3.lab.detail': 'Apple weight · 29%', 'v3.lab.note': 'All other prices stay the same.',
+      'v3.lab.cta': 'Create a free account →', 'v3.lab.premium': 'Custom scenarios with Premium', 'v3.lab.plans': 'See plans',
+      'v3.how.eyebrow': 'How it works', 'v3.how.h2a': 'Your portfolio,', 'v3.how.h2b': 'step by step.',
+      'v3.how.1t': 'Add your investments', 'v3.how.1p': 'Import a compatible file from your broker or add your positions by hand.',
+      'v3.how.2t': 'Analyse the split', 'v3.how.2p': 'See what share of the total your three largest investments represent.',
+      'v3.how.3t': 'Check your history', 'v3.how.3p': 'Compare your portfolio value on different dates from the day you add your investments.',
+      'v3.plans.eyebrow': 'Plans', 'v3.plans.h2a': 'Choose', 'v3.plans.h2b': 'your plan.',
+      'v3.free.price': '€0', 'v3.free.p': 'Track your investments and get a first Intelligence analysis once there is enough data.', 'v3.free.cta': 'Create a free account →',
+      'v3.prem.price': '€7.99/month or €69.99/year', 'v3.prem.p': 'Try scenarios with your own investments in Intelligence. Organise budgets, goals and loans in Workspace.',
+      'v3.prem.small': 'Renews automatically. Cancel from “Manage my plan”.', 'v3.prem.cta': 'See plans in Aurix ↗',
+      'v3.faq.h2a': 'Frequently asked', 'v3.faq.h2b': 'questions.',
+      'v3.faq.1q': 'Can Aurix move my money?', 'v3.faq.1a': 'No. Aurix shows and analyses your investments. You make any trades at your bank or broker.',
+      'v3.faq.2q': 'Which files can I import?', 'v3.faq.2a': 'Excel or CSV files in a format compatible with Aurix.',
+      'v3.faq.3q': 'Can I try the tools without signing up?', 'v3.faq.3a': 'Yes.', 'v3.faq.3l': 'Explore the free tools (in Spanish) ↗',
+      'v3.foot.top': 'Aurix ↑', 'v3.foot.tools': 'Free tools (in Spanish) ↗', 'v3.foot.login': 'Log in to Aurix ↗', 'v3.foot.legal': 'Legal and support', 'v3.foot.social': 'Social'
+  });
+
   var LS_KEY = 'aurix_lang';
   // M.03 · B — ELECCIÓN EXPLÍCITA vs IDIOMA POR DEFECTO.
   //
@@ -1179,7 +1253,7 @@
     var header = document.getElementById('siteHeader');
     var ticking = false;
     function onScroll() {
-      if (ticking) return;
+      if (ticking || !header) return;
       ticking = true;
       requestAnimationFrame(function () {
         header.classList.toggle('scrolled', window.scrollY > 12);
@@ -1192,6 +1266,8 @@
     // Mobile menu
     var menuToggle = document.getElementById('menuToggle');
     var mobileMenu = document.getElementById('mobileMenu');
+    // A09-03 · la portada V3 trae su propio menú (landing/v3.js): sin estos nodos no hay nada que enganchar.
+    if (menuToggle && mobileMenu) {
     function closeMenu() {
       document.body.classList.remove('menu-open');
       menuToggle.setAttribute('aria-expanded', 'false');
@@ -1206,6 +1282,7 @@
     mobileMenu.addEventListener('click', function (e) {
       if (e.target.closest('a')) closeMenu();
     });
+    }
 
     // Reveal on scroll
     var reveals = document.querySelectorAll('.reveal');

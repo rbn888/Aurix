@@ -7,7 +7,7 @@
   // pulsado en la portada (`cta`, lista cerrada). Valores en minúsculas [a-z0-9_-] de hasta 40 caracteres:
   // nada de URL completas, correos, IP, códigos, importes ni posiciones. Último contacto atribuible de la
   // visita; el primer contacto no se guarda (exigiría almacenar en el dispositivo).
-  var CTAS = ['hero', 'plans_annual', 'plans_monthly', 'plans_free', 'final', 'footer'];
+  var CTAS = ['hero', 'plans_annual', 'plans_monthly', 'plans_free', 'final', 'footer', 'demo', 'plans_premium'];   // A09-03 · portada V3: escenario y «Consultar planes»
   function clean(v) { if (/[@:\/]/.test(String(v || ''))) return null; v = String(v || '').toLowerCase().replace(/[^a-z0-9_-]/g, '').slice(0, 40); return v || null; }
   window.aurixSignupMetadata = function (lang) {
     var data = { lang: lang === 'en' ? 'en' : 'es' };

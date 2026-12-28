@@ -10,10 +10,10 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; frame-src 'none'; form-action 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: https://aurixsystem.io; connect-src 'self' https://isa-portfolio-ten.vercel.app https://ozcasyufbknnuemllwso.supabase.co">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <style>html,body{background:#05070f;margin:0}</style>
+  <style>html,body{background:#050914;margin:0}</style>
 
-  <title>AURIX — Comprende mejor tu patrimonio</title>
-  <meta name="description" content="Inteligencia patrimonial para inversores: reúne tus inversiones en un solo lugar y descubre de qué depende tu patrimonio y qué está cambiando. Empieza gratis.">
+  <title>Aurix — Descubre qué mueve tu patrimonio</title>
+  <meta name="description" content="Aurix reúne tus inversiones y te muestra cuánto depende tu cartera de cada una. Análisis de cartera y patrimonio, gratis para empezar.">
   <link rel="canonical" href="https://aurixsystem.io/">
   <link rel="alternate" hreflang="es" href="https://aurixsystem.io/">
   <link rel="alternate" hreflang="en" href="https://aurixsystem.io/en/">
@@ -23,390 +23,151 @@
   <!-- Open Graph / X · carátula V3 (scripts/aurix-og-render.mjs). Cada idioma tiene su HTML
        (/ en español, /en/ en inglés, generados por scripts/landing-lang-build.mjs) y su carátula. -->
   <meta property="og:type" content="website">
-  <meta property="og:site_name" content="AURIX">
-  <meta property="og:title" content="AURIX — Comprende mejor tu patrimonio">
-  <meta property="og:description" content="Inteligencia patrimonial para inversores: reúne tus inversiones en un solo lugar y descubre de qué depende tu patrimonio y qué está cambiando. Empieza gratis.">
+  <meta property="og:site_name" content="Aurix">
+  <meta property="og:title" content="Aurix — Descubre qué mueve tu patrimonio">
+  <meta property="og:description" content="Aurix reúne tus inversiones y te muestra cuánto depende tu cartera de cada una. Análisis de cartera y patrimonio, gratis para empezar.">
   <meta property="og:url" content="https://aurixsystem.io/">
   <meta property="og:locale" content="es_ES">
   <meta property="og:locale:alternate" content="en_US">
-  <meta property="og:image" content="https://aurixsystem.io/og-aurix-v3-es.png">
-  <meta property="og:image:secure_url" content="https://aurixsystem.io/og-aurix-v3-es.png">
+  <meta property="og:image" content="https://aurixsystem.io/og-aurix-v4-es.png">
+  <meta property="og:image:secure_url" content="https://aurixsystem.io/og-aurix-v4-es.png">
   <meta property="og:image:type" content="image/png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="AURIX — Comprende mejor tu patrimonio">
+  <meta property="og:image:alt" content="Aurix — Descubre qué mueve tu patrimonio">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="AURIX — Comprende mejor tu patrimonio">
-  <meta name="twitter:description" content="Inteligencia patrimonial para inversores: reúne tus inversiones en un solo lugar y descubre de qué depende tu patrimonio y qué está cambiando. Empieza gratis.">
-  <meta name="twitter:image" content="https://aurixsystem.io/og-aurix-v3-es.png">
-  <meta name="twitter:image:alt" content="AURIX — Comprende mejor tu patrimonio">
-
+  <meta name="twitter:title" content="Aurix — Descubre qué mueve tu patrimonio">
+  <meta name="twitter:description" content="Aurix reúne tus inversiones y te muestra cuánto depende tu cartera de cada una. Análisis de cartera y patrimonio, gratis para empezar.">
+  <meta name="twitter:image" content="https://aurixsystem.io/og-aurix-v4-es.png">
+  <meta name="twitter:image:alt" content="Aurix — Descubre qué mueve tu patrimonio">
   <link rel="icon" type="image/svg+xml" href="/icon.svg">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/styles.css?v=lp-commercial-12">
-  <!-- V3 · animaciones de entrada: se arman antes del primer pintado. Sin movimiento reducido y sólo
-       con JS; si app.js no llega a armarlas en 3 s, la página se queda en su estado final. -->
-  <script>(function(d){try{if(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)return;d.classList.add('lp-anim');setTimeout(function(){if(!d.classList.contains('lp-armed'))d.classList.add('lp-anim-off');},3000);}catch(e){}})(document.documentElement);</script>
+  <!-- A09-03 · Manrope (SIL OFL 1.1, The Manrope Project Authors; licencia en /fonts/OFL.txt), servida desde la web:
+       las mismas fuentes de la maqueta V3, sin dependencias externas. -->
+  <link rel="preload" href="/fonts/manrope-700.ttf" as="font" type="font/ttf" crossorigin>
+  <link rel="preload" href="/fonts/manrope-400.ttf" as="font" type="font/ttf" crossorigin>
+  <link rel="stylesheet" href="/v3.css?v=a09-1">
 </head>
-<body>
-
-  <!-- ─────────────── HEADER ─────────────── -->
-  <header class="site-header" id="siteHeader">
-    <div class="container header-inner">
-      <a class="brand" href="#top" aria-label="Aurix">AURIX</a>
-      <nav class="nav-center" aria-label="Primary">
-        <a href="#intelligence" data-i18n="nav.workspace">Inteligencia</a>
-        <a href="#plans" data-i18n="nav.plans">Planes</a>
-        <a href="#faq" data-i18n="nav.faq">Preguntas</a>
-        <a href="/academy/">Academy</a>
-      </nav>
-      <div class="header-right">
-        <div class="lang-toggle" role="group" aria-label="Language">
-          <button class="lang-btn" data-lang="es">ES</button><span class="lang-sep">|</span><button class="lang-btn" data-lang="en">EN</button>
-        </div>
-        <!-- Acceso para quien ya tiene cuenta (no es un CTA de registro: el de registro sigue en el hero). Entrada
-             normal de la app con el idioma; sin intención Premium ni modalidad. href final: updateLoginLinks(). -->
-        <a class="hdr-login" href="https://app.aurixsystem.io/" data-app-login data-i18n="lp.login">Entrar</a>
-        <button class="menu-toggle" id="menuToggle" aria-label="Menu" aria-expanded="false"><span></span><span></span><span></span></button>
-      </div>
-    </div>
+<body class="v3">
+<div class="intro">
+  <canvas id="waves" aria-hidden="true"></canvas>
+  <header class="wrap" id="siteHeader">
+    <a class="brand" href="#inicio" aria-label="Aurix">
+      <svg viewBox="0 0 158 30" aria-hidden="true"><defs><linearGradient id="ice" x2="0" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#bad9fe"/></linearGradient></defs><path d="M3 27L15 3L27 27" stroke="#abd7ff" stroke-width="4" fill="none" stroke-linejoin="round" stroke-linecap="round"/><path d="M40 3V17C40 30.8 61 30.8 61 17V3 M76 27V3H88C100 3 100 16.5 88 16.5H76 M87 16.5L97 27 M112 3V27 M128 3L151 27 M151 3L128 27" stroke="url(#ice)" fill="none" stroke-width="3.45" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </a>
+    <nav id="nav" data-i18n-aria="v3.nav.label" aria-label="Principal">
+      <a href="#demo" data-i18n="v3.nav.intel">Intelligence</a>
+      <a href="#como" data-i18n="v3.nav.how">Cómo funciona</a>
+      <a href="#planes" data-i18n="nav.plans">Planes</a>
+      <a href="/herramientas/" data-i18n="v3.nav.tools">Herramientas ↗</a>
+      <div class="lang" role="group" data-i18n-aria="v3.lang" aria-label="Idioma"><button type="button" class="lang-btn" data-lang="es" lang="es">ES</button><button type="button" class="lang-btn" data-lang="en" lang="en">EN</button></div>
+    </nav>
+    <a class="login" href="https://app.aurixsystem.io/" data-app-login data-i18n="lp.login">Entrar</a>
+    <button type="button" id="menu" aria-expanded="false" aria-controls="nav" data-i18n-aria="v3.nav.menu" aria-label="Menú"><span></span><span></span></button>
   </header>
 
-  <!-- Mobile menu -->
-  <div class="mobile-menu" id="mobileMenu" aria-hidden="true">
-    <nav class="mobile-nav" aria-label="Mobile">
-      <a href="#intelligence" data-i18n="nav.workspace">Inteligencia</a>
-      <a href="#plans" data-i18n="nav.plans">Planes</a>
-      <a href="#faq" data-i18n="nav.faq">Preguntas</a>
-      <a href="/academy/">Academy</a>
-    </nav>
-    <div class="mobile-lang">
-      <button class="lang-btn" data-lang="es">ES</button><span class="lang-sep">|</span><button class="lang-btn" data-lang="en">EN</button>
+  <main id="inicio" class="hero wrap">
+    <div class="copy">
+      <p class="eyebrow" data-i18n="v3.eyebrow">Inteligencia patrimonial</p>
+      <h1><span data-i18n="v3.h1a">Descubre qué</span><br><span data-i18n="v3.h1m">mueve</span> <em data-i18n="v3.h1b">tu patrimonio.</em></h1>
+      <p class="lead" data-i18n="v3.lead">Aurix reúne tus inversiones y te muestra cuánto depende tu cartera de cada una.</p>
+      <div class="cta">
+        <a class="primary" href="https://app.aurixsystem.io/login.html" data-app-link data-cta="hero"><span data-i18n="v3.cta">Crear cuenta gratis</span> <span aria-hidden="true">→</span></a>
+        <a class="textlink" href="#demo" data-i18n="v3.cta2">Probar un escenario ↓</a>
+      </div>
     </div>
-  </div>
-
-  <main id="top">
-
-    <!-- ─────────────── HERO ─────────────── -->
-    <!-- LANDING COMERCIAL V1 (docs/AURIX-LANDING-COMMERCIAL-V1-SPEC.md). Captura real de la app con la
-         cartera de demostración reproducible (scripts/aurix-landing-captures.mjs), ES/EN. -->
-    <section class="hero">
-      <div class="hero-bg" aria-hidden="true"></div>
-      <div class="container hero-inner">
-        <div class="hero-copy">
-          <p class="hero-eyebrow" data-i18n="lp.hero.eyebrow">Inteligencia patrimonial para inversores</p>
-          <h1 class="hero-title"><span data-i18n="lp.hero.h1a">Comprende mejor tu patrimonio.</span><br><span data-i18n="lp.hero.h1b">Decide con más información.</span></h1>
-          <p class="hero-sub" data-i18n="lp.hero.sub">Trae en pocos minutos las inversiones de todos tus brókers y descubre qué está pasando con tu dinero.</p>
-          <div class="hero-cta">
-            <a class="btn btn-primary btn-lg" href="https://app.aurixsystem.io/" data-app-link data-cta="hero" data-i18n="cta.start">Crear cuenta gratis</a>
-            <a class="btn btn-ghost btn-lg" href="#intelligence" data-i18n="lp.cta.intel">Descubrir Intelligence</a>
-          </div>
-        </div>
-
-        <!-- V2 §6–7: captura real de la app (cartera de demostración, curva original de 24 h) con el retoque
-             comercial de cápsula y donut. «Ver análisis» es un enlace real a #intelligence colocado sobre la
-             cápsula de la imagen (zonas medidas por scripts/aurix-landing-captures.mjs). -->
-        <figure class="shot-fig hero-visual">
-          <div class="hero-shot" id="heroShot">
-            <!-- V3 · base de la captura sin cifra, curva ni segmentos del donut; encima, esas tres piezas
-                 (capturadas en la misma sesión) para animar su entrada. Sin JS o con movimiento reducido se
-                 ven directamente completas. Geometría: bloque HERO-LAYERS de styles.css. -->
-            <picture>
-              <source media="(max-width: 767px)" srcset="/assets/hero-dashboard-v4-base-m-es.jpg" data-i18n-srcset="/assets/hero-dashboard-v4-base-m-{lang}.jpg" width="764" height="1088">
-              <img class="hero-base" src="/assets/hero-dashboard-v3-base-es.jpg" srcset="/assets/hero-dashboard-v3-base-es.jpg 1248w, /assets/hero-dashboard-v3-base-es-2x.jpg 2496w"
-                   data-i18n-srcset="/assets/hero-dashboard-v3-base-{lang}.jpg 1248w, /assets/hero-dashboard-v3-base-{lang}-2x.jpg 2496w"
-                   sizes="(min-width:1200px) 1152px, calc(100vw - 48px)" width="1248" height="407"
-                   alt="Dashboard de AURIX con una cartera de demostración: patrimonio invertible de 186.055,38 US$, evolución de 24 horas y reparto por categorías" data-i18n-alt="lp.alt.hero" fetchpriority="high" decoding="async">
-            </picture>
-            <picture class="hero-layer hero-curve" aria-hidden="true">
-              <source media="(max-width: 767px)" srcset="/assets/hero-dashboard-v4-curve-m-es.png" data-i18n-srcset="/assets/hero-dashboard-v4-curve-m-{lang}.png" width="696" height="448">
-              <img src="/assets/hero-dashboard-v3-curve-es.png" srcset="/assets/hero-dashboard-v3-curve-es.png 1x, /assets/hero-dashboard-v3-curve-es-2x.png 2x"
-                   data-i18n-srcset="/assets/hero-dashboard-v3-curve-{lang}.png 1x, /assets/hero-dashboard-v3-curve-{lang}-2x.png 2x" width="699" height="255" alt="" decoding="async">
-            </picture>
-            <img class="hero-layer hero-donut" aria-hidden="true" src="/assets/hero-dashboard-v3-donut-es.png" srcset="/assets/hero-dashboard-v3-donut-es.png 1x, /assets/hero-dashboard-v3-donut-es-2x.png 2x"
-                 data-i18n-srcset="/assets/hero-dashboard-v3-donut-{lang}.png 1x, /assets/hero-dashboard-v3-donut-{lang}-2x.png 2x" width="58" height="58" alt="" decoding="async">
-            <span class="hero-val" aria-hidden="true" data-hero-val>$186,055.38</span>
-            <a class="hero-hotspot" href="#intelligence" aria-label="Salud: A vigilar · Ver análisis en AURIX Intelligence" data-i18n-aria="lp.hot.aria"></a>
-          </div>
-        </figure>
+    <figure class="dial" aria-labelledby="ringDesc">
+      <div class="ring">
+        <svg viewBox="0 0 500 500" aria-hidden="true">
+          <defs><radialGradient id="glass"><stop stop-color="#132954"/><stop offset=".68" stop-color="#07142e"/><stop offset=".94" stop-color="#0e2343"/><stop offset="1" stop-color="#244677"/></radialGradient><filter id="glow" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="10"/></filter></defs>
+          <circle cx="250" cy="250" r="152" fill="url(#glass)" stroke="#77cfff55"/>
+          <g fill="none" stroke="#89caff33"><circle cx="250" cy="250" r="238"/><circle cx="250" cy="250" r="225" stroke-dasharray="1 6"/><circle cx="250" cy="250" r="136"/><circle cx="250" cy="250" r="173" stroke-width="14" stroke="#233955"/></g>
+          <g id="ticks"></g>
+          <g class="orb"><circle cx="250" cy="12" r="10" fill="#9adfff" filter="url(#glow)"/><circle cx="250" cy="12" r="3" fill="#fff"/></g>
+          <g id="arcs">
+            <g><circle cx="250" cy="250" r="173" fill="none" stroke="#86caff" pathLength="100" stroke-dasharray="28.66 100" transform="rotate(-90 250 250)" stroke-width="18" filter="url(#glow)" opacity=".68"/><circle class="arc" cx="250" cy="250" r="173" fill="none" stroke="#86caff" pathLength="100" stroke-dasharray="28.66 100" transform="rotate(-90 250 250)" stroke-width="14"/></g>
+            <g><circle cx="250" cy="250" r="173" fill="none" stroke="#918cff" pathLength="100" stroke-dasharray="21.66 100" transform="rotate(14.4 250 250)" stroke-width="18" filter="url(#glow)" opacity=".68"/><circle class="arc" cx="250" cy="250" r="173" fill="none" stroke="#918cff" pathLength="100" stroke-dasharray="21.66 100" transform="rotate(14.4 250 250)" stroke-width="14"/></g>
+            <g><circle cx="250" cy="250" r="173" fill="none" stroke="#f1cb85" pathLength="100" stroke-dasharray="17.66 100" transform="rotate(93.6 250 250)" stroke-width="18" filter="url(#glow)" opacity=".68"/><circle class="arc" cx="250" cy="250" r="173" fill="none" stroke="#f1cb85" pathLength="100" stroke-dasharray="17.66 100" transform="rotate(93.6 250 250)" stroke-width="14"/></g>
+          </g>
+        </svg>
+        <div class="core" aria-hidden="true"><svg viewBox="0 0 40 30"><path d="M7 28L20 2L33 28" stroke="#9cd6ff" stroke-width="4" fill="none" stroke-linejoin="round" stroke-linecap="round"/></svg><span>INTELLIGENCE</span><b id="share">69<i> %</i></b><small id="what" data-i18n="v3.ring.what">en tres inversiones</small></div>
       </div>
-    </section>
-
-    <!-- ─────────────── AURIX INTELLIGENCE ─────────────── -->
-    <!-- INTELLIGENCE V2 (docs/AURIX-LANDING-INTELLIGENCE-PREMIUM-SPEC.md): Intelligence REAL de la app con la
-         cartera de demostración (scripts/aurix-landing-captures.mjs --intel-v2), sin su esfera: encima va la
-         esfera viva de la landing. La primera pregunta de «Explora» se abre sobre la captura con su respuesta
-         real (capa capturada en la misma sesión + el mismo texto, accesible). Geometría: INTEL-V2-LAYERS. -->
-    <section class="section section--intel" id="intelligence">
-      <div class="container">
-        <div class="intel-head">
-          <span class="eyebrow" data-i18n="lp.intel.eyebrow">AURIX Intelligence</span>
-          <h2 class="section-title iv2-title"><span data-i18n="lp.intel.title.a">Convierte tus inversiones en información,</span><br class="iv2-br"> <span class="iv2-accent" data-i18n="lp.intel.title.b">toma mejores decisiones desde hoy.</span></h2>
-          <p class="iv2-problem iv2-sub" data-i18n="lp.intel.sub">Obtén tu análisis al instante y descubre qué riesgos podrías estar ignorando</p>
-        </div>
-
-        <figure class="iv2" id="intelDemo">
-          <div class="iv2-shot">
-            <picture>
-              <source media="(max-width: 1023px)" srcset="/assets/intelligence-v2-m-head-es.jpg" data-i18n-srcset="/assets/intelligence-v2-m-head-{lang}.jpg" width="756" height="376">
-              <img class="iv2-base" src="/assets/intelligence-v2-es.jpg" srcset="/assets/intelligence-v2-es.jpg 1187w, /assets/intelligence-v2-es-2x.jpg 2374w"
-                   data-i18n-srcset="/assets/intelligence-v2-{lang}.jpg 1187w, /assets/intelligence-v2-{lang}-2x.jpg 2374w"
-                   sizes="(min-width:1200px) 1152px, calc(100vw - 48px)" width="1187" height="593" loading="lazy" decoding="async"
-                   alt="AURIX Intelligence con una cartera de demostración: Microsoft, Bitcoin y Apple pesan más que tus otras 9 inversiones juntas. Acciones: 51% de tu cartera. Bitcoin: +1,2% en 24 h." data-i18n-alt="lp.iv2.alt">
-            </picture>
-            <!-- Arco de Salud: capa vectorial sobre la captura (la captura no lo trae); geometría y color, INTEL-V2-LAYERS. -->
-            <!-- Periodo que respalda Estabilidad y Crecimiento, dentro de la tarjeta del Radar (dato de la demo, comprobado por el script). -->
-            <p class="iv2-radar-note" data-i18n="lp.iv2.radar">Historial analizado: 1 día</p>
-            <svg class="iv2-arc" viewBox="0 0 130 130" aria-hidden="true" focusable="false"><circle class="iv2-arc-fg" cx="65" cy="65" r="52" transform="rotate(-90 65 65)"/></svg>
-            <img class="iv2-open" data-q="1" aria-hidden="true" alt="" src="/assets/intelligence-v2-open1-es.jpg" srcset="/assets/intelligence-v2-open1-es.jpg 1x, /assets/intelligence-v2-open1-es-2x.jpg 2x" data-i18n-srcset="/assets/intelligence-v2-open1-{lang}.jpg 1x, /assets/intelligence-v2-open1-{lang}-2x.jpg 2x" width="374" height="282" loading="lazy" decoding="async">
-            <img class="iv2-open" data-q="2" aria-hidden="true" alt="" src="/assets/intelligence-v2-open2-es.jpg" srcset="/assets/intelligence-v2-open2-es.jpg 1x, /assets/intelligence-v2-open2-es-2x.jpg 2x" data-i18n-srcset="/assets/intelligence-v2-open2-{lang}.jpg 1x, /assets/intelligence-v2-open2-{lang}-2x.jpg 2x" width="374" height="282" loading="lazy" decoding="async">
-            <img class="iv2-open" data-q="3" aria-hidden="true" alt="" src="/assets/intelligence-v2-open3-es.jpg" srcset="/assets/intelligence-v2-open3-es.jpg 1x, /assets/intelligence-v2-open3-es-2x.jpg 2x" data-i18n-srcset="/assets/intelligence-v2-open3-{lang}.jpg 1x, /assets/intelligence-v2-open3-{lang}-2x.jpg 2x" width="374" height="282" loading="lazy" decoding="async">
-              <button type="button" class="iv2-q" data-q="1" data-iv2-toggle hidden aria-expanded="false" aria-controls="iv2dA1" aria-label="¿Estoy repartido entre varias clases o sigo dependiendo de pocas inversiones?" data-i18n-aria="lp.iv2.q1"></button>
-              <button type="button" class="iv2-q" data-q="2" data-iv2-toggle hidden aria-expanded="false" aria-controls="iv2dA2" aria-label="¿Qué parte de mi cartera está entre Acciones y Cripto?" data-i18n-aria="lp.iv2.q2"></button>
-              <button type="button" class="iv2-q" data-q="3" data-iv2-toggle hidden aria-expanded="false" aria-controls="iv2dA3" aria-label="¿Qué margen tengo para afrontar imprevistos o nuevas oportunidades?" data-i18n-aria="lp.iv2.q3"></button>
-              <div class="iv2-ans" data-q="1" id="iv2dA1" role="region" tabindex="0" aria-label="¿Estoy repartido entre varias clases o sigo dependiendo de pocas inversiones?" data-i18n-aria="lp.iv2.q1" hidden><p data-i18n="lp.iv2.a1_1">Repartes entre 4 clases de inversión, pero no tanto entre posiciones: el peso sigue recayendo en tus tres mayores inversiones.</p><p data-i18n="lp.iv2.a1_2">Clases: Acciones, Cripto, Fondos/ETF y Metales. Tres mayores: Microsoft, Bitcoin y Apple.</p></div>
-              <div class="iv2-ans" data-q="2" id="iv2dA2" role="region" tabindex="0" aria-label="¿Qué parte de mi cartera está entre Acciones y Cripto?" data-i18n-aria="lp.iv2.q2" hidden><p data-i18n="lp.iv2.a2_1">Acciones y Cripto reúnen hoy el 92% de tu cartera financiera.</p><p data-i18n="lp.iv2.a2_2">Acciones, 51%; Cripto, 41%.</p></div>
-              <div class="iv2-ans" data-q="3" id="iv2dA3" role="region" tabindex="0" aria-label="¿Qué margen tengo para afrontar imprevistos o nuevas oportunidades?" data-i18n-aria="lp.iv2.q3" hidden><p data-i18n="lp.iv2.a3_1">Mantienes un 7 % en liquidez. Revisa si este margen cubre tus necesidades previstas y posibles imprevistos</p></div>
-            <span class="lp-orb-slot" aria-hidden="true">
-                  <span class="lp-orb">
-                    <span class="lp-orb-glow"></span>
-                    <span class="lp-orb-tilt">
-                      <span class="lp-orb-ring lp-orb-ring--1"></span>
-                      <span class="lp-orb-ring lp-orb-ring--2"></span>
-                    </span>
-                    <span class="lp-orb-core"><span class="lp-orb-swirl"></span></span>
-                    <svg class="lp-orb-ecg" viewBox="0 0 120 40" preserveAspectRatio="none"><path class="lp-ecg-base" d="M0 20 H28 L33 20 L38 7 L44 33 L50 20 L62 20 L68 20 L73 13 L79 27 L85 20 H120"/><path class="lp-ecg-pulse" pathLength="100" d="M0 20 H28 L33 20 L38 7 L44 33 L50 20 L62 20 L68 20 L73 13 L79 27 L85 20 H120"/></svg>
-                  </span>
-                </span>
-          </div>
-          <div class="iv2-m-more">
-            <img class="iv2-m-card" src="/assets/intelligence-v2-m-drivers-es.jpg" data-i18n-srcset="/assets/intelligence-v2-m-drivers-{lang}.jpg" width="756" height="434" loading="lazy" decoding="async"
-                 alt="Factores principales: Microsoft 29%, Bitcoin 22%, Apple 18%. Tus 3 mayores inversiones reúnen el 69% de tu cartera financiera." data-i18n-alt="lp.iv2.alt.drivers" srcset="/assets/intelligence-v2-m-drivers-es.jpg">
-            <div class="iv2-m-explore">
-              <img class="iv2-m-card" src="/assets/intelligence-v2-m-explore-es.jpg" data-i18n-srcset="/assets/intelligence-v2-m-explore-{lang}.jpg" width="756" height="454" loading="lazy" decoding="async"
-                   alt="Explora tu patrimonio: ¿Estoy repartido entre varias clases o sigo dependiendo de pocas inversiones? ¿Qué parte de mi cartera está entre Acciones y Cripto? ¿Qué margen tengo para afrontar imprevistos o nuevas oportunidades?" data-i18n-alt="lp.iv2.alt.explore" srcset="/assets/intelligence-v2-m-explore-es.jpg">
-              <img class="iv2-open" data-q="1" aria-hidden="true" alt="" src="/assets/intelligence-v2-m-explore-open1-es.jpg" data-i18n-srcset="/assets/intelligence-v2-m-explore-open1-{lang}.jpg" width="756" height="454" loading="lazy" decoding="async" srcset="/assets/intelligence-v2-m-explore-open1-es.jpg">
-              <img class="iv2-open" data-q="2" aria-hidden="true" alt="" src="/assets/intelligence-v2-m-explore-open2-es.jpg" data-i18n-srcset="/assets/intelligence-v2-m-explore-open2-{lang}.jpg" width="756" height="454" loading="lazy" decoding="async" srcset="/assets/intelligence-v2-m-explore-open2-es.jpg">
-              <img class="iv2-open" data-q="3" aria-hidden="true" alt="" src="/assets/intelligence-v2-m-explore-open3-es.jpg" data-i18n-srcset="/assets/intelligence-v2-m-explore-open3-{lang}.jpg" width="756" height="454" loading="lazy" decoding="async" srcset="/assets/intelligence-v2-m-explore-open3-es.jpg">
-              <button type="button" class="iv2-q" data-q="1" data-iv2-toggle hidden aria-expanded="false" aria-controls="iv2mA1" aria-label="¿Estoy repartido entre varias clases o sigo dependiendo de pocas inversiones?" data-i18n-aria="lp.iv2.q1"></button>
-              <button type="button" class="iv2-q" data-q="2" data-iv2-toggle hidden aria-expanded="false" aria-controls="iv2mA2" aria-label="¿Qué parte de mi cartera está entre Acciones y Cripto?" data-i18n-aria="lp.iv2.q2"></button>
-              <button type="button" class="iv2-q" data-q="3" data-iv2-toggle hidden aria-expanded="false" aria-controls="iv2mA3" aria-label="¿Qué margen tengo para afrontar imprevistos o nuevas oportunidades?" data-i18n-aria="lp.iv2.q3"></button>
-              <div class="iv2-ans" data-q="1" id="iv2mA1" role="region" tabindex="0" aria-label="¿Estoy repartido entre varias clases o sigo dependiendo de pocas inversiones?" data-i18n-aria="lp.iv2.q1" hidden><p data-i18n="lp.iv2.a1_1">Repartes entre 4 clases de inversión, pero no tanto entre posiciones: el peso sigue recayendo en tus tres mayores inversiones.</p><p data-i18n="lp.iv2.a1_2">Clases: Acciones, Cripto, Fondos/ETF y Metales. Tres mayores: Microsoft, Bitcoin y Apple.</p></div>
-              <div class="iv2-ans" data-q="2" id="iv2mA2" role="region" tabindex="0" aria-label="¿Qué parte de mi cartera está entre Acciones y Cripto?" data-i18n-aria="lp.iv2.q2" hidden><p data-i18n="lp.iv2.a2_1">Acciones y Cripto reúnen hoy el 92% de tu cartera financiera.</p><p data-i18n="lp.iv2.a2_2">Acciones, 51%; Cripto, 41%.</p></div>
-              <div class="iv2-ans" data-q="3" id="iv2mA3" role="region" tabindex="0" aria-label="¿Qué margen tengo para afrontar imprevistos o nuevas oportunidades?" data-i18n-aria="lp.iv2.q3" hidden><p data-i18n="lp.iv2.a3_1">Mantienes un 7 % en liquidez. Revisa si este margen cubre tus necesidades previstas y posibles imprevistos</p></div>
-            </div>
-          </div>
-          <!-- Sin JS: las tres preguntas con su respuesta, en texto (los controles de arriba siguen `hidden`). -->
-          <div class="iv2-static">
-            <div class="iv2-static-item"><p class="iv2-static-q" data-i18n="lp.iv2.q1">¿Estoy repartido entre varias clases o sigo dependiendo de pocas inversiones?</p><p data-i18n="lp.iv2.a1_1">Repartes entre 4 clases de inversión, pero no tanto entre posiciones: el peso sigue recayendo en tus tres mayores inversiones.</p><p data-i18n="lp.iv2.a1_2">Clases: Acciones, Cripto, Fondos/ETF y Metales. Tres mayores: Microsoft, Bitcoin y Apple.</p></div>
-            <div class="iv2-static-item"><p class="iv2-static-q" data-i18n="lp.iv2.q2">¿Qué parte de mi cartera está entre Acciones y Cripto?</p><p data-i18n="lp.iv2.a2_1">Acciones y Cripto reúnen hoy el 92% de tu cartera financiera.</p><p data-i18n="lp.iv2.a2_2">Acciones, 51%; Cripto, 41%.</p></div>
-            <div class="iv2-static-item"><p class="iv2-static-q" data-i18n="lp.iv2.q3">¿Qué margen tengo para afrontar imprevistos o nuevas oportunidades?</p><p data-i18n="lp.iv2.a3_1">Mantienes un 7 % en liquidez. Revisa si este margen cubre tus necesidades previstas y posibles imprevistos</p></div>
-          </div>
-        </figure>
-
-        <ul class="benefits">
-          <li class="benefit-item reveal">
-            <h3 data-i18n="lp.b1.t">Comprende de qué depende tu dinero.</h3>
-            <p data-i18n="lp.b1.d">Reconoce qué posiciones tienen más peso y cómo se distribuye tu patrimonio.</p>
-          </li>
-          <li class="benefit-item reveal">
-            <h3 data-i18n="lp.b2.t">Distingue los cambios importantes.</h3>
-            <p data-i18n="lp.b2.d">Entiende qué ha cambiado en tu cartera y qué merece una revisión más detenida.</p>
-          </li>
-          <li class="benefit-item reveal">
-            <h3 data-i18n="lp.b3.t">Encuentra respuestas en tus propios datos.</h3>
-            <p data-i18n="lp.b3.d">Explora preguntas sobre tus inversiones y descubre qué hay detrás de cada conclusión.</p>
-          </li>
-        </ul>
+      <figcaption class="sr" id="ringDesc" data-i18n="v3.ring.desc">Gráfico ilustrativo de una cartera financiera de ejemplo: Apple pesa el 29 %, Bitcoin el 22 % y el oro el 18 %; las tres suman el 69 % del valor. El 31 % restante está en otras inversiones. Es peso por valor, no riesgo ni rendimiento.</figcaption>
+      <div class="legend" id="legend" role="group" data-i18n-aria="v3.ring.legend" aria-label="Ver el peso de cada inversión">
+        <button type="button" data-i="0" aria-pressed="false" style="--dot:#86caff" data-i18n="v3.leg.0">Apple 29 %</button>
+        <button type="button" data-i="1" aria-pressed="false" style="--dot:#918cff" data-i18n="v3.leg.1">Bitcoin 22 %</button>
+        <button type="button" data-i="2" aria-pressed="false" style="--dot:#f1cb85" data-i18n="v3.leg.2">Oro 18 %</button>
       </div>
-    </section>
-
-    <!-- ─────────────── DASHBOARD Y SEGUIMIENTO + MARKET ─────────────── -->
-    <section class="section section--tracking" id="tracking">
-      <div class="container">
-        <div class="how-row reveal">
-          <div class="how-copy">
-            <span class="eyebrow" data-i18n="lp.trk.eyebrow">DASHBOARD Y SEGUIMIENTO</span>
-            <h2 class="section-title" data-i18n="lp.trk.title">Tu patrimonio cambia. Mantén la perspectiva.</h2>
-            <p class="how-lead-text" data-i18n="lp.trk.text">Consulta cuánto tienes, cómo se distribuye y cómo evoluciona.</p>
-            <p data-i18n="lp.trk.ctx">Organiza acciones, ETFs, fondos, cripto, metales, inmuebles y liquidez. AURIX actualiza los precios de los activos cotizados y construye el historial de tu patrimonio a medida que lo usas. Impórtalos en pocos minutos desde el Excel o el CSV de tu bróker.</p>
-          </div>
-          <figure class="shot-fig"><img src="/assets/positions-demo-es.jpg" data-i18n-src="positions-demo" width="1240" height="822" loading="lazy" decoding="async" alt="Posiciones de la categoría Acciones en AURIX, con la cartera de demostración" data-i18n-alt="lp.alt.positions"></figure>
-        </div>
-        <!-- Market: captura sólo en español, sin rótulo debajo; sin ampliación (V3 §5). -->
-        <div class="how-row how-row--rev how-row--market reveal">
-          <div class="how-copy">
-            <h3 data-i18n="how.mkt.t">Sigue los mercados que te interesan.</h3>
-            <p data-i18n="how.mkt.d">Explora acciones, ETFs, criptomonedas, índices y materias primas. Consulta precios y variaciones, busca los activos que te interesan y guárdalos en tu lista de seguimiento.</p>
-          </div>
-          <figure class="shot-fig how-market-fig"><img src="/assets/market.jpg" srcset="/assets/market.jpg 1360w, /assets/market-full.jpg 2448w" sizes="(min-width:1024px) 560px, calc(100vw - 48px)" width="1360" height="663" loading="lazy" decoding="async" alt="Market de Aurix: lista de cripto, acciones y ETFs con precio, variación en 24 horas, tendencia y activos guardados" data-i18n-alt="alt.market">
-          </figure>
-        </div>
-      </div>
-    </section>
-
-    <!-- ─────────────── WORKSPACE ─────────────── -->
-    <section class="section section--wsp" id="workspace">
-      <div class="container">
-        <div class="how-row reveal">
-          <div class="how-copy">
-            <span class="eyebrow">WORKSPACE · PREMIUM</span>
-            <h2 class="section-title" data-i18n="lp.ws.title">Pon tus próximos objetivos en números.</h2>
-            <p class="how-lead-text" data-i18n="lp.ws.text">Calcula un objetivo, compara escenarios y organiza tu presupuesto.</p>
-            <ul class="ws-examples">
-              <li><b data-i18n="lp.ws.e1.t">Objetivos.</b> <span data-i18n="lp.ws.e1.d">Convierte tus metas en objetivos medibles.</span></li>
-              <li><b data-i18n="lp.ws.e2.t">Escenarios.</b> <span data-i18n="lp.ws.e2.d">Compara decisiones antes de ejecutarlas.</span></li>
-              <li><b data-i18n="lp.ws.e3.t">Presupuestos.</b> <span data-i18n="lp.ws.e3.d">Controla ingresos, gastos y ahorro libre.</span></li>
-            </ul>
-            <p class="ws-note" data-i18n="lp.ws.note">Incluido en Premium. Cada plan se guarda en tu cuenta para retomarlo más tarde.</p>
-          </div>
-          <figure class="shot-fig"><img src="/assets/workspace-es.jpg" data-i18n-src="workspace" width="1200" height="648" loading="lazy" decoding="async" alt="Presupuesto mensual de Aurix con datos de ejemplo" data-i18n-alt="alt.workspace"></figure>
-        </div>
-      </div>
-    </section>
-
-    <!-- ─────────────── CONFIANZA ─────────────── -->
-    <section class="section section--trust" aria-labelledby="trustTitle">
-      <div class="container">
-        <h2 class="trust-title reveal" id="trustTitle" data-i18n="lp.trust.title">Claridad y control, desde el principio</h2>
-        <ul class="trust-grid">
-          <li class="trust-item reveal"><h3 data-i18n="lp.t1.t">Sin acceso a tu dinero.</h3><p data-i18n="lp.t1.d">AURIX no se conecta a tu banco ni a tu bróker y no puede mover fondos. Tus posiciones llegan desde un archivo que se lee en tu propio dispositivo.</p></li>
-          <li class="trust-item reveal"><h3 data-i18n="lp.t2.t">Interpreta, no recomienda.</h3><p data-i18n="lp.t2.d">Explica tus propios datos. No te dice qué comprar ni qué vender.</p></li>
-          <li class="trust-item reveal"><h3 data-i18n="lp.t3.t">Suscripción clara.</h3><p data-i18n="lp.t3.d">El pago lo procesa Stripe y AURIX no guarda tu tarjeta. Cancela cuando quieras desde «Gestionar mi plan».</p></li>
-          <li class="trust-item reveal"><h3 data-i18n="lp.t4.t">Soporte por correo.</h3><p><span data-i18n="lp.t4.d">Escríbenos desde la página de</span> <a class="trust-link" href="https://app.aurixsystem.io/support.html" data-legal-link="support" data-i18n="lp.t4.link">Soporte</a>.</p></li>
-        </ul>
-      </div>
-    </section>
-
-    <!-- ─────────────── FREE / PREMIUM (catálogo vigente: 7,99 €/mes · 69,99 €/año, prueba de 30 días con tarjeta) ─────────────── -->
-    <section class="section section--plans" id="plans">
-      <div class="container">
-        <h2 class="section-title reveal" data-i18n="lp.plans.title">Empieza gratis. Profundiza con Premium.</h2>
-        <div class="plan-grid">
-          <article class="plan plan--premium reveal">
-            <h3 class="plan-name">Premium</h3>
-            <div class="plan-modes">
-              <div class="plan-mode plan-mode--year">
-                <p class="plan-mode-name" data-i18n="lp.plan.annual">Anual</p>
-                <p class="plan-price"><b data-i18n="lp.price.year">69,99 €</b> <span data-i18n="lp.price.year.per">al año</span></p>
-                <p class="plan-mode-note" data-i18n="lp.price.year.note">Un único cobro anual: equivale a 5,83 € al mes y ahorras un 27 % frente al pago mensual.</p>
-                <a class="btn btn-primary btn-block" href="https://app.aurixsystem.io/?intent=premium&amp;plan=annual" data-app-link data-cta="plans_annual" data-app-intent="premium" data-app-plan="annual" data-i18n="lp.cta.annual">Elegir anual</a>
-              </div>
-              <div class="plan-mode plan-mode--month">
-                <p class="plan-mode-name" data-i18n="lp.plan.monthly">Mensual</p>
-                <p class="plan-price"><b data-i18n="lp.price.month">7,99 €</b> <span data-i18n="lp.price.month.per">al mes</span></p>
-                <a class="btn btn-ghost btn-block" href="https://app.aurixsystem.io/?intent=premium&amp;plan=monthly" data-app-link data-cta="plans_monthly" data-app-intent="premium" data-app-plan="monthly" data-i18n="lp.cta.monthly">Elegir mensual</a>
-              </div>
-            </div>
-            <p class="plan-intro" data-i18n="prem.intro">Todo lo incluido en Free, más:</p>
-            <ul class="plan-list">
-              <li data-i18n="lp.prem.1">Intelligence completa: dependencias, escenarios y qué ha cambiado en tu cartera, con preguntas sobre tus propios datos</li>
-              <li data-i18n="lp.prem.2">Todas las herramientas de Workspace: presupuestos, objetivos, escenarios, préstamos, interés compuesto y más</li>
-              <li data-i18n="prem.3">Guarda tus planes para retomarlos más tarde</li>
-            </ul>
-            <p class="plan-terms" data-i18n="lp.price.terms">Suscripción renovable. Cancela cuando quieras desde «Gestionar mi plan».</p>
-          </article>
-          <article class="plan plan--free reveal">
-            <h3 class="plan-name">Free</h3>
-            <p class="plan-price"><b data-i18n="free.price">0 €</b> <span data-i18n="free.per">sin coste</span></p>
-            <p class="plan-sub" aria-hidden="true"></p>
-            <p class="plan-intro" data-i18n="free.intro">Incluye:</p>
-            <ul class="plan-list">
-              <li data-i18n="free.1">Todas tus posiciones, sin límite de activos</li>
-              <li data-i18n="lp.free.5">Importación desde Excel o CSV</li>
-              <li data-i18n="free.2">Dashboard con total, reparto y evolución</li>
-              <li data-i18n="lp.free.3">Market: sigue índices y activos</li>
-              <li data-i18n="lp.free.4">Tu primera lectura de Intelligence sobre la composición de tu cartera</li>
-            </ul>
-            <a class="btn btn-ghost btn-block" href="https://app.aurixsystem.io/" data-app-link data-cta="plans_free" data-i18n="cta.start">Crear cuenta gratis</a>
-            <p class="plan-terms" aria-hidden="true"></p>
-          </article>
-        </div>
-      </div>
-    </section>
-
-    <!-- ─────────────── PREGUNTAS FRECUENTES (sólo lo que el producto hace hoy) ─────────────── -->
-    <section class="section section--faq" id="faq">
-      <div class="container faq-inner">
-        <h2 class="section-title reveal" data-i18n="faq.title">Preguntas frecuentes</h2>
-        <details class="faq reveal"><summary data-i18n="lp.faq.0.q">¿Qué es AURIX?</summary><p data-i18n="lp.faq.0.a">Una plataforma de inteligencia patrimonial para inversores particulares. Reúnes tus inversiones en un solo lugar, Intelligence te ayuda a entender de qué depende tu patrimonio y qué está cambiando, y Workspace te permite planificar con tus propios números.</p></details>
-        <details class="faq reveal"><summary data-i18n="faq.6.q">¿Qué activos puedo registrar?</summary><p data-i18n="lp.faq.6.a">Acciones, ETFs, fondos, cripto, metales, inmuebles y liquidez. AURIX actualiza los precios de los activos cotizados; el valor del resto lo introduces tú.</p></details>
-        <details class="faq reveal"><summary data-i18n="lp.faq.2.q">¿AURIX se conecta con mi banco o mi bróker?</summary><p data-i18n="lp.faq.2.a">No, y no lo necesita. Subes el Excel o el CSV que descargas de tu bróker, o tu propia hoja, y en pocos minutos tienes tu cartera en AURIX. El archivo se lee en tu dispositivo y no se sube a ningún servidor. AURIX no pide tus claves ni puede mover tu dinero, y después actualiza los precios de los activos cotizados.</p></details>
-        <details class="faq reveal"><summary data-i18n="faq.1.q">¿Qué puedo hacer gratis?</summary><p data-i18n="lp.faq.1.a">Registrar todas tus posiciones, ver tu patrimonio, su reparto y evolución, seguir el mercado y recibir una primera lectura de Intelligence sobre la composición de tu cartera. Premium añade Intelligence completa, todas las herramientas de Workspace y el guardado de tus planes.</p></details>
-        <details class="faq reveal"><summary data-i18n="faq.7.q">¿Qué hace Intelligence?</summary><p data-i18n="lp.faq.7.a">Lee tu cartera y te la explica: de qué posiciones depende, cómo se reparte y qué ha cambiado de forma relevante. Lo que se refiere a cambios se apoya en el historial que AURIX registra desde que añades tus inversiones. Free incluye una primera lectura, que aparece cuando todos tus activos tienen precio y divisa disponibles; Premium desbloquea el análisis completo.</p></details>
-        <details class="faq reveal"><summary data-i18n="faq.8.q">¿Qué es Workspace?</summary><p data-i18n="faq.8.a">El espacio para planificar: presupuestos, objetivos, inmuebles, cobros, interés compuesto, préstamos, escenarios, comparador de rentabilidad y diario de inversiones. Forma parte de Premium.</p></details>
-        <details class="faq reveal"><summary data-i18n="faq.9.q">¿Se guardan mis planes?</summary><p data-i18n="faq.9.a">Con Premium, cada plan se guarda como un documento en tu cuenta para que puedas retomarlo más tarde. En tu Dashboard no aparece nada que no hayas elegido mostrar.</p></details>
-        <details class="faq reveal"><summary data-i18n="faq.3.q">¿Cómo se cobra Premium y cómo lo cancelo?</summary><p data-i18n="lp.faq.3.a">Mensual (7,99 € al mes) o anual (69,99 €, en un único cobro al año). La suscripción se renueva automáticamente al final de cada periodo hasta que la canceles desde «Gestionar mi plan» en la app. El pago lo procesa Stripe; AURIX no guarda tu tarjeta.</p></details>
-        <details class="faq reveal"><summary data-i18n="lp.faq.4.q">¿AURIX me dice qué comprar o vender?</summary><p data-i18n="lp.faq.4.a">No. AURIX organiza y explica tu patrimonio; no ofrece asesoramiento financiero ni recomendaciones de inversión.</p></details>
-        <details class="faq reveal"><summary data-i18n="faq.5.q">¿Dónde puedo usarlo?</summary><p data-i18n="faq.5.a">En el navegador del ordenador o del móvil, y puedes añadirlo a la pantalla de inicio. Tus datos se guardan en tu cuenta.</p></details>
-      </div>
-    </section>
-
-    <!-- ─────────────── CTA FINAL ─────────────── -->
-    <section class="section section--final" id="start">
-      <div class="container final-inner reveal">
-        <h2 class="section-title" data-i18n="lp.final.title">Comprende mejor lo que ya has construido.</h2>
-        <a class="btn btn-primary btn-lg" href="https://app.aurixsystem.io/" data-app-link data-cta="final" data-i18n="cta.start">Crear cuenta gratis</a>
-      </div>
-    </section>
-
+      <p id="insight" aria-live="polite" data-i18n="v3.insight">Apple y Bitcoin suman más de la mitad de la cartera.</p>
+    </figure>
   </main>
+</div>
 
-  <!-- ─────────────── FOOTER ─────────────── -->
-  <footer class="site-footer">
-    <div class="container footer-inner">
-      <div class="footer-brand">
-        <span class="brand">AURIX</span>
-        <p class="footer-tag" data-i18n="footer.tag">Plataforma de inteligencia patrimonial</p>
-        <!-- AURIX-WEBSITE-MESSAGING-1: footer description — turns the footer into
-             a credibility surface that restates the Wealth Intelligence Platform
-             positioning. -->
-        <p class="footer-desc" data-i18n="footer.desc">Aurix es una plataforma de inteligencia patrimonial diseñada para ayudar a las personas a centralizar su patrimonio, entender su evolución y ganar claridad sobre su futuro financiero.</p>
-      </div>
-      <div class="footer-cols">
-        <div class="footer-col">
-          <h4 data-i18n="footer.product">Plataforma</h4>
-          <a href="#intelligence" data-i18n="nav.workspace">Inteligencia</a>
-          <a href="#faq" data-i18n="nav.faq">Preguntas</a>
-          <a href="/herramientas/" hreflang="es" data-i18n="footer.tools">Herramientas financieras</a>
-          <a href="/academy/">Academy</a>
-        </div>
-        <div class="footer-col">
-          <h4 data-i18n="footer.legal">Legal</h4>
-          <!-- M.04 · las páginas legales YA EXISTEN y son públicas. Viven en el
-               dominio de la app (GitHub Pages las publica; la landing la sirve
-               Vercel), así que el enlace es absoluto a propósito. El idioma
-               activo viaja en `?lang=` para no cambiar de idioma a mitad de
-               lectura: lo reescribe `updateLegalLinks()` en cada `applyLang()`,
-               igual que ya se hace con los CTA de la app. -->
-          <a href="https://app.aurixsystem.io/privacy.html" data-legal-link="privacy" data-i18n="footer.privacy">Privacidad</a>
-          <a href="https://app.aurixsystem.io/terms.html" data-legal-link="terms" data-i18n="footer.terms">Condiciones</a>
-          <a href="https://app.aurixsystem.io/legal-notice.html" data-legal-link="legal-notice" data-i18n="footer.legalNotice">Aviso legal</a>
-          <a href="https://app.aurixsystem.io/support.html" data-legal-link="support" data-i18n="footer.support">Soporte</a>
-        </div>
-        <!-- AURIX-WEBSITE-MESSAGING-1: Social column. All four channels live,
-             open in a new tab with rel="noopener noreferrer". -->
-        <div class="footer-col footer-col--social">
-          <h4 data-i18n="footer.social">Social</h4>
-          <a href="https://x.com/AurixSystem" target="_blank" rel="noopener noreferrer">X <span class="footer-handle">@AurixSystem</span></a>
-          <a href="https://instagram.com/aurixapp" target="_blank" rel="noopener noreferrer">Instagram <span class="footer-handle">@AurixApp</span></a>
-          <a href="https://tiktok.com/@aurixsystem" target="_blank" rel="noopener noreferrer">TikTok <span class="footer-handle">@AurixSystem</span></a>
-          <a href="https://t.me/aurix_system" target="_blank" rel="noopener noreferrer">Telegram <span class="footer-handle" data-i18n="community.tg.sub">Comunidad oficial</span></a>
-        </div>
-      </div>
+<div class="band"><ul class="wrap" data-i18n-aria="v3.fam.label" aria-label="Tipos de inversión que puedes reunir"><li data-i18n="v3.fam.0">Acciones</li><li data-i18n="v3.fam.1">Fondos</li><li data-i18n="v3.fam.2">ETF</li><li data-i18n="v3.fam.3">Criptomonedas</li><li data-i18n="v3.fam.4">Metales</li><li data-i18n="v3.fam.5">Inmuebles</li><li data-i18n="v3.fam.6">Liquidez</li></ul></div>
+
+<section class="wrap split" id="demo" aria-labelledby="scnTitle">
+  <div>
+    <p class="eyebrow" data-i18n="v3.demo.eyebrow">Aurix Intelligence</p>
+    <h2 id="scnTitle"><span id="scnA" data-i18n="v3.demo.h2a">¿Y si</span> <em id="asset" data-i18n="v3.demo.asset">Apple</em> <span id="scnB" data-i18n="v3.demo.h2b">subiera un 10 %?</span></h2>
+    <p id="effect" data-i18n="v3.demo.effect">Una cartera de 10.000 € subiría a 10.290 €.</p>
+  </div>
+  <div class="lab">
+    <div class="tabs" id="tabs" role="group" data-i18n-aria="v3.tabs.label" aria-label="Inversión del escenario">
+      <button type="button" data-i="0" aria-pressed="true" data-i18n="v3.tab.0">Apple</button>
+      <button type="button" data-i="1" aria-pressed="false" data-i18n="v3.tab.1">Bitcoin</button>
+      <button type="button" data-i="2" aria-pressed="false" data-i18n="v3.tab.2">Oro</button>
     </div>
-    <div class="container footer-bottom">
-      <span>© <span id="year">2026</span> Aurix</span>
-      <a class="btn btn-ghost btn-sm" href="https://app.aurixsystem.io/" data-app-link data-cta="footer" data-i18n="cta.start">Crear cuenta gratis</a>
+    <div class="row"><label for="slider" data-i18n="v3.lab.var">Variación del precio</label><strong id="delta" data-i18n="v3.lab.delta">+10 %</strong></div>
+    <input id="slider" type="range" min="-30" max="30" step="1" value="10" aria-describedby="delta">
+    <div class="result">
+      <div class="small" data-i18n="v3.lab.port">Variación de la cartera</div>
+      <div class="number" id="number" data-i18n="v3.lab.number">+2,9 %</div>
+      <div class="track" aria-hidden="true"><div id="fill" style="left:50%;width:14.5%"></div></div>
     </div>
-  </footer>
+    <p id="detail" data-i18n="v3.lab.detail">Peso de Apple · 29 %</p>
+    <small data-i18n="v3.lab.note">Los demás precios se mantienen estables.</small>
+    <p class="sr" id="scnStatus" role="status"></p>
+    <a class="textlink go" href="https://app.aurixsystem.io/login.html" data-app-link data-cta="demo" data-i18n="v3.lab.cta">Crear cuenta gratis →</a>
+    <p class="premium"><span data-i18n="v3.lab.premium">Escenarios personalizados con Premium</span> · <a href="#planes" data-i18n="v3.lab.plans">Ver planes</a></p>
+  </div>
+</section>
 
-  <!-- Sin modales en la portada: los botones llevan a la página de acceso de la app. -->
+<section class="wrap" id="como" aria-labelledby="comoT">
+  <p class="eyebrow" data-i18n="v3.how.eyebrow">Cómo funciona</p>
+  <h2 id="comoT"><span data-i18n="v3.how.h2a">Tu cartera,</span> <em data-i18n="v3.how.h2b">paso a paso.</em></h2>
+  <ol class="cards">
+    <li><span aria-hidden="true">01</span><h3 data-i18n="v3.how.1t">Añade tus inversiones</h3><p data-i18n="v3.how.1p">Importa un archivo compatible de tu bróker o añade tus posiciones a mano.</p></li>
+    <li><span aria-hidden="true">02</span><h3 data-i18n="v3.how.2t">Analiza el reparto</h3><p data-i18n="v3.how.2p">Consulta qué parte del total representan tus tres mayores inversiones.</p></li>
+    <li><span aria-hidden="true">03</span><h3 data-i18n="v3.how.3t">Consulta tu historial</h3><p data-i18n="v3.how.3p">Compara el valor de tu cartera en distintas fechas desde que añades tus inversiones.</p></li>
+  </ol>
+</section>
 
-  <script src="/app.js?v=lp-resources-1"></script>
-  <script defer src="/_vercel/insights/script.js"></script>
+<section class="wrap" id="planes" aria-labelledby="planesT">
+  <p class="eyebrow" data-i18n="v3.plans.eyebrow">Planes</p>
+  <h2 id="planesT"><span data-i18n="v3.plans.h2a">Elige</span> <em data-i18n="v3.plans.h2b">tu plan.</em></h2>
+  <div class="plans">
+    <article><h3>Free</h3><b data-i18n="v3.free.price">0 €</b><p data-i18n="v3.free.p">Sigue tus inversiones y recibe un primer análisis de Intelligence cuando haya datos suficientes.</p><a class="primary" href="https://app.aurixsystem.io/login.html" data-app-link data-cta="plans_free" data-i18n="v3.free.cta">Crear cuenta gratis →</a></article>
+    <article><h3>Premium</h3><b data-i18n="v3.prem.price">7,99 €/mes o 69,99 €/año</b><p data-i18n="v3.prem.p">Prueba escenarios con tus propias inversiones en Intelligence. Organiza presupuestos, objetivos y préstamos en Workspace.</p><small data-i18n="v3.prem.small">Renovación automática. Cancela desde «Gestionar mi plan».</small><a class="textlink" href="https://app.aurixsystem.io/login.html" data-app-link data-app-intent="premium" data-cta="plans_premium" data-i18n="v3.prem.cta">Consultar planes en Aurix ↗</a></article>
+  </div>
+</section>
+
+<section class="wrap faq" aria-labelledby="faqT">
+  <h2 id="faqT"><span data-i18n="v3.faq.h2a">Preguntas</span> <em data-i18n="v3.faq.h2b">frecuentes.</em></h2>
+  <div>
+    <details><summary data-i18n="v3.faq.1q">¿Puede Aurix mover mi dinero?</summary><p data-i18n="v3.faq.1a">No. Aurix muestra y analiza tus inversiones. Las operaciones las haces en tu banco o bróker.</p></details>
+    <details><summary data-i18n="v3.faq.2q">¿Qué archivos puedo importar?</summary><p data-i18n="v3.faq.2a">Archivos de Excel o CSV con un formato compatible con Aurix.</p></details>
+    <details><summary data-i18n="v3.faq.3q">¿Puedo probar las herramientas sin registrarme?</summary><p><span data-i18n="v3.faq.3a">Sí.</span> <a href="/herramientas/" data-i18n="v3.faq.3l">Explora las herramientas gratuitas ↗</a></p></details>
+  </div>
+</section>
+
+<footer class="wrap">
+  <div class="foot-main"><a href="#inicio" data-i18n="v3.foot.top">Aurix ↑</a><a href="/herramientas/" data-i18n="v3.foot.tools">Herramientas gratuitas ↗</a><a href="/academy/">Academy</a><a href="https://app.aurixsystem.io/" data-app-login data-i18n="v3.foot.login">Entrar en Aurix ↗</a></div>
+  <nav class="foot-legal" data-i18n-aria="v3.foot.legal" aria-label="Legal y soporte"><a href="https://app.aurixsystem.io/privacy.html" data-legal-link="privacy" data-i18n="footer.privacy">Privacidad</a><a href="https://app.aurixsystem.io/terms.html" data-legal-link="terms" data-i18n="footer.terms">Condiciones</a><a href="https://app.aurixsystem.io/legal-notice.html" data-legal-link="legal-notice" data-i18n="footer.legalNotice">Aviso legal</a><a href="https://app.aurixsystem.io/support.html" data-legal-link="support" data-i18n="footer.support">Soporte</a></nav>
+  <nav class="foot-social" data-i18n-aria="v3.foot.social" aria-label="Redes"><a href="https://x.com/AurixSystem" target="_blank" rel="noopener noreferrer">X</a><a href="https://www.instagram.com/aurixsystem.io/" target="_blank" rel="noopener noreferrer">Instagram</a><a href="https://www.tiktok.com/@aurixsystem" target="_blank" rel="noopener noreferrer">TikTok</a><a href="https://t.me/aurix_system" target="_blank" rel="noopener noreferrer">Telegram</a></nav>
+</footer>
+
+<script src="/app.js?v=a09-1"></script>
+<script src="/v3.js?v=a09-1"></script>
+<script defer src="/_vercel/insights/script.js"></script>
 </body>
 </html>
