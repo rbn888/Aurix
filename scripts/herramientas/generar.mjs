@@ -271,7 +271,8 @@ const PILOTOS = {
     edicion: '22 de diciembre de 2026',
   },
   'interes-deposito-a-plazo': {
-    tituloSeo: 'Calculadora de depósito a plazo fijo en Perú | Aurix',
+    // A13 · prueba de CTR: solo cambia la pestaña (el H1 se mantiene). Antes: «Calculadora de depósito a plazo fijo en Perú | Aurix».
+    tituloSeo: 'Depósito a plazo fijo en Perú | Calcula intereses y monto final',
     titulo: 'Calculadora de depósito a plazo fijo en Perú',
     resumen: '¿Cuánto recibirías al vencimiento? Calcula el capital, los intereses y el total de un depósito a plazo fijo en soles con la TEA o TREA y los días del plazo. También sirve para estimar los intereses de tu cuenta CTS.',
     // A08-03 · primero la utilidad gratuita siguiente (el calendario admite soles); la cuenta, aparte.
@@ -291,7 +292,8 @@ const PILOTOS = {
     // de fondo conocida a esta fecha). Hay incertidumbre ⇒ simulador NEUTRAL: no decide quién está exento; calcula sobre la
     // parte no exenta que indique el usuario. Retirada la página de la DIAN que anunciaba la eliminación del GMF en 2022.
     supuestos: 'Supuestos del cálculo: tarifa del 4 por mil (0,4 %) sobre la parte del movimiento que tú indiques como no exenta. Este simulador no decide si te corresponde la exención. El Estatuto Tributario (art. 879, num. 1) prevé una exención de hasta 350 UVT al mes en cuentas de ahorro, pero cómo se aplica (una cuenta marcada o el cómputo entre tus cuentas del art. 881-1) está en discusión: en abril de 2026 el Consejo de Estado suspendió provisionalmente el criterio de la DIAN que prescindía de la marcación. Pregunta a tu entidad qué parte te aplica; si no lo sabes, deja 0 y verás el importe máximo. Revisado el 21-12-2026.',
-    cta: 'Ver cómo organizar mis inversiones',
+    // A13 · el gasto del 4x1000 continúa en la plantilla de gastos (admite cualquier moneda), no en inversiones.
+    cta: 'Incluye este gasto en tu presupuesto mensual', ctaHref: hub + 'plantillas/control-gastos-mensuales/',
   },
 };
 // Org. 10 · el siguiente beneficio aparece tras el SEGUNDO cálculo propio (no con el ejemplo): una sola invitación a la

@@ -256,6 +256,9 @@ input[type=number]::-webkit-outer-spin-button, input[type=number]::-webkit-inner
 .sol textarea { display:block; width:100%; min-height:10.5rem; margin-top:.35rem; padding:.7rem .8rem; resize:vertical; font:500 .98rem/1.6 ui-monospace, SFMono-Regular, Menlo, monospace; color:var(--text); background:#0a1424; border:1px solid #44546a; border-radius:.6rem; }
 .sol textarea:focus { outline:2px solid var(--blue); outline-offset:1px; border-color:transparent; }
 .sol-col .control + .control { margin-top:.7rem; }
+/* A13 · el ejemplo descargable, junto a las listas: una sola línea destacada, sin botón nuevo. */
+.sol-ejemplo { margin:1rem 0 .35rem; padding:.75rem .9rem; border:1px solid #3c6a99; border-radius:.7rem; background:#0f2038; color:#e6eef8; }
+.sol-ejemplo a { color:#9dcfff; font-weight:700; text-underline-offset:.18em; }
 .sol-barra { display:block; height:.5rem; margin:.55rem 0 .35rem; border-radius:1rem; background:#24364f; overflow:hidden; }
 .sol-barra i { display:block; height:100%; border-radius:inherit; background:linear-gradient(90deg,#9dcfff,#73e2ce); transition:width .35s ease; }
 .sol [data-res] td:nth-child(n+2) { font-variant-numeric:tabular-nums; white-space:nowrap; }

@@ -44,7 +44,8 @@ function solapamientoHtml() {
 <div class="sol-cols">${lado('a', 'A', SOL.a)}${lado('b', 'B', SOL.b)}</div>
 <div class="actions bk-acciones"><button type="button" class="bk-vaciar" data-ejemplo hidden>Restaurar ejemplo</button><button type="button" class="bk-vaciar" data-vaciar hidden>Vaciar las dos listas</button></div>
 <p class="small" data-sin-js>Activa JavaScript para comparar tus propias listas.</p>
-<p class="small"><a download href="/herramientas/descargas/solapamiento-fondos-ejemplo.xlsx">Descargar las dos hojas de ejemplo (Excel)</a>: identificador como texto, peso y total que se comprueba solo.</p></div>
+<p class="sol-ejemplo">¿No tienes las listas a mano? <a download href="/herramientas/descargas/solapamiento-fondos-ejemplo.xlsx">Descarga el ejemplo</a> y comprueba por qué coinciden 45 de cada 100 €.</p>
+<p class="small">El Excel trae los dos fondos ficticios del ejemplo, con el identificador como texto y un total que se comprueba solo. Si pegas los tuyos, usa listas completas de la misma fecha.</p></div>
 <div class="salida" aria-live="polite" aria-atomic="true"><p class="paso"><span>2</span>Cuánto coinciden</p>
 <p class="small supuestos">Supuestos: composiciones completas, de posiciones largas, de la misma fecha y con el mismo identificador en los dos fondos. Se suma el menor de los dos pesos de cada posición común. No mide correlación ni riesgo, y no detecta empresas relacionadas ni fondos dentro de fondos.</p>
 <div class="veredicto neutro sol-dato"><span class="v-pre">Peso compartido</span><strong class="v-titulo" data-cifra>${pct(r.total)}</strong><span class="sol-barra" aria-hidden="true"><i data-barra style="width:${r.total / 10000}%"></i></span><span class="v-detalle" data-frase>${esc(resumen(r))}</span></div>
