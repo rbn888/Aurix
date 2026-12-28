@@ -19924,11 +19924,30 @@ async function withMarketRefreshLock(label, fn) {
 // mercados y lo adelanta el refresco de cualquier pestaña. Cada fila que trae variación DEL
 // PROVEEDOR en este refresco se sella con su hora (`fetchedAt`); una fila conservada o
 // reconstruida de la caché conserva la suya (o ninguna).
-function _aurixStampFetched(type, syms) {
+// v948 · La fecha de una fila de `/snapshot` es la del SERVIDOR (`timestamp`: cuándo la trajo el
+// proveedor o cuándo entró en su caché), no la de llegada al cliente. Si el proveedor falló, el
+// servidor sirve su caché con `stale: true`: eso nunca es «fresco» (devuelve 0).
+function _aurixSnapAsOf(p) {
   try {
-    const at = Date.now();
-    const set = new Set((syms || []).map(x => normalizeSymbol(x)));
-    MARKET_DATA.forEach(d => { if (d && (!type || d.type === type) && set.has(normalizeSymbol(d.symbol))) d.fetchedAt = at; });
+    if (!p || p.stale === true) return 0;
+    const ts = Number(p.timestamp);
+    if (!Number.isFinite(ts) || !(ts > 0)) return 0;
+    return Math.min(ts, Date.now());   // un reloj de servidor adelantado no inventa frescura futura
+  } catch (_) { return 0; }
+}
+// `rows`: filas de `/snapshot` del mercado `type` recién aplicadas. Sólo se sellan las que traen
+// variación finita, con la fecha del servidor; una fila caducada BORRA su sello anterior.
+function _aurixStampFetched(type, rows) {
+  try {
+    const by = new Map();
+    (rows || []).forEach(p => { if (p && p.symbol != null && p.change24h != null && Number.isFinite(Number(p.change24h))) by.set(normalizeSymbol(p.symbol), _aurixSnapAsOf(p)); });
+    MARKET_DATA.forEach(d => {
+      if (!d || (type && d.type !== type)) return;
+      const k = normalizeSymbol(d.symbol);
+      if (!by.has(k)) return;
+      const at = by.get(k);
+      if (at > 0) d.fetchedAt = at; else delete d.fetchedAt;
+    });
   } catch (_) {}
 }
 function commitMarketData(type, items) {
@@ -65322,7 +65341,7 @@ async function _fetchStocksFallbackFC2() {
     const json = await res.json();
     const data = (json?.snapshot ?? [])
       .filter(p => Number.isFinite(p.price))
-      .map(p => ({ symbol: p.symbol, name: p.symbol, price: p.price, change24h: p.change24h ?? null }));
+      .map(p => ({ symbol: p.symbol, name: p.symbol, price: p.price, change24h: p.change24h ?? null, asOf: _aurixSnapAsOf(p) }));
     if (data.length) { _fc2FallbackCache.data = data; _fc2FallbackCache.ts = now; }
     return data.length ? data : null;
   } catch { return null; }
@@ -65348,7 +65367,7 @@ async function _fetchSymbolSnapshotFC2(symbol) {
     // Sólo la cotización EXACTA de este listado (ver `_aurixListingQuoteOk`).
     const p = (json?.snapshot ?? []).find(x => Number.isFinite(x.price) && _aurixListingQuoteOk(x, symbol));
     if (!p) return null;
-    const rec = { price: Number(p.price), change24h: p.change24h ?? null, currency: p.currency || null, ts: now };
+    const rec = { price: Number(p.price), change24h: p.change24h ?? null, currency: p.currency || null, ts: now, asOf: _aurixSnapAsOf(p) };
     _fc2SymbolCache.set(symbol, rec);
     return rec;
   } catch { return null; }
@@ -65375,14 +65394,14 @@ async function getUnifiedMarketPrice(symbol) {
   if (IS_DEV) console.log('[FC2] fallback triggered for', symbol);
   const data  = exactOnly ? null : await _fetchStocksFallbackFC2();
   const found = data && data.find(d => normalizeSymbol(d.symbol) === norm);
-  if (found?.price > 0) return { price: Number(found.price), change24h: found.change24h ?? null, asOf: _fc2FallbackCache.ts || 0 };
+  if (found?.price > 0) return { price: Number(found.price), change24h: found.change24h ?? null, asOf: Number(found.asOf) || 0 };
 
   // 3. SPEC 56 — the symbol is not in the curated universe (e.g. a UCITS fund's 0P* code).
   //    Query the asset's OWN symbol directly via /snapshot — parity with the add-time path
   //    (resolveSymbolQuote). This is what unfreezes funds: the refresh loop now asks the
   //    backend for the exact symbol instead of searching a fixed batch it can never contain.
   const direct = await _fetchSymbolSnapshotFC2(symbol);
-  if (direct?.price > 0) return { price: direct.price, change24h: direct.change24h ?? null, currency: direct.currency || null, asOf: direct.ts || 0 };
+  if (direct?.price > 0) return { price: direct.price, change24h: direct.change24h ?? null, currency: direct.currency || null, asOf: Number(direct.asOf) || 0 };
 
   return null;
 }
@@ -71231,7 +71250,7 @@ async function _refreshCrypto() {
 
     if (!items.length) return;
     _setCryptoData(items);
-    _aurixStampFetched('crypto', items.filter(x => x.price_change_percentage_24h != null && Number.isFinite(Number(x.price_change_percentage_24h))).map(x => x.symbol));
+    _aurixStampFetched('crypto', CRYPTO_IDS.map(c => priceBy.get(c.symbol)).filter(Boolean));
     MARKET_RUNTIME.providers.coingecko = { successAt: Date.now(), latencyMs: Date.now() - t0, healthy: true };
     MARKET_RUNTIME.lastSuccessAt = Date.now();
     MARKET_RUNTIME.health = 'healthy';
@@ -71272,7 +71291,7 @@ async function _refreshStocks() {
       return;
     }
     _setStocksData(data);
-    _aurixStampFetched('stock', data.filter(d => d.price != null && d.change24h != null && Number.isFinite(Number(d.change24h))).map(d => d.symbol));
+    _aurixStampFetched('stock', snap.filter(p => p && Number.isFinite(p.price)));
     MARKET_CACHE['stocks'] = [...MARKET_DATA];
     MARKET_RUNTIME.providers.stocksApi = { successAt: Date.now(), latencyMs: Date.now() - t0, healthy: true };
     MARKET_RUNTIME.lastSuccessAt = Date.now();
@@ -71336,7 +71355,7 @@ async function _refreshGeneric(tab, symbols, fallbackMap, title) {
     const safeResults = results.filter(item => item && item.symbol);
     if (commitMarketData(type, safeResults)) {
       _dedupeMarketData();
-      _aurixStampFetched(type, symbols.filter(sym => { const h = snapshotMap.get(normalizeSymbol(sym)); return h && Number.isFinite(h.change24h); }));
+      _aurixStampFetched(type, symbols.map(sym => snapshotMap.get(normalizeSymbol(sym))).filter(Boolean));
       MARKET_CACHE[tab] = [...MARKET_DATA];
       MARKET_RUNTIME.lastSuccessAt = Date.now();
       MARKET_RUNTIME.health = 'healthy';

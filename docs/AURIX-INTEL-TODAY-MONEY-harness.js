@@ -76,10 +76,17 @@ ok('el registro es sólo de memoria (nunca persistido)', /const _aurixQuoteFresh
 ok('los dos caminos de precio sellan con `asOf` del proveedor', /_aurixQuoteSeal\(a, d\.usd_24h_change, d\.asOf\);/.test(app) && /_aurixQuoteSeal\(a, m\.change24h, m\.asOf\);/.test(app) && !/_aurixQuoteFreshAt\[String\(a\.id\)\] = Date\.now\(\)/.test(app));
 ok('el importe caduca en pantalla (data-until) y Hoy se repinta sólo cuando llega la cotización de SU activo', /intv944-money\[data-until\]/.test(app) && /data-wait-asset=/.test(app) && !/_aurixQuoteFreshGen/.test(app));
 {
-  const M = { Number, String, Set, Date, MARKET_DATA: [{ symbol: 'BTC', type: 'crypto' }, { symbol: 'BTC', type: 'etf' }, { symbol: 'ETH', type: 'crypto', fetchedAt: 5 }], normalizeSymbol: x => String(x || '').toUpperCase() };
-  vm.createContext(M); vm.runInContext(fnSrc('_aurixStampFetched') + '\nthis.F = _aurixStampFetched;', M);
-  M.F('crypto', ['btc']);
-  ok('el sello por fila marca SÓLO las filas de ese mercado que trajeron variación (ETH conserva la suya)', M.MARKET_DATA[0].fetchedAt > 1e12 && M.MARKET_DATA[1].fetchedAt === undefined && M.MARKET_DATA[2].fetchedAt === 5);
+  // v948 · la fecha es la del SERVIDOR (`timestamp`), y lo caducado (`stale`) nunca es fresco.
+  const T0 = Date.now() - 120e3;
+  const M = { Number, String, Set, Map, Date, Math, MARKET_DATA: [{ symbol: 'BTC', type: 'crypto' }, { symbol: 'BTC', type: 'etf' }, { symbol: 'ETH', type: 'crypto', fetchedAt: 5 }, { symbol: 'SOL', type: 'crypto', fetchedAt: 9 }],
+    normalizeSymbol: x => String(x || '').toUpperCase() };
+  vm.createContext(M); vm.runInContext(fnSrc('_aurixSnapAsOf') + '\n' + fnSrc('_aurixStampFetched') + '\nthis.F = _aurixStampFetched; this.A = _aurixSnapAsOf;', M);
+  M.F('crypto', [{ symbol: 'btc', change24h: -2.4, timestamp: T0 }, { symbol: 'SOL', change24h: 1, timestamp: T0 - 4 * 3600e3, stale: true }]);
+  ok('el sello por fila marca SÓLO las filas de ese mercado que trajeron variación (ETH conserva la suya)', M.MARKET_DATA[1].fetchedAt === undefined && M.MARKET_DATA[2].fetchedAt === 5);
+  ok('la fecha sellada es la del SERVIDOR, no la de llegada al cliente', M.MARKET_DATA[0].fetchedAt === T0);
+  ok('una fila que el servidor sirve CADUCADA (stale) borra el sello anterior: nunca cuenta como fresca', M.MARKET_DATA[3].fetchedAt === undefined);
+  ok('sin timestamp o con stale ⇒ fecha 0; un reloj de servidor adelantado se recorta a ahora',
+    M.A({ change24h: 1 }) === 0 && M.A({ timestamp: T0, stale: true }) === 0 && M.A({ timestamp: Date.now() + 3600e3 }) <= Date.now() + 5);
 }
 ok('ES y EN declaran la frase', /intv944_today_money: m => `Con tu posición actual, equivale a ≈ \$\{m\}\.`/.test(app) && /intv944_today_money: m => `On your current holding, that's ≈ \$\{m\}\.`/.test(app));
 
