@@ -35422,3 +35422,54 @@ body.aurix-skeleton #totalValue.skeleton::after { display: none; }   /* una sola
 
 /* v944 · el movimiento en dinero sobre la posición actual: mismo cuerpo que el peso, cifra legible. */
 .intv51-weight .intv944-money { color: rgba(225,232,248,0.78); font-variant-numeric: tabular-nums; white-space: normal; }
+
+
+/* ══ v948 · SECCIONES RECONOCIBLES (founder 28-12: «al hacer scroll lo veo todo igual») ══════════
+   Cada sección abre con su icono en un cuadro tintado y un título de verdad (16 px, sin
+   mayúsculas) en vez del rótulo de 12,5 px en mayúsculas idéntico en todas. El hero conserva su
+   rótulo pequeño (lo protagoniza el orbe) y la pregunta, el suyo. Sólo presentación. */
+.aurix-intcc > .intcc-card:not(.intcc-m-hero):not(.intcc-hero) > .intcc-card-title,
+.aurix-intcc > .intcc-card:not(.intcc-m-hero):not(.intcc-hero) > header > .intcc-card-title,
+.aurix-intcc > .intcc-card:not(.intcc-m-hero):not(.intcc-hero) .intcc-card-head > .intcc-card-title {
+  display: flex; align-items: center; gap: 11px;
+  margin: 0 0 16px; font-size: 16px; font-weight: 650; letter-spacing: -0.005em; text-transform: none;
+  line-height: 1.25; color: var(--text-bright, #eef3ff);
+}
+.aurix-intcc > .intcc-card:not(.intcc-m-hero):not(.intcc-hero) > .intcc-card-title::before,
+.aurix-intcc > .intcc-card:not(.intcc-m-hero):not(.intcc-hero) > header > .intcc-card-title::before,
+.aurix-intcc > .intcc-card:not(.intcc-m-hero):not(.intcc-hero) .intcc-card-head > .intcc-card-title::before {
+  content: ''; flex: 0 0 30px; width: 30px; height: 30px; margin: 0; top: 0; border-radius: 9px; opacity: 1;
+  background: rgba(77,141,255,0.13) var(--ic, url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%239fc2ff' stroke-width='1.8'%3E%3Ccircle cx='12' cy='12' r='7.5'/%3E%3Ccircle cx='12' cy='12' r='2.2'/%3E%3C/svg%3E")) center / 17px 17px no-repeat;
+  box-shadow: inset 0 0 0 1px rgba(120,165,255,0.24); animation: none;
+}
+.aurix-intcc .intcc-m-health { --ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%239fc2ff' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 12h4l2-5 4 10 2-5h6'/%3E%3C/svg%3E"); }
+.aurix-intcc .intcc-drivers { --ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%239fc2ff' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 6h10M4 12h16M4 18h7'/%3E%3C/svg%3E"); }
+.aurix-intcc .intcc-explore { --ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%239fc2ff' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='8.5'/%3E%3Cpath d='M15.5 8.5l-2 5-5 2 2-5z'/%3E%3C/svg%3E"); }
+.aurix-intcc .intcc-timeline { --ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%239fc2ff' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.5 17l5-5 4 3 7-8'/%3E%3Cpath d='M15 7h4.5v4.5'/%3E%3C/svg%3E"); }
+.aurix-intcc .intcc-watch { --ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%239fc2ff' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M13 3L5 13.5h6L10 21l8-10.5h-6z'/%3E%3C/svg%3E"); }
+.aurix-intcc .intv21-scen { --ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%239fc2ff' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 7h9M17 7h3M4 17h3M11 17h9'/%3E%3Ccircle cx='15' cy='7' r='2'/%3E%3Ccircle cx='9' cy='17' r='2'/%3E%3C/svg%3E"); }
+.aurix-intcc .intcc-radar { --ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%239fc2ff' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3l8.5 6.2-3.2 10H6.7L3.5 9.2z'/%3E%3Cpath d='M12 8.5l3.6 2.6-1.4 4.2H9.8l-1.4-4.2z'/%3E%3C/svg%3E"); }
+.aurix-intcc .intv23-rec { --ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%239fc2ff' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 4h8v5a4 4 0 0 1-8 0z'/%3E%3Cpath d='M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8.5 20h7'/%3E%3C/svg%3E"); }
+.aurix-intcc .intv4-changed { --ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%239fc2ff' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 12a8 8 0 0 1-14 5.3M4 12a8 8 0 0 1 14-5.3'/%3E%3Cpath d='M18 3.5v3.5h-3.5M6 20.5V17h3.5'/%3E%3C/svg%3E"); }
+.aurix-intcc .intv4-discovery,
+.aurix-intcc .intv9-disc { --ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%239fc2ff' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3.5l1.8 5 5 1.8-5 1.8-1.8 5-1.8-5-5-1.8 5-1.8z'/%3E%3Cpath d='M18.5 15.5l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7z'/%3E%3C/svg%3E"); }
+.aurix-intcc .intv21-log { --ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%239fc2ff' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 4.5h11a3 3 0 0 1 3 3v12H8a3 3 0 0 1-3-3z'/%3E%3Cpath d='M9 9h6M9 13h6'/%3E%3C/svg%3E"); }
+@media (max-width: 640px) {
+  /* Ritmo al hacer scroll: más separación entre secciones. */
+  .aurix-intcc { gap: 18px; }
+}
+@media (max-width: 767px) {
+  /* Aire en la frase principal: margen, interlineado y distancia con el orbe (su halo pide ~19 px). */
+  .aurix-intv21 .intcc-m-hero { padding-top: 20px; padding-bottom: 20px; column-gap: 20px; }
+  .aurix-intv21 .intcc-m-hero .intcc-card-title { margin: 0 0 12px; }
+  .aurix-intv21 .intcc-m-hero-title { line-height: 1.32; letter-spacing: -0.01em; }
+  .aurix-intv21 .intcc-m-hero .intv21-tags { margin-top: 16px; }
+}
+@media (min-width: 641px) and (max-width: 1023px) {
+  /* Tableta: la columna de Inteligencia es estrecha junto a Salud y el orbe; una etiqueta larga
+     pasa a dos líneas en vez de cortarse con «…». */
+  .aurix-intv21 .intcc-hero .intv21-tag-go { white-space: normal; text-overflow: clip; text-align: left; height: auto; min-height: 32px; padding-top: 6px; padding-bottom: 6px; line-height: 1.25; }
+  /* El titular necesita el ancho: orbe más contenido y cifra algo menor (6 líneas → 4). */
+  .aurix-intv21 .intcc-hero-orb-wrap .intcc-orb { width: 76px; height: 76px; }
+  .aurix-intv21 .intcc-hero-title { font-size: 23px; line-height: 1.22; }
+}
