@@ -1,0 +1,112 @@
+<!doctype html>
+<!-- generado: herramientas -->
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rebalancear una cartera de varias posiciones | Aurix</title>
+<meta name="description" content="Compara el reparto de hasta diez posiciones con el peso que eliges para cada una: qué está fuera de tu banda de tolerancia, cuánto mover si redistribuyes y…"><link rel="canonical" href="https://aurixsystem.io/herramientas/calculadoras/rebalanceo-varias-posiciones/">
+
+<meta name="theme-color" content="#080e19"><link rel="icon" href="/icon.svg" type="image/svg+xml">
+<meta property="og:site_name" content="Aurix"><meta property="og:title" content="¿Cuánto mover para volver a tu reparto?"><meta property="og:description" content="Compara el reparto de hasta diez posiciones con el peso que eliges para cada una: qué está fuera de tu banda de tolerancia, cuánto mover si redistribuyes y…">
+<meta property="og:url" content="https://aurixsystem.io/herramientas/calculadoras/rebalanceo-varias-posiciones/"><meta property="og:type" content="website"><meta property="og:image" content="https://aurixsystem.io/og-aurix-v3-es.png"><meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="/herramientas/assets/recursos.css">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebApplication","@id":"https://aurixsystem.io/herramientas/calculadoras/rebalanceo-varias-posiciones/","url":"https://aurixsystem.io/herramientas/calculadoras/rebalanceo-varias-posiciones/","name":"¿Cuánto mover para volver a tu reparto?","description":"Compara el reparto de hasta diez posiciones con el peso que eliges para cada una: qué está fuera de tu banda de tolerancia, cuánto mover si redistribuyes y…","inLanguage":"es","applicationCategory":"FinanceApplication","operatingSystem":"Web","offers":{"@type":"Offer","price":"0","priceCurrency":"EUR"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Aurix","item":"https://aurixsystem.io/"},{"@type":"ListItem","position":2,"name":"Herramientas","item":"https://aurixsystem.io/herramientas/"},{"@type":"ListItem","position":3,"name":"Calculadoras","item":"https://aurixsystem.io/herramientas/#calculadoras"},{"@type":"ListItem","position":4,"name":"¿Cuánto mover para volver a tu reparto?","item":"https://aurixsystem.io/herramientas/calculadoras/rebalanceo-varias-posiciones/"}]}]}</script>
+<script defer src="/_vercel/insights/script.js"></script>
+</head>
+<body><a class="skip" href="#contenido">Saltar al contenido</a>
+<header><div class="wrap top"><a class="brand" href="/" aria-label="Aurix, página principal">AURIX</a><nav class="top-r" aria-label="Principal"><a href="/herramientas/">Herramientas financieras</a><a class="top-cta" href="/herramientas/ir/rebalanceo-varias-posiciones/">Probar Aurix</a></nav></div></header>
+<main id="contenido" class="wrap"><div class="intro"><nav class="crumbs" aria-label="Ruta de navegación"><a href="/">Aurix</a><span aria-hidden="true">/</span><a href="/herramientas/">Herramientas</a><span aria-hidden="true">/</span><a href="/herramientas/#calculadoras">Calculadoras</a><span aria-hidden="true">/</span><span aria-current="page">¿Cuánto mover para volver a tu reparto?</span></nav><h1>¿Cuánto mover para volver a tu reparto?</h1><p class="lead">Compara el reparto de hasta diez posiciones con el peso que eliges para cada una: qué está fuera de tu banda de tolerancia, cuánto mover si redistribuyes y cómo repartir una aportación sin vender.</p></div>
+<section class="panel calc bk tb" id="tabla" aria-labelledby="calc-titulo" style="--tb-cols:minmax(0,1.5fr) minmax(0,1fr) minmax(0,1fr) 5.6rem">
+<div class="calc-head"><h2 id="calc-titulo">Haz tus cuentas</h2><p class="small">Ejemplo: cuatro posiciones con objetivo 50/30/10/10 y banda de ±5 puntos. Cambia los datos o añade hasta diez.</p></div>
+<div class="datos"><p class="paso"><span>1</span>Tus posiciones y tu reparto objetivo</p>
+<div class="fields tb-extras"><div class="control"><div class="lab"><label for="tb-modo">Modo</label><details class="help"><summary aria-label="Qué significa: Modo"><span aria-hidden="true">?</span></summary><p>Redistribuir: vendes de unas posiciones y compras en otras; el total no cambia. Solo aportar: no vendes nada y repartes dinero nuevo.</p></details></div><select id="tb-modo"><option selected>Redistribuir lo que tengo</option><option>Solo aportar</option></select></div><div class="control"><div class="lab"><label for="tb-aportacion">Aportación (solo aportar)</label></div><div class="inp"><input type="text" id="tb-aportacion" inputmode="decimal" autocomplete="off" spellcheck="false" value="1000"><span class="u">€</span></div></div><div class="control"><div class="lab"><label for="tb-banda">Banda de tolerancia</label><details class="help"><summary aria-label="Qué significa: Banda de tolerancia"><span aria-hidden="true">?</span></summary><p>Cuántos puntos dejas que se aleje cada peso de su objetivo antes de considerarlo fuera. Lo eliges tú.</p></details></div><div class="inp"><input type="text" id="tb-banda" inputmode="decimal" autocomplete="off" spellcheck="false" value="5"><span class="u">puntos</span></div></div></div>
+<div class="tb-cab" aria-hidden="true"><span>Posición</span><span>Valor actual</span><span>Peso objetivo (%)</span><span></span></div>
+<div data-filas><div class="tb-fila" data-fila-pos><label class="tb-c"><span>Posición</span><input type="text" data-k="nombre" autocomplete="off" spellcheck="false" value="Fondo global" placeholder="Nombre"></label><label class="tb-c"><span>Valor actual</span><input type="text" data-k="valor" inputmode="decimal" autocomplete="off" spellcheck="false" value="5200"></label><label class="tb-c"><span>Peso objetivo (%)</span><input type="text" data-k="objetivo" inputmode="decimal" autocomplete="off" spellcheck="false" value="50"></label><button type="button" class="bk-quitar" data-quitar hidden aria-label="Quitar posición 1">Quitar</button></div><div class="tb-fila" data-fila-pos><label class="tb-c"><span>Posición</span><input type="text" data-k="nombre" autocomplete="off" spellcheck="false" value="Bonos" placeholder="Nombre"></label><label class="tb-c"><span>Valor actual</span><input type="text" data-k="valor" inputmode="decimal" autocomplete="off" spellcheck="false" value="2300"></label><label class="tb-c"><span>Peso objetivo (%)</span><input type="text" data-k="objetivo" inputmode="decimal" autocomplete="off" spellcheck="false" value="30"></label><button type="button" class="bk-quitar" data-quitar hidden aria-label="Quitar posición 2">Quitar</button></div><div class="tb-fila" data-fila-pos><label class="tb-c"><span>Posición</span><input type="text" data-k="nombre" autocomplete="off" spellcheck="false" value="Emergentes" placeholder="Nombre"></label><label class="tb-c"><span>Valor actual</span><input type="text" data-k="valor" inputmode="decimal" autocomplete="off" spellcheck="false" value="1500"></label><label class="tb-c"><span>Peso objetivo (%)</span><input type="text" data-k="objetivo" inputmode="decimal" autocomplete="off" spellcheck="false" value="10"></label><button type="button" class="bk-quitar" data-quitar hidden aria-label="Quitar posición 3">Quitar</button></div><div class="tb-fila" data-fila-pos><label class="tb-c"><span>Posición</span><input type="text" data-k="nombre" autocomplete="off" spellcheck="false" value="Oro" placeholder="Nombre"></label><label class="tb-c"><span>Valor actual</span><input type="text" data-k="valor" inputmode="decimal" autocomplete="off" spellcheck="false" value="1000"></label><label class="tb-c"><span>Peso objetivo (%)</span><input type="text" data-k="objetivo" inputmode="decimal" autocomplete="off" spellcheck="false" value="10"></label><button type="button" class="bk-quitar" data-quitar hidden aria-label="Quitar posición 4">Quitar</button></div></div>
+<template data-fila><div class="tb-fila" data-fila-pos><label class="tb-c"><span>Posición</span><input type="text" data-k="nombre" autocomplete="off" spellcheck="false" value="" placeholder="Nombre"></label><label class="tb-c"><span>Valor actual</span><input type="text" data-k="valor" inputmode="decimal" autocomplete="off" spellcheck="false" value=""></label><label class="tb-c"><span>Peso objetivo (%)</span><input type="text" data-k="objetivo" inputmode="decimal" autocomplete="off" spellcheck="false" value=""></label><button type="button" class="bk-quitar" data-quitar hidden aria-label="Quitar posición">Quitar</button></div></template>
+<div class="actions bk-acciones"><button type="button" class="bk-mas" data-anadir hidden>Añadir posición</button><button type="button" class="bk-vaciar" data-ejemplo hidden>Restaurar ejemplo</button></div>
+<p class="small" data-sin-js>Activa JavaScript para añadir filas y recalcular.</p></div>
+<div class="salida" aria-live="polite" aria-atomic="true"><p class="paso"><span>2</span>Tu resultado</p>
+<p class="small supuestos">Supuestos: todas las posiciones en la misma moneda; los pesos objetivo suman 100 % y los eliges tú. Sin cotizaciones, compras mínimas, gastos ni impuestos.</p>
+<div class="veredicto neutro" data-veredicto><span class="v-pre">Dinero a mover para volver a tu reparto</span><strong class="v-titulo">700,00 €</strong><span class="v-detalle">Fuera de tu banda: Bonos. Se vende de unas y se compra en otras; el total no cambia.</span></div>
+<div class="res"><div data-res><dl><div><dt>Valor de la cartera</dt><dd>10.000,00 €</dd></div><div><dt>Banda de tolerancia</dt><dd>±5 puntos</dd></div></dl><div class="scroll"><table><thead><tr><th scope="col">Posición</th><th scope="col">Peso actual</th><th scope="col">Objetivo</th><th scope="col">Desviación</th><th scope="col">Ajuste</th></tr></thead><tbody><tr><td data-label="Posición">Fondo global</td><td data-label="Peso actual">52,00 %</td><td data-label="Objetivo">50,00 %</td><td data-label="Desviación">+2,00 p. p.</td><td data-label="Ajuste">−200,00 €</td></tr><tr class="fuera"><td data-label="Posición">Bonos</td><td data-label="Peso actual">23,00 %</td><td data-label="Objetivo">30,00 %</td><td data-label="Desviación">−7,00 p. p.</td><td data-label="Ajuste">+700,00 €</td></tr><tr><td data-label="Posición">Emergentes</td><td data-label="Peso actual">15,00 %</td><td data-label="Objetivo">10,00 %</td><td data-label="Desviación">+5,00 p. p.</td><td data-label="Ajuste">−500,00 €</td></tr><tr><td data-label="Posición">Oro</td><td data-label="Peso actual">10,00 %</td><td data-label="Objetivo">10,00 %</td><td data-label="Desviación">0,00 p. p.</td><td data-label="Ajuste">0,00 €</td></tr></tbody></table></div><p class="small">Las filas marcadas superan la banda. Ajuste positivo = comprar; negativo = vender.</p></div><p role="status"></p>
+<p class="small">Los datos se procesan en este dispositivo y no se envían a Aurix.</p></div></div>
+<noscript>El resultado corresponde a los datos del ejemplo. Activa JavaScript para modificarlos.</noscript></section>
+<section class="panel continua" aria-label="Siguiente cálculo"><p class="eyebrow">Siguiente cálculo</p><p><a class="action" href="/herramientas/calculadoras/concentracion-cartera/">¿Cuánto dependes de tus cinco mayores posiciones? →</a></p></section>
+<section class="cta-aurix" aria-labelledby="cta-t"><div class="cta-txt"><p class="eyebrow">Aurix</p><h2 id="cta-t">Ahora, con tu cartera real</h2><p>Añade tus inversiones y Aurix te dice cómo está repartido tu dinero y de qué posiciones depende. Gratis.</p><a data-cta="tarjeta" class="cta-btn" href="/herramientas/ir/rebalanceo-varias-posiciones/">Ver mi reparto <span aria-hidden="true">→</span></a></div><figure class="cta-img"><img src="/assets/hero-dashboard-v3-full-es.jpg" srcset="/assets/hero-dashboard-v3-full-es.jpg 1x, /assets/hero-dashboard-v3-full-es-2x.jpg 2x" width="1248" height="406" alt="Panel de Aurix con un patrimonio de ejemplo" loading="lazy" decoding="async"><figcaption>Datos de ejemplo</figcaption></figure></section>
+<section class="how"><h2>Cómo se calcula</h2><p>Peso actual = valor de la posición ÷ valor total. Desviación = peso actual − peso objetivo, en puntos. Una posición está fuera de la banda si su desviación, en valor absoluto, supera la tolerancia que eliges. Redistribuir: el valor objetivo de cada posición es el total por su peso objetivo; el ajuste es la diferencia y el total no cambia. Solo aportar: la aportación va primero a las posiciones más por debajo de su objetivo, en proporción a sus pesos, hasta igualarlas, sin vender nada; la aportación mínima para llegar exactamente es el mayor valor ÷ peso objetivo menos el total. Ejemplo: 5.200, 2.300, 1.500 y 1.000 con objetivos 50/30/10/10 y banda de ±5 puntos: la segunda (23 % frente a 30 %) está fuera. Redistribuir exige mover 700. Con 1.000 nuevos y sin vender, 866,67 van a la segunda, 77,78 a la primera y 55,55 a la cuarta. Harían falta 5.000 para llegar exactamente. Sin cotizaciones, compras mínimas, gastos ni impuestos. La banda y los pesos los eliges tú: no es una recomendación.</p></section>
+<section class="source"><h2>Fuentes y alcance</h2><p><a href="https://www.finra.org/investors/insights/rebalancing-portfolio">FINRA · Rebalancear tu cartera</a></p><p class="small">Equipo Aurix · Edición del 28 de diciembre de 2026. Información educativa. <a href="/herramientas/metodologia/">Consulta la metodología</a>.</p></section>
+<section><h2>Recursos relacionados</h2><ul class="cards"><li data-terminos="Inversión Compara el reparto de dos posiciones con el peso que tú elijas: cuánto mover si redistribuyes lo que tienes, o cómo repartir una aportación para acercarte sin vender."><a href="/herramientas/calculadoras/rebalanceo-dos-activos/"><small>Todos los países · Inversión</small>Rebalancear una cartera con aportaciones o sin ellas</a></li>
+<li data-terminos="Inversión ¿Cuánto depende tu cartera de unas pocas posiciones? Mira lo que pesan las cinco mayores, a cuántas posiciones iguales equivale tu reparto y, si quieres, cuánto tienes en cada divisa."><a href="/herramientas/calculadoras/concentracion-cartera/"><small>Todos los países · Inversión</small>Concentración de tu cartera: las cinco mayores y por divisa</a></li>
+<li data-terminos="Inversión Calcula qué porcentaje de tu cartera representa una inversión y cuánto cambiaría el total si solo esa inversión subiera o bajara."><a href="/herramientas/calculadoras/peso-inversion-cartera/"><small>Todos los países · Inversión</small>Peso de una inversión en tu cartera</a></li></ul></section>
+</main>
+<footer><div class="wrap"><a class="brand" href="/">AURIX</a><a href="/herramientas/metodologia/">Metodología y fuentes</a><a href="https://app.aurixsystem.io/privacy.html?lang=es">Privacidad</a><a href="https://app.aurixsystem.io/support.html?lang=es">Contacto</a></div></footer>
+<script type="module">
+document.documentElement.dataset.medir = '/herramientas/r/rebalanceo-varias-posiciones/';
+import {activarTabla} from '/herramientas/assets/tabla.mjs';
+activarTabla({"fila":"Posición","max":10,"columnas":[{"k":"nombre","nombre":"Posición","tipo":"texto"},{"k":"valor","nombre":"Valor actual","tipo":"num"},{"k":"objetivo","nombre":"Peso objetivo (%)","tipo":"num"}],"extras":[{"k":"modo"},{"k":"aportacion"},{"k":"banda"}]}, function rebalanceoN(filas, x, h) {
+  if (filas.length < 2) throw new Error('Escribe al menos dos posiciones.');
+  if (filas.length > 10) throw new Error('Admite hasta 10 posiciones.');
+  const pos = filas.map((f, i) => {
+    const n = 'la fila ' + (i + 1);
+    const nombre = String(f.nombre || '').trim() || 'Posición ' + (i + 1);
+    const v = h.num(f.valor, 'el valor de ' + n), w = h.num(f.objetivo, 'el peso objetivo de ' + n, {max: 100});
+    if (v === null || w === null) throw new Error('Completa el valor y el peso objetivo de ' + n + '.');
+    return {nombre, v, w: w / 100};
+  });
+  const sumaW = pos.reduce((s, p) => s + p.w, 0);
+  if (Math.abs(sumaW - 1) > 1e-6) throw new Error('Los pesos objetivo deben sumar 100 %. Ahora suman ' + h.pct(sumaW * 100) + '.');
+  const banda = h.num(x.banda, 'la banda de tolerancia', {max: 50}) ?? 0;
+  const c = x.modo === 'Solo aportar' ? (h.num(x.aportacion, 'la aportación') ?? 0) : 0;
+  const V = pos.reduce((s, p) => s + p.v, 0), T = V + c;
+  if (!(T > 0)) throw new Error('Escribe el valor de las posiciones o la aportación.');
+  const fuera = pos.filter(p => V > 0 && Math.abs(100 * p.v / V - 100 * p.w) > banda + 1e-9);
+  let mov;
+  if (x.modo === 'Solo aportar') {
+    // Llenado por niveles: la aportación va a las posiciones más por debajo de su objetivo, sin vender nada.
+    const minimo = pos.some(p => p.w === 0 && p.v > 0) ? Infinity : Math.max(0, ...pos.filter(p => p.w > 0).map(p => p.v / p.w)) - V;
+    let reparto;
+    if (c >= minimo) reparto = pos.map(p => T * p.w - p.v);
+    else {
+      const activos = pos.filter(p => p.w > 0).sort((a, b) => a.v / a.w - b.v / b.w);
+      let nivel = 0, resto = c, pesoActivo = 0;
+      for (let i = 0; i < activos.length; i++) {
+        pesoActivo += activos[i].w;
+        const techo = i + 1 < activos.length ? activos[i + 1].v / activos[i + 1].w : Infinity;
+        const base = activos[i].v / activos[i].w, desde = Math.max(nivel, base);
+        const coste = (techo - desde) * pesoActivo;
+        nivel = desde;
+        if (coste >= resto) { nivel += resto / pesoActivo; resto = 0; break; }
+        nivel = techo; resto -= coste;
+      }
+      reparto = pos.map(p => p.w > 0 ? Math.max(0, nivel * p.w - p.v) : 0);
+    }
+    mov = h.centimos(reparto.map(r => Math.max(0, r)), c);
+    const finales = pos.map((p, i) => p.v + mov[i]);
+    const maxDesv = Math.max(...pos.map((p, i) => Math.abs(100 * finales[i] / T - 100 * p.w)));
+    return {
+      pre: 'Desviación máxima tras aportar', titulo: h.cifra(maxDesv) + ' puntos',
+      detalle: c >= minimo ? 'Con ' + h.dinero(c) + ' llegas a tu reparto sin vender.' : 'Sin vender, ' + h.dinero(c) + ' te acercan; para llegar harían falta ' + (Number.isFinite(minimo) ? h.dinero(Math.ceil(minimo * 100) / 100) : 'ventas') + '.',
+      datos: [['Valor de la cartera antes de aportar', h.dinero(V)], ['Aportación', h.dinero(c)],
+        ['Aportación mínima para llegar sin vender', Number.isFinite(minimo) ? h.dinero(Math.ceil(minimo * 100) / 100) : 'No se puede: una posición con objetivo 0 % tiene valor'],
+        ['Posiciones fuera de tu banda antes de aportar', fuera.length + ' de ' + pos.length]],
+      tabla: {cab: ['Posición', 'Peso actual', 'Objetivo', 'Aportar', 'Peso tras aportar'],
+        filas: pos.map((p, i) => ({clase: fuera.includes(p) ? 'fuera' : '', celdas: [p.nombre, V > 0 ? h.pct(100 * p.v / V) : '—', h.pct(100 * p.w), h.dinero(mov[i]), h.pct(100 * finales[i] / T)]}))},
+      notas: ['Banda de tolerancia: ±' + h.cifra(banda) + ' puntos. Las filas marcadas estaban fuera antes de aportar.'],
+    };
+  }
+  mov = pos.map(p => T * p.w - p.v);
+  const aMover = mov.filter(m => m > 0).reduce((s, m) => s + m, 0);
+  return {
+    pre: 'Dinero a mover para volver a tu reparto', titulo: h.dinero(aMover),
+    detalle: (fuera.length ? 'Fuera de tu banda: ' + fuera.map(p => p.nombre).join(', ') + '.' : 'Todas las posiciones están dentro de tu banda.') + ' Se vende de unas y se compra en otras; el total no cambia.',
+    datos: [['Valor de la cartera', h.dinero(V)], ['Banda de tolerancia', '±' + h.cifra(banda) + ' puntos']],
+    tabla: {cab: ['Posición', 'Peso actual', 'Objetivo', 'Desviación', 'Ajuste'],
+      filas: pos.map((p, i) => ({clase: fuera.includes(p) ? 'fuera' : '', celdas: [p.nombre, h.pct(100 * p.v / V), h.pct(100 * p.w), h.pp(100 * p.v / V - 100 * p.w), h.dineroSigno(mov[i])]}))},
+    notas: ['Las filas marcadas superan la banda. Ajuste positivo = comprar; negativo = vender.'],
+  };
+});
+document.querySelectorAll('[data-cta]').forEach(a => a.addEventListener('click', () => window.va?.('event', { name: 'cta_aurix', data: { recurso: location.pathname, lugar: a.dataset.cta } })));
+</script>
+<script>/* Org. 10 · si la imagen de la tarjeta no carga, la tarjeta se queda en una columna (sin marco vacío) */document.querySelectorAll('.cta-img img').forEach(function(i){var f=function(){var c=i.closest('.cta-aurix');if(c)c.classList.add('sin-img')};i.addEventListener('error',f);if(i.complete&&i.getAttribute('src')&&!i.naturalWidth&&i.offsetParent)f()});</script>
+<script>/* AUR-008 · la campaña de origen (utm_*) acompaña a los enlaces internos sin guardarse en el dispositivo */(function(){try{var q=new URLSearchParams(location.search),p=[];['utm_source','utm_medium','utm_campaign','utm_content'].forEach(function(n){var r=String(q.get(n)||'');if(/[@:/]/.test(r))return;var v=r.toLowerCase().replace(/[^a-z0-9_-]/g,'').slice(0,40);if(v)p.push(n+'='+v)});if(!p.length)return;document.querySelectorAll('a[href^="/"]').forEach(function(a){var h=a.getAttribute('href');a.setAttribute('href',h+(h.indexOf('?')<0?'?':'&')+p.join('&'))})}catch(e){}})();</script>
+</body></html>

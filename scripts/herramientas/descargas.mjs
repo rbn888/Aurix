@@ -62,3 +62,16 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   writeFileSync(destino + 'cierre-mensual-cartera.csv', '﻿' + csv);
   console.log('Descargas de la Intervención 10 escritas.');
 }
+
+// ── Diario de decisiones de inversión (plantilla sin macros) ────────────────────────────────────────────────────────
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  const cab = ['Fecha', 'Decisión', 'Activo', 'Importe', 'Por qué', 'Qué espero', 'Qué me haría cambiar de opinión', 'Revisar el', 'Días hasta revisar', 'Qué pasó', 'Qué aprendí'];
+  const ej = ['2026-12-28', 'Aportar', 'Fondo global (ejemplo)', 500, 'Acercarme al 60 % en acciones sin vender', 'Mantener el reparto a 5 años', 'Si necesito el dinero antes de 3 años', '2027-06-28'];
+  const filas = [cab.map(B), [...ej.slice(0, 3).map(t => ({t})), {v: ej[3], s: 2}, ...ej.slice(4, 7).map(t => ({t})), {t: ej[7]}, {f: 'IF(H2="","",DATEVALUE(H2)-TODAY())'}, null, null]];
+  for (let r = 3; r <= 101; r++) filas.push([null, null, null, null, null, null, null, null, {f: `IF(H${r}="","",DATEVALUE(H${r})-TODAY())`}, null, null]);
+  filas.push([], ['Decisión: comprar, vender, aportar, retirar o mantener. Escribe las fechas como AAAA-MM-DD. Datos de la fila 2: ficticios.'],
+    ['Al revisar, completa «Qué pasó» y «Qué aprendí» sin cambiar lo que escribiste el primer día.']);
+  writeFileSync(destino + 'diario-decisiones-inversion.xlsx', libro([{nombre: 'Diario', anchos: [12, 12, 24, 12, 34, 28, 34, 12, 12, 28, 28], filas}]));
+  const q = v => '"' + String(v).replace(/"/g, '""') + '"';
+  writeFileSync(destino + 'diario-decisiones-inversion.csv', '﻿' + [cab.filter(c => c !== 'Días hasta revisar').map(q).join(','), [...ej, '', ''].map(q).join(',')].join('\r\n') + '\r\n');
+}
