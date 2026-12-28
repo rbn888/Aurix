@@ -48,6 +48,8 @@ ok('C.3 el modelo es uno: mismos pesos y colores en los dos idiomas', JSON.strin
 ok('C.4 preguntas: «¿Y si el oro subiera un 10 %?» y «What if gold rose by 10%?»',
   es.MODEL.es.q('el oro', 10).join(' ') === '¿Y si el oro subiera un 10 %?' && en.MODEL.en.q('gold', 10).join(' ') === 'What if gold rose by 10%?');
 ok('C.5 detalle: «Peso del oro · 18 %»', es.MODEL.es.detail(2, 18) === 'Peso del oro · 18 %');
+ok('C.7 las lecturas que rotan salen del modelo (51 % ⇒ 10,2 %; Bitcoin −30 % ⇒ 6,6 %; oro +10 % ⇒ 1,8 %)', (() => { const r = es.MODEL.es.reads().map(plain).join(' | '); return r.includes('10,2 %') && r.includes('6,6 %') && r.includes('1,8 %') && es.MODEL.es.reads().length === 5; })());
+ok('C.6 lectura de inversor: la caída del 20 % se traduce con el MISMO modelo (Apple 5,8 %, oro 3,6 %)', plain(es.MODEL.es.insight).includes('perdería un 5,8 %') && plain(es.MODEL.es.share('El oro', 18)) === 'El oro pesa el 18 % del valor: una caída del 20 % restaría un 3,6 % a la cartera.' && plain(en.MODEL.en.share('Gold', 18)) === 'Gold is 18% of the value: a 20% drop would take 3.6% off the portfolio.');
 
 console.log('\nD · HTML inicial (/ y /en/)');
 const ES = read('landing/index.html'), EN = read('landing/en/index.html');
@@ -56,7 +58,7 @@ for (const [lang, h] of [['es', ES], ['en', EN]]) {
     h.includes(`<link rel="canonical" href="https://aurixsystem.io/${lang === 'en' ? 'en/' : ''}">`) &&
     h.includes('hreflang="es" href="https://aurixsystem.io/"') && h.includes('hreflang="en" href="https://aurixsystem.io/en/"') && h.includes('hreflang="x-default" href="https://aurixsystem.io/"'));
   ok(`D.${lang} un solo H1 y sin noindex`, (h.match(/<h1[\s>]/g) || []).length === 1 && !/name="robots"[^>]*noindex/.test(h));
-  ok(`D.${lang} la cifra inicial (69) y el resumen están en el HTML`, /id="share">69</.test(h) && h.includes(lang === 'es' ? 'Apple y Bitcoin suman más de la mitad de la cartera.' : 'Apple and Bitcoin account for more than half of the portfolio.'));
+  ok(`D.${lang} la cifra inicial (69) y el resumen están en el HTML`, /id="share">69</.test(h) && plain(h).includes(lang === 'es' ? 'El 69 % está en tres posiciones. Si Apple cayera un 20 %, la cartera perdería un 5,8 %.' : '69% sits in three positions. If Apple fell 20%, the portfolio would lose 5.8%.'));
   ok(`D.${lang} estado inicial del escenario: Apple +10 % ⇒ 10.290`, h.includes(lang === 'es' ? 'Una cartera de 10.000 € subiría a 10.290 €.' : 'A €10,000 portfolio would rise to €10,290.'));
   ok(`D.${lang} descripción textual del anillo`, /<figcaption class="sr" id="ringDesc"/.test(h));
   ok(`D.${lang} sin promesas de rentabilidad ni «Cartera de ejemplo»`, !/rentabilidad garantizada|guaranteed return|Cartera de ejemplo|Selecciona una posición|Sin conectar tu banco/i.test(h));

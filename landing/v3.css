@@ -61,7 +61,9 @@ header.wrap{display:flex;align-items:center;justify-content:space-between;height
 .legend button:before{content:'';background:var(--dot);height:8px;width:8px;border-radius:50%;box-shadow:0 0 10px var(--dot);flex:none}
 .legend button[aria-pressed=true],.tabs button[aria-pressed=true]{border-color:#9dd6ff99;background:#23518b66;color:#fff}
 .legend button:active,.tabs button:active{transform:scale(.97)}
-#insight{font-size:15px;margin:22px auto 0;max-width:410px;min-height:1.65em;color:#b8cce6;text-wrap:balance}
+#insight{font-size:15px;margin:22px auto 0;max-width:410px;min-height:3.3em;color:#b8cce6;text-wrap:balance;transition:opacity .6s ease,transform .6s ease,text-shadow 1.4s ease}
+#insight.fade{opacity:0;transform:translateY(4px)}
+#insight.glow{text-shadow:0 0 18px rgba(148,202,255,.45),0 0 2px rgba(214,236,255,.35)}
 #arcs g{transition:opacity .28s}
 .arc{animation:draw 1.3s cubic-bezier(.15,.7,.2,1) both}
 .orb{transform-origin:250px 250px;animation:orbit 2.8s ease-out forwards}
@@ -161,7 +163,7 @@ footer .foot-legal,footer .foot-social{font-size:13px;color:#8fa3c0}
   .legend,.lab .tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;max-width:415px;margin-inline:auto}
   .lab .tabs{max-width:none}
   .legend button,.tabs button{justify-content:center;padding:9px 0}
-  #insight{max-width:35ch;margin:18px auto 0;min-height:3.2em}
+  #insight{max-width:35ch;margin:18px auto 0;min-height:3.3em}
   .band{padding:24px 0}
   .band ul{justify-content:center;gap:14px 26px}
   #effect{font-size:16px}
@@ -200,7 +202,7 @@ footer .foot-legal,footer .foot-social{font-size:13px;color:#8fa3c0}
   .core span{font-size:9px;letter-spacing:1.7px}
   .core small{font-size:12px}
   .core svg{width:20px;height:16px}
-  #insight{font-size:14px;max-width:30ch;min-height:3.3em}
+  #insight{font-size:14px;max-width:32ch;min-height:4.95em}
   .band{padding:22px 0}
   .band ul{gap:10px 20px;font-size:13px}
   .v3 h2{font-size:clamp(30px,8.5vw,39px)}

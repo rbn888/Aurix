@@ -7,9 +7,12 @@
    ============================================================ */
 (function () {
   'use strict';
-  var BASE = 10000, TOTAL = 69;
+  var BASE = 10000, TOTAL = 69, DROP = 20, MODEL_W = [29, 22, 18];
+  var L = document.documentElement.lang === 'en' ? 'en' : 'es';
+  var MINUS = '\u2212', NBSP = '\u00a0';
+  function num(x) { return Math.abs(x).toLocaleString(L === 'en' ? 'en-GB' : 'es-ES', { maximumFractionDigits: 2, useGrouping: true }); }
   var MODEL = {
-    weights: [29, 22, 18],
+    weights: MODEL_W,
     colors: ['#86caff', '#918cff', '#f1cb85'],
     es: {
       name: ['Apple', 'Bitcoin', 'Oro'],
@@ -17,8 +20,17 @@
       subjCap: ['Apple', 'Bitcoin', 'El oro'],
       in: ['en Apple', 'en Bitcoin', 'en oro'],
       what: 'en tres inversiones',
-      insight: 'Apple y Bitcoin suman más de la mitad de la cartera.',
-      share: function (s, w) { return s + ' representa ' + w + ' € de cada 100 € invertidos.'; },
+      // Lectura de inversor: no «cuánto pesa» (eso ya lo dice el anillo) sino qué supone ese peso ante una caída.
+      insight: 'El ' + TOTAL + NBSP + '% está en tres posiciones. Si' + NBSP + 'Apple cayera un ' + DROP + NBSP + '%, la cartera perdería un ' + num(MODEL_W[0] * DROP / 100) + NBSP + '%.',
+      share: function (s, w) { return s + ' pesa el ' + w + NBSP + '% del valor: una caída del ' + DROP + NBSP + '% restaría un ' + num(w * DROP / 100) + NBSP + '% a la cartera.'; },
+      // Lecturas que rotan bajo el anillo: todas salen del modelo (pesos × variación), ninguna cifra es inventada.
+      reads: function () { var w = MODEL_W; return [
+        'El ' + TOTAL + NBSP + '% está en tres posiciones. Si' + NBSP + 'Apple cayera un ' + DROP + NBSP + '%, la cartera perdería un ' + num(w[0] * DROP / 100) + NBSP + '%.',
+        'Apple y Bitcoin suman el ' + (w[0] + w[1]) + NBSP + '%: si ambos cayeran un ' + DROP + NBSP + '%, la cartera perdería un ' + num((w[0] + w[1]) * DROP / 100) + NBSP + '%.',
+        'Bitcoin pesa el ' + w[1] + NBSP + '%: una caída del 30' + NBSP + '% restaría un ' + num(w[1] * 30 / 100) + NBSP + '% a la cartera.',
+        'Si el oro subiera un 10' + NBSP + '% y lo demás no se moviera, la cartera ganaría un ' + num(w[2] * 10 / 100) + NBSP + '%.',
+        'La liquidez también cuenta: Aurix separa lo disponible de lo invertido.'
+      ]; },
       q: function (s, p) { return p === 0 ? ['¿Y si', s, 'no cambiara?'] : ['¿Y si', s, (p > 0 ? 'subiera' : 'bajara') + ' un ' + Math.abs(p) + ' %?']; },
       effect: function (p, v) { return 'Una cartera de ' + money(BASE) + (p === 0 ? ' mantendría su valor.' : ' ' + (v > 0 ? 'subiría' : 'bajaría') + ' a ' + money(BASE * (1 + v / 100)) + '.'); },
       detail: function (i, w) { return (i === 2 ? 'Peso del oro' : 'Peso de ' + MODEL.es.name[i]) + ' · ' + w + ' %'; },
@@ -30,19 +42,23 @@
       subjCap: ['Apple', 'Bitcoin', 'Gold'],
       in: ['in Apple', 'in Bitcoin', 'in gold'],
       what: 'in three investments',
-      insight: 'Apple and Bitcoin account for more than half of the portfolio.',
-      share: function (s, w) { return s + ' represents ' + money(w) + ' of every ' + money(100) + ' invested.'; },
+      insight: TOTAL + '% sits in three positions. If' + NBSP + 'Apple fell ' + DROP + '%, the portfolio would lose ' + num(MODEL_W[0] * DROP / 100) + '%.',
+      share: function (s, w) { return s + ' is ' + w + '% of the value: a ' + DROP + '% drop would take ' + num(w * DROP / 100) + '% off the portfolio.'; },
+      reads: function () { var w = MODEL_W; return [
+        TOTAL + '% sits in three positions. If' + NBSP + 'Apple fell ' + DROP + '%, the portfolio would lose ' + num(w[0] * DROP / 100) + '%.',
+        'Apple and Bitcoin add up to ' + (w[0] + w[1]) + '%. If both fell ' + DROP + '% at once, the portfolio would lose ' + num((w[0] + w[1]) * DROP / 100) + '%.',
+        'Bitcoin is ' + w[1] + '%: a 30% drop would take ' + num(w[1] * 30 / 100) + '% off the whole portfolio.',
+        'If gold rose 10% and nothing else moved, the portfolio would gain ' + num(w[2] * 10 / 100) + '%.',
+        'Cash counts too: Aurix keeps money you can use apart from money that is invested.'
+      ]; },
       q: function (s, p) { return p === 0 ? ['What if', s, 'stayed flat?'] : ['What if', s, (p > 0 ? 'rose' : 'fell') + ' by ' + Math.abs(p) + '%?']; },
       effect: function (p, v) { return 'A ' + money(BASE) + ' portfolio would ' + (p === 0 ? 'keep its value.' : (v > 0 ? 'rise' : 'fall') + ' to ' + money(BASE * (1 + v / 100)) + '.'); },
       detail: function (i, w) { return MODEL.en.name[i] + ' weight · ' + w + '%'; },
       status: function (s, p, v) { return p === 0 ? 'If ' + s + ' stays flat, the portfolio stays at ' + money(BASE) + '.' : 'If ' + s + ' ' + (p > 0 ? 'rises' : 'falls') + ' by ' + Math.abs(p) + '%, the portfolio changes ' + pct(v) + ' to ' + money(BASE * (1 + v / 100)) + '.'; }
     }
   };
-  var L = document.documentElement.lang === 'en' ? 'en' : 'es';
   var T = MODEL[L];
-  var MINUS = '−', NBSP = ' ';
   // Formatos por idioma: «2,9 %» y «10.290 €» en español; «2.9%» y «€10,290» en inglés. Cero sin signo.
-  function num(x) { return Math.abs(x).toLocaleString(L === 'en' ? 'en-GB' : 'es-ES', { maximumFractionDigits: 2, useGrouping: true }); }
   function pct(x) { var s = x > 0 ? '+' : x < 0 ? MINUS : ''; return s + num(x) + (L === 'en' ? '%' : NBSP + '%'); }
   function money(x) {
     var n = Math.round(x).toLocaleString(L === 'en' ? 'en-GB' : 'de-DE', { maximumFractionDigits: 0 });
@@ -55,7 +71,7 @@
   var $ = function (s) { return document.querySelector(s); };
   var slider = $('#slider'), legend = $('#legend'), tabs = $('#tabs');
   if (!slider || !legend || !tabs) return;
-  var cur = 0, sel = -1;
+  var cur = 0, sel = -1, READS = T.reads(), readIdx = 0;
   var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   // Marcas decorativas del anillo (el HTML trae ya los tres arcos).
@@ -70,7 +86,7 @@
     var p = +slider.value, w = MODEL.weights[cur], v = p * w / 100;
     $('#share').innerHTML = (sel < 0 ? TOTAL : MODEL.weights[sel]) + '<i>' + (L === 'en' ? '%' : NBSP + '%') + '</i>';
     $('#what').textContent = sel < 0 ? T.what : T.in[sel];
-    var info = sel < 0 ? T.insight : T.share(T.subjCap[sel], MODEL.weights[sel]);
+    var info = sel < 0 ? READS[readIdx] : T.share(T.subjCap[sel], MODEL.weights[sel]);
     if ($('#insight').textContent !== info) $('#insight').textContent = info;
     for (var i = 0; i < 3; i++) {
       legend.children[i].setAttribute('aria-pressed', String(i === sel));
@@ -108,6 +124,25 @@
   });
   slider.addEventListener('input', function () { render(true); });
   render(false);
+
+  // Lecturas rotativas: cada 6 s, fundido de 600 ms con un resplandor muy sutil. Se paran mientras la persona mira el
+  // anillo (ratón o foco dentro), si elige un activo (se queda su lectura), con la pestaña oculta o con movimiento
+  // reducido. La rotación no se anuncia a los lectores de pantalla; un cambio pedido por la persona, sí.
+  var ins = $('#insight'), dial = document.querySelector('.dial'), hold = false, rotTimer = 0;
+  ins.setAttribute('aria-live', 'off');
+  function next() {
+    if (hold || sel >= 0 || document.hidden) return;
+    ins.classList.add('fade');
+    setTimeout(function () { readIdx = (readIdx + 1) % READS.length; ins.textContent = READS[readIdx]; ins.classList.remove('fade'); ins.classList.add('glow'); setTimeout(function () { ins.classList.remove('glow'); }, 1400); }, 600);
+  }
+  if (!reduce && READS.length > 1) {
+    rotTimer = setInterval(next, 6000);
+    if (dial) {
+      dial.addEventListener('mouseenter', function () { hold = true; }); dial.addEventListener('mouseleave', function () { hold = false; });
+      dial.addEventListener('focusin', function () { hold = true; }); dial.addEventListener('focusout', function () { hold = false; });
+    }
+  }
+  legend.addEventListener('click', function () { ins.setAttribute('aria-live', 'polite'); setTimeout(function () { ins.setAttribute('aria-live', 'off'); }, 1500); }, true);
 
   // Menú móvil: botón nativo, Escape cierra y devuelve el foco, se cierra al elegir un enlace o pulsar fuera.
   var menu = $('#menu'), nav = $('#nav');
