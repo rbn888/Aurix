@@ -77,10 +77,12 @@ const FAMILIAS = {
 const PRESTAMOS = /hipotec|prestamo|credito|coche|renting|revolving|bola-de-nieve|alquil|vivienda|tae-prestamo|tcea|cat-credito|cae-credito|cuotas-sin|ratio-endeudamiento|plan-pagar-deudas|limites-tae|tir-vs-tin|diferencia-tin|convertir-(tin|tna|tea)|tasa-mensual|itp-|refinanciacion|precalificacion|que-es-ter/;
 const familiaDe = slug => ['a','b','c'].find(f => FAMILIAS[f].has(slug)) || (PRESTAMOS.test(slug) ? 'd' : 'e');
 const CTA = {
-  a: ['Convierte este cálculo en tu plan', 'Guárdalo en Aurix, ajústalo cuando cambien tus números y síguelo mes a mes. Prueba Premium 30 días y cancela cuando quieras.', 'Guardar mi plan'],
+  // A08-03 · «guardar» sólo donde hay un guardado real: los planes y préstamos se guardan en Workspace, que es Premium,
+  // y las cifras de la página pública no viajan a la app. Se dice así.
+  a: ['Lleva tu plan a Workspace', 'Con Premium creas tu plan con tus números, lo guardas en tu cuenta y lo ajustas cuando cambien. Prueba Premium 30 días y cancela cuando quieras.', 'Conocer Workspace'],
   b: ['Ahora, con tu cartera real', 'Añade tus inversiones y Aurix te dice cómo está repartido tu dinero y de qué posiciones depende. Gratis.', 'Ver mi reparto'],
   c: ['Sigue tu patrimonio sin hojas de cálculo', 'Aurix actualiza los precios y construye tu historial desde el día que añades tus inversiones. Gratis.', 'Empezar gratis'],
-  d: ['Guarda tu préstamo y tenlo a mano', 'Compara escenarios y vuelve a él cuando lo necesites. Prueba Premium 30 días y cancela cuando quieras.', 'Guardar en Aurix'],
+  d: ['Organiza tus préstamos en Workspace', 'Con Premium guardas tus préstamos en tu cuenta y comparas escenarios cuando quieras. Las cifras de esta página se quedan aquí. Prueba Premium 30 días y cancela cuando quieras.', 'Conocer Workspace'],
   e: ['Todo tu patrimonio, en un solo sitio', 'Acciones, ETF, fondos, cripto, inmuebles y liquidez, con precios actualizados. Gratis para empezar.', 'Crear cuenta gratis']
 };
 // Los enlaces a la app pasan por /herramientas/ir/<slug>/: una página mínima que cuenta el clic (pageview, gratis en Vercel Hobby) y redirige con la atribución intacta.
@@ -200,7 +202,7 @@ const PILOTOS = {
     titulo: '¿Qué porcentaje de tu cartera representa una inversión?',
     resumen: '¿Cuánto de tu dinero depende de una sola inversión? Calcula su peso en tu cartera y cuánto cambiaría el total si solo esa inversión subiera o bajara.',
     supuestos: 'Supuestos del cálculo: la cartera completa ya incluye esta inversión y los dos importes están en la misma moneda. La variación es un supuesto: solo cambia esta inversión y el resto se mantiene igual. El peso describe el reparto de hoy; el cambio en dinero es lo que movería el supuesto, no una previsión.',
-    cta: 'Ver mi cartera en Aurix',
+    cta: 'Ver el reparto de mi cartera',
     edicion: '22 de diciembre de 2026',
   },
   // AUR-032 · Intervención 6 · sexta herramienta (después de Peso).
@@ -208,7 +210,7 @@ const PILOTOS = {
     tituloSeo: 'Comparar el coste total de dos préstamos | Aurix',
     titulo: '¿Qué préstamo cuesta menos en total?',
     supuestos: 'Supuestos: las dos ofertas te dan el mismo importe y tienen cuotas constantes. Cada gasto pagado aparte se suma una sola vez (si un seguro ya va dentro de la cuota, no lo repitas). El resultado es un coste en dinero, no una tasa anual.',
-    cta: 'Guardar y comparar mis préstamos',
+    cta: 'Conocer Préstamos en Workspace',
     edicion: '22 de diciembre de 2026',
   },
   // AUR-034 · cierre mensual y exposición indirecta.
@@ -216,7 +218,7 @@ const PILOTOS = {
     titulo: '¿Cuánto aportaste y cuánto cambió tu cartera?',
     tituloSeo: 'Cierre mensual de cartera: aportaciones y cambio de valor | Aurix',
     supuestos: 'Supuestos: mismas cuentas y mismas fechas al empezar y al acabar el mes. Solo cuentan como aportaciones o retiradas el dinero que entra o sale de tu patrimonio; los traspasos entre tus cuentas no se anotan. No es una tasa de rentabilidad.',
-    cta: 'Revisar la evolución de mi patrimonio',
+    cta: 'Seguir mi cartera desde hoy',
     edicion: '22 de diciembre de 2026',
   },
   'exposicion-indirecta': {
@@ -239,7 +241,12 @@ const PILOTOS = {
     tituloSeo: 'Calculadora de depósito a plazo fijo en Perú | Aurix',
     titulo: 'Calculadora de depósito a plazo fijo en Perú',
     resumen: '¿Cuánto recibirías al vencimiento? Calcula el capital, los intereses y el total de un depósito a plazo fijo en soles con la TEA o TREA y los días del plazo. También sirve para estimar los intereses de tu cuenta CTS.',
-    cta: 'Ver cómo organizar mis inversiones',
+    // A08-03 · primero la utilidad gratuita siguiente (el calendario admite soles); la cuenta, aparte.
+    cta: 'Organizar mis vencimientos', ctaHref: hub + 'plantillas/calendario-vencimientos/',
+  },
+  // A08-03 · un botón de financiación no aterriza en inversiones: primero el comparador público (admite COP).
+  'cuota-credito-vehiculo-colombia': {
+    cta: 'Comparar otra oferta', ctaHref: hub + 'comparar/coste-total-dos-prestamos/',
   },
   'calcular-cuatro-por-mil': {
     tituloSeo: 'Calculadora del 4x1000 en Colombia | Aurix',
@@ -294,7 +301,7 @@ function calculadora(p, ctaUrl) {
 <fieldset disabled aria-labelledby="calc-titulo"><div class="fields">${campos}${cambioMoneda}</div>${masCampos}</fieldset></div>
 <div class="salida" aria-live="polite" aria-atomic="true"><p class="paso"><span>2</span>${d?'Qué te conviene':'Tu resultado'}</p>${PILOTOS[p.slug]?.supuestos?'<p class="small supuestos">'+esc(PILOTOS[p.slug].supuestos)+'</p>':''}
 <div class="veredicto${d?'':' neutro'}" data-veredicto><span class="v-pre">${esc(principal.pre)}</span><strong class="v-titulo">${esc(principal.titulo)}</strong><span class="v-detalle">${esc(principal.detalle)}</span></div>
-<div class="res">${opciones}<dl>${dl}</dl><p role="status"></p>${d?'<p class="small nota">Resultado orientativo, según los supuestos de «Cómo se calcula».</p>':''}<a data-cta="resultado" class="micro" href="${esc(ctaUrl)}">${esc(PILOTOS[p.slug]?.cta || 'Ver cómo encaja en mi patrimonio')} <span aria-hidden="true">→</span></a></div></div>
+<div class="res">${opciones}<dl>${dl}</dl><p role="status"></p>${d?'<p class="small nota">Resultado orientativo, según los supuestos de «Cómo se calcula».</p>':''}<a data-cta="resultado" class="micro" href="${esc(PILOTOS[p.slug]?.ctaHref || ctaUrl)}">${esc(PILOTOS[p.slug]?.cta || 'Ver cómo encaja en mi patrimonio')} <span aria-hidden="true">→</span></a></div></div>
 <noscript>El resultado corresponde a los datos del ejemplo. Activa JavaScript para modificarlos.</noscript></section>`;
 }
 // AUR-034 · campo de fecha: la fórmula recibe días desde 1970-01-01 (UTC), igual en el HTML inicial y en el navegador.

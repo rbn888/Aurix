@@ -296,6 +296,7 @@
     }
     .beta-access-label { color: #fff; font-size: 20px; font-weight: 800; letter-spacing: -0.01em; text-transform: none; }
     .beta-hint { color: rgba(214,224,245,.76); font-size: 13.5px; line-height: 1.5; max-width: 320px; margin-left: auto; margin-right: auto; }
+    .lg-context { margin-top: -24px; color: rgba(214,224,245,.92); }
     .auth-field-label { display: block; align-self: stretch; text-align: left; font-size: 12.5px; font-weight: 600; color: rgba(214,224,245,.78); margin: 4px 0 -2px; }
     .auth-input { background: rgba(255,255,255,.035); border-color: rgba(120,160,255,.22); color: #fff; min-height: 48px; font-size: 16px; }
     .auth-input:focus { border-color: rgba(120,170,255,.7); box-shadow: 0 0 0 3px rgba(74,130,240,.18); }
@@ -343,6 +344,8 @@
            convertirse en denegación de servicio para quien sí tiene derecho a entrar. -->
       <div class="beta-access-label" data-i18n="lg.publicAccess">Bienvenido a Aurix</div>
       <p class="beta-hint" data-i18n="lg.publicHint">Todo tu patrimonio, en una sola visión. Entra o crea tu cuenta con tu correo: te enviaremos un código, sin contraseñas.</p>
+      <!-- A08-03 · Contexto del recurso de origen: lo rellena `_lgContext()` sólo para recursos de una lista cerrada. -->
+      <p class="beta-hint lg-context" id="lgContext" hidden></p>
 
       <!-- Invite gate — oculto por defecto; `_applyPrivateBetaGate()` lo muestra si hace falta. -->
       <div class="invite-section" style="display:none">
@@ -541,7 +544,7 @@
     // redirect breaker / pending-login state, or corrupt Supabase auth storage. These are read-only
     // diagnostics + narrowly-scoped self-heal. They NEVER touch portfolio / holdings / chart / history
     // data and NEVER log a secret. app.js already exposes aurixClearAuthRedirectState for the app page.
-    var AURIX_LOGIN_BUILD = 507;   // bumped ONLY when login.html changes (see version.json.loginhtml)
+    var AURIX_LOGIN_BUILD = 508;   // bumped ONLY when login.html changes (see version.json.loginhtml)
     function _storageAvailable() {
       try { var k = '__aurix_probe__'; localStorage.setItem(k, '1'); localStorage.removeItem(k); return true; } catch (_) { return false; }
     }
@@ -677,6 +680,28 @@
         if (q.has('intent') || q.has('plan')) { q.delete('intent'); q.delete('plan'); const r = q.toString(); history.replaceState(history.state, '', location.pathname + (r ? '?' + r : '') + location.hash); }
       } catch (_) {}
     })();
+
+    // A08-03 · DEL CÁLCULO AL REGISTRO SIN PERDER EL CONTEXTO. Quien llega desde una herramienta pública
+    // (`utm_source=herramientas` o `via=herramientas`, y `from` en la lista cerrada de abajo) ve una frase que
+    // explica qué podrá hacer en Aurix. Sólo textos que reflejan funciones reales: sin texto libre de la URL,
+    // sin importes, sin guardar nada en el dispositivo. Sin `from` conocido no se muestra nada y el alta sigue igual.
+    const _LG_CONTEXT = {
+      'peso-inversion-cartera': { es: 'Añade tus inversiones y comprueba cuánto representa cada una.', en: 'Add your investments and see how much each one represents.' },
+      'cierre-mensual-cartera': { es: 'Tu historial en Aurix empieza cuando añades tus inversiones.', en: 'Your history in Aurix starts when you add your investments.' },
+      'coste-total-dos-prestamos': { es: 'Podrás organizar tus préstamos en Workspace Premium. Las cifras del comparador se quedan en esta página.', en: 'You can organise your loans in Workspace Premium. The comparison figures stay on that page.' }
+    };
+    function _lgContext() {
+      try {
+        const q = new URLSearchParams(location.search), el = document.getElementById('lgContext');
+        if (!el || !(q.get('utm_source') === 'herramientas' || q.get('via') === 'herramientas')) return;
+        const c = Object.prototype.hasOwnProperty.call(_LG_CONTEXT, q.get('from')) ? _LG_CONTEXT[q.get('from')] : null;
+        if (!c) return;
+        el.textContent = c[LOGIN_LANG] || c.es;
+        el.hidden = false;
+      } catch (_) {}
+    }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', _lgContext); else _lgContext();
+    window.addEventListener('aurix:login-lang', _lgContext);
 
     // ── AURIX-AFFILIATES-V1 · TOQUES DE RECOMENDACIÓN DESDE LA LANDING ──────────
     // Llegan como `?aref=<code>-<seg36>.…` (los arma `refEncode` de landing/app.js),
