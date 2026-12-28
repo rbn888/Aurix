@@ -36,7 +36,6 @@ header.wrap{display:flex;align-items:center;justify-content:space-between;height
 #waves{position:absolute;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none;mask-image:linear-gradient(90deg,transparent 12%,#000 85%);-webkit-mask-image:linear-gradient(90deg,transparent 12%,#000 85%)}
 .hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:4%;align-items:center;padding:clamp(48px,5vw,82px) 0 clamp(56px,6vw,92px)}
 .eyebrow{display:flex;align-items:center;gap:12px;color:#9ccfff;font-size:12px;letter-spacing:2.4px;font-weight:700;text-transform:uppercase}
-.eyebrow:before{content:'';width:27px;height:1px;background:#80c8ff;box-shadow:0 0 8px #2b8aff}
 .v3 h1,.v3 h2{letter-spacing:-.061em;line-height:1.07;text-wrap:balance}
 .v3 h1{font-size:clamp(52px,5.63vw,83px);margin:28px 0;text-wrap:wrap}
 .v3 em{font-style:normal;color:var(--blue);background:linear-gradient(105deg,#d9f3ff 4%,#7dbbff 74%,#839df7);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
@@ -152,7 +151,6 @@ footer .foot-legal,footer .foot-social{font-size:13px;color:#8fa3c0}
   .hero{padding:48px 0 56px;gap:14px;text-align:center}
   .lead{margin:auto;max-width:34ch}
   .copy .eyebrow,.cta{justify-content:center}
-  .copy .eyebrow:before{display:none}
   .eyebrow{font-size:11px;letter-spacing:1.9px}
   .v3 h1{font-size:clamp(40px,9vw,62px);margin:20px 0}
   .cta{margin:26px 0 0}
