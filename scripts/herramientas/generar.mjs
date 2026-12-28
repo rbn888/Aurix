@@ -535,7 +535,7 @@ function listado(lista, pais) {
   const navegacion = Object.entries(paises).filter(([codigo])=>catalogo.some(p=>p.pais===codigo)).map(([codigo,nombre])=>enlace('/'+codigo.toLowerCase()+'/',nombre)).join('');
   // A12.1 · el buscador va primero (visible sin desplazarse, también en móvil). Reserva su sitio desde el HTML para no
   // empujar la página al activarse; sin JavaScript no se muestra. Mientras se busca, se apartan los bloques de entrada.
-  const buscador = '<noscript><style>.find{display:none}</style></noscript><div class="find" data-espera><label for="busqueda">Buscar en este catálogo</label><input type="search" id="busqueda" placeholder="Hipoteca, interés compuesto, dividendos…" autocomplete="off"><p role="status" id="coincidencias"></p></div>';
+  const buscador = '<noscript><style>.find{display:none}</style></noscript><div class="find" data-espera><label for="busqueda">Buscar en este catálogo</label><input type="search" id="busqueda" placeholder="Hipoteca, dividendos…" autocomplete="off"><p role="status" id="coincidencias"></p></div>';
   const secciones = Object.entries(tipos).filter(([clave])=>grupos.has(clave)).map(([clave,nombre])=>{
     const recursos = grupos.get(clave).sort((a,b)=>a.titulo.localeCompare(b.titulo,'es'));
     return '<section id="'+clave+'" data-listado><h2>'+nombre+'</h2>'+tarjetas(recursos)+'</section>';

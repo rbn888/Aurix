@@ -286,7 +286,7 @@ conversorIndice('AR', ['E6'], 'UVA', '23/11/2026', 2206.78, fuentes.bcra,
 
 agregar('AR', ['I10'], 'rendimiento-cedears-pesos-dolares', 'Rendimiento de CEDEARs en pesos y dólares', 'Inversión',
   'Compará el retorno de tu operación en pesos con el resultado medido al tipo de cambio CCL de cada fecha.',
-  'Ingresá precios en pesos por certificado y cantidad de CEDEARs. Restá costos de venta y sumá costos de compra. Cada flujo en pesos se convierte a dólares al CCL de su propia fecha. El ejemplo corresponde a una compra y una venta sin dividendos, canjes ni cambios de ratio entre fechas.', fuentes.cedear,
+  'Ingresá precios en pesos por certificado y cantidad de CEDEARs. Al importe de venta restale sus costos; al importe de compra sumale los suyos. Cada flujo en pesos se convierte a dólares al CCL de su propia fecha. El ejemplo corresponde a una compra y una venta sin dividendos, canjes ni cambios de ratio entre fechas.', fuentes.cedear,
   [plazo('Cantidad de CEDEARs', 10, 1e8), dinero('Precio de compra por CEDEAR en ARS', 18000, 0.01), dinero('Precio de venta por CEDEAR en ARS', 22000, 0.01), valor('CCL de compra en ARS por USD', 1200), valor('CCL de venta en ARS por USD', 1400), dinero('Costos totales de compra en ARS', 500), dinero('Costos totales de venta en ARS', 600)],
   (cantidad, compra, venta, cambioInicial, cambioFinal, comisionCompra, comisionVenta) => {
     const inicial = compra * cantidad + comisionCompra;

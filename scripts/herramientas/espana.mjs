@@ -170,7 +170,7 @@ ficha(['P3','D5','G11'],'coche-financiado-o-contado','Comprar un coche financiad
 
 ficha(['P4','G12'],'coche-segun-sueldo','Qué coche puedo permitirme según mi sueldo',deuda,
   'Convierte tu presupuesto mensual de transporte en un precio orientativo después de reservar dinero para usar el coche.',
-  'Se calcula el margen para la cuota como el menor entre el presupuesto para el coche después de gastos de uso y el ingreso que queda tras los demás compromisos. Ese pago se convierte en capital de préstamo y se suma a la entrada. Introduce importes que dejen margen para gastos imprevistos.',
+  'Se toma el menor entre el presupuesto para el coche y el ingreso que queda tras los demás compromisos, y se le restan los gastos de uso: lo que queda es el margen para la cuota. Ese pago se convierte en capital de préstamo y se suma a la entrada. Introduce importes que dejen margen para gastos imprevistos.',
   fuentes.presupuesto,[dinero('Sueldo neto mensual (€)',2000),dinero('Otros compromisos y gastos mensuales (€)',1400),dinero('Presupuesto total mensual para el coche (€)',400),dinero('Seguro, mantenimiento y uso al mes (€)',150),dinero('Entrada disponible (€)',4000),tasa('TIN del préstamo (%)',7),mesesPrestamo],
   (sueldo,otros,presupuesto,uso,entrada,tin,n) => {
     const disponible=Math.max(0,Math.min(presupuesto,sueldo-otros)-uso), financiable=disponible/cuota(1,tin/1200,n);
@@ -189,7 +189,7 @@ ficha(['P5','D8'],'coche-electrico-o-gasolina','Coche eléctrico o de gasolina p
 
 ficha(['P6','D7'],'renting-o-compra','Renting o compra de coche a igualdad de plazo',deuda,
   'Compara el coste mensual equivalente de comprar y revender el coche con el de contratar un renting.',
-  'En la compra descontamos el valor futuro de venta y sumamos los gastos de propiedad. En el renting sumamos entrada, cuotas y extras previstos. Utiliza el mismo kilometraje. Incluye en cada oferta todo lo que varíe entre alternativas, como seguro, franquicia, ruedas, intereses o exceso de kilómetros.',
+  'En la compra restamos del precio el valor de reventa estimado, sin actualizarlo, y sumamos los gastos de propiedad. En el renting sumamos entrada, cuotas y extras previstos. Utiliza el mismo kilometraje. Incluye en cada oferta todo lo que varíe entre alternativas, como seguro, franquicia, ruedas, intereses o exceso de kilómetros.',
   ['Banco de España · El renting para particulares','https://clientebancario.bde.es/pcb/es/blog/el-renting--una-opcion-tambien-para-particulares.html'],
   [plazo('Meses de uso',48,240),dinero('Precio de compra (€)',24000),dinero('Valor de reventa estimado (€)',12500),dinero('Gastos totales de propiedad durante el plazo (€)',4500),dinero('Entrada del renting (€)',0),dinero('Cuota mensual del renting, IVA incluido (€)',350),dinero('Extras totales del renting (€)',500)],
   (n,compra,reventa,propiedad,entrada,pago,extras) => {
