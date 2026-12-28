@@ -105,6 +105,11 @@ const READ = `(function(){
   var health = pick('.intcc-hero-score') || pick('.intcc-m-health');
   var ht = health ? health.querySelector('.intcc-hero-health-label, .intcc-card-title') : null;
   var rt = radar ? radar.querySelector('.intcc-card-title') : null;
+  // RE-DECIDIDO (v948): en escritorio Salud vive en el HERO y lleva su rótulo pequeño; en móvil es una
+  // sección y lleva cabecera. Se compara con el título de SU nivel: el rótulo de Inteligencia del hero
+  // (escritorio) o la cabecera del Radar (móvil).
+  var heroLbl = document.querySelector('.intcc-hero .intcc-hero-intel-label, .intcc-hero .intcc-card-title:not(.intcc-hero-health-label)');
+  var peerT = (ht && ht.closest('.intcc-hero')) ? heroLbl : rt;
   var sty = function(e){ if(!e) return null; var c=getComputedStyle(e), b=getComputedStyle(e,'::before'); return [c.fontFamily,c.fontSize,c.fontWeight,c.letterSpacing,c.textTransform,c.color,b.width,b.backgroundColor].join('|'); };
   var strip = function(e){ if(!e) return ''; var c=e.cloneNode(true); c.querySelectorAll('.intcc-hero-score, [data-review-pending]').forEach(function(x){ x.removeAttribute('data-review-pending'); }); var s=c.querySelector('.intcc-hero-score'); if(s) s.remove(); return c.innerHTML.replace(/\\s+/g,' '); };
   var hash = function(s){ var h=0; for (var i=0;i<s.length;i++) h=(h*31+s.charCodeAt(i))>>>0; return h; };
@@ -118,7 +123,7 @@ const READ = `(function(){
     healthText: txt(health), healthVal: health ? txt(health.querySelector('.intcc-score-val')) : null,
     healthBadge: txt(document.querySelector('.intcc-health-badge')), healthState: health ? (health.closest('[data-health-state]')||health).getAttribute('data-health-state') : null,
     healthMetric: !!document.querySelector('.intv17-health-metric'),
-    healthTitle: txt(ht), healthTitleStyle: sty(ht), radarTitleStyle: sty(rt),
+    healthTitle: txt(ht), healthTitleStyle: sty(ht), radarTitleStyle: sty(peerT),
     radarHash: radar ? hash(radar.outerHTML.replace(/\\s+/g,' ')) : 0,
     driversHash: (function(){ var d=pick('.intcc-drivers, .intv5-drivers, [data-state="drivers"]'); return d ? hash(d.outerHTML.replace(/\\s+/g,' ')) : 0; })(),
     exploreHash: (function(){ var d=pick('.intcc-explore, .intv5-explore, [data-state="explore"]'); return d ? hash(d.outerHTML.replace(/\\s+/g,' ')) : 0; })(),

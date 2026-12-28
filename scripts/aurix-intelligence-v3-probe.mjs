@@ -1349,8 +1349,11 @@ for (const E of ENGINES) {
         var kindOf=function(e){ for (var i=0;i<KEYS.length;i++) if (e.classList.contains(KEYS[i][1])) return KEYS[i][0]; return null; };
         var dom=kids.map(kindOf).filter(Boolean);
         var visual=kids.slice().sort(function(a,b){ var A=a.getBoundingClientRect(), B=b.getBoundingClientRect(); return (Math.round(A.top)-Math.round(B.top)) || (A.left-B.left); }).map(kindOf).filter(Boolean);
-        var titles=[].slice.call(root.querySelectorAll('.intcc-card .intcc-card-title, .intcc-hero-health-label')).filter(vis)
-          .filter(function(h){ return !h.closest('.intv12-qcard'); })
+        // RE-DECIDIDO (v948, founder 28-12 «al hacer scroll lo veo todo igual»): DOS niveles a propósito —
+        // el rótulo pequeño del HERO (orbe y Salud de escritorio) y la CABECERA de sección (icono + título).
+        // Se exige que cada nivel comparta token; aquí, las cabeceras de sección.
+        var titles=[].slice.call(root.querySelectorAll('.intcc-card .intcc-card-title')).filter(vis)
+          .filter(function(h){ return !h.closest('.intv12-qcard') && !h.closest('.intcc-hero') && !h.closest('.intcc-m-hero'); })
           .map(function(h){ var c=getComputedStyle(h); return [c.fontSize, c.fontWeight, c.letterSpacing, c.color, c.textTransform].join('/'); });
         var scen=root.querySelector('.intv21-scen'), blocks=scen ? [].slice.call(scen.querySelectorAll('.intv22-scn-block')).filter(vis).map(function(b){ var r=b.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.top)]; }) : [];
         var hoy=root.querySelector('.intcc-watch');
@@ -1363,7 +1366,7 @@ for (const E of ENGINES) {
       const WANT = ['hero', 'drivers', 'explore', 'evo', 'today', 'scen', 'radar'];
       ok(`${T} orden definitivo en el DOM: Hero → Factores → Explora → Evolución → Hoy → Dependencias → Radar`, JSON.stringify(L.dom.filter((k, i, a) => a.indexOf(k) === i)) === JSON.stringify(WANT.filter(k => L.dom.indexOf(k) !== -1)), JSON.stringify(L.dom));
       ok(`${T} el orden visual coincide con el del DOM`, JSON.stringify(L.visual.filter((k, i, a) => a.indexOf(k) === i)) === JSON.stringify(L.dom.filter((k, i, a) => a.indexOf(k) === i)), JSON.stringify({ d: L.dom, v: L.visual }));
-      ok(`${T} todos los títulos de sección comparten token (tamaño, peso, tracking, color)`, new Set(L.titles).size === 1, JSON.stringify(Array.from(new Set(L.titles))));
+      ok(`${T} todas las cabeceras de sección comparten token (tamaño, peso, tracking, color)`, new Set(L.titles).size === 1, JSON.stringify(Array.from(new Set(L.titles))));
       // RE-DECIDIDO (V5): sin insignia ni nota; los tres resultados siempre visibles —en fila
       // desde 768 px, apilados en móvil— bajo un único control.
       // Re-decidido (v913 · «Compara tus tres dependencias»): una tabla de tres filas en TODOS los
