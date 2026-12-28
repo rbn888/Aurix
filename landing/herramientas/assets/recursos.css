@@ -1,12 +1,15 @@
+/* A12 · misma familia y fondo que la portada V7 (mismas fuentes ya publicadas en /fonts, sin bloquear el pintado) */
+@font-face { font-family: Manrope; src: url(/fonts/manrope-400.ttf) format('truetype'); font-weight: 400; font-display: swap; }
+@font-face { font-family: Manrope; src: url(/fonts/manrope-700.ttf) format('truetype'); font-weight: 700; font-display: swap; }
 :root {
   color-scheme: dark;
-  --bg: #080e19;
+  --bg: #050914;
   --panel: #101a2a;
   --line: #2b394c;
   --text: #eff4fc;
   --muted: #b7c4d6;
   --blue: #a4d5ff;
-  font: 100%/1.58 Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font: 100%/1.58 Manrope, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   background: var(--bg);
   color: var(--text);
 }
@@ -93,7 +96,8 @@ footer a { font-size:.85rem; display:inline-flex; align-items:center; min-height
   .calc { grid-template-columns:1fr; grid-template-areas:"head" "datos" "paso" "veredicto" "res"; }
   .salida { display:contents; }
   .salida > .paso { grid-area:paso; margin:.6rem 0 0; }
-  .veredicto { grid-area:veredicto; position:sticky; bottom:.6rem; z-index:6; box-shadow:0 10px 30px rgba(0,0,0,.55); }
+  /* A12 · el resultado sigue al formulario sin flotar: flotando tapaba el campo activo con el teclado abierto. */
+  .veredicto { grid-area:veredicto; }
   .calc .res { grid-area:res; }
   .v-titulo { font-size:1.5rem; }
   .fields { grid-template-columns:repeat(auto-fit,minmax(min(100%,8.4rem),1fr)); }
@@ -222,23 +226,23 @@ input[type=number]::-webkit-outer-spin-button, input[type=number]::-webkit-inner
   .veredicto { position:static !important; }
 }
 /* AUR-035 · vencimientos */
-.vc-cab, .vc-fila { display:grid; grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) 5.2rem minmax(0,1.25fr) 5.6rem; gap:.45rem; align-items:center; }
+.vc-cab, .vc-fila { display:grid; grid-template-columns:minmax(0,1.6fr) minmax(0,1fr) 5.2rem minmax(0,1.25fr) 5.6rem; gap:.45rem; align-items:center; }
 .vc-cab { margin-top:.9rem; font-size:.82rem; font-weight:600; color:#c8d6e6; }
 .vc-fila { margin-top:.45rem; } .vc-fila input, .vc-fila select { height:2.75rem; padding:.5rem; }
-@media (max-width:640px) { .vc-cab { display:none; } .vc-fila { grid-template-columns:minmax(0,1fr) minmax(0,1fr); padding:.6rem 0; border-bottom:1px solid var(--line); } .vc-fila input[data-nombre] { grid-column:1 / -1; } }
+@media (max-width:46rem) { .vc-cab { display:none; } .vc-fila { grid-template-columns:minmax(0,1fr) minmax(0,1fr); padding:.6rem 0; border-bottom:1px solid var(--line); } .vc-fila input[data-nombre] { grid-column:1 / -1; } }
 .vc-ayuda { margin-top:1rem; } .vc-ayuda summary { cursor:pointer; font-weight:600; }
 .vc [data-res] h3 { margin:1rem 0 .3rem; font-size:1rem; } .vc [data-res] h3:first-child { margin-top:0; }
 .vc tr.vencido td { opacity:.65; }
 .vc-vacia td { height:2rem; border-bottom:1px solid #415267; }
 /* AUR-035 · vencimientos a una columna (filas y tabla anchas) y resultados en tarjetas en móvil (hoja vacía aparte) */
 @media (min-width:44.01rem) { .calc.vc { grid-template-columns:minmax(0,1fr); grid-template-areas:"head" "datos" "salida"; } .calc.vc .salida { position:static; } }
-@media (max-width:44rem) {
-  .bk [data-res] table:not(.vc-vacia) thead { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); }
-  .bk [data-res] table:not(.vc-vacia), .bk [data-res] table:not(.vc-vacia) tbody, .bk [data-res] table:not(.vc-vacia) tr, .bk [data-res] table:not(.vc-vacia) td { display:block; }
-  .bk [data-res] table:not(.vc-vacia) tr { border:1px solid var(--line); border-radius:.7rem; padding:.3rem .8rem; margin-top:.6rem; }
-  .bk [data-res] table:not(.vc-vacia) td { display:grid; grid-template-columns:6.5rem minmax(0,1fr); gap:.6rem; border:0; padding:.35rem 0; white-space:normal; }
-  .bk [data-res] table:not(.vc-vacia) td::before { content:attr(data-label); color:var(--blue); font-size:.78rem; font-weight:650; }
-  .bk [data-res] table:not(.vc-vacia) td:nth-child(n+2) { white-space:normal; overflow-wrap:anywhere; }
+@media (max-width:46rem) {
+  .bk:not(.tb) [data-res] table:not(.vc-vacia) thead { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); }
+  .bk:not(.tb) [data-res] table:not(.vc-vacia), .bk:not(.tb) [data-res] table:not(.vc-vacia) tbody, .bk:not(.tb) [data-res] table:not(.vc-vacia) tr, .bk:not(.tb) [data-res] table:not(.vc-vacia) td { display:block; }
+  .bk:not(.tb) [data-res] table:not(.vc-vacia) tr { border:1px solid var(--line); border-radius:.7rem; padding:.3rem .8rem; margin-top:.6rem; }
+  .bk:not(.tb) [data-res] table:not(.vc-vacia) td { display:grid; grid-template-columns:6.5rem minmax(0,1fr); gap:.6rem; border:0; padding:.35rem 0; white-space:normal; }
+  .bk:not(.tb) [data-res] table:not(.vc-vacia) td::before { content:attr(data-label); color:var(--blue); font-size:.78rem; font-weight:650; }
+  .bk:not(.tb) [data-res] table:not(.vc-vacia) td:nth-child(n+2) { white-space:normal; overflow-wrap:anywhere; }
 }
 
 /* A08-04 · continuación destacada bajo el resultado: una sola, discreta, con el mismo botón de acción. */
@@ -293,16 +297,28 @@ input[type=number]::-webkit-outer-spin-button, input[type=number]::-webkit-inner
 .tb tr.top td:first-child { box-shadow:inset 3px 0 0 var(--blue); }
 .tb-h3 { margin-top:1.2rem; font-size:1.05rem; }
 .tb [data-res] dl + .scroll { margin-top:.4rem; }
-@media (min-width:44.01rem) and (max-width:64rem) {
-  .tb.calc { grid-template-columns:minmax(0,1fr); grid-template-areas:"head" "datos" "salida"; }
-  .tb.calc .salida { position:static; }
+/* A12 · las herramientas con filas y las calculadoras de muchas casillas, a una columna en cualquier ancho: en dos, las
+   filas se estrechaban hasta cortar «Mensual» o la fecha, la tabla del resultado necesitaba desplazamiento lateral y
+   la columna de datos dejaba un hueco enorme bajo el resultado. */
+@media (min-width:44.01rem) {
+  .tb.calc, .calc.ancha { grid-template-columns:minmax(0,1fr); grid-template-areas:"head" "datos" "salida"; }
+  .tb.calc .salida, .calc.ancha .salida { position:static; }
+  .calc.ancha .fields { grid-template-columns:repeat(auto-fill,minmax(13.5rem,1fr)); }
 }
-@media (max-width:40rem) {
+/* A12 · entre 44 y 64rem la columna del resultado no da para una tabla de cinco columnas: las hojas con tabla, a una. */
+@media (min-width:44.01rem) and (max-width:64rem) {
+  .calc.bk { grid-template-columns:minmax(0,1fr); grid-template-areas:"head" "datos" "salida"; }
+  .calc.bk .salida { position:static; }
+}
+.tb-extras { grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr)); }
+/* A12 · filas y tablas en tarjetas hasta 46rem: así también con zoom al 200 % (720 px) en un portátil */
+@media (max-width:46rem) {
   .tb-cab { display:none; }
   .tb-fila { grid-template-columns:repeat(2,minmax(0,1fr)); gap:.45rem .6rem; padding:.7rem .75rem; border:1px solid var(--line); border-radius:.7rem; background:var(--panel); margin-top:.6rem; }
   .tb-fila > .tb-c:first-child { grid-column:1 / -1; }
   .tb-c > span { position:static; width:auto; height:auto; overflow:visible; clip:auto; white-space:normal; display:block; font-size:.76rem; font-weight:650; color:#c8d6e6; margin-bottom:.2rem; }
   .tb-fila .bk-quitar { grid-column:1 / -1; justify-self:end; }
+  .tb-fila .tb-c:has(input[type=date]) { grid-column:1 / -1; }
   .tb [data-res] thead { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); }
   .tb [data-res] table, .tb [data-res] tbody, .tb [data-res] tr, .tb [data-res] td { display:block; }
   .tb [data-res] tr { border:1px solid var(--line); border-radius:.7rem; padding:.3rem .8rem; margin-top:.6rem; }
@@ -310,7 +326,15 @@ input[type=number]::-webkit-outer-spin-button, input[type=number]::-webkit-inner
   .tb [data-res] td::before { content:attr(data-label); color:#c8d6e6; font-size:.8rem; font-weight:600; }
   .tb [data-res] td:first-child { font-weight:700; border-bottom:1px solid var(--line); padding-bottom:.45rem; }
   .tb [data-res] td:first-child::before { content:none; }
-  .tb tr.fuera td, .tb tr.fuera td:first-child { box-shadow:none; }
+  .tb tr.fuera td, .tb tr.fuera td:first-child, .tb tr.top td:first-child { box-shadow:none; background:none; }
+  .tb tr.top { border-color:#5d8fc2 !important; }
   .tb tr.fuera { border-color:#fbbf24 !important; }
 }
-@media (max-width:40rem) { .tb-extras .control:has(select) { grid-column:1 / -1; } }
+/* A12 · un desplegable en una rejilla de dos casillas cortaba su opción («Comunidad de Madrid»): ocupa la fila. */
+@media (max-width:40rem) { .fields .control:has(select) { grid-column:1 / -1; } }
+@media (max-width:23rem) { .vc-fila input[type=date] { grid-column:1 / -1; } }
+/* A12 · calendario descargable junto a su explicación; etiquetas largas sin una palabra o un número suelto en la última línea */
+.tb-ics { display:flex; flex-wrap:wrap; align-items:center; gap:.4rem .9rem; margin-top:.2rem; }
+.tb-ics .bk-mas { margin-top:0; }
+.tb-ics .small { flex:1 1 16rem; }
+.lab label { text-wrap:balance; }

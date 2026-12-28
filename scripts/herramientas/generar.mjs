@@ -325,7 +325,7 @@ function calculadora(p, ctaUrl) {
   const d = comparadores[p.slug];
   const v = d && veredicto(filas, d, moneda, idiomaDe(p));
   const principal = d
-    ? {pre:'Con estos datos sale mejor', titulo:v.titulo, detalle:v.detalle}
+    ? {pre:v.pre || 'Con estos datos', titulo:v.titulo, detalle:v.detalle}
     : {pre:filas[0][0], titulo:mostrar(filas[0][1],filas[0][2],moneda,idiomaDe(p)), detalle:''};
   const resto = d ? filas.filter((_,i)=>!d.filas.includes(i)) : filas.slice(1);
   const dl = resto.map(([etiqueta,valor,unidad])=>'<div><dt>'+esc(etiqueta)+'</dt><dd>'+esc(mostrar(valor,unidad,moneda,idiomaDe(p)))+'</dd></div>').join('\n');
@@ -333,11 +333,13 @@ function calculadora(p, ctaUrl) {
       const [etiqueta,valor,unidad] = filas[indice];
       return '<div class="opt'+(pos===v.ganador?' gana':'')+'"><span class="opt-n">'+esc(etiqueta)+'</span><strong class="opt-v">'+esc(mostrar(valor,unidad,moneda,idiomaDe(p)))+'</strong>'+(pos===v.ganador?'<em class="badge">'+esc(v.etiqueta)+'</em>':'')+'</div>';
     }).join('')+'</div>' : '';
-  return `<section class="panel calc${d?' cmp':''}" id="calculadora" data-moneda="${esc(moneda)}" aria-labelledby="calc-titulo">
+  // A12 · con nueve o más casillas visibles la columna de datos triplica la del resultado: se apilan (datos a lo ancho, resultado debajo).
+  const ancha = piezas.filter(x=>!hayPrincipales||!x.opcional).length + (cambioMoneda?1:0) >= 9;
+  return `<section class="panel calc${d?' cmp':''}${ancha?' ancha':''}" id="calculadora" data-moneda="${esc(moneda)}" aria-labelledby="calc-titulo">
 <div class="calc-head"><h2 id="calc-titulo">Haz tus cuentas</h2><p class="small">Cambia los datos del ejemplo para ver tu resultado.</p></div>
 <div class="datos"><p class="paso"><span>1</span>Tus datos</p>
 <fieldset disabled aria-labelledby="calc-titulo"><div class="fields">${campos}${cambioMoneda}</div>${masCampos}</fieldset></div>
-<div class="salida" aria-live="polite" aria-atomic="true"><p class="paso"><span>2</span>${d?'Qué te conviene':'Tu resultado'}</p>${PILOTOS[p.slug]?.supuestos?'<p class="small supuestos">'+esc(PILOTOS[p.slug].supuestos)+'</p>':''}
+<div class="salida" aria-live="polite" aria-atomic="true"><p class="paso"><span>2</span>${d?'Comparación con tus datos':'Tu resultado'}</p>${PILOTOS[p.slug]?.supuestos?'<p class="small supuestos">'+esc(PILOTOS[p.slug].supuestos)+'</p>':''}
 <div class="veredicto${d?'':' neutro'}" data-veredicto><span class="v-pre">${esc(principal.pre)}</span><strong class="v-titulo">${esc(principal.titulo)}</strong><span class="v-detalle">${esc(principal.detalle)}</span></div>
 <div class="res">${opciones}<dl>${dl}</dl><p role="status"></p>${d?'<p class="small nota">Resultado orientativo, según los supuestos de «Cómo se calcula».</p>':''}${PILOTOS[p.slug]?.oferta ? oferta(PILOTOS[p.slug].oferta, ctaUrl) : '<a data-cta="resultado" class="micro" href="'+esc(PILOTOS[p.slug]?.ctaHref || ctaUrl)+'">'+esc(PILOTOS[p.slug]?.cta || 'Ver cómo encaja en mi patrimonio')+' <span aria-hidden="true">→</span></a>'}</div></div>
 <noscript>El resultado corresponde a los datos del ejemplo. Activa JavaScript para modificarlos.</noscript></section>`;
@@ -365,6 +367,7 @@ ${campos ? '<div class="fields tb-extras">'+campos+'</div>' : ''}
 <div data-filas>${filas.map((f,i)=>plantilla(f,i+1)).join('')}</div>
 <template data-fila>${plantilla({})}</template>
 <div class="actions bk-acciones"><button type="button" class="bk-mas" data-anadir hidden>Añadir ${esc(t.fila.toLowerCase())}</button><button type="button" class="bk-vaciar" data-ejemplo hidden>Restaurar ejemplo</button></div>
+${t.calendario ? '<p class="tb-ics"><button type="button" class="bk-mas" data-ics hidden>Descargar calendario (.ics)</button><span class="small">Cada pago en su mes, cada año, y un aviso mensual para apartar la cuota. Se crea en tu navegador.</span></p>' : ''}
 <p class="small" data-sin-js>Activa JavaScript para añadir filas y recalcular.</p></div>
 <div class="salida" aria-live="polite" aria-atomic="true"><p class="paso"><span>2</span>Tu resultado</p>
 <p class="small supuestos">${esc(t.supuestos)}</p>
@@ -495,7 +498,7 @@ for (const p of catalogo) {
     '<section class="source"><h2>Fuentes y alcance</h2><p>'+fuentes+'</p><p class="small">Equipo Aurix · Edición del '+esc((PILOTOS[p.slug]||{}).edicion||'14 de diciembre de 2026')+'. Información educativa. '+enlace(metodologia,'Consulta la metodología')+'.</p></section>',
     afin.length?'<section><h2>Recursos relacionados</h2>'+tarjetas(afin)+'</section>':''
   ].filter(Boolean).join('\n');
-  const formula = (p.modulos||[]).map(m=>"import '"+assets+m+"';\n").join('') + (p.tablaFilas ? "import {activarTabla} from '"+assets+"tabla.mjs';\nactivarTabla("+JSON.stringify({fila:p.tablaFilas.fila,max:p.tablaFilas.max||10,columnas:p.tablaFilas.columnas.map(({k,nombre,tipo})=>({k,nombre,tipo})),extras:(p.tablaFilas.extras||[]).map(({k})=>({k}))})+", "+p.calcularTabla.toString()+");\n" : p.interactiva ? "import '"+assets+p.interactiva.modulo+"';\n" : p.calcular ? "import {cuota, futuro} from '"+assets+"calculo.mjs';\nimport {activar} from '"+assets+"interaccion.mjs';\nactivar("+p.calcular.toString()+(comparadores[p.slug]?", "+JSON.stringify(comparadores[p.slug]):"")+");\n" : '');
+  const formula = (p.modulos||[]).map(m=>"import '"+assets+m+"';\n").join('') + (p.tablaFilas ? "import {activarTabla} from '"+assets+"tabla.mjs';\nactivarTabla("+JSON.stringify({fila:p.tablaFilas.fila,max:p.tablaFilas.max||10,columnas:p.tablaFilas.columnas.map(({k,nombre,tipo})=>({k,nombre,tipo})),extras:(p.tablaFilas.extras||[]).map(({k})=>({k})),calendario:p.tablaFilas.calendario||null})+", "+p.calcularTabla.toString()+");\n" : p.interactiva ? "import '"+assets+p.interactiva.modulo+"';\n" : p.calcular ? "import {cuota, futuro} from '"+assets+"calculo.mjs';\nimport {activar} from '"+assets+"interaccion.mjs';\nactivar("+p.calcular.toString()+(comparadores[p.slug]?", "+JSON.stringify(comparadores[p.slug]):"")+");\n" : '');
   if (p.calcular || p.interactiva || p.tablaFilas) {
     const m = medirDe(p);
     if (medibles.has(m)) throw Error('Página de resultado duplicada: ' + m);

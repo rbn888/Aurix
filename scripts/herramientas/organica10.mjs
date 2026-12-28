@@ -159,11 +159,14 @@ function irregulares(filas, x, h, MES = ['Enero','Febrero','Marzo','Abril','Mayo
   const inicial = Math.ceil(-minimo * 100) / 100;
   const caro = pagos.indexOf(Math.max(...pagos));
   return {
-    pre: 'Aparta cada mes', titulo: h.dinero(cuota),
+    pre: 'Cuota mensual para cubrirlos', titulo: h.dinero(cuota),
     detalle: inicial > 0 ? 'Empezando en ' + x.inicio.toLowerCase() + ', necesitas ' + h.dinero(inicial) + ' ya apartados para no quedarte corto antes de que la hucha se llene.' : 'Empezando en ' + x.inicio.toLowerCase() + ', la hucha llega a cada pago con saldo suficiente.',
     datos: [['Gastos irregulares al año', h.dinero(total)], ['Mes con más pagos', MES[caro] + ' (' + h.dinero(pagos[caro]) + ')'], ['Saldo inicial necesario', h.dinero(inicial)]],
     tabla: {cab: ['Mes', 'Apartas', 'Pagas', 'Saldo sin saldo inicial'], filas: filasT},
     notas: ['La cuota se redondea al céntimo hacia arriba. El saldo de la tabla no incluye el saldo inicial necesario.'],
+    // Calendario descargable (.ics): cada pago se repite cada año en su mes; la cuota, cada mes desde el de inicio.
+    calendario: [{mes: inicio, titulo: 'Apartar ' + h.dinero(cuota) + ' para gastos irregulares', cada: 'MONTHLY'},
+      ...gastos.map(g => ({mes: MES.indexOf(g.mes), titulo: 'Pago: ' + g.nombre + ' · ' + h.dinero(g.v), cada: 'YEARLY'}))],
   };
 }
 
@@ -270,22 +273,26 @@ export default [
         ['Te sobraría tras la pausa', Math.max(0, ahorro - cubre * meses), 'dinero']];
     }), {tipo: 'calculadoras', relacionados: ['E12', 'A11', 'E21']}),
   Object.assign(ficha(['E21'], 'gastos-compartidos-proporcionales', 'Repartir gastos comunes según los ingresos de cada uno', 'Ahorro',
-    'Calcula cuánto pone cada persona si los gastos comunes se reparten en proporción a sus ingresos, y compáralo con pagar a medias.',
-    'Parte de cada persona = gastos comunes × sus ingresos ÷ ingresos de las dos. Así cada una pone el mismo porcentaje de lo que gana. Ejemplo: 2.400 y 1.600 de ingresos netos al mes y 1.500 de gastos comunes: la primera pone 900 (60 %) y la segunda 600 (40 %); las dos ponen el 37,5 % de sus ingresos. A medias, cada una pondría 750. Es una forma de repartir entre otras: también se puede repartir a medias, por uso o con un fondo común. Usa ingresos netos del mismo periodo.',
-    presupuesto, [dinero('Ingresos netos al mes de la persona A', 2400), dinero('Ingresos netos al mes de la persona B', 1600), dinero('Gastos comunes al mes', 1500)],
-    (a, b, gastos) => {
+    'Calcula cuánto pone cada persona si los gastos comunes se reparten en proporción a sus ingresos, compáralo con pagar a medias y mira quién compensa a quién según lo que ya ha pagado cada una.',
+    'Parte de cada persona = gastos comunes × sus ingresos ÷ ingresos de las dos. Así cada una pone el mismo porcentaje de lo que gana. Ejemplo: 2.400 y 1.600 de ingresos netos al mes y 1.500 de gastos comunes: la primera pone 900 (60 %) y la segunda 600 (40 %); las dos ponen el 37,5 % de sus ingresos. A medias, cada una pondría 750. Compensación = lo que ya pagó la persona A − su parte: si A pagó 1.000 de esos 1.500, B le transfiere 100 y las dos quedan en su parte. Es una forma de repartir entre otras: también se puede repartir a medias, por uso o con un fondo común. Usa ingresos netos del mismo periodo.',
+    presupuesto, [dinero('Ingresos netos al mes de la persona A', 2400), dinero('Ingresos netos al mes de la persona B', 1600), dinero('Gastos comunes al mes', 1500), dinero('De esos gastos, ya pagó la persona A', 1000)],
+    (a, b, gastos, pagoA) => {
       if (!(a + b > 0)) throw new Error('Escribe los ingresos de al menos una de las dos personas.');
+      if (pagoA > gastos) throw new Error('Lo que ya pagó la persona A no puede superar los gastos comunes.');
       const pa = gastos * a / (a + b), pb = gastos - pa;
+      // Compensación en céntimos: quien pagó por encima de su parte recibe la diferencia.
+      const comp = Math.round((pagoA - pa) * 100) / 100;
       return [['Pone la persona A', pa, 'dinero'], ['Pone la persona B', pb, 'dinero'], ['Parte de la persona A', 100 * a / (a + b), '%'],
         ['Parte de sus ingresos que pone cada una', 100 * gastos / (a + b), '%'], ['Le queda a la persona A', a - pa, 'dinero'], ['Le queda a la persona B', b - pb, 'dinero'],
-        ['Diferencia de A frente a pagar a medias', pa - gastos / 2, 'dinero']];
+        ['Diferencia de A frente a pagar a medias', pa - gastos / 2, 'dinero'],
+        [comp > 0 ? 'La persona B transfiere a la persona A' : comp < 0 ? 'La persona A transfiere a la persona B' : 'Ninguna tiene que transferir', Math.abs(comp), 'dinero']];
     }), {tipo: 'calculadoras', relacionados: ['T-3', 'T-1', 'E20']}),
   Object.assign(ficha(['T13'], 'gastos-irregulares-anuales', 'Gastos irregulares del año: cuánto apartar cada mes', 'Ahorro',
     'Seguros, impuestos, vacaciones o regalos: suma los gastos que no pagas cada mes, mira cuánto apartar al mes para cubrirlos y si te hace falta un saldo inicial para no quedarte corto.',
     'Cuota mensual = total de los gastos irregulares del año ÷ 12, redondeada al céntimo hacia arriba. La tabla sigue la hucha mes a mes desde el mes en que empiezas: suma la cuota y resta los pagos de ese mes. Si en algún mes el saldo queda negativo, ese mínimo es el saldo inicial necesario. Ejemplo: seguro del coche 480 en marzo, revisión 240 en mayo, vacaciones 1.200 en agosto, IBI 360 en octubre y regalos 400 en diciembre suman 2.680: 223,34 al mes. Empezando en enero, la hucha no llega a las vacaciones sin 133,28 apartados de antes.',
     presupuesto, [], null),
     {tipo: 'plantillas', relacionados: ['T-1', 'E12', 'E20'], calcularTabla: irregulares, tablaFilas: {
-      fila: 'Gasto', titulo: 'Tus gastos irregulares', max: 20,
+      fila: 'Gasto', titulo: 'Tus gastos irregulares', max: 20, calendario: 'gastos-irregulares-aurix.ics',
       intro: 'Ejemplo: cinco gastos que suman 2.680 al año. Cambia los importes, el mes o añade los tuyos.',
       supuestos: 'Supuestos: cada gasto se paga una vez al año en el mes indicado. La hucha no genera intereses. Si un gasto se paga en varios meses, añádelo una vez por mes.',
       columnas: [texto('nombre', 'Gasto', 'minmax(0,1.5fr)', 'Concepto'), num('importe', 'Importe al año'), {k: 'mes', nombre: 'Mes en que se paga', tipo: 'sel', opciones: MESES}],
@@ -299,7 +306,7 @@ export default [
       fila: 'Suscripción', titulo: 'Tus suscripciones', max: 30,
       intro: 'Ejemplo: cinco suscripciones vistas el 28/12/2026. La fecha de renovación es opcional.',
       supuestos: 'Supuestos: importes con impuestos incluidos, tal como te los cobran. Las renovaciones se cuentan en días naturales desde la fecha de referencia.',
-      columnas: [texto('nombre', 'Suscripción', 'minmax(0,1.4fr)', 'Servicio'), num('importe', 'Importe'), {k: 'frecuencia', nombre: 'Frecuencia', tipo: 'sel', opciones: ['Mensual', 'Trimestral', 'Semestral', 'Anual']}, {k: 'renueva', nombre: 'Próxima renovación', tipo: 'fecha'}],
+      columnas: [texto('nombre', 'Suscripción', 'minmax(0,1.4fr)', 'Servicio'), num('importe', 'Importe'), {k: 'frecuencia', nombre: 'Frecuencia', tipo: 'sel', opciones: ['Mensual', 'Trimestral', 'Semestral', 'Anual']}, {k: 'renueva', nombre: 'Próxima renovación', tipo: 'fecha', ancho: 'minmax(9.6rem,1fr)'}],
       extras: [{k: 'hoy', nombre: 'Fecha de referencia', tipo: 'fecha', valor: '2026-12-28'}],
       ejemplo: [['Vídeo', '12,99', 'Mensual', ''], ['Música', '10,99', 'Mensual', ''], ['Almacenamiento', '29,99', 'Anual', '2027-01-15'], ['Gimnasio', '120', 'Trimestral', '2027-01-05'], ['Prensa', '7,99', 'Mensual', '']].map(([nombre, importe, frecuencia, renueva]) => ({nombre, importe, frecuencia, renueva}))}}),
   {ids: ['T15'], slug: 'diario-decisiones-inversion', titulo: 'Plantilla de diario de decisiones de inversión en Excel', grupo: 'Plantillas',

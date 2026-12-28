@@ -78,9 +78,29 @@ test('meses de autonomía · 1.050 al mes, 5,71 meses y faltan 300 para 6 meses'
   assert.throws(() => F('meses-de-autonomia').calcular(6000, 1500, 1600, 0, 6), /queda cubierto/);
 });
 test('gastos compartidos · 900 y 600, el 37,5 % de los ingresos cada uno', () => {
-  const r = F('gastos-compartidos-proporcionales').calcular(2400, 1600, 1500);
-  assert.deepEqual(r.map(x => x[1]), [900, 600, 60, 37.5, 1500, 1000, 150]);
-  assert.throws(() => F('gastos-compartidos-proporcionales').calcular(0, 0, 100), /al menos una/);
+  const r = F('gastos-compartidos-proporcionales').calcular(2400, 1600, 1500, 1000);
+  assert.deepEqual(r.map(x => x[1]), [900, 600, 60, 37.5, 1500, 1000, 150, 100]);
+  assert.throws(() => F('gastos-compartidos-proporcionales').calcular(0, 0, 100, 0), /al menos una/);
+});
+test('gastos compartidos · compensación según lo que ya pagó cada una', () => {
+  const c = (...v) => F('gastos-compartidos-proporcionales').calcular(...v).at(-1);
+  assert.deepEqual(c(2400, 1600, 1500, 1000), ['La persona B transfiere a la persona A', 100, 'dinero']);
+  assert.deepEqual(c(2400, 1600, 1500, 500), ['La persona A transfiere a la persona B', 400, 'dinero']);
+  assert.deepEqual(c(2400, 1600, 1500, 900), ['Ninguna tiene que transferir', 0, 'dinero']);
+  assert.deepEqual(c(1000, 2000, 100, 0), ['La persona A transfiere a la persona B', 33.33, 'dinero']);
+  assert.throws(() => c(2400, 1600, 1500, 1600), /no puede superar/);
+  assert.match(F('gastos-compartidos-proporcionales').metodo, /B le transfiere 100/);
+});
+test('gastos irregulares · calendario .ics: cuota mensual y un pago anual por gasto', async () => {
+  const {ics} = await import('../../landing/herramientas/assets/tabla.mjs');
+  const r = irregulares(F('gastos-irregulares-anuales').tablaFilas.ejemplo, {inicio: 'Enero'}, h);
+  assert.equal(r.calendario.length, 6);
+  const t = ics(r.calendario, new Date('2026-12-28T10:00:00Z'));
+  assert.equal((t.match(/BEGIN:VEVENT/g) || []).length, 6);
+  assert.equal((t.match(/RRULE:FREQ=MONTHLY/g) || []).length, 1);
+  assert.ok(t.includes('DTSTART;VALUE=DATE:20270301\r\nDTEND;VALUE=DATE:20270302\r\nRRULE:FREQ=YEARLY\r\nSUMMARY:Pago: Seguro del coche · 480\\,00'));
+  assert.match(t, /DTSTART;VALUE=DATE:20271201/);   // diciembre ya empezado ⇒ el del año siguiente
+  assert.ok(t.split('\r\n').every(l => Buffer.byteLength(l) <= 75) && t.endsWith('END:VCALENDAR\r\n'));
 });
 test('gastos irregulares · 223,34 al mes y 133,28 de saldo inicial empezando en enero', () => {
   const f = F('gastos-irregulares-anuales');

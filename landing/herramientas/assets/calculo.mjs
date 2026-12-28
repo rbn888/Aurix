@@ -51,13 +51,15 @@ export function veredicto(filas, d, moneda = 'EUR', idioma = 'es') {
   const empate = mostrar(valores[gana], unidad, moneda, idioma) === mostrar(valores[sigue], unidad, moneda, idioma);
   if (empate) return {ganador: -1, titulo: 'Salen prácticamente igual', detalle: 'Con estos datos no hay una diferencia que se note. Prueba a cambiar los supuestos.', etiqueta: ''};
   const cantidad = mostrar(dif, unidad, moneda, idioma) + (d.complemento || '') + (d.sufijo || '');
-  const rival = valores.length > 2 ? 'la siguiente mejor opción (' + d.nombres[sigue] + ')' : d.nombres[sigue];
+  const rival = valores.length > 2 ? 'la siguiente (' + d.nombres[sigue] + ')' : d.nombres[sigue];
   const frente = /^el /.test(rival) ? 'al ' + rival.slice(3) : 'a ' + rival;
   const nombre = d.nombres[gana];
   return {
     ganador: gana,
+    // Describe el resultado con estos datos; no es una recomendación.
+    pre: coste ? 'Con estos datos, menor coste' : 'Con estos datos, mayor resultado',
     titulo: nombre.charAt(0).toUpperCase() + nombre.slice(1),
     detalle: coste ? 'Ahorras ' + cantidad + ' frente ' + frente + '.' : 'Obtienes ' + cantidad + ' más que con ' + rival + '.',
-    etiqueta: coste ? 'Más barato' : 'Más rentable'
+    etiqueta: coste ? 'Menor coste' : 'Mayor resultado'
   };
 }

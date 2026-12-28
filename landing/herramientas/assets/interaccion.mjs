@@ -24,7 +24,7 @@ export function activar(calcular, comparador) {
     if (comparador) {
       const v = veredicto(filas, comparador, divisa, idioma);
       if (!v) return;
-      [pre, titulo, detalle] = ['Con estos datos sale mejor', v.titulo, v.detalle];
+      [pre, titulo, detalle] = [v.pre || 'Con estos datos', v.titulo, v.detalle];
       opciones.replaceChildren(...comparador.filas.map((indice, posicion) => {
         const [etiqueta, valor, unidad] = filas[indice];
         const tarjeta = elemento('div', 'opt' + (posicion === v.ganador ? ' gana' : ''));

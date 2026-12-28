@@ -49,6 +49,25 @@ export function veredictoHtml(r) {
   return '<span class="v-pre">' + esc(r.pre) + '</span><strong class="v-titulo">' + esc(r.titulo) + '</strong><span class="v-detalle">' + esc(r.detalle || '') + '</span>';
 }
 
+// Calendario .ics (RFC 5545) con eventos de día completo el día 1 del mes. Cada evento empieza en la próxima vez que
+// llega su mes desde «hoy» y se repite (YEARLY o MONTHLY). Se genera en el navegador; no se envía a ningún sitio.
+export function ics(eventos, hoy = new Date()) {
+  const dos = n => String(n).padStart(2, '0');
+  const dia = (a, m) => a + dos(m + 1) + '01';
+  const sello = hoy.toISOString().replace(/[-:]/g, '').replace(/\.\d+Z$/, 'Z');
+  const texto = t => String(t).replace(/[\\;,]/g, c => '\\' + c).replace(/\r?\n/g, '\\n');
+  // Plegado a 75 octetos sin partir un carácter UTF-8.
+  const plegar = l => { const out = []; let cur = '', n = 0; for (const ch of l) { const b = new TextEncoder().encode(ch).length; if (n + b > (out.length ? 74 : 75)) { out.push(cur); cur = ''; n = 0; } cur += ch; n += b; } out.push(cur); return out.join('\r\n '); };
+  const lineas = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Aurix//Herramientas//ES', 'CALSCALE:GREGORIAN'];
+  eventos.forEach((e, i) => {
+    const a = hoy.getFullYear() + (e.mes < hoy.getMonth() || (e.mes === hoy.getMonth() && hoy.getDate() > 1) ? 1 : 0);
+    lineas.push('BEGIN:VEVENT', 'UID:' + sello + '-' + i + '@aurixsystem.io', 'DTSTAMP:' + sello, 'DTSTART;VALUE=DATE:' + dia(a, e.mes),
+      'DTEND;VALUE=DATE:' + a + dos(e.mes + 1) + '02', 'RRULE:FREQ=' + e.cada, 'SUMMARY:' + texto(e.titulo), 'TRANSP:TRANSPARENT', 'END:VEVENT');
+  });
+  lineas.push('END:VCALENDAR');
+  return lineas.map(plegar).join('\r\n') + '\r\n';
+}
+
 // ── Interfaz (solo en el navegador) ─────────────────────────────────────────────────────────────────────────────────
 export function activarTabla(cfg, calcular) {
   const raiz = document.querySelector('#tabla');
@@ -56,7 +75,7 @@ export function activarTabla(cfg, calcular) {
   const cuerpo = raiz.querySelector('[data-filas]'), plantilla = raiz.querySelector('template[data-fila]');
   const res = raiz.querySelector('[data-res]'), ver = raiz.querySelector('[data-veredicto]'), estado = raiz.querySelector('.salida [role="status"]');
   const anadir = raiz.querySelector('[data-anadir]');
-  let tocado = false;
+  let tocado = false, ultimo = null;
   const filasDom = () => [...cuerpo.querySelectorAll('[data-fila-pos]')];
   function renumerar() {
     filasDom().forEach((fila, i) => fila.querySelectorAll('[data-k]').forEach(c => {
@@ -76,12 +95,13 @@ export function activarTabla(cfg, calcular) {
   function pintar() {
     try {
       const r = calcular(...leer(), h);
+      ultimo = r;
       ver.innerHTML = veredictoHtml(r); ver.hidden = false;
       res.innerHTML = resultadoHtml(r); res.hidden = false;
       estado.textContent = '';
       if (tocado) usoReal();
     } catch (e) {
-      sinUso(); ver.hidden = true; res.hidden = true;
+      sinUso(); ultimo = null; ver.hidden = true; res.hidden = true;
       estado.textContent = e.message || 'Comprueba los datos.';
     }
   }
@@ -95,6 +115,12 @@ export function activarTabla(cfg, calcular) {
     } else if (b.matches('[data-quitar]')) {
       const fila = b.closest('[data-fila-pos]'), siguiente = fila.nextElementSibling || fila.previousElementSibling;
       fila.remove(); renumerar(); (siguiente?.querySelector('[data-k]') || anadir).focus(); tocado = true; pintar();
+    } else if (b.matches('[data-ics]')) {
+      if (!ultimo?.calendario) return;
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([ics(ultimo.calendario)], { type: 'text/calendar;charset=utf-8' }));
+      a.download = cfg.calendario; document.body.append(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
     } else if (b.matches('[data-ejemplo]')) {
       cuerpo.innerHTML = inicial;
       (cfg.extras || []).forEach(x => { const c = raiz.querySelector('#tb-' + x.k); c.value = c.tagName === 'SELECT' ? [...c.options].find(o => o.defaultSelected)?.value ?? c.value : c.defaultValue; });
