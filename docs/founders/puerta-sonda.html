@@ -1,0 +1,15 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>sonda puerta</title></head>
+<body style="background:#040507;color:#fff;font-family:system-ui"><div class="dashboard-top" style="padding:12px">Panel</div>
+<script>
+  window.__steps = []; window._aurixActiveUserId = 'u-sonda';
+  window._aurixRecordFunnelStep = function (s) { window.__steps.push(s); };
+  var Q = new URLSearchParams(location.search);
+  window.supabaseClient = { auth: { getSession: function () { return Promise.resolve({ data: { session: { user: { id: 'u-sonda' } } } }); } },
+    rpc: function (fn) { var st = fn === 'aurix_founders_offer_open' ? 'open' : 'not_shown';
+      return Promise.resolve({ data: { state: st, seatNumber: 3, capacity: 20, expiresAt: new Date(Date.now() + 15 * 3600e3).toISOString(), serverNow: new Date().toISOString(), trialCourse: true }, error: null }); } };
+  function hasAurixPremiumAccess() { return false; } function _pwTrialDays() { return 30; }
+  if (Q.get('appwelcome') === '1') { window.aurixWelcomeOfferEligible = function () { return { days: 30 }; }; window._aurixWoSeen = function () { return false; }; }
+  localStorage.setItem('aurix_founders_ui', '1');
+</script>
+<script src="../../services/academy-founders-engine.js"></script><script src="../../services/promo-countdown.js"></script><script src="../../founders-offer.js"></script>
+</body></html>

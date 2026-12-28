@@ -32,7 +32,7 @@
                : 'Con tu primer pago eliges tu primer curso, y otro al día siguiente. Después, uno cada semana: el último se habilita 57 días después de pagar. Durante la prueba, Academy aún no se abre. ') + 'La plaza y la academia se mantienen mientras sigas en Premium, también si cambias de plan; si cancelas, al terminar el periodo pagado se pierden y conservas progreso, notas y certificados. Si falla un cobro, tienes 48 horas para resolverlo.'; },
       expT: 'Tu invitación ha caducado', expS: 'Aurix Premium sigue disponible, y los cursos se pueden comprar por separado.',
       fullT: 'Las plazas de esta tanda ya tienen dueño', fullS: 'Aurix Premium sigue incluyendo Intelligence y Workspace, y los cursos se pueden comprar por separado.',
-      cont: 'Continuar', pill: 'Tu plaza de fundador te espera', see: 'Ver', close: 'Cerrar', err: 'No hemos podido comprobar tu plaza. Inténtalo de nuevo.',
+      cont: 'Continuar', pill: 'Tu plaza de fundador te espera', door: 'Aurix Founders · Tienes un regalo esperándote', see: 'Ver', close: 'Cerrar', err: 'No hemos podido comprobar tu plaza. Inténtalo de nuevo.',
       py: '69,99 €/año', pm: '7,99 €/mes', loc: 'es-ES'
     },
     en: {
@@ -52,7 +52,7 @@
                : 'With your first payment you choose your first course, and another the next day. Then one a week: the last unlocks 57 days after paying. Academy does not open during the trial. ') + 'Your seat and the academy stay while you remain on Premium, including if you change plan; if you cancel, they end with the paid period and you keep your progress, notes and certificates. If a payment fails, you have 48 hours to fix it.'; },
       expT: 'Your invitation has expired', expS: 'Aurix Premium is still available, and courses can be bought separately.',
       fullT: 'This round’s seats are taken', fullS: 'Aurix Premium still includes Intelligence and Workspace, and courses can be bought separately.',
-      cont: 'Continue', pill: 'Your founder seat is waiting', see: 'View', close: 'Close', err: 'We could not check your seat. Please try again.',
+      cont: 'Continue', pill: 'Your founder seat is waiting', door: 'Aurix Founders · A gift is waiting for you', see: 'View', close: 'Close', err: 'We could not check your seat. Please try again.',
       py: '€69.99/year', pm: '€7.99/month', loc: 'en-GB'
     }
   };
@@ -345,6 +345,7 @@
     track(S.screen === 'welcome' ? 'founders_cover_later' : 'founders_offer_later');
     try { sessionStorage.setItem('aurix_founders_dismissed', '1'); } catch (e) {}
     if (S.screen === 'founders') { rpc('aurix_founders_offer_event', { p_kind: 'close' }).catch(function () {}); showPill(); }
+    else showDoor();
     try { if (S.returnFocus && S.returnFocus.focus) S.returnFocus.focus({ preventScroll: true }); } catch (e) {}
   }
   // Escape = «Ahora no» (accesibilidad del diálogo). Sin «×» ni cierre al pulsar fuera: evita perder la oferta sin querer.
@@ -400,6 +401,36 @@
     paint(S.cd.current());
   }
   function hidePill() { if (S.pill) S.pill.hidden = true; }
+  // SEGUNDA PUERTA (Marketing, 28-12). Quien cerró la portada o ya agotó las apariciones automáticas no vuelve a ver
+  // ventanas: ve, sólo en el Panel y mientras la oferta siga disponible para su cuenta, el mismo aviso discreto que la
+  // plaza reservada, sin reloj (la invitación no ha empezado). Al pulsarlo se abre la oferta (y arranca su reloj).
+  function showDoor() {
+    if (!S.state || S.state.state !== 'not_shown') return;
+    var anchor = document.querySelector('.dashboard-top'); if (!anchor) return;
+    if (!S.pill) {
+      S.pill = document.createElement('button'); S.pill.type = 'button'; S.pill.className = 'afo-recover';
+      S.pill.addEventListener('click', function () {
+        if (S.state && S.state.state === 'not_shown') { track('founders_door_open'); return show('founders', true); }
+        rpc('aurix_founders_offer_event', { p_kind: 'reopen' }).catch(function () {}); show('founders', true);
+      });
+    }
+    if (!S.pill.isConnected) anchor.insertAdjacentElement('afterend', S.pill);
+    S.pill.innerHTML = '<span class="rstar" aria-hidden="true"></span><span>' + esc(L().door) + '</span><em>' + esc(L().see) + '</em>';
+    S.pill.hidden = false;
+    track('founders_door_shown');
+  }
+  // INTERRUMPIR POCO. La portada se abre sola como mucho DOS veces por cuenta, con 3 días entre una y otra; después,
+  // sólo la puerta discreta. Contador por cuenta en este dispositivo (la clave lleva el id: no se mezcla entre
+  // cuentas) con la fecha y el número de apariciones: ningún dato personal.
+  var AUTO_MAX = 2, AUTO_GAP = 3 * 864e5;
+  var autoKey = function () { return 'aurix_founders_auto_' + (typeof _aurixActiveUserId !== 'undefined' && _aurixActiveUserId ? _aurixActiveUserId : 'anon'); };
+  function autoAllowed() {
+    try { var a = JSON.parse(localStorage.getItem(autoKey()) || 'null'); if (!a || !a.n) return true; return a.n < AUTO_MAX && Date.now() - a.t >= AUTO_GAP; }
+    catch (e) { return true; }
+  }
+  function autoCount() {
+    try { var a = JSON.parse(localStorage.getItem(autoKey()) || 'null') || { n: 0 }; localStorage.setItem(autoKey(), JSON.stringify({ n: (a.n || 0) + 1, t: Date.now() })); } catch (e) {}
+  }
 
   function toast(msg) { try { if (typeof _aurixBillingToast === 'function') return _aurixBillingToast(msg, 'error'); } catch (e) {} }
   function pay() { try { if (typeof _aurixBillingCheckout === 'function') return _aurixBillingCheckout(S.annual ? 'year' : 'month', 'founders'); } catch (e) {} }
@@ -469,7 +500,10 @@
         if (st === 'not_shown') {
           if (S.dismissed) track('founders_skip_dismissed');
           else if (appWelcomePending()) track('founders_skip_app_welcome');
-          else show('welcome');
+          else if (autoAllowed()) { autoCount(); show('welcome'); }
+          else track('founders_skip_quiet');
+          // Sin ventana, la puerta discreta queda en el Panel (también si la cerró en esta visita).
+          if ((S.root == null || S.root.hidden) && !appWelcomePending()) showDoor();
         }
         else if (st === 'open') { startCountdown(false).then(function () { if (S.dismissed) { track('founders_skip_dismissed'); showPill(); } else show('founders'); }); }
       });

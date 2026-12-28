@@ -97174,7 +97174,7 @@ const _AURIX_FUNNEL_KEY = 'aurix_funnel_v1';
 // AUR-002 · se añaden la importación (abrir, plantilla, leída, añadida y errores por tipo), el paywall, el plan
 // elegido y la vuelta diaria a la app. Lo que el servidor ya sabe por sí mismo NO se duplica aquí: registro
 // (auth.users), primera posición (portfolio_snapshots), Checkout (billing_customers), prueba y pago (webhook).
-const _AURIX_FUNNEL_REMOTE = /^(onboarding_completed|first_intel_(available|shown|cta|entered|dismiss_[a-z]+)|welcome_offer_[a-z_]+|import_(open|template|parsed|done|err_[a-z]+)|paywall_open|plan_(month|year)|checkout_redirect|app_return|founders_(eligible|cover_(shown|open|later)|app_welcome_open|offer_(shown|later)|skip_(dismissed|app_welcome)))$/;
+const _AURIX_FUNNEL_REMOTE = /^(onboarding_completed|first_intel_(available|shown|cta|entered|dismiss_[a-z]+)|welcome_offer_[a-z_]+|import_(open|template|parsed|done|err_[a-z]+)|paywall_open|plan_(month|year)|checkout_redirect|app_return|founders_(eligible|cover_(shown|open|later)|app_welcome_open|offer_(shown|later)|skip_(dismissed|app_welcome|quiet)|door_(shown|open)))$/;
 let _aurixFunnelRemoteOff = false;
 // Día local de Madrid (YYYY-MM-DD): el día con el que el servidor agrupa los retornos (AUR-013).
 function _aurixMadridDay(ms) {
