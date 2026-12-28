@@ -317,6 +317,17 @@
     r.addEventListener('click', onClick);
     document.body.appendChild(r); S.root = r; return r;
   }
+  // MEDICIÓN DEL CARTEL (aurix_promotions_exposure_1). Un paso founders_* como mucho UNA vez por visita y cuenta
+  // (sessionStorage), por el mismo canal que el resto del embudo (_aurixRecordFunnelStep → public.funnel_events):
+  // solo el paso y la hora, ningún dato personal. Nunca bloquea ni cambia lo que ve la persona: si falla, se calla.
+  function track(step) {
+    try {
+      var k = 'aurix_founders_step_' + (typeof _aurixActiveUserId !== 'undefined' && _aurixActiveUserId ? _aurixActiveUserId + '_' : '') + step;
+      if (sessionStorage.getItem(k)) return;
+      sessionStorage.setItem(k, '1');
+    } catch (e) {}
+    try { if (typeof _aurixRecordFunnelStep === 'function') _aurixRecordFunnelStep(step); } catch (e) {}
+  }
   function show(k, reveal) {
     var r = mount(), card = r.querySelector('.card');
     if (r.hidden) S.returnFocus = document.activeElement;
@@ -325,11 +336,13 @@
     card.innerHTML = SCREENS[k]();
     r.hidden = false;
     if (k === 'founders') armClock(card);
+    track(k === 'welcome' ? 'founders_cover_shown' : 'founders_offer_shown');
     card.focus({ preventScroll: true });
   }
   function close() {
     if (!S.root || S.root.hidden) return;
     S.root.hidden = true; S.dismissed = true;
+    track(S.screen === 'welcome' ? 'founders_cover_later' : 'founders_offer_later');
     try { sessionStorage.setItem('aurix_founders_dismissed', '1'); } catch (e) {}
     if (S.screen === 'founders') { rpc('aurix_founders_offer_event', { p_kind: 'close' }).catch(function () {}); showPill(); }
     try { if (S.returnFocus && S.returnFocus.focus) S.returnFocus.focus({ preventScroll: true }); } catch (e) {}
@@ -416,7 +429,7 @@
     var b = e.target.closest('button[data-a]'); if (!b) return;
     var a = b.getAttribute('data-a');
     if (a === 'annual' || a === 'monthly') { S.annual = a === 'annual'; return show('welcome'); }
-    if (a === 'reveal') return show('founders', true);
+    if (a === 'reveal') { track('founders_cover_open'); return show('founders', true); }
     if (a === 'close') return close();
     if (a === 'accept') return accept();
     if (a === 'plain') { S.root.hidden = true; return pay(); }
@@ -438,6 +451,7 @@
     if (!b || !offerable()) return;
     e.stopImmediatePropagation(); e.preventDefault();
     try { if (typeof _aurixWoClose === 'function') _aurixWoClose('cta'); } catch (x) {}
+    track('founders_app_welcome_open');
     show('founders', true);
   }, true);
 
@@ -450,8 +464,14 @@
       if (!r || !r.data || !r.data.session || premium()) return;
       return rpc('aurix_founders_offer_state').then(function (s) {
         S.state = keep(s); var st = s && s.state;
-        if (st === 'not_shown') { if (!S.dismissed && !appWelcomePending()) show('welcome'); }
-        else if (st === 'open') { startCountdown(false).then(function () { if (S.dismissed) showPill(); else show('founders'); }); }
+        if (st === 'not_shown' || st === 'open') track('founders_eligible');
+        // Si podía verlo y no se le enseña, se apunta POR QUÉ: «no sale» y «no convence» no son lo mismo.
+        if (st === 'not_shown') {
+          if (S.dismissed) track('founders_skip_dismissed');
+          else if (appWelcomePending()) track('founders_skip_app_welcome');
+          else show('welcome');
+        }
+        else if (st === 'open') { startCountdown(false).then(function () { if (S.dismissed) { track('founders_skip_dismissed'); showPill(); } else show('founders'); }); }
       });
     }).catch(function () {});
   }
