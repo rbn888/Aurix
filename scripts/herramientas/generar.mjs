@@ -228,6 +228,14 @@ const PILOTOS = {
     cta: 'Consultar el peso de mis fondos en Aurix',
     edicion: '22 de diciembre de 2026',
   },
+  // A08-05 · misma URL, dos modos. H1 con la pregunta; la respuesta está en el HTML visible.
+  'rebalanceo-dos-activos': {
+    titulo: '¿Puedes recuperar tu reparto sin vender?',
+    tituloSeo: 'Rebalancear una cartera con aportaciones o sin ellas | Aurix',
+    resumen: 'Sí, si aportas lo suficiente a la posición que se ha quedado corta. Elige el peso que quieres y mira cuánto mover si redistribuyes lo que tienes, o cómo repartir una aportación para acercarte sin vender.',
+    supuestos: 'Supuestos: dos posiciones en la misma moneda y el peso objetivo lo eliges tú. Sin cotizaciones, compras mínimas, gastos ni impuestos. Es una comparación, no una recomendación.',
+    edicion: '28 de diciembre de 2026',
+  },
   'calendario-vencimientos': {
     titulo: '¿Cuándo recuperas tu dinero?',
     tituloSeo: 'Calendario de vencimientos de depósitos a plazo | Aurix',
@@ -325,7 +333,8 @@ const CONTEXTO = {
   'comisiones-brokers-apps-inversion-latinoamerica': ['I22', 'Reunir las posiciones de dos brókeres'],
   // AUR-034 · exposición indirecta y cierre mensual.
   'msci-world-sp500': ['I23', 'Calcular tu exposición a una empresa a través de tus fondos'],
-  'peso-inversion-cartera': ['I23', 'Ver tu exposición a una empresa a través de tus fondos'],
+  // A08-05 · Peso → reparto con la próxima aportación (sustituye a exposición indirecta: una sola continuación).
+  'peso-inversion-cartera': ['I9', 'Prueba un reparto con tu próxima aportación'],
   'rendimiento-cdt': ['T12', '¿Cuándo recuperas el dinero de cada depósito?'],
   'registro-dividendos': ['T11', 'Separa tus aportaciones del cambio de valor', 'Un traspaso entre tus cuentas incluidas no es una entrada de dinero.'],
   'patrimonio-neto': ['T11', 'Separa tus aportaciones del cambio de valor', 'Un traspaso entre tus cuentas incluidas no es una entrada de dinero.'],
@@ -338,6 +347,7 @@ const CONTEXTO = {
   // A08-04 · una continuación destacada por resultado (vehículo CO y depósito PE ya la tienen en el enlace del resultado).
   'credito-automotriz-mexico': ['D20', '¿Tienes otra oferta? Compara lo que pagarías en total'],
   'precio-medio-compra': ['I21', '¿Cuánto representa en tu cartera?'],
+  'rebalanceo-dos-activos': ['I21', '¿Cuánto representa cada posición en tu cartera?'],
   'exposicion-indirecta': ['I21', '¿Cuánto representa en tu cartera?'],
 };
 // A08-04 · continuación destacada: UNA por resultado, justo debajo del cálculo, a otra herramienta gratuita. Enlace

@@ -99,11 +99,32 @@ export default [
       }
       return [['Coste medio por unidad',coste/unidades,'precio-unitario'],['Coste total',coste,'dinero']];
     }),
-  ficha(['I9'],'rebalanceo-dos-activos','Repartir una cartera entre dos activos',inversion,
-    'Compara el reparto actual de dos posiciones con el peso que tú elijas y calcula la diferencia en dinero.',
-    'El valor objetivo de la primera posición equivale al total multiplicado por el porcentaje elegido. La segunda recibe el resto. Un ajuste positivo representa el valor que faltaría para alcanzar el peso indicado. Se supone que el total permanece constante y se excluyen gastos y fiscalidad.',
-    reparto,[dinero('Valor de la posición A',6500),dinero('Valor de la posición B',3500),tasa('Peso objetivo de A (%)',60)],
-    (a,b,p)=>[['Valor objetivo de A',(a+b)*p/100,'dinero'],['Ajuste de A',(a+b)*p/100-a,'dinero'],['Ajuste de B',a-(a+b)*p/100,'dinero']]),
+  // A08-05 · dos modos en la misma URL: «Redistribuir lo que tengo» (el original, total constante) y «Solo aportar»
+  // (sin vender: cómo repartir una aportación y cuánto haría falta para llegar al peso elegido). La persona elige el
+  // objetivo; Aurix no recomienda porcentajes ni operaciones. Sin cotizaciones, fracciones de compra, gastos ni impuestos.
+  ficha(['I9'],'rebalanceo-dos-activos','Rebalancear una cartera con aportaciones o sin ellas',inversion,
+    'Compara el reparto de dos posiciones con el peso que tú elijas: cuánto mover si redistribuyes lo que tienes, o cómo repartir una aportación para acercarte sin vender.',
+    'Redistribuir lo que tengo: el valor objetivo de la primera posición es el total multiplicado por el peso elegido y la segunda recibe el resto; el total no cambia. Solo aportar: la aportación va primero a la posición que se queda corta, hasta el peso elegido, y el resto se reparte para mantenerlo; no se vende nada. La aportación mínima para llegar sin vender es la mayor de A ÷ peso de A − total y B ÷ peso de B − total (con el total antes de aportar). Ejemplo: 6.500 y 3.500 con un objetivo 60/40. Con 500 todo va a B y A queda en el 61,90 %; harían falta 833,34 en total para alcanzar o cruzar el umbral. Con 1.000, 100 a A y 900 a B dan exactamente 60/40. El reparto se hace a céntimos, así que puede quedar una desviación pequeña que se muestra tal cual. Con un objetivo del 0 % o del 100 % no se puede llegar solo aportando si la otra posición tiene valor. No incluye cotizaciones, compras mínimas, gastos ni impuestos.',
+    reparto,[['Modo',0,0,1,1,['Redistribuir lo que tengo','Solo aportar']],dinero('Valor de la posición A',6500),dinero('Valor de la posición B',3500),tasa('Peso objetivo de A (%)',60),dinero('Aportación disponible',500)],
+    (modo,a,b,p,c=0)=>{
+      if (!modo) return [['Valor objetivo de A',(a+b)*p/100,'dinero'],['Ajuste de A',(a+b)*p/100-a,'dinero'],['Ajuste de B',a-(a+b)*p/100,'dinero']];
+      const t = p/100, base = a+b, total = base+c;
+      if (!(total > 0)) throw new Error('Escribe el valor de las posiciones o la aportación.');
+      // Mínimo continuo para alcanzar el peso sin vender; infinito si el objetivo es 0 % o 100 % y la otra posición tiene valor.
+      const minimo = t === 0 ? (a ? Infinity : 0) : t === 1 ? (b ? Infinity : 0) : Math.max(0, a/t - base, b/(1-t) - base);
+      if (!Number.isFinite(minimo)) throw new Error('No se puede alcanzar solo aportando: con un objetivo del 0 % o del 100 % habría que vender la otra posición.');
+      // Reparto de la aportación en céntimos: lo más cerca posible del objetivo sin vender.
+      const cent = Math.round(c*100), ideal = Math.min(cent, Math.max(0, Math.round((total*t - a)*100)));
+      const aA = ideal/100, aB = (cent-ideal)/100, peso = 100*(a+aA)/total, desvio = peso - p;
+      // La primera fila es la cifra destacada: responde a la pregunta de la página.
+      return [['Aportación total mínima para llegar sin vender',minimo,'dinero-minimo'],
+        ['Aportar a A',aA,'dinero'],['Aportar a B',aB,'dinero'],
+        ...(base > 0 ? [['Peso actual de A',100*a/base,'%']] : []),
+        ['Peso de A tras aportar',peso,'%'],['Peso de B tras aportar',100-peso,'%'],
+        // La pantalla redondea a 2 decimales: una desviación real nunca se muestra como 0.
+        ['Desviación frente a tu objetivo',Math.abs(desvio) < 1e-9 ? 0 : Math.sign(desvio)*Math.max(0.01, Math.round(Math.abs(desvio)*100)/100),'puntos porcentuales'],
+        ['Faltaría además de tu aportación',Math.max(0, minimo - c),'dinero-minimo']];
+    }),
   // AUR-031 · Intervención 6 · bloque 02. Primer recorrido: «¿Cuánto de mi dinero depende de una inversión?» → Aurix.
   ficha(['I21'],'peso-inversion-cartera','Peso de una inversión en tu cartera',inversion,
     'Calcula qué porcentaje de tu cartera representa una inversión y cuánto cambiaría el total si solo esa inversión subiera o bajara.',

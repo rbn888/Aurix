@@ -15,6 +15,11 @@ const porPagina = {
   'regla-del-72': {'Tasa efectiva anual': 'Lo que esperas que crezca tu dinero cada año.'},
   'dinero-parado-inflacion': {'Interés efectivo anual': 'Lo que te paga tu cuenta al año. Si no paga nada, pon 0.'},
   'proyeccion-ahorro-afore': {'Plazo en años': 'En cuántos años quieres proyectar tu ahorro, por ejemplo los que faltan para tu retiro.'},
+  'rebalanceo-dos-activos': {
+    'Modo': 'Redistribuir: mueves dinero de una posición a la otra y el total no cambia. Solo aportar: no vendes nada y repartes dinero nuevo.',
+    'Peso objetivo de A': 'El peso que tú quieres para la primera posición. Aurix no te dice cuál elegir.',
+    'Aportación disponible': 'El dinero nuevo que vas a invertir. Solo se usa en el modo «Solo aportar».'
+  },
   // A08-04 · la referencia de tasas de Perú junto al campo, no sólo en las fuentes.
   'interes-deposito-a-plazo': {'TEA o TREA de la oferta': 'La tasa anual que te ofrece la entidad. Puedes consultar y comparar la TREA de cada entidad en «Compara y elige» de la SBS del Perú.'}
 };
