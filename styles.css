@@ -27103,7 +27103,7 @@ html[data-aurix-premium-ui="off"] .settings-body--nav .settings-panes > .setting
    dibujar nada que pueda leerse como trayectoria. Texto secundario, sin color direccional. */
 #marketList .col-chart[data-mkt-state] { align-items: center; justify-content: center; line-height: 1.15; }
 .mkt-spark-state {
-  display: block; width: 100%; font-size: 10.5px; font-weight: 500; line-height: 1.15; letter-spacing: 0.01em;
+  display: block; width: 100%; font-size: 10px; font-weight: 500; line-height: 1.15; letter-spacing: 0;
   text-align: center; white-space: normal; overflow-wrap: anywhere; color: var(--text-secondary, #9fb0c7);
 }
 #marketList .col-chart[data-mkt-state="loading"] .mkt-spark-state { color: var(--text-tertiary, #7d8ba3); }
@@ -27118,7 +27118,7 @@ html[data-aurix-premium-ui="off"] .settings-body--nav .settings-panes > .setting
 }
 @media (max-width: 1023px) {
   /* Móvil y tableta: celda de 70 px; «Cierre anterior» y la fecha van en dos líneas. */
-  #marketList .col-chart.has-asof .mkt-spark-asof > span { display: block; }
+  #marketList .col-chart.has-asof .mkt-spark-asof > span:not(.mkt-spark-asof-sep) { display: block; }
   #marketList .col-chart.has-asof .mkt-spark-asof-sep { display: none; }
 }
 
