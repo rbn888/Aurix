@@ -136,7 +136,7 @@ function ctx(persona, langCode) {
    '_wsPinned','_wsIsPinned','_wshReadStore','_wsGlyph','_wsTplViz','_wsAssetImg','_wsCatPreviewBaseHtml',
    '_wsCatPreviewHtml','_wsMseToolPreview','_wshAllProjects','_wsToolKeyForProjectType','_wsGlyphTile',
    '_wsSceneHtml','_wsReceivablesPreview','_wsAssetsPreview','_wsToolPreviewHtml','_wsLabel','_wsTypeLabel',
-   '_renderWorkspaceHome','_wsMseKpi','_renderWorkspaceFreeCover','_wsSpaceIsHidden','_wsSpaceHidden','_wsPlanOnDash','_wsIsDashTool','_wsDashTools','_wsCanPersist','_wsPersistUpsell','_wshReveal',
+   '_renderWorkspaceHome','_wsMseKpi', '_wsMseKpiOf','_renderWorkspaceFreeCover','_wsSpaceIsHidden','_wsSpaceHidden','_wsPlanOnDash','_wsIsDashTool','_wsDashTools','_wsCanPersist','_wsPersistUpsell','_wshReveal',
    '_wsfcPublishedCaps','_wsEntryNameKey','_wsCapIconHtml','_wsSurfaceIcon',
    // §11 — Mi espacio reutiliza la portada del catálogo, así que su render depende de este
    // owner. Sin cargarlo aquí el sandbox ejercitaba el FALLBACK y no el camino real.

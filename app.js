@@ -8016,13 +8016,24 @@ const T = {
     wsmse_k_cashflow:     'Flujo neto',
     wsmse_s_monthly:      'al mes',
     wsmse_s_overdue_of:   'de {p} pendiente',
-    wsmse_s_next_due:     'vence el {d}',
+    wsmse_s_next_due:     'próximo {d}',
     wsmse_s_goal_m:       '{n} meses',
     wsmse_s_goal_m1:      '1 mes',
     wsmse_s_goal_far:     'más de 100 años',
     wsmse_k_goal_done:    'Meta alcanzada',
     wsmse_s_goal_nopace:  'sin ritmo de ahorro',
     wsmse_v_goal_nodata:  'sin dato',
+    wsmse_k_next:         'Próximo cobro',
+    wsmse_s_goal_overdue: 'plazo vencido',
+    wsmse_s_goal_thisyear: 'plazo este año',
+    wsmse_s_goal_due:     'plazo en {t}',
+    wsmse_s_years:        '{n} años',
+    wsmse_s_years1:       '1 año',
+    wsmse_s_last_op:      'última {d}',
+    wsmse_s_vacancy:      'vacancia {p} %',
+    wsmse_s_vacancy_mixed: 'vacancia variable',
+    wsmse_s_props:        '{n} inmuebles',
+    wsmse_s_from:         'cifra de {name}',
     wsmse_k_goal:         'Progreso',
     wsmse2_docs_n:      '{n} documentos',
     wsmse2_on_dash:     'En el Panel',
@@ -11899,13 +11910,24 @@ const T = {
     wsmse_k_cashflow:     'Net flow',
     wsmse_s_monthly:      'per month',
     wsmse_s_overdue_of:   'of {p} pending',
-    wsmse_s_next_due:     'due {d}',
+    wsmse_s_next_due:     'next {d}',
     wsmse_s_goal_m:       '{n} mo',
     wsmse_s_goal_m1:      '1 mo',
     wsmse_s_goal_far:     'over 100 years',
     wsmse_k_goal_done:    'Goal reached',
     wsmse_s_goal_nopace:  'no saving pace',
     wsmse_v_goal_nodata:  'no data',
+    wsmse_k_next:         'Next due',
+    wsmse_s_goal_overdue: 'deadline passed',
+    wsmse_s_goal_thisyear: 'due this year',
+    wsmse_s_goal_due:     'due in {t}',
+    wsmse_s_years:        '{n} yrs',
+    wsmse_s_years1:       '1 yr',
+    wsmse_s_last_op:      'last {d}',
+    wsmse_s_vacancy:      'vacancy {p} %',
+    wsmse_s_vacancy_mixed: 'mixed vacancy',
+    wsmse_s_props:        '{n} properties',
+    wsmse_s_from:         'figure from {name}',
     wsmse_k_goal:         'Progress',
     wsmse2_docs_n:      '{n} documents',
     wsmse2_on_dash:     'On Dashboard',
@@ -29330,18 +29352,30 @@ function _wsOpenSavedPick(docs, o) {
   _wsPickDocModal(Object.assign({ okLabel: t('wstool_open_saved') }, o, { docs: marked }));
 }
 // 17M · lote 4 — EL DATO PROTAGONISTA de cada experiencia en su tarjeta de Mi espacio (tabla de las
-// nueve de 01-Producto). Con UN documento la capacidad ES ese documento y su cifra sale del MISMO
-// motor que «Tus planes» (`_wsPlanMetrics`) o que la herramienta, en la divisa del documento y sólo
-// si es cierta. Con varios, ninguna: la tarjeta no puede afirmar la cifra de uno representando a
-// todos. Antes: el presupuesto sin su mes, los cobros sin vencido ni fecha, el inmueble por su valor y
-// no por su flujo, el compuesto sin separar aportado de crecimiento, el préstamo sin su coste, los
-// escenarios sin su diferencia y los objetivos sin ninguna cifra.
+// nueve, decisión de Rubén del 30-12): una cifra principal y un contexto breve, del MISMO motor que
+// «Tus planes» (`_wsPlanMetrics`) o que la herramienta, en la divisa del documento y sólo si es
+// cierta. Con VARIOS documentos la cifra es la del más reciente y la tarjeta dice de cuál sale
+// (`src`): nunca una suma de documentos, que podría mezclar divisas, ni un cero por un dato ausente.
+// Lo que no cabe en la línea (aportado y crecimiento, coste del crédito, coste y valor del
+// inmueble) se lee al abrir, donde la herramienta ya lo separa.
 // LA DISTRIBUCIÓN DE LA TARJETA NO CAMBIA: etiqueta corta y cifra en su línea de siempre; el contexto
-// (mes, fecha, aportado, intereses, meses) va en `sub`, la línea pequeña junto al nombre del documento.
+// va en `sub`, la línea pequeña, que es UNA y se corta con puntos suspensivos (CSS).
 function _wsMseKpi(docs) {
   try {
-    if (!docs || docs.length !== 1) return null;
+    if (!docs || !docs.length) return null;
     const d = docs[0];
+    const k = _wsMseKpiOf(d);
+    if (!k || docs.length === 1) return k;
+    return Object.assign({}, k, { src: d.name || '', n: docs.length });
+  } catch (_) { return null; }
+}
+function _wsMseKpiOf(d) {
+  try {
+    if (!d) return null;
+    const loc = (typeof lang !== 'undefined' && lang === 'en') ? 'en-GB' : 'es-ES';
+    const dateL = iso => { try { return new Date(iso + 'T12:00:00').toLocaleDateString(loc, { day: 'numeric', month: 'short', year: 'numeric' }); } catch (_) { return iso; } };
+    const monthL = ym => { try { return new Date(ym + '-01T12:00:00').toLocaleDateString(loc, { month: 'short', year: 'numeric' }); } catch (_) { return ym; } };
+    const yearsL = y => (Number(y) === 1 ? t('wsmse_s_years1') : String(t('wsmse_s_years')).replace('{n}', String(y)));
     if (d.kind === 'goal') {
       const g = (_wsgGoals() || []).find(x => x && x.id === d.id);
       if (!g) return null;
@@ -29356,6 +29390,15 @@ function _wsMseKpi(docs) {
       // El 100 % es de la meta alcanzada y de nadie más (revisión financiera, 17M).
       const v = (r.state === 'reached' ? 100 : Math.min(99, Math.round(Number(r.pct) || 0))) + ' %';
       if (r.state === 'reached') return { k: t('wsmse_k_goal_done'), v, tone: 'pos' };
+      // El contexto es el PLAZO (tabla de Rubén): vencido, el que queda hasta la fecha o, sin fecha,
+      // lo que falta al ritmo de ahorro actual.
+      const ty = Number(g.targetYear) || 0;
+      const nowY = (typeof _wsgThisYear === 'function') ? _wsgThisYear() : new Date().getFullYear();
+      if (ty && ty < nowY) return { k: t('wsmse_k_goal'), v, sub: t('wsmse_s_goal_overdue'), tone: 'warn' };
+      if (r.hasDate && Number.isFinite(Number(r.horizonYears))) {
+        const hy = Number(r.horizonYears);
+        return { k: t('wsmse_k_goal'), v, sub: hy === 0 ? t('wsmse_s_goal_thisyear') : String(t('wsmse_s_goal_due')).replace('{t}', yearsL(hy)) };
+      }
       const n = Number(r.months);
       const sub = r.state === 'no-solution' ? t('wsmse_s_goal_nopace') : r.state === 'far' ? t('wsmse_s_goal_far')
         : !(n > 0) ? '' : n === 1 ? t('wsmse_s_goal_m1') : String(t('wsmse_s_goal_m')).replace('{n}', String(Math.ceil(n)));
@@ -29365,50 +29408,74 @@ function _wsMseKpi(docs) {
     const p = _ws4Projects().find(x => x && x.id === d.id);
     if (!p) return null;
     const _PCCY = _wsDocCurrencyOf(p);
-    const loc = (typeof lang !== 'undefined' && lang === 'en') ? 'en-GB' : 'es-ES';
-    // El Diario: su «Beneficio neto», la MISMA cifra que encabeza la herramienta, y sólo si es
-    // publicable (una divisa) y hay operaciones cerradas; si no, el recuento de siempre.
+    // El Diario: su «Beneficio neto» realizado, la MISMA cifra que encabeza la herramienta, sólo si es
+    // publicable (una divisa) y hay operaciones cerradas, con su periodo y su moneda. Si no, el
+    // recuento y la fecha de la última operación: ninguna posición «por revisar» inventada.
     if (p.type === 'trade_journal') {
-      const r = calculateTradeJournal(p.inputs && p.inputs.trades);
+      const trades = (p.inputs && p.inputs.trades) || [];
+      const r = calculateTradeJournal(trades);
+      const iso = s => (typeof s === 'string' && /^\d{4}-\d{2}-\d{2}/.test(s)) ? s.slice(0, 10) : '';
       if (r.totalsPublishable && r.closedCount > 0 && Number.isFinite(r.netProfit)) {
         const np = r.netProfit;
-        return { k: t('wsjrn_sum_net'), v: (np > 0 ? '+' : np < 0 ? '−' : '') + _wsMoneyIn(Math.abs(np), r.currency), tone: np > 0 ? 'pos' : np < 0 ? 'neg' : '' };
+        const ds = (r.list || []).filter(x => x.status !== 'open').map(x => iso(x.sellDate)).filter(Boolean).sort();
+        const a = ds.length ? monthL(ds[0].slice(0, 7)) : '', b = ds.length ? monthL(ds[ds.length - 1].slice(0, 7)) : '';
+        const per = !a ? '' : a === b ? a : a + ' – ' + b;
+        return { k: t('wsjrn_sum_net'), v: (np > 0 ? '+' : np < 0 ? '−' : '') + _wsMoneyIn(Math.abs(np), r.currency), tone: np > 0 ? 'pos' : np < 0 ? 'neg' : '',
+          sub: [per, r.currency].filter(Boolean).join(' · ') };
       }
+      if (!trades.length) return null;
+      const last = trades.map(x => iso(x.sellDate) || iso(x.buyDate)).filter(Boolean).sort().pop();
+      return { k: t('wspl_m_trades'), v: String(trades.length), sub: last ? String(t('wsmse_s_last_op')).replace('{d}', dateL(last)) : '' };
     }
-    // Cobros: lo vencido frente a lo pendiente y, sin vencidos, la fecha más cercana.
+    // Cobros: lo vencido y el próximo cobro con su fecha; sin vencidos, el próximo cobro primero.
+    // La fecha va con su año: «Clientes enero» (el nombre del documento) no dice cuándo se cobra.
     if (p.type === 'receivables_app') {
       const r = calculateReceivables(p.inputs && p.inputs.items);
       if (!r.count) return null;
+      const next = r.list.filter(x => x.status !== 'cobrado' && x.status !== 'vencido' && _wsRecvParseDate(x.dueDate))
+        .sort((x, y) => String(_wsRecvParseDate(x.dueDate)).localeCompare(String(_wsRecvParseDate(y.dueDate))))[0] || null;
+      const nextD = next ? dateL(_wsRecvParseDate(next.dueDate)) : '';
       if (Number(r.totalVencido) > 0) {
-        // «de X pendiente» no cabe en la línea de la tarjeta sin cortarse: va sólo en el nombre accesible.
-        return { k: t('wsmse_k_overdue'), v: _wsMoneyIn(r.totalVencido, _PCCY), tone: 'warn', aria: String(t('wsmse_s_overdue_of')).replace('{p}', _wsMoneyIn(r.totalPendiente, _PCCY)) };
+        return { k: t('wsmse_k_overdue'), v: _wsMoneyIn(r.totalVencido, _PCCY), tone: 'warn',
+          sub: nextD ? String(t('wsmse_s_next_due')).replace('{d}', nextD) : '',
+          aria: String(t('wsmse_s_overdue_of')).replace('{p}', _wsMoneyIn(r.totalPendiente, _PCCY)) };
       }
-      if (Number(r.totalPendiente) > 0) {
-        const next = r.list.filter(x => x.status !== 'cobrado').map(x => _wsRecvParseDate(x.dueDate)).filter(Boolean).sort()[0];
-        let dl = '';
-        if (next) { try { dl = new Date(next + 'T12:00:00').toLocaleDateString(loc, { day: 'numeric', month: 'short' }); } catch (_) { dl = next; } }
-        return { k: t('wspl_m_pending'), v: _wsMoneyIn(r.totalPendiente, _PCCY), sub: dl ? String(t('wsmse_s_next_due')).replace('{d}', dl) : '' };
+      if (next && Number(next.pendingAmount) > 0) {
+        return { k: t('wsmse_k_next'), v: _wsMoneyIn(next.pendingAmount, _PCCY), sub: nextD,
+          aria: String(t('wsmse_s_overdue_of')).replace('{p}', _wsMoneyIn(r.totalPendiente, _PCCY)) };
       }
+      if (Number(r.totalPendiente) > 0) return { k: t('wspl_m_pending'), v: _wsMoneyIn(r.totalPendiente, _PCCY) };
     }
     const res = p.results || {};
-    // Interés compuesto y Préstamos se quedan como estaban («Capital final», «Cuota»): lo aportado y
-    // los intereses no caben en la línea de la tarjeta sin cortarse (decisión de Plataform, 17M).
     const ms = _wsPlanMetrics(p);
     if (!ms.length) return null;
     let k = ms[0];
-    // Presupuesto: el disponible (o lo que falta) con su MES.
+    // Presupuesto: el disponible (o lo que falta) con su MES y su año.
     if (p.type === 'monthly_budget') {
       let mk = ''; try { mk = calculateMonthlyBudget(p.inputs || {}).month || ''; } catch (_) { mk = ''; }
-      if (/^\d{4}-\d{2}$/.test(mk)) {
-        let ml = mk; try { ml = new Date(mk + '-01T12:00:00').toLocaleDateString(loc, { month: 'short', year: 'numeric' }); } catch (_) {}
-        k = Object.assign({}, k, { sub: ml });
+      if (/^\d{4}-\d{2}$/.test(mk)) k = Object.assign({}, k, { sub: monthL(mk) });
+    }
+    // Inmuebles: el flujo neto mensual manda sobre el valor, con la vacancia aplicada y el inmueble.
+    if (p.type === 'real_estate_portfolio') {
+      const cf = ms.find(x => x.k === t('wspl_m_cashflow'));
+      if (cf) {
+        const props = (Array.isArray(p.inputs && p.inputs.properties) ? p.inputs.properties : []).filter(Boolean);
+        const vs = props.map(x => Math.min(100, Math.max(0, Number(x.vacancyRate) || 0)));
+        const vac = !vs.length ? '' : vs.every(x => x === vs[0])
+          ? String(t('wsmse_s_vacancy')).replace('{p}', String(vs[0]).replace('.', loc === 'es-ES' ? ',' : '.')) : t('wsmse_s_vacancy_mixed');
+        const who = props.length === 1 ? (props[0].name || '') : props.length ? String(t('wsmse_s_props')).replace('{n}', String(props.length)) : '';
+        k = Object.assign({}, cf, { k: t('wsmse_k_cashflow'), v: String(cf.v).replace(t('wsre_permonth'), ''), sub: [t('wsmse_s_monthly'), vac, who].filter(Boolean).join(' · ') });
       }
     }
-    // Inmuebles: el flujo neto mensual manda sobre el valor (es lo que se decide al editar).
-    if (p.type === 'real_estate_portfolio') { const cf = ms.find(x => x.k === t('wspl_m_cashflow')); if (cf) k = Object.assign({}, cf, { k: t('wsmse_k_cashflow'), v: String(cf.v).replace(t('wsre_permonth'), ''), sub: t('wsmse_s_monthly'), withName: true }); }
-    // Escenarios: la diferencia entre A y B, no el final de uno solo.
-    if (p.type === 'scenario_compare') k = ms.find(x => x.k === t('wsb2_diff_short')) || k;
-    if (p.type === 'receivables_app') k = ms.find(x => x.k === t('wspl_m_pending')) || k;
+    // Interés compuesto: el capital final con su horizonte; aportado y crecimiento, al abrir.
+    if (p.type === 'compound_growth' && Number(res.years) > 0) k = Object.assign({}, k, { sub: yearsL(res.years) });
+    // Préstamos: la cuota y su frecuencia (el motor es mensual); el coste del crédito, al abrir.
+    if (p.type === 'loan_simulation') k = Object.assign({}, k, { sub: t('wsmse_s_monthly') });
+    // Escenarios: la diferencia B − A con su signo y el horizonte común de las dos.
+    if (p.type === 'scenario_compare') {
+      const df = ms.find(x => x.k === t('wsb2_diff_short'));
+      if (df) k = Object.assign({}, df, { sub: Number(res.years) > 0 ? yearsL(res.years) : '' });
+    }
     return k && k.v && k.v !== '—' ? k : null;
   } catch (_) { return null; }
 }
@@ -29713,17 +29780,24 @@ function _renderWorkspaceHome(metrics) {
     const mseOne = it => {
       const k = mseKpi(it) || {};
       if (it.cat === 'goals') return k.v ? [k.k === t('wsmse_k_goal_done') ? k.k : '', k.v, k.sub].filter(Boolean).join(' · ') : it.docs[0].name;
-      if (k.sub && !k.withName) return k.sub;
-      if (k.sub) return [k.sub, it.docs[0].name].join(' · ');
+      if (k.sub) return k.sub;
       return [it.docs[0].name, it.docs[0].meta].filter(Boolean).join(' · ');
     };
+    // Con VARIOS documentos la cifra es la del más reciente y la línea dice de cuál sale y cuántos
+    // hay («Enero 2027 · 3 documentos»); sin cifra publicable, el recuento de siempre.
+    const mseMany = it => {
+      const k = mseKpi(it), n = String(t('wsmse2_docs_n')).replace('{n}', String(it.docs.length));
+      if (!k || !k.src) return n;
+      return [it.cat === 'goals' ? k.v : '', k.src, n].filter(Boolean).join(' · ');
+    };
     const mseMeta = it => [it.fav ? t('wsmse2_fav') : '',
-      it.docs.length === 1 ? mseOne(it)
-        : it.docs.length ? String(t('wsmse2_docs_n')).replace('{n}', String(it.docs.length)) : '']
+      it.docs.length === 1 ? mseOne(it) : it.docs.length ? mseMany(it) : '']
       .filter(Boolean).join(' · ');
+    // El nombre accesible lleva la cifra (con «Ocultar importes», enmascarada como en pantalla).
+    const mseKpiAria = it => { const k = mseKpi(it); return k && k.v ? [k.k + ' ' + k.v, k.src ? String(t('wsmse_s_from')).replace('{name}', k.src) : '', k.aria].filter(Boolean).join(' · ') : ''; };
     const mseAria = it => it.docs.length === 1
-      ? [String(t('wscap_open_doc')).replace('{name}', it.docs[0].name), it.name, mseMeta(it), (mseKpi(it) || {}).aria].filter(Boolean).join(' · ')
-      : it.name + (mseMeta(it) ? ' · ' + mseMeta(it) : '');
+      ? [String(t('wscap_open_doc')).replace('{name}', it.docs[0].name), it.name, mseMeta(it), mseKpiAria(it)].filter(Boolean).join(' · ')
+      : [it.name, mseMeta(it), it.docs.length ? mseKpiAria(it) : ''].filter(Boolean).join(' · ');
     // LA CIFRA QUE IMPORTA DE UN DOCUMENTO, en la propia tarjeta: con un solo documento la
     // capacidad ES ese documento, así que su lectura principal (lo que queda del presupuesto, lo
     // pendiente de cobro, el flujo de los inmuebles…) sale del MISMO motor que «Tus planes»
