@@ -3009,6 +3009,10 @@ function _aurixCatHistWindow(range) {
   };
   const spec = _AURIX_CATHIST_WINDOWS[key];
   if (!spec) { out.state = 'unsupported_range'; out.reason = 'range_not_supported'; return out; }
+  // v953 · REVIEW: las filas del servidor guardan la stablecoin dentro de `crypto` y el reparto la publica en
+  // Liquidez. Con una stablecoin en la ventana, ningún hecho de exposición —ni el Δ de una clase ni quién
+  // «diluyó» a quién— se puede leer de estas filas sin contradecir al donut: la ventana entera se calla.
+  if (typeof _aurixStableEverHeld === 'function' && _aurixStableEverHeld()) { out.reason = 'stable_reclassified'; return out; }
   try {
     let hydration = 'idle';
     try { hydration = (typeof _aurixBackendSnapshotsState !== 'undefined') ? _aurixBackendSnapshotsState : 'idle'; } catch (_) {}
@@ -3109,6 +3113,11 @@ function _aurixCatExposureDelta(rangeOrWindow, category) {
     startAt: null, endAt: null, startPct: null, endPct: null, deltaPp: null };
   if (!w || w.state !== 'ok') {
     return Object.assign(base, { state: (w && w.state) || 'insufficient_data', reason: (w && w.reason) || 'no_window' });
+  }
+  // v953 · el servidor guarda la stablecoin en `crypto` (por tipo) y el reparto la publica en Liquidez: con
+  // stablecoins en la cartera, un Δ de Cripto o de Liquidez sobre estas filas contradiría el donut. Se calla.
+  if ((cat === 'crypto' || cat === 'liquidity') && typeof _aurixStableEverHeld === 'function' && _aurixStableEverHeld()) {
+    return Object.assign(base, { state: 'insufficient_data', reason: 'stable_reclassified' });
   }
   const s = _aurixCatExposurePct(w.start, cat);
   const e = _aurixCatExposurePct(w.end, cat);
@@ -5583,6 +5592,13 @@ const T = {
     },
     // Subline
     cashLabel:   'Liquidez',
+    secCashTitle:     'Efectivo',
+    secStableTitle:   'Stablecoins',
+    secStableTagIn:   'Cripto',
+    secStableTagOut:  'En Liquidez',
+    secStableNoteIn:  'Cripto a precio de mercado cuyo valor sigue al dólar.',
+    secStableNoteOut: 'Cuentan en Liquidez, no en el total de Cripto.',
+    stbOffPeg:   n => `${n}: su precio se ha separado más de un 2 % del dólar.`,
     units:       'ud.',
     perUnit:     '/ud.',
     perTrOz:     '/tr.oz',
@@ -6752,7 +6768,6 @@ const T = {
     intv23_day_normal: 'Últimas 24 h dentro de lo normal para tu cartera.',
     intv23_day_busy: 'Últimas 24 h más movidas de lo habitual en tu cartera.',
     intv23_day_typ: (p, n) => `Un día típico tuyo se mueve ±${p} (${n} días, sin aportaciones ni retiradas).`,
-    intv23_stable_line: (n, p, c) => `Liquidez en stablecoins (${n}): ${p} de tu cartera, dentro de ${c}.`,
     intv23_and: ' y ',
     intv24_ccy_title: 'En qué moneda cotizan tus inversiones',
     intv24_ccy_base: (p, b) => `El ${p} de tus inversiones cotiza en tu moneda de referencia (${b}).`,
@@ -9818,6 +9833,13 @@ const T = {
     },
     // Subline
     cashLabel:   'Liquidity',
+    secCashTitle:     'Cash',
+    secStableTitle:   'Stablecoins',
+    secStableTagIn:   'Crypto',
+    secStableTagOut:  'In Liquidity',
+    secStableNoteIn:  'Crypto at market price whose value tracks the dollar.',
+    secStableNoteOut: 'They count in Liquidity, not in the Crypto total.',
+    stbOffPeg:   n => `${n}: its price has moved more than 2% away from the dollar.`,
     units:       'units',
     perUnit:     '/unit',
     perTrOz:     '/tr.oz',
@@ -10842,7 +10864,6 @@ const T = {
     intv23_day_normal: 'A typical 24 h for your portfolio.',
     intv23_day_busy: 'A busier 24 h than usual for your portfolio.',
     intv23_day_typ: (p, n) => `A typical day for you moves ±${p} (${n} days, excluding contributions and withdrawals).`,
-    intv23_stable_line: (n, p, c) => `Stablecoin liquidity (${n}): ${p} of your portfolio, within ${c}.`,
     intv23_and: ' and ',
     intv24_ccy_title: 'Which currency your investments are priced in',
     intv24_ccy_base: (p, b) => `${p} of your investments are priced in your reference currency (${b}).`,
@@ -18384,7 +18405,7 @@ function _aurixPositionFromAsset(asset) {
   return {
     id: (a.id != null) ? a.id : (a.ticker || a.symbol || null),
     name: a.name || a.ticker || a.symbol || null,
-    category: _aurixDisplayCategory(a.type),
+    category: _aurixDisplayCategory(a.type, a),
     quantity: Number.isFinite(qty) ? qty : null,
     currentPrice: (goldCurPrice != null) ? goldCurPrice : (Number.isFinite(price) ? price : null),
     averagePurchasePrice: (goldAvgPrice != null) ? goldAvgPrice : ((avg != null && Number.isFinite(avg)) ? avg : (Number.isFinite(cost) && Number.isFinite(qty) && qty > 0 ? cost / qty : null)),
@@ -18407,7 +18428,7 @@ function _aurixPositionInBase(asset) {
 function _aurixCategoryPerformanceAudit(category) {
   const key = String((category != null ? category : (typeof activeCategory !== 'undefined' ? activeCategory : '')) || '').toLowerCase();
   const src = (typeof activeAssets === 'function') ? activeAssets() : (typeof assets !== 'undefined' && Array.isArray(assets) ? assets : []);
-  const catAssets = src.filter(a => _aurixDisplayCategory(a.type) === key);
+  const catAssets = src.filter(a => _aurixDisplayCategory(a.type, a) === key);
   const positions = catAssets.map(_aurixPositionInBase);
   const perfs = positions.map((pos, i) => Object.assign({ name: catAssets[i] && (catAssets[i].name || catAssets[i].ticker || catAssets[i].symbol) || null }, computePositionPerformance(pos)));
   const agg = computeCategoryPerformance(positions);
@@ -19159,6 +19180,46 @@ function saveCategoryHistory() {
   } catch (_) { /* quota / private-mode safe */ }
 }
 
+// v953 · STABLECOINS = LIQUIDEZ (founder 29-12, revisión financiera PRE: COMPUTABLE WITH CONDITIONS).
+// Una stablecoin de dólar respaldada por reservas (identidad = `coinId` del PROVEEDOR en esta lista cerrada,
+// nunca el nombre ni el ticker) es dinero quieto: cuenta en LIQUIDEZ, una sola vez, en el reparto, las
+// tarjetas, el donut e Intelligence. Sigue siendo cripto donde eso importa: su `type` no cambia, así que se
+// valora a precio de mercado (`assetNativeValue`), se opera como posición (nunca se fusiona con efectivo) y su
+// compra o venta sigue siendo flujo en la atribución. El PRECIO no la reclasifica: si se sale de su paridad,
+// se avisa, pero no salta de categoría con el mercado. DAI queda fuera a propósito (colateral cripto).
+// La HISTORIA se sigue guardando por tipo (cliente y servidor): la reclasificación se aplica al LEER
+// (`_categorySeriesForRange` con el campo `stable` de cada punto), así nadie reescribe datos guardados.
+function _aurixStableId(id) {
+  switch (String(id || '')) {
+    case 'usd-coin': case 'tether': case 'paypal-usd': case 'first-digital-usd': case 'true-usd': case 'paxos-standard': return true;
+    default: return false;
+  }
+}
+function _aurixIsStableCash(a) { return !!a && String(a.type || '').toLowerCase() === 'crypto' && _aurixStableId(a.coinId); }
+// ±2 % del dólar: AVISO, nunca reclasificación. Sin precio o sin cantidad no se afirma nada.
+function _aurixStableOffPeg(a) {
+  try {
+    if (!_aurixIsStableCash(a)) return false;
+    const q = Number(a.qty), usd = (typeof assetValueUSD === 'function') ? Number(assetValueUSD(a)) : NaN;
+    return q > 0 && Number.isFinite(usd) && usd > 0 && Math.abs(usd / q - 1) > 0.02;
+  } catch (_) { return false; }
+}
+// La categoría ECONÓMICA (reparto, Intelligence). `_aurixCategoryBucket` sigue siendo la de ALMACÉN.
+function _aurixEconomicBucket(a) { return _aurixIsStableCash(a) ? 'liquidity' : _aurixCategoryBucket(a); }
+// REVIEW 29-12 · las filas guardadas son por tipo: lo que importa es si la ventana PUDO contener una
+// stablecoin, no sólo si hay una hoy. Una posición cerrada sigue en `assets`; un punto con `stable` > 0
+// prueba que la hubo. (Un activo BORRADO sin rastro no se puede ver: límite declarado.)
+function _aurixStableEverHeld() {
+  try {
+    if ((Array.isArray(assets) ? assets : []).some(_aurixIsStableCash)) return true;
+    return (typeof categoryHistory !== 'undefined' && Array.isArray(categoryHistory)) && categoryHistory.some(p => p && Number(p.stable) > 0);
+  } catch (_) { return true; }   // sin saberlo, se calla
+}
+function _aurixHoldsStable() {
+  try { const src = (typeof activeAssets === 'function') ? activeAssets() : (Array.isArray(assets) ? assets : []); return src.some(_aurixIsStableCash); }
+  catch (_) { return false; }
+}
+
 function _aurixCategoryBucket(asset) {
   const t = String((asset && asset.type) || '').toLowerCase();
   if (t === 'crypto')                       return 'crypto';
@@ -19179,7 +19240,8 @@ function _aurixCategoryBucket(asset) {
 // FIX: funds live in the SAME group as ETFs — the existing "Fondos/ETF" bucket (donutLabel "Fondos") —
 // exactly as the category chart already treats them, so a fund now behaves identically to an ETF across
 // EVERY view from one resolver. No new category, no other-category change, no format change.
-function _aurixDisplayCategory(type) {
+function _aurixDisplayCategory(type, asset) {
+  if (asset && typeof _aurixIsStableCash === 'function' && _aurixIsStableCash(asset)) return 'cash';   // v953 · una stablecoin se reparte en Liquidez
   const t = String(type || '').toLowerCase();
   if (t === 'fund') return 'etf';         // funds fold into the Fondos/ETF group (parity with the category chart)
   // SPEC 68 — same class of bug as fund: a 'commodity' (gold/silver spot, WTI, Brent, gas, …) buckets to
@@ -19292,7 +19354,7 @@ function recordCategorySnapshot() {
     crypto: 0, stock: 0, etf: 0, fund: 0, metal: 0,
     real_estate: 0, liquidity: 0, other: 0,
   };
-  let total = 0;
+  let total = 0, stable = 0;
   for (const a of assets) {
     if (!a) continue;
     let v = 0;
@@ -19301,6 +19363,9 @@ function recordCategorySnapshot() {
     const key = _aurixCategoryBucket(a);
     buckets[key] = (buckets[key] || 0) + v;
     total += v;
+    // v953 · la stablecoin se GUARDA dentro de `crypto` (contrato de almacén, el mismo que el servidor);
+    // `stable` dice cuánto de ese `crypto` es liquidez, para reclasificar al leer.
+    if (typeof _aurixIsStableCash === 'function' && _aurixIsStableCash(a)) stable += v;
   }
   if (total <= 0) return;
 
@@ -19316,6 +19381,7 @@ function recordCategorySnapshot() {
     real_estate: +buckets.real_estate.toFixed(2),
     liquidity:   +buckets.liquidity.toFixed(2),
     other:       +buckets.other.toFixed(2),
+    stable:      +stable.toFixed(2),
   };
 
   // F2-C: flag (never block) FX provenance. The per-asset loop above already
@@ -19422,6 +19488,13 @@ function _categorySeriesForRange(type, range) {
   const rangeCutoff = _categoryRangeCutoff(range);
   const epoch = (typeof _aurixPortfolioEpoch === 'function') ? _aurixPortfolioEpoch() : 0;
   const cutoff = Math.max(rangeCutoff, epoch || 0);
+  // v953 · STABLECOINS = LIQUIDEZ al LEER: el punto guarda la stablecoin dentro de `crypto` y su valor en
+  // `stable`; Cripto la resta y Liquidez la suma. Un punto ANTERIOR (sin `stable`) de una cuenta que tiene o
+  // tuvo stablecoins no vale para ninguna de las dos: corte declarado, nunca el cambio de regla pintado
+  // como movimiento. Sin stablecoins hoy, un punto antiguo se lee como siempre.
+  const t0 = String(type || '').toLowerCase();
+  const shift = t0 === 'crypto' ? -1 : (t0 === 'cash' ? 1 : 0);
+  const holdsStable = shift !== 0 && typeof _aurixStableEverHeld === 'function' && _aurixStableEverHeld();
   let out = [];
   for (const p of categoryHistory) {
     if (!p || typeof p.ts !== 'number') continue;
@@ -19430,6 +19503,11 @@ function _categorySeriesForRange(type, range) {
     for (const k of buckets) {
       const x = Number(p[k]);
       if (Number.isFinite(x) && x >= 0) v += x;
+    }
+    if (shift) {
+      const st = (p.stable === undefined || p.stable === null) ? NaN : Number(p.stable);
+      if (Number.isFinite(st) && st >= 0) v = Math.round((v + shift * st) * 100) / 100;   // sin residuos de coma flotante
+      else if (holdsStable) continue;
     }
     if (!(v > 0)) continue;
     out.push({ time: p.ts, value: +v.toFixed(2) });
@@ -20305,7 +20383,8 @@ function buildPortfolioExposure(assets = []) {
     // LIQ-3: same canonical valuation as allocations — keeps the type
     // buckets denominated in USD so the workspace crypto-exposure ratio
     // and the dashboard donut never disagree.
-    const type  = String(asset.type || 'unknown').toLowerCase();
+    // v953 · una stablecoin es liquidez también en el diagnóstico de riesgo (mismo criterio que el donut).
+    const type  = (typeof _aurixIsStableCash === 'function' && _aurixIsStableCash(asset)) ? 'cash' : String(asset.type || 'unknown').toLowerCase();
     const value = assetValueUSD(asset);
 
     exposure[type] = (exposure[type] || 0) + value;
@@ -37394,7 +37473,7 @@ function getDistribution() {
   const groups = {};
   assets.forEach(a => {
     const valUSD = assetValueUSD(a);
-    const key    = _aurixDisplayCategory(a.type);
+    const key    = _aurixDisplayCategory(a.type, a);
     groups[key]  = (groups[key] || 0) + valUSD;
   });
 
@@ -37451,7 +37530,7 @@ function getInvestableDistribution(opts) {
     if (!Number.isFinite(_aurixUsableQuantity(a && a.qty))) return;
     const valUSD = assetValueUSD(a);
     if (!Number.isFinite(valUSD)) return;
-    const key    = _aurixDisplayCategory(a.type);
+    const key    = _aurixDisplayCategory(a.type, a);
     if (isInvestableAsset(a)) groups[key]    = (groups[key]    || 0) + valUSD;
     else                      nonInvest[key] = (nonInvest[key] || 0) + valUSD;
   });
@@ -62555,7 +62634,7 @@ function _aurixCategoryPerfUpdateHeader(panel, type) {
   }
   const src = (typeof activeAssets === 'function') ? activeAssets() : (typeof assets !== 'undefined' && Array.isArray(assets) ? assets : []);
   const positions = src
-    .filter(a => _aurixDisplayCategory(a.type) === key)
+    .filter(a => _aurixDisplayCategory(a.type, a) === key)
     .map(_aurixPositionInBase);
   const agg = computeCategoryPerformance(positions);
   // Missing data must never surface a fake number.
@@ -66541,7 +66620,7 @@ function _aurixCatReturnDisplay(type) {
   let agg = null;
   try {
     const src = (typeof activeAssets === 'function') ? activeAssets() : [];
-    const positions = src.filter(a => _aurixDisplayCategory(a.type) === key).map(_aurixPositionInBase);
+    const positions = src.filter(a => _aurixDisplayCategory(a.type, a) === key).map(_aurixPositionInBase);
     agg = computeCategoryPerformance(positions);
   } catch (_) { return null; }
   if (!agg || agg.returnPct == null || (agg.state !== 'ready' && agg.state !== 'partial')) return null;
@@ -66590,7 +66669,7 @@ function _aurixActiveCategorySet() {
   list.forEach(a => {
     if (!a) return;
     let key = null;
-    try { key = _aurixDisplayCategory(a.type); } catch (_) { key = null; }
+    try { key = _aurixDisplayCategory(a.type, a); } catch (_) { key = null; }
     if (key) set.add(key);
   });
   return set;
@@ -66748,7 +66827,7 @@ function updateCategoryCards() {
   grid.innerHTML = ALL_CATEGORIES.map(type => {
     const dist       = distMap[type] || { type, valueBase: 0, pct: 0 };
     const m          = TYPE_META[type] || TYPE_META.other;
-    const typeAssets = activeAssets().filter(a => _aurixDisplayCategory(a.type) === type);
+    const typeAssets = activeAssets().filter(a => _aurixDisplayCategory(a.type, a) === type);
     const visual     = buildCardVisual(type, typeAssets, dist.pct);
     const isEmpty    = dist.valueBase === 0;
 
@@ -67190,6 +67269,26 @@ function _categoryInsightCopy(type, typeAssets, totalValue) {
 // Render or update the premium detail hero (category name, total value,
 // 24h change badge, mini sparkline chart). Called from render() when in
 // category drill-down. Re-creates sparkline only when category changes.
+// v953 · ENCABEZADO DE SECCIÓN dentro de la lista (no una caja encima de las filas): nombre, etiqueta,
+// subtotal y UNA línea. 'cash' = «Efectivo» en Liquidez; 'stable-in' = stablecoins en Liquidez;
+// 'stable-out' = las mismas al pie de Cripto, fuera de su total. El subtotal sale de la MISMA valoración
+// que el donut y la cabecera (`assetValueUSD` → moneda base), así Efectivo + Stablecoins = Liquidez.
+function _aurixListSectionEl(kind, list) {
+  const el = document.createElement('div');
+  el.className = 'dar-section dar-section--' + kind;
+  el.setAttribute('role', 'heading'); el.setAttribute('aria-level', '3');
+  const sum = list.reduce((s, a) => { const v = Number(assetValueUSD(a)); return s + (Number.isFinite(v) ? toBase(v, 'USD') : 0); }, 0);
+  const off = kind === 'cash' ? [] : list.filter(_aurixStableOffPeg).map(a => String(a.ticker || a.symbol || getDisplayName(a)).toUpperCase());
+  const title = t(kind === 'cash' ? 'secCashTitle' : 'secStableTitle');
+  const tag = kind === 'stable-in' ? t('secStableTagIn') : kind === 'stable-out' ? t('secStableTagOut') : '';
+  const note = kind === 'stable-in' ? t('secStableNoteIn') : kind === 'stable-out' ? t('secStableNoteOut') : '';
+  el.innerHTML = `<div class="dar-section-head"><span class="dar-section-title">${escHtml(title)}</span>`
+    + (tag ? `<span class="dar-section-tag">${escHtml(tag)}</span>` : '')
+    + `<span class="dar-section-sum">${escHtml(Number.isFinite(sum) ? formatBase(sum) : '')}</span></div>`
+    + (note ? `<p class="dar-section-note">${escHtml(note)}</p>` : '')
+    + (off.length ? `<p class="dar-section-note is-warn">${escHtml(t('stbOffPeg')(off.join(', ')))}</p>` : '');
+  return el;
+}
 function renderDetailHero(type, typeAssets) {
   const m          = TYPE_META[type] || TYPE_META.other;
   // Reparto FRESCO, no `_donutDist`: tras borrar desde el detalle del activo, render() llega
@@ -67452,7 +67551,7 @@ function generateBaseInsights() {
   }
 
   const byType = {};
-  assets.forEach(a => { byType[a.type] = (byType[a.type] || 0) + a.qty * a.price; });
+  assets.forEach(a => { const k = (typeof _aurixIsStableCash === 'function' && _aurixIsStableCash(a)) ? 'cash' : a.type; byType[k] = (byType[k] || 0) + a.qty * a.price; });
   for (const type in byType) {
     const typePct = totalValue > 0 ? Math.round((byType[type] / totalValue) * 100) : 0;
     if (typePct > 60) {
@@ -67525,7 +67624,7 @@ function generateBaseInsights() {
   // LIQ-2: liquidity / total ratio — both in USD via assetValueUSD so
   // the cash and non-cash legs share units. Previously this summed raw
   // qty across mixed currencies (treating 20K EUR as 20K USD).
-  const liquidity    = assets.filter(a => a.type === 'cash').reduce((s, a) => s + assetValueUSD(a), 0);
+  const liquidity    = assets.filter(a => a.type === 'cash' || (typeof _aurixIsStableCash === 'function' && _aurixIsStableCash(a))).reduce((s, a) => s + assetValueUSD(a), 0);
   const liquidityPct = totalValue > 0 ? Math.round((liquidity / totalValue) * 100) : 0;
   if (totalValue > 0 && liquidityPct < 10) {
     candidates.push({
@@ -68237,7 +68336,7 @@ function getAmbientMessages() {
 
     // Dominant category
     const byType = {};
-    assets.forEach(a => { byType[a.type] = (byType[a.type] || 0) + a.qty * a.price; });
+    assets.forEach(a => { const k = (typeof _aurixIsStableCash === 'function' && _aurixIsStableCash(a)) ? 'cash' : a.type; byType[k] = (byType[k] || 0) + a.qty * a.price; });
     const types = Object.keys(byType);
     if (types.length >= 2) {
       const topType = types.sort((a, b) => byType[b] - byType[a])[0];
@@ -68351,9 +68450,9 @@ async function generateInsights() {
     // PR-6: read from the canonical USD valuation so AI exposure/liquidity
     // ratios match the dashboard totals exactly (gold karat + FX applied).
     const total       = totalValueUSD();
-    const cryptoValue = assets.filter(a => a.type === 'crypto').reduce((s, a) => s + assetValueUSD(a), 0);
-    const cashValue   = assets.filter(a => a.type === 'cash').reduce((s, a) => s + assetValueUSD(a), 0);
-    const topCrypto   = assets.filter(a => a.type === 'crypto').sort((a, b) => assetValueUSD(b) - assetValueUSD(a))[0];
+    const cryptoValue = assets.filter(a => a.type === 'crypto' && !(typeof _aurixIsStableCash === 'function' && _aurixIsStableCash(a))).reduce((s, a) => s + assetValueUSD(a), 0);
+    const cashValue   = assets.filter(a => a.type === 'cash' || (typeof _aurixIsStableCash === 'function' && _aurixIsStableCash(a))).reduce((s, a) => s + assetValueUSD(a), 0);
+    const topCrypto   = assets.filter(a => a.type === 'crypto' && !(typeof _aurixIsStableCash === 'function' && _aurixIsStableCash(a))).sort((a, b) => assetValueUSD(b) - assetValueUSD(a))[0];
     const portfolio   = {
       cryptoExposure: total > 0 ? (cryptoValue / total) * 100 : 0,
       liquidity:      total > 0 ? (cashValue   / total) * 100 : 0,
@@ -77501,25 +77600,7 @@ function _aurixGapsBySurface(core) {
 //
 // Con UNA sola posición no se publica dependencia: «tu mayor posición concentra el
 // X %» es la fila que ya está encima, y repetirla es el ruido que el §12 prohíbe.
-// F3 · STABLECOINS COMO LIQUIDEZ, EN SU PROPIA LÍNEA (decisión del founder 2026-12-22).
-// Re-decide a propósito el contrato V6 («una stablecoin sólo lo es si el sistema la
-// clasifica así»): la identidad sale del PROVEEDOR (`coinId`), nunca del nombre o del
-// ticker, en una lista cerrada de stablecoins de dólar colateralizadas. Es una línea
-// INFORMATIVA: la stablecoin sigue en Cripto para Salud, Factores, ¿Y si…? y el gráfico
-// (revisión financiera: sacarla sólo de un sitio contaba el mismo dinero dos veces). Si
-// la cotización se sale de ±2 % del dólar (depeg) o aún no hay precios, no se publica.
-const _INTV23_STABLE_IDS = { 'usd-coin': 1, 'tether': 1, 'dai': 1, 'paypal-usd': 1, 'first-digital-usd': 1, 'true-usd': 1, 'paxos-standard': 1 };
-function _intv23Stablecoins(W0) {
-  const W = W0 || _intv21Weights();
-  if (!W || !(W.total > 0) || (typeof _aurixPricesReady !== 'undefined' && !_aurixPricesReady)) return null;
-  const rows = (W.rows || []).filter(r => r.type === 'crypto' && r.a && _INTV23_STABLE_IDS[String(r.a.coinId || '')]);
-  if (!rows.length) return null;
-  for (const r of rows) { const q = Number(r.a.qty); if (!(q > 0) || Math.abs(r.usd / q - 1) > 0.02) return null; }
-  const w = rows.reduce((t, r) => t + r.w, 0) * 100;
-  if (!(w >= 0.5)) return null;
-  const names = Array.from(new Set(rows.map(r => String(r.a.ticker || r.a.marketSymbol || r.name).toUpperCase())));
-  return { w, names, label: _intv4T('intv23_stable_line', names.join(_intv4T('intv23_and')), _intv21Pct(w, 1), _intv21ClassLabel('crypto')) };
-}
+// v953 · la línea informativa F3 de stablecoins se retira: ahora cuentan en Liquidez (`_aurixIsStableCash`).
 function _intv5DriversHtml(snap, esc, limitLine, hero) {
   // V6 · el ranking es de POSICIONES INVERTIDAS (contrato único) y lo calcula su OWNER
   // (`_intv6InvestedDrivers`); la card sólo publica. La liquidez sale del ranking y, si
@@ -77577,8 +77658,6 @@ function _intv5DriversHtml(snap, esc, limitLine, hero) {
              catLine ? `<li class="intv15-drv-factor" data-factor="category">${esc(catLine)}</li>` : ''].filter(Boolean).slice(0, 2).join('')}
         </ul>` : ''}`
         : `${liqLine ? `<p class="intv6-drv-liq">${esc(liqLine)}</p>` : ''}<p class="intcc-empty-body">${esc(_intv4T('intcc_drv_none'))}</p>`}
-      ${(() => { let sc = null; try { sc = _intv23Stablecoins(); } catch (_) { sc = null; }
-        return sc ? `<p class="intv23-drv-stable" data-stable-w="${esc(String(+sc.w.toFixed(4)))}">${esc(sc.label)}</p>` : ''; })()}
       ${limitLine ? `<p class="intcc-drv-limit">${esc(limitLine)}</p>` : ''}
     </section>`;
 }
@@ -79496,7 +79575,7 @@ function _intv21Weights() {
     inv.forEach(a => {
       const v = (typeof assetValueUSD === 'function') ? (assetValueUSD(a) || 0) : 0;
       if (!(v > 0)) return;
-      const bucket = (typeof _aurixCategoryBucket === 'function') ? _aurixCategoryBucket(a) : String(a.type || 'other');
+      const bucket = (typeof _aurixEconomicBucket === 'function') ? _aurixEconomicBucket(a) : (typeof _aurixCategoryBucket === 'function') ? _aurixCategoryBucket(a) : String(a.type || 'other');
       out.rows.push({ id: String(a.id), name: _intv21Name(a), type: a.type || '', bucket, usd: v, w: v / tot, a });
       cls[bucket] = (cls[bucket] || 0) + v;
     });
@@ -79519,7 +79598,8 @@ function _intv21IsCash(b) { return b === 'cash' || b === 'liquidity'; }
 // POSICIONES INVERTIDAS: el resto. CARTERA FINANCIERA: ambas (sin inmueble); es el
 // DENOMINADOR de pesos e impactos, como hasta ahora. Salud y Radar no lo usan.
 function _intv6IsLiquidity(a) {
-  try { return (typeof _aurixCategoryBucket === 'function' && _aurixCategoryBucket(a) === 'liquidity') || _intccIsMonetary(a && a.type); }
+  try { const bk = (typeof _aurixEconomicBucket === 'function') ? _aurixEconomicBucket : (typeof _aurixCategoryBucket === 'function' ? _aurixCategoryBucket : null);
+    return (!!bk && bk(a) === 'liquidity') || _intccIsMonetary(a && a.type); }
   catch (_) { return false; }
 }
 // OWNER de Factores (V6): las tres mayores INVERSIONES (pesos sobre la cartera
@@ -79980,7 +80060,7 @@ function _intv21EvoSeries(metric, win) {
         // Liquidez histórica = clasificación de HOY aplicada al pasado: sólo vale si el
         // linaje certifica que nadie entró ni salió de liquidez en la ventana.
         if (!liqOk) return null;
-        const liq = w.pos.filter(p => (typeof _aurixCategoryBucket === 'function' ? _aurixCategoryBucket(p.a) : p.a.type) === 'liquidity')
+        const liq = w.pos.filter(p => (typeof _aurixEconomicBucket === 'function' ? _aurixEconomicBucket(p.a) : typeof _aurixCategoryBucket === 'function' ? _aurixCategoryBucket(p.a) : p.a.type) === 'liquidity')
           .reduce((s, p) => s + p.v, 0);
         pts.push({ ts: r.ts, v: (liq / w.tot) * 100 });
       } else if (metric === 'diversification') {
@@ -80222,7 +80302,7 @@ function _intv21MoversCloseHtml(att, esc) {
 function _intv21Scenarios(W) {
   const out = [];
   if (!W || !W.rows.length) return out;
-  const inv = W.rows.filter(r => !_intccIsMonetary(r.type));
+  const inv = W.rows.filter(r => !_intccIsMonetary(r.type) && !(typeof _intv6IsLiquidity === 'function' && _intv6IsLiquidity(r.a)));   // v953 · una stablecoin no «cae»
   if (inv[0]) out.push({ id: 'top1', names: [inv[0].name], w: inv[0].w });
   if (inv.length >= 3) out.push({ id: 'top3', names: inv.slice(0, 3).map(r => r.name), w: inv.slice(0, 3).reduce((s, r) => s + r.w, 0) });
   const c = W.classes.find(x => !_intv21IsCash(x.bucket));
@@ -80259,7 +80339,7 @@ function _intv21ScenarioHtml(W, esc) {
 // ella sin repetir su cifra.
 function _intv21ExploreQs(W, claims, esc) {
   const qs = [];
-  const inv = (W && W.rows || []).filter(r => !_intccIsMonetary(r.type));
+  const inv = (W && W.rows || []).filter(r => !_intccIsMonetary(r.type) && !(typeof _intv6IsLiquidity === 'function' && _intv6IsLiquidity(r.a)));
   try {
     if (inv.length >= 3) {
       const w2 = (inv[0].w + inv[1].w) * 100;
@@ -81387,7 +81467,7 @@ function _intv22ExploreCandidates(W, esc) {
       const a = s.pts[0], b = s.pts[s.pts.length - 1];
       const ws = _intv21RowWeights(rows.find(r => r.ts === a.ts)), we = _intv21RowWeights(rows.find(r => r.ts === b.ts));
       if (ws && we && Math.abs(b.v - a.v) >= 0.2) {
-        const cash = (w) => w.pos.filter(x => _intv21IsCash((typeof _aurixCategoryBucket === 'function') ? _aurixCategoryBucket(x.a) : x.a.type)).reduce((s2, x) => s2 + x.v, 0);
+        const cash = (w) => w.pos.filter(x => _intv21IsCash((typeof _aurixEconomicBucket === 'function') ? _aurixEconomicBucket(x.a) : (typeof _aurixCategoryBucket === 'function') ? _aurixCategoryBucket(x.a) : x.a.type)).reduce((s2, x) => s2 + x.v, 0);
         const cA = cash(ws), cB = cash(we);
         // CIERRE · sólo flujos con intención EXTERNA declarada: registrar efectivo que ya se
         // tenía (deposit sin intención) no es una aportación.
@@ -81818,8 +81898,7 @@ function _intv23RecordsHtml(esc) {
 // no cotiza) por la moneda en la que se publica su precio (`assetCurrency`). Es un hecho de
 // composición, no un riesgo: nunca «exposición», «estás en dólares» ni tiempo pasado.
 // · Cripto y metales/materias primas van en su propio grupo («Cripto (cotiza en USD)»): su moneda es
-//   la del precio, no una divisa que se tenga. Las stablecoins en dólares cuentan como USD sólo si
-//   pasan la puerta de `_intv23Stablecoins` (precio ≈ 1).
+//   la del precio, no una divisa que se tenga. Las stablecoins no entran: desde v953 son liquidez.
 // · Una moneda AUSENTE nunca se publica como USD: va a «Moneda sin declarar». OJO (REVIEW 29-12): el
 //   alta, la importación y `convertFromNewToFlat` ya guardan 'USD' cuando el proveedor no trae moneda,
 //   así que en acciones/fondos 'USD' puede ser ese valor por defecto. Por eso la card no dice «moneda
@@ -81849,8 +81928,6 @@ function _intv24Currencies(W0) {
   const tot = inv.reduce((t, r) => t + (r.usd > 0 ? r.usd : 0), 0);
   if (!inv.length || !(tot > 0)) return null;
   const base = String(typeof baseCurrency !== 'undefined' ? baseCurrency : 'USD').toUpperCase();
-  let stableOk = false;
-  try { stableOk = (typeof _intv23Stablecoins === 'function') && !!_intv23Stablecoins(U.W); } catch (_) {}
   const g = {};
   for (const r of inv) {
     if (!(r.usd > 0)) continue;
@@ -81858,8 +81935,7 @@ function _intv24Currencies(W0) {
     const ccy = raw.length === 3 ? raw : '';
     // El peso de una inversión en otra moneda sale de convertirla: sin tipo al día, no hay reparto.
     if (ccy && ccy !== 'USD' && (typeof _aurixFxStatus !== 'function' || _aurixFxStatus(ccy) !== 'live')) return null;
-    const stable = stableOk && r.type === 'crypto' && r.a && _INTV23_STABLE_IDS[String(r.a.coinId || '')];
-    const kind = !ccy ? 'none' : stable ? 'ccy' : r.bucket === 'crypto' ? 'crypto' : r.bucket === 'metal' ? 'metal' : 'ccy';
+    const kind = !ccy ? 'none' : r.bucket === 'crypto' ? 'crypto' : r.bucket === 'metal' ? 'metal' : 'ccy';
     const key = kind + ':' + ccy;
     (g[key] = g[key] || { key, kind, ccy, usd: 0 }).usd += r.usd;
   }
@@ -84069,7 +84145,7 @@ function render(animate = false) {
     }
     // categoriesSection already hidden by updateCategoryCards() short-circuit
     // Render premium detail hero (category stats + mini sparkline)
-    const typeAssets = activeAssets().filter(a => _aurixDisplayCategory(a.type) === activeCategory);
+    const typeAssets = activeAssets().filter(a => _aurixDisplayCategory(a.type, a) === activeCategory);
     renderDetailHero(activeCategory, typeAssets);
     // CATEGORY-DETAIL-CHARTS-2 — premium performance panel directly
     // below the hero. _aurixCategoryPerfRender is idempotent: same
@@ -84136,10 +84212,10 @@ function render(animate = false) {
   const sorted   = [...activeAssets()].sort((a, b) => assetNativeValue(b) - assetNativeValue(a));
   const display  = activeCategory ? sorted : applyCustomOrder(sorted);
   const filtered = activeCategory
-    ? display.filter(a => _aurixDisplayCategory(a.type) === activeCategory)
+    ? display.filter(a => _aurixDisplayCategory(a.type, a) === activeCategory)
     : display;
 
-  if (filtered.length === 0) {
+  if (filtered.length === 0 && !(activeCategory === 'crypto' && display.some(a => _aurixIsStableCash(a)))) {
     _applyEmptyStateForCategory(activeCategory);
     assetsListEl.appendChild(emptyStateEl);
     return;
@@ -84168,7 +84244,7 @@ function render(animate = false) {
     ? filtered.reduce((s, a) => s + toBase(assetNativeValue(a), (a.assetCurrency || 'USD').toUpperCase()), 0)
     : 0;
 
-  filtered.forEach((asset, cardIndex) => {
+  const _paintAsset = (asset, cardIndex, categoryValue) => {
     const assetCurr  = (asset.assetCurrency || 'USD').toUpperCase();
     const isCash     = asset.type === 'cash';
     const isGold     = asset.ticker === 'XAU' && asset.karat;
@@ -84388,7 +84464,22 @@ function render(animate = false) {
     `;
     if (animate) card.style.setProperty('--card-i', cardIndex);
     assetsListEl.appendChild(card);
-  });
+  };
+  // v953 · STABLECOINS: en Liquidez, en su propio bloque al final (son cripto a valor de mercado); en Cripto,
+  // al pie y FUERA de su total y de sus pesos. Cada posición se suma una sola vez: en Liquidez.
+  const _stableIn  = activeCategory === 'cash' ? filtered.filter(a => _aurixIsStableCash(a)) : [];
+  const _stableOut = activeCategory === 'crypto' ? display.filter(a => _aurixIsStableCash(a)) : [];
+  const _main = _stableIn.length ? filtered.filter(a => !_aurixIsStableCash(a)) : filtered;
+  if (_stableIn.length && _main.length) assetsListEl.appendChild(_aurixListSectionEl('cash', _main));
+  _main.forEach((a, i) => _paintAsset(a, i, categoryValue));
+  if (_stableIn.length) {
+    assetsListEl.appendChild(_aurixListSectionEl('stable-in', _stableIn));
+    _stableIn.forEach((a, i) => _paintAsset(a, _main.length + i, categoryValue));
+  }
+  if (_stableOut.length) {
+    assetsListEl.appendChild(_aurixListSectionEl('stable-out', _stableOut));
+    _stableOut.forEach((a, i) => _paintAsset(a, _main.length + i, 0));
+  }
 
   // Animate card values that changed during this render (prices updated)
   animateCardValues();
@@ -99207,7 +99298,7 @@ function _aurixHealthSnapshot() {
   for (const a of assets) {
     const v = (typeof assetValueUSD === 'function') ? assetValueUSD(a) : 0;
     if (v > topUsd) { topUsd = v; topRef = a; }
-    if (a && a.type !== 'cash' && v > topInvUsd) {
+    if (a && a.type !== 'cash' && !(typeof _aurixIsStableCash === 'function' && _aurixIsStableCash(a)) && v > topInvUsd) {
       topInvUsd = v; topInvRef = a;
     }
     if (typeof a.change24h === 'number') {
@@ -101276,7 +101367,7 @@ function _aurixMonthCash(r) {
     const vals = act.map(a => ({ a, v: assetValueUSD(a) }));
     if (vals.some(x => !Number.isFinite(x.v))) return null;            // valoración parcial: no se publica un %
     const inv = vals.reduce((s, x) => s + x.v, 0);
-    const cash = vals.filter(x => x.a.type === 'cash').reduce((s, x) => s + x.v, 0);
+    const cash = vals.filter(x => x.a.type === 'cash' || (typeof _aurixIsStableCash === 'function' && _aurixIsStableCash(x.a))).reduce((s, x) => s + x.v, 0);
     if (!(cash > 0) || !(inv > 0) || cash / inv < 0.005) return null;   // menos del 0,5 %: nada que contar
     const cashBase = toBase(cash, 'USD');
     // Mismo denominador que «Patrimonio hoy» cuando está certificado: las dos cifras cuadran entre sí.

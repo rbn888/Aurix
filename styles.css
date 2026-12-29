@@ -35314,8 +35314,6 @@ body.aurix-skeleton #totalValue.skeleton::after { display: none; }   /* una sola
   .aurix-intv21 .intcc-m-hero[data-daily] .intcc-m-hero-title { font-size: 17px; line-height: 1.28; }
 }
 /* F3 · línea de stablecoins en Factores: liquidez propia, separada del efectivo. */
-.intv23-drv-stable { margin: 10px 0 0; padding: 8px 12px; border-radius: 10px; font-size: 12px; line-height: 1.45;
-  color: rgba(214,226,248,0.92); background: rgba(92,156,255,0.07); border: 1px solid rgba(92,156,255,0.18); }
 /* F3 · ¿Y si…? a 0 %: la lectura se oculta sin colapsar (altura constante en todo el recorrido). */
 .intv9-hero.is-zero [data-hero-k], .intv9-hero.is-zero [data-hero-w], .intv9-hero.is-zero [data-hero-delta] { visibility: hidden; }
 
@@ -35497,3 +35495,17 @@ body.aurix-skeleton #totalValue.skeleton::after { display: none; }   /* una sola
   .intv24-ccy-list { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
 }
 @media (max-width: 1023px) { .intv24-ccy { order: 16; } }
+
+/* v953 · STABLECOINS = LIQUIDEZ — encabezados de SECCIÓN dentro de la lista de detalle (Efectivo /
+   Stablecoins), con el mismo margen interior que las filas: nombre en versalitas, etiqueta, subtotal a la
+   derecha y una línea. Sin caja: separa como una lista de banca, no tapa. */
+.dar-section { padding: 18px 18px 8px; border-top: 1px solid rgba(74, 130, 240, 0.08); }
+.assets-list--detail > .dar-section:first-child { border-top: 0; padding-top: 14px; }
+.dar-section-head { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.dar-section-title { font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--text-muted, #b0b4bd); }
+.dar-section-tag { padding: 2px 8px; border-radius: 999px; font-size: 12px; line-height: 1.4; font-weight: 500; color: rgba(160, 190, 255, .92);
+  background: rgba(51, 109, 236, .14); border: 1px solid rgba(51, 109, 236, .28); white-space: nowrap; }
+.dar-section-sum { margin-left: auto; font-size: 13px; font-weight: 600; color: var(--text, #e6e6e8); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.dar-section-note { margin: 4px 0 0; font-size: 12px; line-height: 1.45; color: var(--text-dim, #7C8393); }
+.dar-section-note.is-warn { color: var(--aurix-warning, #e9a857); }
+.dar-section--stable-out { margin-top: 8px; }

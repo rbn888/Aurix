@@ -3,8 +3,9 @@
 // AURIX-INTEL-CURRENCIES-harness — v952 · «En qué moneda cotizan tus inversiones»
 // ═════════════════════════════════════════════════════════════════
 // Revisión financiera PRE 29-12: COMPUTABLE WITH CONDITIONS. Ejecuta los bytes reales de
-// `_intv24Currencies` (con `_intv6Universe`, `_intv6IsLiquidity`, `_aurixCategoryBucket` y
-// `_intv23Stablecoins`) sobre carteras sintéticas y comprueba cada condición.
+// `_intv24Currencies` (con `_intv6Universe`, `_intv6IsLiquidity` y los clasificadores) sobre carteras
+// sintéticas y comprueba cada condición. RE-DECIDIDO v953: las stablecoins son LIQUIDEZ (founder 29-12),
+// así que ya no entran en este reparto (antes contaban como USD con precio ≈ 1).
 const fs = require('fs'), vm = require('vm'), path = require('path');
 const root = path.join(__dirname, '..');
 const app  = fs.readFileSync(process.env.AURIX_APP || path.join(root, 'app.js'), 'utf8');
@@ -34,11 +35,10 @@ function run(list, opt) {
     _intv21ClassLabel: b => b === 'metal' ? 'Metales' : b,
     _intv4T: (k, ...a) => a.length ? k + '(' + a.join('|') + ')' : k };
   vm.createContext(c);
-  vm.runInContext([constLine('_INTV23_STABLE_IDS')].join('\n') + '\n'
-    + ['_aurixCategoryBucket', '_intccIsMonetary', '_intv6IsLiquidity', '_intv6Universe', '_intv23Stablecoins', '_intv24CcyName', '_intv24Currencies'].map(fnSrc).join('\n')
+  vm.runInContext(['_aurixStableId', '_aurixIsStableCash', '_aurixEconomicBucket', '_aurixCategoryBucket', '_intccIsMonetary', '_intv6IsLiquidity', '_intv6Universe', '_intv24CcyName', '_intv24Currencies'].map(fnSrc).join('\n')
     + '\nthis.C = _intv24Currencies;', c);
   const w = W(list);
-  w.rows.forEach(r => { r.bucket = c._aurixCategoryBucket(r.a); });
+  w.rows.forEach(r => { r.bucket = c._aurixEconomicBucket(r.a); });
   return c.C(w);
 }
 const keys = C => C && C.groups.map(g => g.key + '=' + g.pct).join(',');
@@ -67,9 +67,9 @@ const keys = C => C && C.groups.map(g => g.key + '=' + g.pct).join(',');
 { const C = run([['stock', 700, 'USD'], ['crypto', 300, 'GBP', { coinId: 'x', qty: 1 }]]);
   ok('ninguna en la base, dos monedas ⇒ «Ninguna…» con la lista', C && !C.single && C.lead === 'intv24_ccy_nobase(EUR)' && C.groups.length === 2, JSON.stringify(C)); }
 { const C = run([['stock', 600, 'EUR'], ['crypto', 400, 'USD', { coinId: 'usd-coin', qty: 400 }]]);
-  ok('stablecoin en dólares (precio ≈ 1) cuenta como USD', keys(C) === 'ccy:EUR=60,ccy:USD=40', keys(C)); }
+  ok('v953 · una stablecoin es liquidez: no entra en el reparto por moneda', C === null, keys(C)); }
 { const C = run([['stock', 600, 'EUR'], ['crypto', 400, 'USD', { coinId: 'usd-coin', qty: 500 }]]);
-  ok('stablecoin desanclada (0,80) sigue siendo cripto', keys(C) === 'ccy:EUR=60,crypto:USD=40', keys(C)); }
+  ok('v953 · desanclada (0,80) sigue siendo liquidez: el precio no reclasifica', C === null, keys(C)); }
 { ok('tipo de cambio EUR aproximado ⇒ no se publica', run([['stock', 600, 'USD'], ['etf', 400, 'EUR']], { fx: { EUR: 'approx' } }) === null);
   ok('par desconocido ⇒ no se publica', run([['stock', 600, 'USD'], ['etf', 400, 'GBP']], { fx: { GBP: 'unknown' } }) === null);
   ok('precios sin cargar ⇒ no se publica', run([['stock', 600, 'USD'], ['etf', 400, 'EUR']], { prices: false }) === null);

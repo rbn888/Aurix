@@ -47,7 +47,7 @@ ok('4 card return reuses computeCategoryPerformance (same as detail)', /computeC
 // SPEC 66 — the grouping key now flows through the single-source resolver _aurixDisplayCategory
 // (funds fold into the Fondos/ETF group). The card and the detail still filter the SAME asset set;
 // only the shared helper replaced the inline `TYPE_META[a.type] ? a.type : 'other'` expression.
-ok('4 card filters the SAME asset set the detail uses', /_aurixDisplayCategory\(a\.type\) === key/.test(rd));
+ok('4 card filters the SAME asset set the detail uses', /_aurixDisplayCategory\(a\.type, a\) === key/.test(rd));   // v953: con el activo (stablecoins)
 ok('4 detail header also derives its % from computeCategoryPerformance', /computeCategoryPerformance\(positions\)/.test(fnSrc('_aurixCategoryPerfUpdateHeader')));
 // FORMAT parity: for the SAME returnPct both produce the identical "%": sign + abs(pct).toFixed(2) + '%'.
 (function () {
