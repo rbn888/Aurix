@@ -5373,6 +5373,13 @@ const T = {
     imp_same_as:      'Otra fila de este archivo es el mismo activo: no se juntan solas. Marca solo la que corresponda.',
     imp_skip_bad:     rows => rows.length === 1 ? `1 fila no se ha podido leer (fila ${rows[0]}): falta el activo o la cantidad no es un número. El resto sí se ha leído.` : `${rows.length} filas no se han podido leer (filas ${rows.slice(0, 12).join(', ')}${rows.length > 12 ? '…' : ''}): falta el activo o la cantidad no es un número. El resto sí se ha leído.`,
     imp_skip_other:   n => n === 1 ? '1 fila es un dividendo, una comisión u otro movimiento sin cantidad de activo: no se importa.' : `${n} filas son dividendos, comisiones u otros movimientos sin cantidad de activo: no se importan.`,
+    imp_two_accounts: 'Tienes un ETF en dos cuentas: en Aurix es una sola posición, no dos inversiones distintas.',
+    a16_one:          'Has añadido una posición. Aún faltan precios para calcular su evolución.',
+    a16_many:         n => `Ya tienes ${n} posiciones.`,
+    a16_mix:          'Ver cómo se reparte mi cartera',
+    a16_second:       n => n === 1 ? 'Tu cartera hoy: 1 posición. Comprueba que su saldo sigue al día.' : `Tu cartera hoy: ${n} posiciones. Comprueba que los saldos siguen al día.`,
+    a16_review:       'Revisar mis saldos',
+    a16_x:            'Cerrar aviso',
     imp_cut_rows:     'El archivo tiene más de 5.000 filas y solo se han leído las primeras: las cantidades pueden estar incompletas. Divídelo en dos archivos.',
     imp_warn_px:      'El precio de compra no encaja con el actual: revísalo (¿otra moneda o unidad?)',
     imp_fx_pending:   'Convertiremos tu precio de compra a esta moneda con el tipo de cambio actual',
@@ -9633,6 +9640,13 @@ const T = {
     imp_same_as:      'Another row in this file is the same asset: they are not merged on their own. Tick only the right one.',
     imp_skip_bad:     rows => rows.length === 1 ? `1 row could not be read (row ${rows[0]}): the asset is missing or the quantity is not a number. The rest was read.` : `${rows.length} rows could not be read (rows ${rows.slice(0, 12).join(', ')}${rows.length > 12 ? '…' : ''}): the asset is missing or the quantity is not a number. The rest was read.`,
     imp_skip_other:   n => n === 1 ? '1 row is a dividend, a fee or another movement with no asset quantity: it is not imported.' : `${n} rows are dividends, fees or other movements with no asset quantity: they are not imported.`,
+    imp_two_accounts: 'You have one ETF in two accounts: in Aurix it is a single position, not two different investments.',
+    a16_one:          'You have added one position. Prices are still missing to calculate how it evolves.',
+    a16_many:         n => `You now have ${n} positions.`,
+    a16_mix:          'See how my portfolio is split',
+    a16_second:       n => n === 1 ? 'Your portfolio today: 1 position. Check its balance is still up to date.' : `Your portfolio today: ${n} positions. Check the balances are still up to date.`,
+    a16_review:       'Review my balances',
+    a16_x:            'Close notice',
     imp_cut_rows:     'The file has more than 5,000 rows and only the first ones were read: quantities may be incomplete. Split it into two files.',
     imp_warn_px:      'The purchase price does not match today’s: check it (another currency or unit?)',
     imp_fx_pending:   'We will convert your purchase price to this currency at the current exchange rate',
@@ -15107,7 +15121,7 @@ function save(context) {
         if (wasEmpty && curLen >= 1 &&
             typeof _aurixShowToast === 'function' &&
             !window._aurixOnboardingInProgress) {
-          _aurixShowToast(t('firstAssetToast'), { variant: 'success', duration: 2600 });
+          _aurixShowToast(t('firstAssetToast'), { variant: 'success', duration: 2600, tag: 'asset-added' });   // A16 · uno por alta
         }
       }
       _aurixPrevAssetCount = curLen;
@@ -84073,6 +84087,7 @@ function render(animate = false) {
   try { _aurixRecRenderBanner(); } catch (_) {}   // v881 · aportaciones periódicas por confirmar
   try { _aurixReportRenderBanner(); } catch (_) {}   // v883 · informe semanal / mensual (Premium)
   try { _aurixInstallRenderBanner(); } catch (_) {}  // v925 · ten Aurix a un toque (sólo móvil, tras los demás avisos)
+  try { _aurixA16RenderNote(); } catch (_) {}        // A16B · un solo aviso tras añadir o en la segunda visita
   // v883 · PREMIUM, CON DISCRECIÓN — quien ya es Premium ve el mismo oro de la oferta en tres sitios (filo de su
   // patrimonio, su distintivo y el borde de su análisis). Sólo con el plan CONFIRMADO por el servidor: mientras
   // se resuelve, nada (sin destellos de un estado que aún no se sabe).
@@ -102241,7 +102256,7 @@ function _impRenderReview() {
         </div>
         ${it.date ? `<div class="imp-note">${escHtml(t('imp_since')(new Date(it.date + 'T12:00:00').toLocaleDateString(lang === 'en' ? 'en-GB' : 'es-ES', { day: 'numeric', month: 'short', year: 'numeric' })))}</div>` : ''}
         ${notes.length ? `<div class="imp-note${it.warnPx || it.owned || it.incomplete || it.ambQty || it.ccyAssumed || it.dup || it.ambId || it.sameAs ? ' is-warn' : ''}">${escHtml(notes.join(' · '))}</div>` : ''}
-        ${ownedSum ? `<div class="imp-note is-warn" data-imp-sum><span data-imp-sum-off${it.on ? ' hidden' : ''}>${escHtml(t('imp_owned_ask')(dec(+(+it.haveQty).toPrecision(12)), it.haveQty === it.qty))}</span><span data-imp-sum-on${it.on ? '' : ' hidden'}>${escHtml(t('imp_owned_sum')(dec(+(+it.haveQty).toPrecision(12)), dec(+it.qty.toPrecision(12)), dec(+(it.haveQty + it.qty).toPrecision(12))))}</span></div>` : ''}
+        ${ownedSum ? `<div class="imp-note is-warn" data-imp-sum><span data-imp-sum-off${it.on ? ' hidden' : ''}>${escHtml(t('imp_owned_ask')(dec(+(+it.haveQty).toPrecision(12)), it.haveQty === it.qty))}</span><span data-imp-sum-on${it.on ? '' : ' hidden'}>${escHtml(t('imp_owned_sum')(dec(+(+it.haveQty).toPrecision(12)), dec(+it.qty.toPrecision(12)), dec(+(it.haveQty + it.qty).toPrecision(12))) + (e.type === 'etf' ? ' ' + t('imp_two_accounts') : ''))}</span></div>` : ''}
         ${it.snap ? `<button type="button" class="imp-link" data-imp-once="${escHtml(dec(it.snap.qty))}">${escHtml(t('imp_snap_last')(dec(it.snap.qty)))}</button>` : ''}
         ${it.dup && it.dup.only ? `<button type="button" class="imp-link" data-imp-once="${escHtml(dec(it.dup.qty))}">${escHtml(t('imp_dup_once')(dec(it.dup.qty)))}</button>` : ''}
       </div></li>`;
@@ -102362,8 +102377,96 @@ function _impCommit() {
   _aurixImpClose();
   try { _flashAssetCard(lastId); _flashCategoryCard(lastType); } catch (_) {}
   onPortfolioChange(true);
-  try { _aurixShowToast(t('imp_done')(added), { variant: 'success', duration: 3200 }); } catch (_) {}
+  try { _aurixShowToast(t('imp_done')(added), { variant: 'success', duration: 3200, tag: 'asset-added' }); } catch (_) {}
   try { _aurixRecordFunnelStep('import_done'); } catch (_) {}
   _aurixImp = null;
+}
+
+// ════════════════════════════════════════════════════════════════════════════
+// A16B · DEL RESULTADO A UNA ACCIÓN ÚTIL (Plataform, 29-12) — UN aviso en el Panel, condicionado al estado REAL.
+//   · 1 posición sin precios completos ⇒ lo dice, sin juicio global (el motor de salud no se toca).
+//   · Varias posiciones valoradas ⇒ «Ya tienes N posiciones» + ver el reparto; si «Tu primer análisis» está
+//     pendiente, calla (un único aviso). La apertura se anota SOLO cuando el reparto llega a verse tras el clic.
+//   · Segunda visita ⇒ el desglose de hoy y revisar saldos; NINGUNA cifra de cambio desde la última visita hasta
+//     poder separar flujos, mercado y divisa. Mismos permisos de Free; ninguna ventaja Premium.
+//   · El ETF en dos cuentas se dice en la vista previa: el motor guarda UNA posición por instrumento.
+// Sólo se guarda un recuento de visitas por cuenta (sin cifras); la sesión del navegador evita contar recargas.
+let _a16Added = false, _a16Dismissed = null, _a16FintelSeen = false;
+try { window.addEventListener('aurix:asset-added', () => { _a16Added = true; }); } catch (_) {}
+function _aurixA16Visits(n) {
+  if (!(n > 0)) return 0;
+  try {
+    const uid = (typeof currentUser !== 'undefined' && currentUser && currentUser.id) || '';
+    if (!uid) return 0;
+    const K = 'aurix_a16_visits_' + uid;
+    let v = Number(localStorage.getItem(K)) || 0;
+    if (!sessionStorage.getItem(K)) { v = Math.min(v + 1, 99); localStorage.setItem(K, String(v)); sessionStorage.setItem(K, '1'); }
+    return v;
+  } catch (_) { return 0; }
+}
+// Pura: qué aviso toca (o ninguno). s = { n, valued, complete, added, visits, fintel, busy }.
+function _aurixA16Kind(s) {
+  if (!s || !(s.n > 0) || s.busy) return null;
+  if (s.added) {
+    if (s.n === 1 && s.complete < 1) return 'one';
+    if (s.n >= 2 && s.valued === s.n && !s.fintel) return 'many';
+    return null;
+  }
+  return s.visits === 2 ? 'second' : null;
+}
+function _aurixA16Show(id, step) {
+  // La primera sección VISIBLE de la lista (en escritorio el Panel enseña las tarjetas por categoría).
+  const el = [...document.querySelectorAll(id)].find(x => x.offsetParent && x.getBoundingClientRect().height > 0);
+  if (!el) return;
+  try { el.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (_) { el.scrollIntoView(); }
+  if (!el.hasAttribute('tabindex')) el.setAttribute('tabindex', '-1');
+  try { el.focus({ preventScroll: true }); } catch (_) {}
+  // «Visto» = al menos el 40 % de la pantalla (o de la sección, si es más baja) ocupado por ella, comprobado
+  // tras el desplazamiento (sin observadores permanentes: el contrato de Market no admite más).
+  let tries = 0;
+  const check = () => {
+    const r = el.getBoundingClientRect(), vis = Math.min(r.bottom, window.innerHeight) - Math.max(r.top, 0);
+    if (r.height > 0 && vis >= Math.min(r.height, window.innerHeight) * 0.4) { try { _aurixRecordFunnelStep(step); } catch (_) {} return; }   // abierto Y visto tras el clic
+    if (++tries < 12) setTimeout(check, 250);
+  };
+  setTimeout(check, 300);
+}
+function _aurixA16RenderNote() {
+  let el = document.getElementById('a16Note');
+  const ready = typeof _bootLoadComplete !== 'undefined' && _bootLoadComplete;
+  const list = ready && Array.isArray(assets) ? assets.filter(a => a && Number(a.qty) > 0) : [];
+  const valued = a => Number(a.price) > 0;
+  const complete = a => valued(a) && (Number(a.prevPrice) > 0 || (a.change24h != null && Number.isFinite(Number(a.change24h))));
+  const busy = ['recBanner', 'rptBanner'].some(id => { const b = document.getElementById(id); return b && !b.hidden; })
+    || (typeof activeCategory !== 'undefined' && !!activeCategory);
+  let fintel = false;
+  try { fintel = _aurixFintelRead() === 'pending' || !!document.querySelector('#firstIntelOverlay.is-open'); } catch (_) {}
+  if (fintel) _a16FintelSeen = true; else fintel = _a16FintelSeen;   // si ya hubo «Tu primer análisis», no hay segundo aviso
+  let kind = _aurixA16Kind({ n: list.length, valued: list.filter(valued).length, complete: list.filter(complete).length,
+    added: _a16Added, visits: _aurixA16Visits(list.length), fintel, busy });
+  if (kind && kind === _a16Dismissed) kind = null;
+  if (!kind) { if (el) el.hidden = true; return; }
+  const top = document.querySelector('.dashboard-top'); if (!top || !top.parentNode) return;
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'a16Note'; el.className = 'a16-note'; el.setAttribute('role', 'status');
+    el.addEventListener('click', e => {
+      const b = e.target.closest && e.target.closest('[data-a16]'); if (!b) return;
+      const k = el.dataset.kind, act = b.getAttribute('data-a16');
+      _a16Dismissed = k; el.hidden = true;
+      if (act === 'mix') _aurixA16Show('#distributionSection, .mobile-slide-donut, #categoriesSection', 'a16_reparto_visto');
+      else if (act === 'pos') _aurixA16Show('#assetsSection, #categoriesSection', 'a16_saldos_visto');
+      else { try { top.setAttribute('tabindex', '-1'); top.focus({ preventScroll: true }); } catch (_) {} }
+    });
+    const after = document.getElementById('instBanner') || document.getElementById('rptBanner') || document.getElementById('recBanner') || top;
+    after.parentNode.insertBefore(el, after.nextSibling);
+  }
+  if (el.dataset.kind === kind && !el.hidden) return;
+  el.dataset.kind = kind; el.hidden = false;
+  const n = list.length, x = `<button type="button" class="a16-note-x" data-a16="x" aria-label="${escHtml(t('a16_x'))}">&times;</button>`;
+  const go = (act, label) => `<button type="button" class="a16-note-go" data-a16="${act}">${escHtml(label)} ›</button>`;
+  const txt = kind === 'one' ? t('a16_one') : kind === 'many' ? t('a16_many')(n) : t('a16_second')(n);
+  const acts = kind === 'many' ? go('mix', t('a16_mix')) : kind === 'second' ? (n > 1 ? go('mix', t('a16_mix')) : '') + go('pos', t('a16_review')) : '';
+  el.innerHTML = `<p class="a16-note-t">${escHtml(txt)}</p>${acts ? `<div class="a16-note-acts">${acts}</div>` : ''}${x}`;
 }
 
