@@ -51,7 +51,9 @@ const NEEDED = ['_mktHistoryCacheKey', '_mktHistoryCacheFresh', '_mktHistoryCach
   // en su primer paint, así que sin él `renderMarketItem` ni siquiera es ejecutable.
   '_mktSparkPreviewSvg',
   // A17M · Lote 1 — el estado honesto de la celda sin curva (sustituye a la línea gris).
-  '_mktSparkStateOf'];
+  '_mktSparkStateOf',
+  // A17M · P09 — el nombre accesible de la estrella lo pone un helper propio.
+  '_aurixWatchLabel'];
 const missing = NEEDED.filter(n => !fnSource(n));
 ok('0.1 todas las funciones del owner son extraíbles del bundle', missing.length === 0, missing.join(','));
 
