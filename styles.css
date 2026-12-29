@@ -22704,6 +22704,8 @@ body.gs-open { overflow: hidden; }
 .ws-modal-text { margin: 0 0 18px; font-size: 13.5px; line-height: 1.5; color: var(--text-muted); }
 .ws-modal-actions { display: flex; justify-content: flex-end; gap: 10px; }
 .ws-modal-btn { font: inherit; cursor: pointer; font-size: 13px; font-weight: 600; padding: 9px 16px; border-radius: 10px; }
+/* 17M · lote 4 — en táctil, ningún botón del modal común por debajo de 44 px (Cancelar medía 36). */
+@media (pointer: coarse) { .ws-modal-btn { min-height: 44px; } }
 .ws-modal-btn.is-cancel { color: #aecbff; background: rgba(74,130,240,0.10); border: 1px solid rgba(74,130,240,0.28); }
 .ws-modal-btn.is-cancel:hover { background: rgba(74,130,240,0.20); }
 .ws-modal-btn.is-danger { color: #fff; background: #e05a5a; border: 1px solid rgba(224,90,90,0.6); }

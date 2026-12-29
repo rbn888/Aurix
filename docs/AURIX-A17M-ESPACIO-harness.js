@@ -213,5 +213,11 @@ function eSandbox(L, docs, opts) {
   ok(`E.${L}.14 con varios documentos, ninguna cifra`, k === null);
 });
 
+// ── T · objetivos táctiles del modal común de Espacio ───────────────────────
+console.log('\nT · el modal común de Espacio: botones de 44 px en pantallas táctiles');
+const css = fs.readFileSync(path.join(ROOT, 'styles.css'), 'utf8');
+ok('T.1 «Cancelar» y el resto de .ws-modal-btn miden 44 px con puntero grueso',
+  /@media \(pointer: coarse\) \{\s*\.ws-modal-btn \{ min-height: 44px; \}/.test(css));
+
 console.log('\n' + (fail ? 'FAIL' : 'PASS') + ' — ' + pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);
