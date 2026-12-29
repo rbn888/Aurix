@@ -35541,3 +35541,8 @@ html body .gs-input-wrap:has(> #globalSearchInput:focus-visible) > #globalSearch
   height: max(100%, 44px); transform: translateY(-50%);
 }
 @media (pointer: coarse) { .liq-source-row { row-gap: 14px; } }
+
+/* ── A17M · Lote 2 · P13 — «Resetear cartera» separado de Importar y Diagnóstico (mismo dibujo, otro grupo). ── */
+.settings-actions--danger-zone { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--border-default, rgba(255,255,255,0.08)); }
+.imp-title:focus { outline: none; }
+.imp-title:focus-visible { outline: 2px solid var(--border-focus); outline-offset: 4px; border-radius: 6px; }
