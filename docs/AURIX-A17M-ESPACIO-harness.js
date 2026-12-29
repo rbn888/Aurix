@@ -7,6 +7,7 @@
 //   P10 — con un documento, «Abrir [nombre]» y «Crear otro»; nunca «1 guardado(s)».
 //   P11 — comparador sin referencia: «Elige con qué comparar tu cartera».
 //   P12 — Escenarios: «Guardar escenario B», separado de «Guardar comparación».
+//   E   — Mi espacio: con un documento, el dato protagonista de cada experiencia.
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const ROOT = path.join(__dirname, '..');
 const app = fs.readFileSync(process.env.AURIX_APP || path.join(ROOT, 'app.js'), 'utf8');
@@ -147,6 +148,69 @@ console.log('\nP12 · «Guardar escenario B», separado de «Guardar comparació
   ok(`P12.${L}.2 su nombre accesible incluye el nombre del escenario`, btn.length === 3 && btn[1][2].indexOf('aria-label="' + w + ' B · ' + rows[1].name + '"') >= 0);
   ok(`P12.${L}.3 el ya guardado sigue diciendo «${T[L].wsb_saved}»`, btn.length === 3 && btn[0][1] === T[L].wsb_saved);
   ok(`P12.${L}.4 «Guardar comparación» sigue siendo otro botón, con otro texto`, T[L].wsb2_save && T[L].wsb2_save.indexOf(w) < 0);
+});
+
+// ── E · el dato protagonista de cada experiencia en Mi espacio ─────────────
+console.log('\nE · Mi espacio: con un documento, la cifra que decide (tabla de 01-Producto)');
+function eSandbox(L, docs, opts) {
+  opts = opts || {};
+  const sb = { lang: L, t: k => T[L][k], String, Number, Math, Date, Object, Array, JSON, isFinite,
+    Intl, _aurixPrivOn: () => !!opts.priv,
+    _ws4Projects: () => docs.filter(d => d.kind !== 'goal'),
+    _wsgGoals: () => docs.filter(d => d.kind === 'goal'),
+    _wsDocCurrencyOf: () => 'EUR', _wsCcyCode: c => c || null,
+    _wsMoneyIn: v => (Math.round(Number(v) * 100) / 100).toFixed(2) + ' €',
+    _wsPlanMoney: v => Math.round(Number(v)) + ' €',
+    _wsNum: v => Number(String(v).replace(',', '.')) || 0,
+    calculateMonthlyBudget: (inp) => Object.assign({ month: '2027-01', incomeEstimated: false, saved: 0 }, inp.__r),
+    calculateRealEstatePortfolio: p => p.__r, calculateTradeJournal: () => ({ totalsPublishable: false, closedCount: 0 }),
+    calculateGoalProgress: g => g.__r,
+    _wsRecvTodayIso: () => '2027-01-10',
+  };
+  vm.createContext(sb);
+  vm.runInContext('const _WSRECV_EPS = 0.005;', sb);
+  ['_wsPlanMetrics', 'calculateReceivables', '_wsRecvPayments', '_wsRecvStatus', '_wsRecvParseDate', '_wsMseKpi']
+    .forEach(n => { const src = fnSrc(n); if (src) vm.runInContext(src, sb); });
+  sb.__docs = docs.map(d => ({ id: d.id, kind: d.kind === 'goal' ? 'goal' : 'workspace' }));
+  return typeof sb._wsMseKpi === 'function' ? vm.runInContext('_wsMseKpi(__docs)', sb) : null;
+}
+['es', 'en'].forEach(L => {
+  const es = L === 'es';
+  let k = eSandbox(L, [{ id: 'b', type: 'monthly_budget', inputs: { __r: { income: 2000, expenses: 1500 } } }]);
+  ok(`E.${L}.1 Presupuesto: disponible con mes y moneda`, k && /500\.00 €/.test(k.v) && k.k === T[L].wspl_m_avail && (es ? /ene/i : /jan/i).test(k.sub) && /2027/.test(k.sub), JSON.stringify(k));
+  k = eSandbox(L, [{ id: 'b', type: 'monthly_budget', inputs: { __r: { income: 0, expenses: 300 } } }]);
+  ok(`E.${L}.2 Presupuesto con ingresos cero: déficit, no un disponible`, k && k.tone === 'neg' && /−300/.test(k.v), JSON.stringify(k));
+  const items = [
+    { units: 1, unitPrice: 1000, dueDate: '2027-01-05', payments: [{ id: 'p', amount: 400, date: '2027-01-02' }] },
+    { units: 1, unitPrice: 500, dueDate: '2027-02-15' }, { units: 1, unitPrice: 200, dueDate: '2027-01-20' }];
+  k = eSandbox(L, [{ id: 'r', type: 'receivables_app', inputs: { items } }]);
+  ok(`E.${L}.3 Cobros: vencido frente a pendiente`, k && k.tone === 'warn' && k.k === T[L].wsmse_k_overdue && /600\.00/.test(k.v) && /1300\.00/.test(k.sub), JSON.stringify(k));
+  k = eSandbox(L, [{ id: 'r', type: 'receivables_app', inputs: { items: items.slice(1) } }]);
+  ok(`E.${L}.4 Cobros sin vencidos: pendiente y la fecha más cercana`, k && k.k === T[L].wspl_m_pending && /700\.00/.test(k.v) && /20/.test(k.sub) && !/15/.test(k.sub), JSON.stringify(k));
+  k = eSandbox(L, [{ id: 'g', kind: 'goal', mode: 'manual', __r: { state: 'no-date', pct: 45, months: 14 } }]);
+  ok(`E.${L}.5 Objetivos: progreso y meses al ritmo actual`, k && k.v === '45 %' && k.k === T[L].wsmse_k_goal && /14/.test(k.sub), JSON.stringify(k));
+  k = eSandbox(L, [{ id: 'g', kind: 'goal', mode: 'manual', __r: { state: 'reached', pct: 100, months: 0 } }]);
+  ok(`E.${L}.6 Objetivos: meta alcanzada`, k && k.v === '100 %' && k.k === T[L].wsmse_k_goal_done, JSON.stringify(k));
+  k = eSandbox(L, [{ id: 'g', kind: 'goal', mode: 'manual', __r: { state: 'no-solution', pct: 10, months: null } }]);
+  ok(`E.${L}.7 Objetivos con ahorro cero: sin plazo inventado`, k && k.v === '10 %' && k.sub === T[L].wsmse_s_goal_nopace && !/\d/.test(k.sub), JSON.stringify(k));
+  k = eSandbox(L, [{ id: 'g', kind: 'goal', mode: 'sync', __r: { state: 'no-date', pct: 45, months: 14 } }], { priv: true });
+  ok(`E.${L}.8 Objetivo ligado al patrimonio con cantidades ocultas: ninguna cifra`, k === null, JSON.stringify(k));
+  k = eSandbox(L, [{ id: 'e', type: 'real_estate_portfolio', inputs: { properties: { __r: { count: 1, valueTotal: 200000, equityTotal: 200000, cashflowMonthly: 350 } } } }]);
+  ok(`E.${L}.9 Inmuebles: flujo neto mensual primero`, k && k.k === T[L].wspl_m_cashflow && /350/.test(k.v), JSON.stringify(k));
+  k = eSandbox(L, [{ id: 'c', type: 'compound_growth', results: { final: 15000, contributed: 10000, interest: 5000 } }]);
+  ok(`E.${L}.10 Interés compuesto: aportado frente a crecimiento`, k && k.k === T[L].wsmse_k_growth && /5000/.test(k.v) && /10000/.test(k.sub), JSON.stringify(k));
+  k = eSandbox(L, [{ id: 'c', type: 'compound_growth', results: { final: 10000, contributed: 10000, interest: 0 } }]);
+  ok(`E.${L}.11 Interés compuesto con interés cero: crecimiento 0, no inventado`, k && /^\+?0 €/.test(k.v), JSON.stringify(k));
+  k = eSandbox(L, [{ id: 'l', type: 'loan_simulation', results: { monthlyPayment: 812.34, totalInterest: 45000, precision: 2 } }]);
+  ok(`E.${L}.12 Préstamos: cuota y coste total de intereses`, k && k.k === T[L].wspl_m_payment && /812\.34/.test(k.v) && /45000/.test(k.sub), JSON.stringify(k));
+  k = eSandbox(L, [{ id: 's', type: 'scenario_compare', results: { altFinal: 90000, diff: 12000 } }]);
+  ok(`E.${L}.13 Escenarios: la diferencia entre A y B`, k && k.k === T[L].wsb2_diff_short && /12000/.test(k.v), JSON.stringify(k));
+  // La distribución de la tarjeta no cambia: todas las etiquetas caben en la línea de la cifra.
+  const LABELS = ['wspl_m_avail', 'wsmse_k_overdue', 'wspl_m_pending', 'wsmse_k_goal', 'wsmse_k_goal_done', 'wspl_m_cashflow', 'wsmse_k_growth', 'wspl_m_payment', 'wsb2_diff_short'];
+  const longest = Math.max.apply(null, LABELS.map(x => String(T[L][x] || '').length));
+  ok(`E.${L}.15 etiquetas cortas (≤ 16 caracteres) para no partir la línea de la cifra`, longest <= 16, longest);
+  k = eSandbox(L, [{ id: 'b', type: 'monthly_budget', inputs: { __r: { income: 2000, expenses: 1500 } } }, { id: 'b2', type: 'monthly_budget', inputs: { __r: { income: 1, expenses: 1 } } }]);
+  ok(`E.${L}.14 con varios documentos, ninguna cifra`, k === null);
 });
 
 console.log('\n' + (fail ? 'FAIL' : 'PASS') + ' — ' + pass + ' passed, ' + fail + ' failed');
