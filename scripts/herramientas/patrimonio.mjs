@@ -25,7 +25,7 @@ export default [
     }),
   ficha(['A11'],'ahorro-mensual-para-una-meta','Cuánto ahorrar al mes para alcanzar una meta',ahorro,
     'Calcula la aportación mensual necesaria para alcanzar un importe concreto desde el ahorro que ya tienes.',
-    'Proyectamos el ahorro actual hasta la fecha objetivo y dividimos lo que falta entre el valor futuro de aportar una unidad al final de cada mes. La aportación se redondea hacia arriba a la unidad mínima de tu moneda. Si el capital proyectado ya cubre la meta, la aportación es cero.',
+    'Proyectamos el ahorro actual hasta la fecha objetivo y dividimos lo que falta entre el valor futuro de aportar una unidad al final de cada mes. La aportación se redondea hacia arriba a la unidad mínima de tu moneda. Si el capital proyectado ya cubre la meta, la aportación es cero. Ejemplo: con 1.000 ahorrados y una meta de 7.000 en 24 meses, sin intereses (tasa 0) necesitas 250 al mes; con un 3 % efectivo anual, 240,52 al mes.',
     fuentes.ahorro,[dinero('Meta de ahorro',20000),dinero('Ahorro actual',3000),plazo('Meses disponibles',60,600),tasa('Tasa efectiva anual (%)',0,-95)],
     (meta,inicial,meses,tipo)=>[['Aportación mensual necesaria',Math.max(0,meta-futuro(inicial,0,tipo/100,meses))/futuro(0,1,tipo/100,meses),'dinero-minimo']]),
   ficha(['I1','E10'],'coste-comision-fondo','Cuánto cuesta la comisión anual de un fondo',inversion,
@@ -160,7 +160,7 @@ export default [
     (g,r)=>[['Capital inicial estimado',g/(r/100),'dinero']]),
   ficha(['I4'],'aportacion-mensual-fondo-indexado','Aportaciones mensuales a un fondo indexado',inversion,
     'Proyecta el valor de tus aportaciones periódicas bajo una hipótesis de rentabilidad y un coste anual elegidos por ti.',
-    'Aplica la tasa neta anual (1 + rendimiento bruto) × (1 − coste) − 1 y convierte a su equivalente mensual. El S&P 500 agrupa grandes empresas estadounidenses y MSCI World sigue empresas de mercados desarrollados. Un fondo intenta seguir su índice; el resultado del simulador depende exclusivamente de tus supuestos.',
+    'Aplica la tasa neta anual (1 + rendimiento bruto) × (1 − coste) − 1 y convierte a su equivalente mensual. El S&P 500 agrupa grandes empresas estadounidenses y MSCI World sigue empresas de mercados desarrollados. Un fondo intenta seguir su índice; el resultado del simulador depende exclusivamente de tus supuestos. Por ejemplo, aportar 50 más al mes durante 10 años son 6.000 más aportados; lo que lleguen a valer depende de la rentabilidad y del coste que supongas.',
     indice,[dinero('Aportación mensual',200),plazo('Años',15),tasa('Rendimiento bruto anual supuesto (%)',4,-95),tasa('Coste anual supuesto (%)',0.3,0,20)],
     (a,n,r,c)=>[['Capital proyectado',futuro(0,a,r/100-(1+r/100)*(c/100),n*12),'dinero'],['Total aportado',a*n*12,'dinero']])
 ];
