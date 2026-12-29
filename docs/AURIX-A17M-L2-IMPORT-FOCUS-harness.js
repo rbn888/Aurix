@@ -22,7 +22,7 @@ ok('«¿Tienes muchos? Impórtalos…» abre la importación con origen «Añadi
 ok('cancelar (✕, Escape o fondo) pasa por un único punto que devuelve al origen', /if \(id === 'importOverlay'\) _aurixImpReturn\(\);/.test(rec));
 ok('origen Configuración ⇒ reabre Datos y seguridad con el foco en «Importar datos»', /openSettingsPanel\('data'\)/.test(back) && /settingsImportBtn/.test(back));
 ok('origen Añadir ⇒ el foco vuelve al botón «Añadir» visible', /btnAdd/.test(back) && /portfolioFab/.test(back));
-ok('tras un alta correcta no se vuelve a ningún origen', /_aurixImpOrigin = null;[^\n]*\n\s*_aurixImpClose\(\);\s*try \{ _flashAssetCard/.test(app));
+ok('tras un alta correcta no se vuelve a ningún origen', /_aurixImpOrigin = null;[^\n]*\n  save\(\);\n  render\(true\);\n  _aurixImpClose\(\);\s*try \{ _flashAssetCard/.test(app));
 ok('el origen se consume una sola vez', /const o = _aurixImpOrigin; _aurixImpOrigin = null;/.test(back));
 const data = (() => { const i = html.indexOf('id="settingsSectionData"'); return html.slice(i, html.indexOf('</section>', i)); })();
 const groups = [...data.matchAll(/<div class="settings-actions[^"]*">([\s\S]*?)\n        <\/div>/g)].map(m => m[0]);
