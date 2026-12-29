@@ -35251,6 +35251,9 @@ body.aurix-skeleton #totalValue.skeleton::after { display: none; }   /* una sola
 }
 .aurix-wsh .wsx-mine::after { content: ''; position: absolute; inset: -4px 0; }
 .aurix-wsh .wsx-mine svg { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+/* A17M · P01 — Escenarios: el campo de la base y «Usar mi patrimonio» ocupan la misma celda de la rejilla. */
+.aurix-wsh .wsb-base-wrap { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; min-width: 0; }
+.aurix-wsh .wsb-base-wrap > .ws4-field { align-self: stretch; }
 .aurix-wsh .wsx-mine:hover { background: rgba(77,141,255,0.18); border-style: solid; }
 .aurix-wsh .wsx-mine:focus-visible { outline: 2px solid rgba(140,180,255,0.9); outline-offset: 2px; }
 

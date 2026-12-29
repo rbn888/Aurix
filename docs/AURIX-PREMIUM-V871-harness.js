@@ -100,10 +100,15 @@ console.log('\nB — herramientas y plantillas arrancan desde la cartera:');
   ctx._wsbParams = () => Object.assign({ baseMode: 'manual', baseManual: '', currency: 'EUR', baseFrom: null, baseFromAt: null }, ctx.P);
   ctx._wsbParamsSet = (patch) => { ctx.P = Object.assign({}, ctx.P, patch); };
   vm.createContext(ctx);
-  vm.runInContext(fnSrc('_wsNum') + fnSrc('_wsNumOrNull') + fnSrc('_wsCcyCode') + fnSrc('_wsbBase') + fnSrc('_wsbSeedBaseFromPortfolio')
-    + '; this.base = _wsbBase; this.seed = _wsbSeedBaseFromPortfolio;', ctx);
-  ctx.seed(); const b = ctx.base();
-  ok('una comparación nueva nace con el total financiero del Panel, fechado', b.known && b.source === 'portfolio' && b.value === 1544.57 && b.at === 1764614400000, JSON.stringify(b));
+  vm.runInContext(fnSrc('_wsNum') + fnSrc('_wsNumOrNull') + fnSrc('_wsCcyCode') + fnSrc('_wsbBase') + fnSrc('_wsbSeedBaseFromPortfolio') + fnSrc('_wsbMineValue')
+    + '; this.base = _wsbBase; this.seed = _wsbSeedBaseFromPortfolio; this.mine = _wsbMineValue;', ctx);
+  // A17M · P01 — una comparación nueva YA NO nace con el saldo propio: sólo «Usar mi patrimonio» lo pone.
+  ctx.seed();
+  ok('A17M P01: una comparación nueva nace SIN el saldo propio (sólo con «Usar mi patrimonio»)', ctx.base().known === false, JSON.stringify(ctx.base()));
+  ok('«Usar mi patrimonio» ofrece el total financiero del Panel, redondeado al céntimo', ctx.mine() === 1544.57);
+  ctx.P = { baseManual: String(ctx.mine()), baseFrom: 'portfolio', baseFromAt: 1764614400000 };
+  const b = ctx.base();
+  ok('la base tomada así queda fechada y con su procedencia', b.known && b.source === 'portfolio' && b.value === 1544.57 && b.at === 1764614400000, JSON.stringify(b));
   ctx.investableValueBase = () => 9999;
   ok('la base tomada es una cifra fija: no se mueve sola con el mercado', ctx.base().value === 1544.57);
   ctx.P = { baseManual: '20000' }; ctx.seed();

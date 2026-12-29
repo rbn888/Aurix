@@ -7390,6 +7390,8 @@ const T = {
     wsb_params_title:  'Parámetros de la comparación',
     wsb_p_base:        'Patrimonio de partida',
     wsb_base_from_at:  'Total del Panel · {d}',
+    wsb_use_mine:      'Usar mi patrimonio',
+    wsb_use_mine_v:    'Usar mi patrimonio · {v}',
     wsb_p_years:       'Horizonte',
     wsb_p_ret:         'Rentabilidad supuesta',
     wsb_need_inputs:   'Los resultados aparecen cuando declares el patrimonio de partida y el horizonte.',
@@ -11292,6 +11294,8 @@ const T = {
     wsb_params_title:  'Comparison parameters',
     wsb_p_base:        'Starting wealth',
     wsb_base_from_at:  'Dashboard total · {d}',
+    wsb_use_mine:      'Use my portfolio',
+    wsb_use_mine_v:    'Use my portfolio · {v}',
     wsb_p_years:       'Horizon',
     wsb_p_ret:         'Assumed return',
     wsb_need_inputs:   'Results appear once you declare your starting wealth and the horizon.',
@@ -27247,7 +27251,7 @@ function _wsOpenSurface(key, opts) {
   // silencio un documento que el usuario no abrió, que es exactamente la decisión
   // que §4 prohíbe tomar por él.
   if (k === 'scenario' && !(opts && opts.keepDoc)) { _wsbEditId = null; _wsbDirty = true; }
-  if (k === 'scenario') _wsbTouched = false;
+  if (k === 'scenario') { _wsbTouched = false; _wsbBaseRevealed = false; }
   _wshView = (k === 'projection') ? 'planning' : k;
   renderWorkspaceHome();
   return true;
@@ -29833,22 +29837,66 @@ function _wsbBase() {
 function _wsbSeedBaseFromPortfolio() {
   try {
     if (_wsbEditId) return;
+    // A17M · P01 — con «Ocultar cantidades» no se toca la base: ni se pone al día ni se monta.
+    if (typeof _aurixPrivOn === 'function' && _aurixPrivOn()) return;
     const p = _wsbParams();
     // v912 · M9 — una base TOMADA del Panel en una comparación sin guardar se pone al día con el total de
     // HOY (antes se quedaba con «Total del Panel · 8 dic, 10:40» indefinidamente). Una base que escribió el
     // usuario (`baseFrom` se borra al teclear) o un documento guardado no se tocan nunca.
+    // A17M · P01 — y una comparación NUEVA ya no nace con el saldo propio: sólo lo pone «Usar mi
+    // patrimonio» (`_wsbUseMine`). Lo único que se pone al día es una base que el usuario tomó así.
     if (p.baseMode === 'imported') return;
-    if (_wsNumOrNull(p.baseManual) != null && p.baseFrom !== 'portfolio') return;
-    const ccy = _wsCcyCode(p.currency);
-    if (!ccy || typeof baseCurrency === 'undefined' || ccy !== String(baseCurrency).toUpperCase()) return;
-    const val = (typeof _aurixAssessValuationCompleteness === 'function') ? _aurixAssessValuationCompleteness() : null;
-    if (!val || !val.totalActive || !val.complete) return;
-    const v = (typeof investableValueBase === 'function') ? investableValueBase() : null;
-    if (!(Number.isFinite(v) && v > 0)) return;
-    // Sin un refresco fiable no hay fecha cierta para la cifra: no se toma.
-    if (!(typeof lastRefreshAt === 'number' && lastRefreshAt > 0)) return;
-    _wsbParamsSet({ baseManual: String(Math.round(v * 100) / 100), baseFrom: 'portfolio', baseFromAt: lastRefreshAt });
+    if (_wsNumOrNull(p.baseManual) == null || p.baseFrom !== 'portfolio') return;
+    const v = _wsbMineValue(p);
+    if (v == null) return;
+    _wsbParamsSet({ baseManual: String(v), baseFrom: 'portfolio', baseFromAt: lastRefreshAt });
   } catch (_) {}
+}
+// El total financiero del Panel que puede servir de base, o null. Las mismas puertas de siempre:
+// valoración COMPLETA, cifra positiva, comparación en la moneda visible y un refresco con fecha cierta.
+function _wsbMineValue(params) {
+  try {
+    const p = params || _wsbParams();
+    const ccy = _wsCcyCode(p.currency);
+    if (!ccy || typeof baseCurrency === 'undefined' || ccy !== String(baseCurrency).toUpperCase()) return null;
+    const val = (typeof _aurixAssessValuationCompleteness === 'function') ? _aurixAssessValuationCompleteness() : null;
+    if (!val || !val.totalActive || !val.complete) return null;
+    const v = (typeof investableValueBase === 'function') ? investableValueBase() : null;
+    if (!(Number.isFinite(v) && v > 0)) return null;
+    if (!(typeof lastRefreshAt === 'number' && lastRefreshAt > 0)) return null;
+    return Math.round(v * 100) / 100;
+  } catch (_) { return null; }
+}
+// A17M · P01 — «Usar mi patrimonio» es la ÚNICA puerta por la que el saldo propio entra en Escenarios.
+// Con «Ocultar cantidades» el botón no lleva la cifra (ni en el texto ni en atributos) y una base tomada
+// del Panel —también la que precargaron versiones anteriores— no se pinta en el campo hasta que el
+// usuario pulsa el botón en esta visita (`_wsbBaseRevealed`, que se reinicia al entrar en Escenarios).
+let _wsbBaseRevealed = false;
+function _wsbBaseMasked(params) {
+  const p = params || _wsbParams();
+  return !_wsbBaseRevealed && p.baseFrom === 'portfolio' && typeof _aurixPrivOn === 'function' && _aurixPrivOn();
+}
+function _wsbUseMineHtml() {
+  const v = _wsbMineValue();
+  if (v == null) return '';
+  const priv = typeof _aurixPrivOn === 'function' && _aurixPrivOn();
+  const label = priv ? t('wsb_use_mine') : String(t('wsb_use_mine_v') || '').replace('{v}', _wsbMoney(v));
+  return `<button type="button" class="wsx-mine" data-wsb-use-mine><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3 3 7-7"/></svg>${_intccEsc(label)}</button>`;
+}
+function _wsbUseMine() {
+  const v = _wsbMineValue();
+  if (v == null) return;
+  _wsbBaseRevealed = true;
+  _wsbParamsSet({ baseManual: String(v), baseFrom: 'portfolio', baseFromAt: lastRefreshAt });
+  _wsbDirty = true; _wsbTouched = true;
+  _wsbRepaintSurface();
+  try { const i = document.querySelector('[data-wsb-param="baseManual"]'); if (i) i.focus(); } catch (_) {}
+}
+if (typeof document !== 'undefined' && document.addEventListener) {
+  document.addEventListener('click', e => {
+    const b = e.target && e.target.closest ? e.target.closest('[data-wsb-use-mine]') : null;
+    if (b) _wsbUseMine();
+  });
 }
 // Los escenarios GUARDADOS del usuario, o los tres de arranque si no hay ninguno.
 // Los de arranque ya NO afirman estabilidad: se distinguen por su APORTACIÓN, que
@@ -30053,8 +30101,9 @@ function _wsbShortMoney(v) {
   if (!Number.isFinite(n)) return '—';
   try {
     const c = _wsCcyCode(_wsbDocCcy()) || 'EUR';
-    return new Intl.NumberFormat((typeof lang !== 'undefined' && lang === 'en') ? 'en-US' : 'es-ES', { style: 'currency', currency: c, notation: 'compact', maximumFractionDigits: 1 }).format(n);
-  } catch (_) { return _wsMoney(n); }
+    // A17M · P01 — la cifra de cada barra también pasa por «Ocultar cantidades» (no usa un formateador común).
+    return _aurixPrivMask(new Intl.NumberFormat((typeof lang !== 'undefined' && lang === 'en') ? 'en-US' : 'es-ES', { style: 'currency', currency: c, notation: 'compact', maximumFractionDigits: 1 }).format(n));
+  } catch (_) { return _aurixPrivMask(_wsMoney(n)); }
 }
 // Simple pure-SVG comparative bar chart (baseline + 3 scenarios). No libraries.
 function _wsbChartHtml(baselineProj, results, years) {
@@ -30186,6 +30235,9 @@ function _wsbParamInput(el) {
   // canónico como `input`, así que guardar y salir del campo marcaba el documento
   // como «cambios pendientes» sin que el usuario hubiera tocado nada — y eso
   // invita a un segundo guardado que no guarda nada nuevo.
+  // A17M · P01 — con la base del Panel enmascarada el campo está vacío a propósito: su reemisión al salir no
+  // es un borrado. Escribir una cifra sí la sustituye (y deja de ser «del Panel»).
+  if (k === 'baseManual' && el.value === '' && _wsbBaseMasked()) return;
   const changed = String((_wsbParams() || {})[k]) !== String(el.value);
   const patch = {}; patch[k] = el.value;          // crudo: se puede borrar
   // PREMIUM v871 · B — si el usuario cambia la base tomada del Panel, pasa a ser suya. La
@@ -30575,7 +30627,7 @@ function _renderScenarioBuilder() {
     <section class="wsh-card wsb-params">
       <header class="wsh-head"><h3 class="wsh-title">${esc(t('wsb_params_title'))}</h3></header>
       <div class="wsb-params-grid">
-        <label class="ws4-field"><span class="ws4-field-name">${esc(t('wsb_p_base'))}</span><span class="ws4-field-input"><input class="ws4-num" type="text" inputmode="decimal" autocomplete="off" data-wsb-param="baseManual" value="${esc(_wsFormatInputNumber(params.baseManual))}">${_wsFieldUnitHtml('€')}</span>${(params.baseFrom === 'portfolio' && Number.isFinite(Number(params.baseFromAt)) && params.baseFromAt) ? `<span class="ws4-field-sub" data-wsb-base-at>${esc(String(t('wsb_base_from_at') || '').replace('{d}', _intccDateTime(Number(params.baseFromAt))))}</span>` : ''}</label>
+        <div class="wsb-base-wrap"><label class="ws4-field"><span class="ws4-field-name">${esc(t('wsb_p_base'))}</span><span class="ws4-field-input"><input class="ws4-num" type="text" inputmode="decimal" autocomplete="off" data-wsb-param="baseManual" value="${_wsbBaseMasked(params) ? '' : esc(_wsFormatInputNumber(params.baseManual))}"${_wsbBaseMasked(params) ? ` placeholder="${esc(_AURIX_PRIV_MASK)}"` : ''}>${_wsFieldUnitHtml('€')}</span>${(params.baseFrom === 'portfolio' && Number.isFinite(Number(params.baseFromAt)) && params.baseFromAt) ? `<span class="ws4-field-sub" data-wsb-base-at>${esc(String(t('wsb_base_from_at') || '').replace('{d}', _intccDateTime(Number(params.baseFromAt))))}</span>` : ''}</label>${_wsbUseMineHtml()}</div>
         <label class="ws4-field"><span class="ws4-field-name">${esc(t('wsb_p_years'))}</span><span class="ws4-field-input"><input class="ws4-num" type="text" inputmode="decimal" autocomplete="off" data-wsb-param="years" value="${esc(_wsFormatInputNumber(params.years))}">${_wsFieldUnitHtml(t('wstool_unit_years'))}</span></label>
         <label class="ws4-field"><span class="ws4-field-name">${esc(t('wsb_p_ret'))}</span><span class="ws4-field-input"><input class="ws4-num" type="text" inputmode="decimal" autocomplete="off" data-wsb-param="ret" value="${esc(_wsFormatInputNumber(params.ret))}">${_wsFieldUnitHtml('%')}</span></label>
       </div>
@@ -33370,7 +33422,7 @@ function _wsMyWealthValue() {
 }
 // `ccy` sólo para formularios que NACEN en la base (crear objetivo): ahí no hay documento abierto
 // y la cartera se compara contra la base, con las mismas condiciones de valoración completa.
-function _wsMyWealthChipHtml(field, ccy) {
+function _wsMyWealthAmount(ccy) {
   let v = null;
   if (ccy) {
     try {
@@ -33379,9 +33431,15 @@ function _wsMyWealthChipHtml(field, ccy) {
       v = (typeof baseCurrency !== 'undefined' && String(ccy).toUpperCase() === String(baseCurrency).toUpperCase() && Number.isFinite(raw) && raw > 0) ? Math.round(raw) : null;
     } catch (_) { v = null; }
   } else v = _wsMyWealthValue();
+  return v;
+}
+function _wsMyWealthChipHtml(field, ccy) {
+  const v = _wsMyWealthAmount(ccy);
   if (v == null) return '';
   const esc = _intccEsc;
-  return `<button type="button" class="wsx-mine" data-wsx-mine="${esc(field)}" data-wsx-mine-v="${v}">`
+  // A17M · P01 — la cifra NO viaja en un atributo: con «Ocultar cantidades» seguía en el DOM. Se vuelve a
+  // calcular al pulsar, con las mismas condiciones (`ccy` en `data-wsx-mine-ccy` cuando el formulario la trae).
+  return `<button type="button" class="wsx-mine" data-wsx-mine="${esc(field)}"${ccy ? ` data-wsx-mine-ccy="${esc(String(ccy))}"` : ''}>`
     + `<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3 3 7-7"/></svg>${esc(String(t('wsx_mine')).replace('{v}', _wsMoneyIn(v, ccy || _wsDocCcy())))}</button>`;
 }
 if (typeof document !== 'undefined' && document.addEventListener) {
@@ -33392,7 +33450,9 @@ if (typeof document !== 'undefined' && document.addEventListener) {
       ? document.querySelector('[data-wsg-form="' + f.slice(4) + '"]')
       : document.querySelector('[data-wstool-input="' + f + '"]');
     if (!inp) return;
-    inp.value = String(b.getAttribute('data-wsx-mine-v'));
+    const v = _wsMyWealthAmount(b.getAttribute('data-wsx-mine-ccy') || null);
+    if (v == null) return;
+    inp.value = String(v);
     inp.dispatchEvent(new Event('input', { bubbles: true }));
     try { inp.dispatchEvent(new Event('change', { bubbles: true })); } catch (_) {}
     try { inp.focus(); } catch (_) {}
