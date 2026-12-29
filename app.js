@@ -5984,6 +5984,9 @@ const T = {
     // Market screen
     market_subtitle:   'Descubre y monitoriza activos globales',
     market_search_ph:  'Buscar BTC, Apple, Oro, S&P 500…',
+    mkt_search_all:    'Resultados en todo Mercado',
+    mkt_search_in_wl:  'En seguimiento',
+    mkt_search_others: 'Otros resultados',
     market_cap:        'Capitalización',
     fear_greed:        'Miedo y Codicia',
     btc_dom:           'Dominancia BTC',
@@ -6073,7 +6076,7 @@ const T = {
     // ARIA labels
     ariaBackHome:      'Volver al inicio',
     ariaPrimaryNav:    'Navegación principal',
-    ariaSearch:        'Buscar',
+    ariaSearch:        'Buscar activos',
     ariaSettings:      'Ajustes y preferencias',
     ariaCurrency:      'Moneda',
     // Shell labels
@@ -10234,6 +10237,9 @@ const T = {
     // Market screen
     market_subtitle:   'Discover and monitor global assets',
     market_search_ph:  'Search BTC, Apple, Gold, S&P 500…',
+    mkt_search_all:    'Results across Market',
+    mkt_search_in_wl:  'In your watchlist',
+    mkt_search_others: 'Other results',
     market_cap:        'Market Cap',
     fear_greed:        'Fear & Greed',
     btc_dom:           'BTC Dominance',
@@ -10322,7 +10328,7 @@ const T = {
     // ARIA labels
     ariaBackHome:      'Back to home',
     ariaPrimaryNav:    'Primary',
-    ariaSearch:        'Search',
+    ariaSearch:        'Search assets',
     ariaSettings:      'Settings & preferences',
     ariaCurrency:      'Currency',
     // Shell labels
@@ -69043,6 +69049,7 @@ function renderMarket() {
           <input
             type="text"
             id="marketSearchInput"
+            aria-label="${t('ariaSearch')}"
             placeholder="${t('market_search_ph')}"
             autocomplete="off"
             spellcheck="false"
@@ -69936,8 +69943,18 @@ function renderCurrentMarketView() {
       const hidden = results.some(_px) ? results.filter(_hide) : [];
       const shown = results.filter(r => hidden.indexOf(r) < 0);
       const showAll = hidden.length && _mktDiscShowUnpriced === _mktDiscQuery;
+      // A17M · P07 — la búsqueda es de TODO Mercado, también con «Seguimiento» seleccionado, y ahora lo
+      // dice. En Seguimiento, lo que ya sigues va primero y aparte. «Seguido» se lee del propio HTML de la
+      // fila (la estrella activa), así que la regla es exactamente la de la estrella, sin duplicarla.
+      const _head = txt => `<div class="mkt-unverified-sep mkt-results-head" role="heading" aria-level="3">${escHtml(txt)}</div>`;
+      const _rows = shown.map((r, i) => renderMarketItem(r, i));
+      const _isW = h => /class="watchlist-btn active"/.test(h);
+      const _grouped = currentMarketTab === 'watchlist' && _rows.some(_isW);
+      const _listHtml = !_grouped ? _rows.join('')
+        : _head(t('mkt_search_in_wl')) + _rows.filter(_isW).join('')
+          + (_rows.some(h => !_isW(h)) ? _head(t('mkt_search_others')) + _rows.filter(h => !_isW(h)).join('') : '');
       html = shown.length || hidden.length
-        ? shown.map(renderMarketItem).join('')
+        ? _head(t('mkt_search_all')) + _listHtml
           + (!hidden.length ? ''
             : showAll ? `<div class="mkt-unverified-sep">${escHtml(t('mkt_unverified_title'))}</div>`
                 + hidden.map(r => renderMarketItem(r).replace('<div class="market-row"', '<div class="market-row is-unverified"')).join('')
@@ -70056,9 +70073,11 @@ function _aurixMarketScrollHint(el) {
   }
 }
 
+let _mktPreSearchScroll = null;
 function initMarketSearch() {
   const input = document.getElementById('marketSearchInput');
   if (!input) return;
+  _mktPreSearchScroll = null;
   input.addEventListener('input', e => {
     _marketSearchQuery = e.target.value.trim().toLowerCase();
     // MARKET-INSTITUTIONAL-V1 · §2 — la consulta deja de filtrar sólo la tabla
@@ -70066,10 +70085,20 @@ function initMarketSearch() {
     // como en Add Asset: una sola petición en vuelo, sin duplicados.
     try { if (_mktDiscTimer) clearTimeout(_mktDiscTimer); } catch (_) {}
     const q = _marketSearchQuery;
+    // A17M · P07 — al empezar a buscar se recuerda dónde estaba la lista; al borrar, vuelve ahí.
+    const _list = document.getElementById('marketList');
+    if (q && _mktPreSearchScroll == null) _mktPreSearchScroll = { list: _list ? _list.scrollTop : 0, win: window.scrollY || 0 };
     if (!q) {
       try { if (_mktDiscAbort) _mktDiscAbort.abort(); } catch (_) {}
       _mktDiscQuery = ''; _mktDiscResults = []; _mktDiscState = 'idle';
       renderCurrentMarketView();
+      const back = _mktPreSearchScroll; _mktPreSearchScroll = null;
+      if (back) {
+        const put = () => { try { const l = document.getElementById('marketList'); if (l) l.scrollTop = back.list; if (Math.abs((window.scrollY || 0) - back.win) > 1) window.scrollTo(0, back.win); } catch (_) {} };
+        put();
+        // Los mini gráficos se montan en el frame siguiente: se reafirma la posición tras ellos.
+        try { requestAnimationFrame(() => { put(); requestAnimationFrame(put); }); } catch (_) {}
+      }
       return;
     }
     // Repintado inmediato para que el estado de carga aparezca sin esperar al debounce.
