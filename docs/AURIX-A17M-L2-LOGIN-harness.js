@@ -34,6 +34,8 @@ ok('el aviso no pisa la cuenta atrás de reintentos', /if \(cooldown\) return;/.
 ok('el aviso desaparece al corregir el correo', /emailEl\.addEventListener\('input', _lgEmailFormatClear\)/.test(login));
 ok('cambiar de idioma no toca el campo de correo', !/emailEl\.value\s*=/.test(braceSlice(login, login.indexOf('function setLoginLang('))) && !/getElementById\('email'\)/.test(braceSlice(login, login.indexOf('function setLoginLang('))));
 ok('la lógica del OTP no cambia: shouldCreateUser sigue igual en envío y reenvío', (login.match(/options: \{ shouldCreateUser: true, data: /g) || []).length === 2);
-ok('sin subir versiones del acceso (AURIX_LOGIN_BUILD = 510)', /var AURIX_LOGIN_BUILD = 510;/.test(login));
+// Sin subir versiones: el número del acceso sigue siendo el que publicó main (version.json.loginhtml); lo sube quien publica.
+const vj = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'version.json'), 'utf8'));
+ok('sin subir versiones del acceso (AURIX_LOGIN_BUILD = version.json.loginhtml de main)', new RegExp('var AURIX_LOGIN_BUILD = ' + vj.loginhtml + ';').test(login), vj.loginhtml);
 console.log('\n' + pass + ' passed, ' + fail + ' failed');
 if (fail) process.exit(1);
