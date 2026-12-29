@@ -33,6 +33,8 @@ const server = createServer((req, res) => {
 await new Promise(r => server.listen(0, '127.0.0.1', r));
 const ORIGIN = `http://127.0.0.1:${server.address().port}`;
 const RES = [];
+const HEIGHTS = {};
+const BASE_H = (() => { try { return JSON.parse(fs.readFileSync(path.join(SHOTS, 'antes-alturas.json'), 'utf8')); } catch (_) { return null; } })();
 const ok = (tag, n, c, x = '') => { RES.push(`${c ? 'PASS' : 'FAIL'} [${tag}] ${n}${x ? ' · ' + String(x).replace(/\s+/g, ' ').slice(0, 220) : ''}`); };
 const note = (tag, n, x) => RES.push(`NOTA [${tag}] ${n} · ${String(x).replace(/\s+/g, ' ').slice(0, 260)}`);
 
@@ -87,7 +89,7 @@ for (const eng of ENGINES) for (const L of LANGS) {
       ok(tag, 'siembra: cinco documentos y un objetivo por el camino real de guardado', n === 5, n);
       await page.waitForTimeout(250);
       // ── Mi espacio: la cifra protagonista de cada tarjeta ─────────────────
-      const cards = await page.evaluate(() => [...document.querySelectorAll('.wsh-mse2-card')].map(c => ({
+      const cards = await page.evaluate(() => [...document.querySelectorAll('.wsh-mse2-card')].map(c => ({ cut: (m => m ? m.scrollWidth > m.clientWidth + 1 : false)(c.querySelector('.wsh-mse2-meta')),
         cap: c.getAttribute('data-wsmse-cap'), aria: c.getAttribute('aria-label'),
         kpi: (c.querySelector('.wsh-mse2-kpi') || {}).innerText || '', meta: (c.querySelector('.wsh-mse2-meta') || {}).innerText || '',
         h: Math.round(c.getBoundingClientRect().height), sw: c.scrollWidth, cw: c.clientWidth })));
@@ -100,16 +102,23 @@ for (const eng of ENGINES) for (const L of LANGS) {
       const split = await page.evaluate(() => [...document.querySelectorAll('.wsh-mse2-kpi')].filter(k => { const i = k.querySelector('i'), b = k.querySelector('b'); return i && b && Math.abs(i.getBoundingClientRect().top - b.getBoundingClientRect().top) > 12; }).map(k => k.innerText.replace(/\s+/g, ' ')));
       note(tag, 'cifras que bajan de línea', split.length + ' de ' + cards.filter(c => c.kpi).length + (split.length ? ' · ' + split.join(' | ') : ''));
       note(tag, 'altura de las tarjetas', cards.map(c => c.cap + ':' + c.h).join(' '));
+      note(tag, 'líneas de contexto cortadas con …', cards.filter(c => c.cut).map(c => c.cap + ' «' + c.meta + '»').join(' | ') || 'ninguna');
+      // ALTURA: la tarjeta no crece. «antes» guarda sus alturas; «después» las compara (1 px de margen).
+      HEIGHTS[tag] = Object.fromEntries(cards.map(c => [c.cap, c.h]));
+      if (LABEL === 'despues' && BASE_H && BASE_H[tag]) {
+        const grown = cards.filter(c => BASE_H[tag][c.cap] != null && c.h > BASE_H[tag][c.cap] + 1).map(c => `${c.cap} ${BASE_H[tag][c.cap]}→${c.h}`);
+        ok(tag, 'las tarjetas de Mi espacio conservan su altura (±1 px)', grown.length === 0, grown.join(', '));
+      }
       await shot(page, tag, 'mi-espacio');
       if (LABEL === 'despues') {
         const bud = cards.find(c => c.cap === 'budget');
         ok(tag, 'P10 tarjeta con uno: nombre accesible «Abrir Enero 2027»', bud && /^(Abrir|Open) Enero 2027/.test(bud.aria), bud && bud.aria);
-        ok(tag, 'P10 tarjeta con uno: meta con el nombre del documento, sin «1 documento»', bud && /^Enero 2027/.test(bud.meta) && !/1 (documento|document)/.test(bud.meta), bud && bud.meta);
+        ok(tag, 'P10 tarjeta con uno: sin «1 documento»; el nombre en su nombre accesible', bud && !/1 (documento|document)/.test(bud.meta) && /Enero 2027/.test(bud.aria), bud && bud.meta + ' / ' + bud.aria);
         ok(tag, 'E presupuesto: disponible con mes', bud && /(Disponible|Available)/.test(bud.kpi) && /(ene|Jan)\.? 2027/i.test(bud.meta), bud && bud.kpi + ' / ' + bud.meta);
         const rc = cards.find(c => c.cap === 'receivables');
-        ok(tag, 'E cobros: vencido frente a pendiente', rc && /(Vencido|Overdue)/.test(rc.kpi), rc && rc.kpi);
+        ok(tag, 'E cobros: lo vencido, y lo pendiente en su nombre accesible', rc && /(Vencido|Overdue)/.test(rc.kpi) && /(pendiente|pending)/.test(rc.aria), rc && rc.kpi + ' / ' + rc.aria);
         const gl = cards.find(c => c.cap === 'goals');
-        ok(tag, 'E objetivos: progreso y meses', gl && /45\s?%/.test(gl.kpi) && /(meses|months)/.test(gl.meta), gl && gl.kpi + ' / ' + gl.meta);
+        ok(tag, 'E objetivos: progreso y meses en su línea (sin bloque de cifra nuevo)', gl && !gl.kpi && /45\s?%/.test(gl.meta) && /(meses|mo)\b/.test(gl.meta), gl && gl.kpi + ' / ' + gl.meta);
 
       }
       // ── P10 · menú ⋯ con un documento ────────────────────────────────────
@@ -178,6 +187,8 @@ for (const eng of ENGINES) for (const L of LANGS) {
   await browser.close();
 }
 server.close();
+fs.writeFileSync(path.join(SHOTS, `${LABEL}-alturas.json`), JSON.stringify(HEIGHTS, null, 1));
+if (LABEL === 'despues' && !BASE_H) RES.push('NOTA [todas] altura · falta antes-alturas.json: ejecutar primero --label antes con las mismas --shots');
 const out = path.join(SHOTS, `${LABEL}-resultado.txt`);
 fs.writeFileSync(out, RES.join('\n') + '\n');
 const f = RES.filter(r => r.startsWith('FAIL')).length, p = RES.filter(r => r.startsWith('PASS')).length;

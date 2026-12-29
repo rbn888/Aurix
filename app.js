@@ -8013,13 +8013,12 @@ const T = {
     search_token_label: 'Token derivado',
     wsmse2_docs_one:    '1 documento',
     wsmse_k_overdue:      'Vencido',
+    wsmse_k_cashflow:     'Flujo neto',
+    wsmse_s_monthly:      'al mes',
     wsmse_s_overdue_of:   'de {p} pendiente',
     wsmse_s_next_due:     'vence el {d}',
-    wsmse_k_growth:       'Crecimiento',
-    wsmse_s_contrib:      'aportado {c}',
-    wsmse_s_interest:     'intereses {i}',
-    wsmse_s_goal_m:       'faltan {n} meses',
-    wsmse_s_goal_m1:      'falta 1 mes',
+    wsmse_s_goal_m:       '{n} meses',
+    wsmse_s_goal_m1:      '1 mes',
     wsmse_s_goal_far:     'más de 100 años',
     wsmse_k_goal_done:    'Meta alcanzada',
     wsmse_s_goal_nopace:  'sin ritmo de ahorro',
@@ -11896,13 +11895,12 @@ const T = {
     search_token_label: 'Derivative token',
     wsmse2_docs_one:    '1 document',
     wsmse_k_overdue:      'Overdue',
+    wsmse_k_cashflow:     'Net flow',
+    wsmse_s_monthly:      'per month',
     wsmse_s_overdue_of:   'of {p} pending',
     wsmse_s_next_due:     'due {d}',
-    wsmse_k_growth:       'Growth',
-    wsmse_s_contrib:      '{c} contributed',
-    wsmse_s_interest:     'interest {i}',
-    wsmse_s_goal_m:       '{n} months to go',
-    wsmse_s_goal_m1:      '1 month to go',
+    wsmse_s_goal_m:       '{n} mo',
+    wsmse_s_goal_m1:      '1 mo',
     wsmse_s_goal_far:     'over 100 years',
     wsmse_k_goal_done:    'Goal reached',
     wsmse_s_goal_nopace:  'no saving pace',
@@ -29375,7 +29373,8 @@ function _wsMseKpi(docs) {
       const r = calculateReceivables(p.inputs && p.inputs.items);
       if (!r.count) return null;
       if (Number(r.totalVencido) > 0) {
-        return { k: t('wsmse_k_overdue'), v: _wsMoneyIn(r.totalVencido, _PCCY), tone: 'warn', sub: String(t('wsmse_s_overdue_of')).replace('{p}', _wsMoneyIn(r.totalPendiente, _PCCY)) };
+        // «de X pendiente» no cabe en la línea de la tarjeta sin cortarse: va sólo en el nombre accesible.
+        return { k: t('wsmse_k_overdue'), v: _wsMoneyIn(r.totalVencido, _PCCY), tone: 'warn', aria: String(t('wsmse_s_overdue_of')).replace('{p}', _wsMoneyIn(r.totalPendiente, _PCCY)) };
       }
       if (Number(r.totalPendiente) > 0) {
         const next = r.list.filter(x => x.status !== 'cobrado').map(x => _wsRecvParseDate(x.dueDate)).filter(Boolean).sort()[0];
@@ -29385,10 +29384,8 @@ function _wsMseKpi(docs) {
       }
     }
     const res = p.results || {};
-    // Interés compuesto: lo aportado frente al crecimiento estimado (lo guardado, no recalculado).
-    if (p.type === 'compound_growth' && Number.isFinite(Number(res.interest)) && Number.isFinite(Number(res.contributed))) {
-      return { k: t('wsmse_k_growth'), v: '+' + _wsPlanMoney(Math.max(0, Number(res.interest)), _PCCY), sub: String(t('wsmse_s_contrib')).replace('{c}', _wsPlanMoney(res.contributed, _PCCY)) };
-    }
+    // Interés compuesto y Préstamos se quedan como estaban («Capital final», «Cuota»): lo aportado y
+    // los intereses no caben en la línea de la tarjeta sin cortarse (decisión de Plataform, 17M).
     const ms = _wsPlanMetrics(p);
     if (!ms.length) return null;
     let k = ms[0];
@@ -29401,12 +29398,7 @@ function _wsMseKpi(docs) {
       }
     }
     // Inmuebles: el flujo neto mensual manda sobre el valor (es lo que se decide al editar).
-    if (p.type === 'real_estate_portfolio') { const cf = ms.find(x => x.k === t('wspl_m_cashflow')); if (cf) k = Object.assign({}, cf, { v: String(cf.v).replace(t('wsre_permonth'), '') }); }
-    // Préstamo: la cuota y, al lado, el coste total de intereses.
-    if (p.type === 'loan_simulation') {
-      const it = ms.find(x => x.k === t('wspl_m_interest'));
-      if (it) k = Object.assign({}, k, { sub: String(t('wsmse_s_interest')).replace('{i}', it.v) });
-    }
+    if (p.type === 'real_estate_portfolio') { const cf = ms.find(x => x.k === t('wspl_m_cashflow')); if (cf) k = Object.assign({}, cf, { k: t('wsmse_k_cashflow'), v: String(cf.v).replace(t('wsre_permonth'), ''), sub: t('wsmse_s_monthly'), withName: true }); }
     // Escenarios: la diferencia entre A y B, no el final de uno solo.
     if (p.type === 'scenario_compare') k = ms.find(x => x.k === t('wsb2_diff_short')) || k;
     if (p.type === 'receivables_app') k = ms.find(x => x.k === t('wspl_m_pending')) || k;
@@ -29706,12 +29698,24 @@ function _renderWorkspaceHome(metrics) {
     // El metadato de la CAPACIDAD dice lo demostrable: si está fijada y cuántos documentos tiene.
     // 17M · P10 — con UN documento la tarjeta ES ese documento: su nombre y su última edición en vez
     // de «1 documento», y el nombre accesible dice lo que hace el toque («Abrir [nombre]»).
+    // LA TARJETA NO CRECE (decisión de Plataform, 17M): con un documento esta línea es UNA, como
+    // «1 documento» antes, y se corta con puntos suspensivos (CSS); el texto entero va en el nombre
+    // accesible. Objetivos no tenía bloque de cifra y no gana uno: su progreso va en esta línea.
+    // Con contexto, la línea es SÓLO el contexto (antes decía «1 documento», no el nombre): así no se
+    // corta justo el dato. El nombre sigue en el menú («Abrir [nombre]») y en el nombre accesible.
+    const mseOne = it => {
+      const k = mseKpi(it) || {};
+      if (it.cat === 'goals') return k.v ? [k.k === t('wsmse_k_goal_done') ? k.k : '', k.v, k.sub].filter(Boolean).join(' · ') : it.docs[0].name;
+      if (k.sub && !k.withName) return k.sub;
+      if (k.sub) return [k.sub, it.docs[0].name].join(' · ');
+      return [it.docs[0].name, it.docs[0].meta].filter(Boolean).join(' · ');
+    };
     const mseMeta = it => [it.fav ? t('wsmse2_fav') : '',
-      it.docs.length === 1 ? [it.docs[0].name, ((mseKpi(it) || {}).sub) || it.docs[0].meta].filter(Boolean).join(' · ')
+      it.docs.length === 1 ? mseOne(it)
         : it.docs.length ? String(t('wsmse2_docs_n')).replace('{n}', String(it.docs.length)) : '']
       .filter(Boolean).join(' · ');
     const mseAria = it => it.docs.length === 1
-      ? String(t('wscap_open_doc')).replace('{name}', it.docs[0].name) + ' · ' + it.name
+      ? [String(t('wscap_open_doc')).replace('{name}', it.docs[0].name), it.name, mseMeta(it), (mseKpi(it) || {}).aria].filter(Boolean).join(' · ')
       : it.name + (mseMeta(it) ? ' · ' + mseMeta(it) : '');
     // LA CIFRA QUE IMPORTA DE UN DOCUMENTO, en la propia tarjeta: con un solo documento la
     // capacidad ES ese documento, así que su lectura principal (lo que queda del presupuesto, lo
@@ -29720,6 +29724,7 @@ function _renderWorkspaceHome(metrics) {
     // la tarjeta no puede afirmar la cifra de uno representando a todos.
     const mseKpi = it => _wsMseKpi(it.docs);
     const mseKpiHtml = it => {
+      if (it.cat === 'goals') return '';
       const k = mseKpi(it);
       return k ? `<span class="wsh-mse2-kpi${k.tone ? ' is-' + esc(k.tone) : ''}"><i>${esc(k.k)}</i><b>${esc(k.v)}</b></span>` : '';
     };

@@ -111,7 +111,7 @@ const THREE = [ONE[0], { id: 'd2', kind: 'workspace', name: 'Febrero', meta: 'ha
 });
 // La tarjeta de Mi espacio con un documento: nombre y última edición, y la acción en su nombre accesible.
 ok('P10.10 tarjeta con uno: meta = nombre del documento y fecha; aria «Abrir [nombre]»',
-  /it\.docs\.length === 1[\s\S]{0,200}docs\[0\]\.name[\s\S]{0,120}docs\[0\]\.meta/.test(app)
+  /const mseOne = it =>[\s\S]{0,800}return \[it\.docs\[0\]\.name, it\.docs\[0\]\.meta\]/.test(app)
   && /wscap_open_doc[\s\S]{0,80}it\.docs\[0\]\.name/.test(app));
 
 // ── P11 · comparador sin referencia ─────────────────────────────────────────
@@ -186,7 +186,7 @@ function eSandbox(L, docs, opts) {
     { units: 1, unitPrice: 1000, dueDate: '2027-01-05', payments: [{ id: 'p', amount: 400, date: '2027-01-02' }] },
     { units: 1, unitPrice: 500, dueDate: '2027-02-15' }, { units: 1, unitPrice: 200, dueDate: '2027-01-20' }];
   k = eSandbox(L, [{ id: 'r', type: 'receivables_app', inputs: { items } }]);
-  ok(`E.${L}.3 Cobros: vencido frente a pendiente`, k && k.tone === 'warn' && k.k === T[L].wsmse_k_overdue && /600\.00/.test(k.v) && /1300\.00/.test(k.sub), JSON.stringify(k));
+  ok(`E.${L}.3 Cobros: vencido frente a pendiente`, k && k.tone === 'warn' && k.k === T[L].wsmse_k_overdue && /600\.00/.test(k.v) && !k.sub && /1300\.00/.test(k.aria), JSON.stringify(k));
   k = eSandbox(L, [{ id: 'r', type: 'receivables_app', inputs: { items: items.slice(1) } }]);
   ok(`E.${L}.4 Cobros sin vencidos: pendiente y la fecha más cercana`, k && k.k === T[L].wspl_m_pending && /700\.00/.test(k.v) && /20/.test(k.sub) && !/15/.test(k.sub), JSON.stringify(k));
   k = eSandbox(L, [{ id: 'g', kind: 'goal', mode: 'manual', __r: { state: 'no-date', pct: 45, months: 14 } }]);
@@ -198,17 +198,17 @@ function eSandbox(L, docs, opts) {
   k = eSandbox(L, [{ id: 'g', kind: 'goal', mode: 'sync', __r: { state: 'no-date', pct: 45, months: 14 } }], { priv: true });
   ok(`E.${L}.8 Objetivo ligado al patrimonio con cantidades ocultas: ninguna cifra`, k === null, JSON.stringify(k));
   k = eSandbox(L, [{ id: 'e', type: 'real_estate_portfolio', inputs: { properties: { __r: { count: 1, valueTotal: 200000, equityTotal: 200000, cashflowMonthly: 350 } } } }]);
-  ok(`E.${L}.9 Inmuebles: flujo neto mensual primero`, k && k.k === T[L].wspl_m_cashflow && /350/.test(k.v), JSON.stringify(k));
+  ok(`E.${L}.9 Inmuebles: flujo neto mensual primero`, k && k.k === T[L].wsmse_k_cashflow && /350/.test(k.v) && k.sub === T[L].wsmse_s_monthly, JSON.stringify(k));
   k = eSandbox(L, [{ id: 'c', type: 'compound_growth', results: { final: 15000, contributed: 10000, interest: 5000 } }]);
-  ok(`E.${L}.10 Interés compuesto: aportado frente a crecimiento`, k && k.k === T[L].wsmse_k_growth && /5000/.test(k.v) && /10000/.test(k.sub), JSON.stringify(k));
+  ok(`E.${L}.10 Interés compuesto: se queda como estaba («Capital final»), el aportado no cabe sin cortarse`, k && k.k === T[L].wspl_m_final && /15000/.test(k.v) && !k.sub, JSON.stringify(k));
   k = eSandbox(L, [{ id: 'c', type: 'compound_growth', results: { final: 10000, contributed: 10000, interest: 0 } }]);
-  ok(`E.${L}.11 Interés compuesto con interés cero: crecimiento 0, no inventado`, k && /^\+?0 €/.test(k.v), JSON.stringify(k));
+  ok(`E.${L}.11 Interés compuesto con interés cero: el capital final es lo aportado`, k && /^10000 €/.test(k.v), JSON.stringify(k));
   k = eSandbox(L, [{ id: 'l', type: 'loan_simulation', results: { monthlyPayment: 812.34, totalInterest: 45000, precision: 2 } }]);
-  ok(`E.${L}.12 Préstamos: cuota y coste total de intereses`, k && k.k === T[L].wspl_m_payment && /812\.34/.test(k.v) && /45000/.test(k.sub), JSON.stringify(k));
+  ok(`E.${L}.12 Préstamos: se queda como estaba («Cuota»), los intereses no caben sin cortarse`, k && k.k === T[L].wspl_m_payment && /812\.34/.test(k.v) && !k.sub, JSON.stringify(k));
   k = eSandbox(L, [{ id: 's', type: 'scenario_compare', results: { altFinal: 90000, diff: 12000 } }]);
   ok(`E.${L}.13 Escenarios: la diferencia entre A y B`, k && k.k === T[L].wsb2_diff_short && /12000/.test(k.v), JSON.stringify(k));
   // La distribución de la tarjeta no cambia: todas las etiquetas caben en la línea de la cifra.
-  const LABELS = ['wspl_m_avail', 'wsmse_k_overdue', 'wspl_m_pending', 'wsmse_k_goal', 'wsmse_k_goal_done', 'wspl_m_cashflow', 'wsmse_k_growth', 'wspl_m_payment', 'wsb2_diff_short'];
+  const LABELS = ['wspl_m_avail', 'wsmse_k_overdue', 'wspl_m_pending', 'wsmse_k_goal', 'wsmse_k_goal_done', 'wsmse_k_cashflow', 'wspl_m_payment', 'wsb2_diff_short'];
   const longest = Math.max.apply(null, LABELS.map(x => String(T[L][x] || '').length));
   ok(`E.${L}.15 etiquetas cortas (≤ 16 caracteres) para no partir la línea de la cifra`, longest <= 16, longest);
   k = eSandbox(L, [{ id: 'b', type: 'monthly_budget', inputs: { __r: { income: 2000, expenses: 1500 } } }, { id: 'b2', type: 'monthly_budget', inputs: { __r: { income: 1, expenses: 1 } } }]);
@@ -218,6 +218,9 @@ function eSandbox(L, docs, opts) {
 // ── T · objetivos táctiles del modal común de Espacio ───────────────────────
 console.log('\nT · el modal común de Espacio: botones de 44 px en pantallas táctiles');
 const css = fs.readFileSync(path.join(ROOT, 'styles.css'), 'utf8');
+ok('T.2 con un documento la línea de contexto es una sola (la tarjeta no crece)',
+  /\.wsh-mse2-card\[data-wsmse-docs="1"\] \.wsh-mse2-meta \{ white-space: nowrap; overflow: hidden; text-overflow: ellipsis; \}/.test(css)
+  && /if \(it\.cat === 'goals'\) return '';/.test(app));
 ok('T.1 «Cancelar» y el resto de .ws-modal-btn miden 44 px con puntero grueso',
   /@media \(pointer: coarse\) \{\s*\.ws-modal-btn \{ min-height: 44px; \}/.test(css));
 
