@@ -5,6 +5,7 @@
 // Ejecuta los owners REALES extraídos de app.js (diccionario incluido) con un
 // DOM mínimo. Cada sección es un requisito del lote y nació en rojo:
 //   P10 — con un documento, «Abrir [nombre]» y «Crear otro»; nunca «1 guardado(s)».
+//   P11 — comparador sin referencia: «Elige con qué comparar tu cartera».
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const ROOT = path.join(__dirname, '..');
 const app = fs.readFileSync(process.env.AURIX_APP || path.join(ROOT, 'app.js'), 'utf8');
@@ -108,6 +109,28 @@ const THREE = [ONE[0], { id: 'd2', kind: 'workspace', name: 'Febrero', meta: 'ha
 ok('P10.10 tarjeta con uno: meta = nombre del documento y fecha; aria «Abrir [nombre]»',
   /it\.docs\.length === 1[\s\S]{0,200}docs\[0\]\.name[\s\S]{0,120}docs\[0\]\.meta/.test(app)
   && /wscap_open_doc[\s\S]{0,80}it\.docs\[0\]\.name/.test(app));
+
+// ── P11 · comparador sin referencia ─────────────────────────────────────────
+console.log('\nP11 · comparador sin referencia: «Elige con qué comparar tu cartera»');
+['es', 'en'].forEach(L => {
+  const sb = { t: k => T[L][k], String, _intv4Perimeter: x => x, _aurixCmpLabel: b => b && b.name };
+  vm.createContext(sb);
+  ['_intv4T', '_intv14CmpA11y'].forEach(n => { const src = fnSrc(n); if (src) vm.runInContext(src, sb); });
+  const has = typeof sb._intv14CmpA11y === 'function';
+  const A = (bm, other) => has ? vm.runInContext('_intv14CmpA11y(' + JSON.stringify(bm) + ',' + other + ')', sb) : vm.runInContext(
+    // la línea de base: lo que main calcula hoy, literal
+    "_intv4T('cmp_a11y', _intv4T('cmp_mine'), " + JSON.stringify(bm) + " ? _aurixCmpLabel(" + JSON.stringify(bm) + ") : _intv4T('cmp_none'))", sb);
+  const none = A(null, false), wait = A({ name: 'S&P 500' }, false), ready = A({ name: 'S&P 500' }, true);
+  const prompt = L === 'es' ? 'Elige con qué comparar tu cartera' : 'Choose what to compare your portfolio with';
+  ok(`P11.${L}.1 sin referencia no anuncia una comparación «con Sin comparación»`, none.indexOf(T[L].cmp_none) < 0 && none.indexOf(prompt) >= 0, none);
+  ok(`P11.${L}.2 con referencia pero sin dos series válidas no anuncia la comparación`, !/(entre|between) .* (y|and) S&P 500/.test(wait) && wait.indexOf('S&P 500') >= 0, wait);
+  ok(`P11.${L}.3 con dos series válidas, la frase de siempre`, ready === T[L].cmp_a11y(T[L].cmp_mine, 'S&P 500'), ready);
+  ok(`P11.${L}.4 texto visible «${prompt}» en el diccionario`, T[L].cmp_pick_prompt === prompt);
+});
+const cmpHtml = fnSrc('_intv14ComparatorHtml') || '';
+ok('P11.5 la tarjeta pinta el aviso visible sólo sin referencia elegida', /!st\.benchmarkId \?[^\n]{0,40}data-cmp-pick-prompt[\s\S]{0,120}cmp_pick_prompt/.test(cmpHtml));
+ok('P11.6 el nombre accesible sale del owner nuevo, no de «cmp_none»', /_intv14CmpA11y\(bm, hasOther\)/.test(cmpHtml) && cmpHtml.indexOf("'cmp_none'") < 0);
+
 
 console.log('\n' + (fail ? 'FAIL' : 'PASS') + ' — ' + pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);

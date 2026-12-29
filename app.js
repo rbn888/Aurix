@@ -6949,6 +6949,9 @@ const T = {
     cmp_range_24h: '24H', cmp_range_7d: '7D', cmp_range_30d: '30D',
     cmp_range_90d: '3M', cmp_range_1y: '1A', cmp_range_all: 'TOTAL',
     cmp_a11y: (mine, other) => `Comparación de rentabilidad entre ${mine} y ${other}, con base 100 en la primera fecha común.`,
+    cmp_pick_prompt: 'Elige con qué comparar tu cartera',
+    cmp_a11y_mine: mine => `Rentabilidad de ${mine}, con base 100 en la primera fecha.`,
+    cmp_a11y_wait: (mine, other) => `Rentabilidad de ${mine}. La comparación con ${other} aparecerá cuando haya dos series válidas.`,
     cmp_b_sp500: 'S&P 500', cmp_b_ndx100: 'Nasdaq 100', cmp_b_btc: 'Bitcoin', cmp_b_gold: 'Oro',
     // ── CHECKPOINT I.3 · EL SELECTOR ES DE AURIX, NO DEL SISTEMA ─────────
     // El `<select>` nativo abría el menú gris/blanco del sistema operativo en
@@ -11041,6 +11044,9 @@ const T = {
     cmp_range_24h: '24H', cmp_range_7d: '7D', cmp_range_30d: '30D',
     cmp_range_90d: '3M', cmp_range_1y: '1Y', cmp_range_all: 'ALL',
     cmp_a11y: (mine, other) => `Performance comparison between ${mine} and ${other}, rebased to 100 at the first common date.`,
+    cmp_pick_prompt: 'Choose what to compare your portfolio with',
+    cmp_a11y_mine: mine => `Performance of ${mine}, rebased to 100 at the first date.`,
+    cmp_a11y_wait: (mine, other) => `Performance of ${mine}. The comparison with ${other} will appear once there are two valid series.`,
     cmp_b_sp500: 'S&P 500', cmp_b_ndx100: 'Nasdaq 100', cmp_b_btc: 'Bitcoin', cmp_b_gold: 'Gold',
     cmp_pick_none: 'Choose comparator',
     cmp_range_off: 'No certified return for this period yet',
@@ -79064,6 +79070,15 @@ function _intv14CmpReasonKey(reason) {
   if (r) return 'cmp_nr_data';
   return '';
 }
+// 17M · P11 — LA COMPARACIÓN SÓLO SE ANUNCIA CUANDO EXISTE. Sin referencia, el gráfico decía
+// «Comparación de rentabilidad entre Mi patrimonio y Sin comparación»; con referencia pero sin su
+// serie, anunciaba una comparación que aún no se veía. Ahora dice lo que hay y qué falta.
+function _intv14CmpA11y(bm, hasOther) {
+  const mine = _intv4T('cmp_mine');
+  if (!bm) return _intv4T('cmp_a11y_mine', mine) + ' ' + _intv4T('cmp_pick_prompt') + '.';
+  if (!hasOther) return _intv4T('cmp_a11y_wait', mine, _aurixCmpLabel(bm));
+  return _intv4T('cmp_a11y', mine, _aurixCmpLabel(bm));
+}
 function _intv14CmpWhyHtml(esc, cmp) {
   const k = _intv14CmpReasonKey(cmp && cmp.reason);
   let avail = [];
@@ -79161,8 +79176,7 @@ function _intv14ComparatorHtml(esc, cmp) {
         : _intv4T(cmp.diffPp > 0 ? 'cmp_diff_more' : 'cmp_diff_less',
                   _intv4Num(Math.abs(cmp.diffPp), 2), _bmName))
     : '';
-  const a11y = _intv4T('cmp_a11y', _intv4T('cmp_mine'),
-    bm ? _aurixCmpLabel(bm) : _intv4T('cmp_none'));
+  const a11y = _intv14CmpA11y(bm, hasOther);
   return `
     <section class="intcc-card intv14-cmp"
              data-state="${esc(cmp.state)}" data-range="${esc(st.range)}"
@@ -79234,6 +79248,7 @@ function _intv14ComparatorHtml(esc, cmp) {
         ${hasOther && bm ? `<li class="intv14-cmp-key is-other"><span class="intv14-cmp-swatch" aria-hidden="true"></span>${esc(_aurixCmpLabel(bm))}</li>` : ''}
       </ul>
       ${diffTxt ? `<p class="intv14-cmp-diff">${esc(diffTxt)}</p>` : ''}
+      ${!st.benchmarkId ? `<p class="intv14-cmp-note" data-cmp-pick-prompt="1">${esc(_intv4T('cmp_pick_prompt'))}</p>` : ''}
       ${insufficient ? `<p class="intv14-cmp-note">${esc(cmp.reason === 'too_few_common_points'
         ? _intv4T('cmp_too_few') : _intv4T('cmp_insufficient'))}</p>` : ''}
       ${providerError ? `<p class="intv14-cmp-note is-error">${esc(_intv4T('cmp_provider_error'))}</p>` : ''}
