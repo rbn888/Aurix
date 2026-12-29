@@ -5975,6 +5975,7 @@ const T = {
     purchasePriceLabel: 'Precio de compra',
     purchasePriceOptional: ' (opcional)',
     purchasePriceHint: 'Precio medio pagado por unidad.',
+    purchasePriceCcyHint: (base, quote) => `En ${base}, la moneda de tu cartera. Este activo cotiza en ${quote}.`,
     purchasePricePerOz: ' por onza troy (31,1 g)',   // v885 · con gramos elegidos, la etiqueta dice por qué es por onza
     // Bottom nav
     tabHome:     'Inicio',
@@ -10222,6 +10223,7 @@ const T = {
     purchasePriceLabel: 'Purchase price',
     purchasePriceOptional: ' (optional)',
     purchasePriceHint: 'Average price paid per unit.',
+    purchasePriceCcyHint: (base, quote) => `In ${base}, your portfolio currency. This asset is quoted in ${quote}.`,
     purchasePricePerOz: ' per troy oz (31.1 g)',
     filterAll: 'All', filterCrypto: 'Crypto', filterStock: 'Stocks',
     filterEtf: 'ETF / Funds', filterMetal: 'Metals', filterRE: 'Real Estate',
@@ -63420,9 +63422,13 @@ function _aurixMktRenderStats(vm) {
       const v = (typeof _aurixMktToBase === 'function') ? _aurixMktToBase(Number(e.field && e.field.value), ccy) : NaN;
       const lab = t((vm.labels && vm.labels[e.key]) || '');
       if (!Number.isFinite(v) || !lab || typeof lab !== 'string') return '';
-      if (e.key === 'periodHigh' || e.key === 'periodLow') _shown[e.key] = formatBase(v);
-      if ((e.key === 'availableHigh' && _shown.periodHigh === formatBase(v)) || (e.key === 'availableLow' && _shown.periodLow === formatBase(v))) return '';
-      return `<div class="mkt-prv-stat"><dt>${escHtml(lab)}</dt><dd>${escHtml(formatBase(v))}</dd></div>`;
+      // A17M · P08 — máximos y mínimos de MERCADO son cotización pública, como el precio de la ficha:
+      // mismo formateador que él (`fmtMktPrice`, fuera de «Ocultar cantidades»). Antes pasaban por
+      // `formatBase` y se tapaban mientras el precio y la escala del gráfico seguían a la vista.
+      const txt = fmtMktPrice(v, baseCurrency);
+      if (e.key === 'periodHigh' || e.key === 'periodLow') _shown[e.key] = txt;
+      if ((e.key === 'availableHigh' && _shown.periodHigh === txt) || (e.key === 'availableLow' && _shown.periodLow === txt)) return '';
+      return `<div class="mkt-prv-stat"><dt>${escHtml(lab)}</dt><dd>${escHtml(txt)}</dd></div>`;
     }).filter(Boolean);
     dl.innerHTML = cells.join(''); dl.hidden = !cells.length;
   }
@@ -86340,6 +86346,7 @@ async function selectAsset(entry) {
   pendingMarketSymbol = null;
   pendingPrice        = null;
   pendingCurrency     = null;
+  try { _addPurchaseCcyHint(); } catch (_) {}
   pendingIsManualNav  = false;
 
   // Show chip, hide search
@@ -86465,7 +86472,8 @@ async function selectAsset(entry) {
 
     if (price) {
       pendingPrice            = price;
-      chipPriceEl.textContent = formatDisplay(price, 'USD');
+      try { _addPurchaseCcyHint(); } catch (_) {}
+      chipPriceEl.textContent = _addQuotePriceText(price, pendingCurrency);
       setLookupStatus('ok', '');
       if (typeof _addV4RenderPreview === 'function') _addV4RenderPreview();
     } else if (entry.type === 'fund') {
@@ -87590,6 +87598,23 @@ document.getElementById('manualCurrToggle')?.addEventListener('click', e => {
 });
 
 // ── Live Preview ───────────────────────────────────────────
+// A17M · P08 — el precio de la COTIZACIÓN en el alta: es público (no pasa por «Ocultar cantidades») y se
+// convierte desde la moneda en que cotiza, con la misma regla que la lista y la ficha de Mercado.
+function _addQuotePriceText(price, ccy) {
+  const c = /^[A-Z]{3}$/.test(String(ccy || '').toUpperCase()) ? String(ccy).toUpperCase() : 'USD';
+  try { if (typeof safePriceIn === 'function') return safePriceIn(Number(price), c); } catch (_) {}
+  return formatDisplay(price, c);
+}
+// A17M · P08 — en qué moneda se escribe el precio de compra, y en cuál cotiza el activo si es otra.
+function _addPurchaseCcyHint() {
+  const el = document.getElementById('purchasePriceCcyHint');
+  if (!el) return;
+  const base = String(baseCurrency || '').toUpperCase();
+  const q = String(pendingCurrency || '').toUpperCase();
+  const show = /^[A-Z]{3}$/.test(q) && q !== base && !(selectedDbAsset && selectedDbAsset.ticker === 'XAU');
+  el.textContent = show ? t('purchasePriceCcyHint')(base, q) : '';
+  el.hidden = !show;
+}
 function updatePreview() {
   const qty = _aurixReadNumberInput(qtyInput) || 0;
   // Real estate: qty IS the value, already in rePendingCurrency
@@ -87632,7 +87657,9 @@ function updatePreview() {
   } else {
     value = qty * price;
   }
-  previewTotal.textContent = valueUnavail ? '—' : formatDisplay(value, 'USD');
+  // A17M · P08 — el precio está en la moneda de SU cotización (`pendingCurrency`; el oro, en USD por onza).
+  // Antes se convertía como si fuera USD: un ETF de Xetra a 209 € salía «209,00 US$».
+  previewTotal.textContent = valueUnavail ? '—' : formatDisplay(value, (selectedDbAsset?.ticker === 'XAU') ? 'USD' : (pendingCurrency || 'USD'));
   // ADD-V4.2: keep the desktop preview value in lockstep with the
   // inline preview text. Mobile ignores this element (display:none).
   if (typeof _addV4RenderPreview === 'function') _addV4RenderPreview();
@@ -90146,7 +90173,7 @@ function _addV4RenderPreview() {
 
   if (priceEl) {
     if (typeof pendingPrice === 'number' && Number.isFinite(pendingPrice)) {
-      priceEl.textContent = formatDisplay(pendingPrice, 'USD');
+      priceEl.textContent = _addQuotePriceText(pendingPrice, pendingCurrency);
     } else {
       priceEl.textContent = '—';
     }

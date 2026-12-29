@@ -16,6 +16,8 @@ let owned = null;
 const cx = { Number, Math, String, lang: 'es', escHtml: x => String(x), t: k => ({ mktVmPeriodHigh: 'Máximo del periodo', mktVmPeriodLow: 'Mínimo del periodo', mktPosTitle: 'Tu posición', mktPosQty: 'Cantidad', mktPosValue: 'Valor', mktPosPnl: 'Desde tu compra', units: 'ud.' })[k] || k,
   document: { getElementById: id => id === 'mktPrvStats' ? el.stats : id === 'mktPrvPos' ? el.pos : null },
   _aurixMktToBase: (v, c) => c === 'USD' ? v * 0.9 : v, formatBase: v => v.toFixed(2) + ' €', formatQty: v => String(v),
+  // A17M · P08 — los máximos/mínimos de mercado usan el formateador PÚBLICO de Mercado (fuera de «Ocultar cantidades»).
+  fmtMktPrice: v => v.toFixed(2) + ' €', baseCurrency: 'EUR',
   _aurixMktItem: { symbol: 'BTC' }, _aurixMktOwnedAsset: () => owned, isClosedAsset: a => a.lifecycleStatus === 'closed',
   assetValueUSD: a => a.qty * a.price, toBase: (v) => v * 0.9, assetPnLBase: a => ({ abs: 100, pct: 2.8 }) };
 vm.createContext(cx); vm.runInContext(fnSrc('_aurixMktRenderStats'), cx);
@@ -23,6 +25,7 @@ const VM = { valuesCurrency: 'USD', labels: { periodHigh: 'mktVmPeriodHigh', per
   derivedFields: [{ key: 'periodHigh', field: { value: 70000, state: 'derived' } }, { key: 'periodLow', field: { value: 40000, state: 'derived' } }] };
 cx._aurixMktRenderStats(VM);
 ok('1 · publica máximo y mínimo del periodo convertidos a la base', /Máximo del periodo<\/dt><dd>63000\.00 €/.test(el.stats.innerHTML) && /Mínimo del periodo<\/dt><dd>36000\.00 €/.test(el.stats.innerHTML) && el.stats.hidden === false);
+ok('1b · A17M P08: el máximo/mínimo de mercado es cotización pública (fmtMktPrice), no un importe (formatBase)', /const txt = fmtMktPrice\(v, baseCurrency\);/.test(fnSrc('_aurixMktRenderStats')) && !/<dd>\$\{escHtml\(formatBase\(v\)\)\}/.test(fnSrc('_aurixMktRenderStats')));
 ok('2 · sin el activo en cartera no hay «Tu posición»', el.pos.hidden === true && el.pos.innerHTML === '');
 owned = { ticker: 'BTC', type: 'crypto', qty: 0.15, price: 48000, costBasis: 7000 };
 cx._aurixMktRenderStats(VM);

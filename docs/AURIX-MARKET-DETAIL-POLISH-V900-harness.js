@@ -19,6 +19,6 @@ ok('d textos de unidad en los dos idiomas', /mkt_unit_oz:     'por onza troy'/.t
 ok('e los estilos de la tabla de cifras sólo tocan el <dl> (no la cabecera del precio, que comparte clase)',
   !/(^|\n)\.mkt-prv-stats \{ display: grid; grid-template-columns: repeat\(auto-fit/.test(css) && /\ndl\.mkt-prv-stats \{ display: grid/.test(css) && /#marketPreviewOverlay dl\.mkt-prv-stats \{ display: grid/.test(css) && !/#marketPreviewOverlay \.mkt-prv-stats \{ display: grid; grid-template-columns: repeat\(auto-fill/.test(css));
 const r = fnSrc('_aurixMktRenderStats');
-ok('f en TOTAL, máximo/mínimo del histórico disponible igual al del periodo: se dice una vez', /e\.key === 'availableHigh' && _shown\.periodHigh === formatBase\(v\)/.test(r) && /e\.key === 'availableLow' && _shown\.periodLow === formatBase\(v\)/.test(r));
+ok('f en TOTAL, máximo/mínimo del histórico disponible igual al del periodo: se dice una vez', /e\.key === 'availableHigh' && _shown\.periodHigh === txt/.test(r) && /e\.key === 'availableLow' && _shown\.periodLow === txt/.test(r));
 console.log('\n' + (fail ? 'FAIL' : 'PASS') + ' — ' + pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);

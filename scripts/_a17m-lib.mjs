@@ -18,6 +18,11 @@ export function series(sym, n, stepMs, end = NOW) {
 export const RANGE = { '24h': [48, 5 * 60e3], '7d': [84, 2 * 3600e3], '30d': [30, 86400e3], '1y': [52, 7 * 86400e3], all: [60, 30 * 86400e3] };
 const J = (r, body, st) => r.fulfill({ status: st || 200, headers: { 'content-type': 'application/json', 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' }, body: JSON.stringify(body) });
 export const delay = ms => new Promise(r => setTimeout(r, ms));
+// Tipos de cambio del fixture, coherentes entre sí (unidades por 1 USD): «USDEUR=X» = 0,92 y «EURUSD=X» = 1/0,92.
+const FX_PER_USD = { USD: 1, EUR: 0.92, GBP: 0.79, CHF: 0.88, JPY: 150, CAD: 1.36, AUD: 1.52, HKD: 7.8 };
+function fxOf(sym) { const m = /^([A-Z]{3})([A-Z]{3})=X$/.exec(String(sym)); if (!m || !FX_PER_USD[m[1]] || !FX_PER_USD[m[2]]) return 1; return +(FX_PER_USD[m[2]] / FX_PER_USD[m[1]]).toFixed(6); }
+// Cotizaciones que el fixture sirve en EUR (ETF de Xetra/Ámsterdam): para probar conversiones reales.
+export const EUR_QUOTED = /^(EUNL|IWDA|VWCE|SXR8)(\.(DE|AS))?$|\.(DE|AS|MC|PA|MI)$/;
 
 // hist(sym, range) puede devolver: null (fixture normal) · { status } (error HTTP) · { points, granularity }.
 export async function setup({ engine = chromium, assets = PORTFOLIO } = {}) {
@@ -54,9 +59,9 @@ export async function setup({ engine = chromium, assets = PORTFOLIO } = {}) {
       }
       const q = new URL(u).searchParams;
       if (/\/api\/prices\/snapshot/.test(u)) {
-        cnt.snap++; await delay(snapMs);
+        cnt.snap++; if (process.env.SNAPLOG) console.error('snap', q.get('symbols')); await delay(snapMs);
         const syms = String(q.get('symbols') || '').split(',').filter(Boolean);
-        return J(r, { generatedAt: Date.now(), partial: false, snapshot: syms.map(sym => { const hh = hash(sym); return { symbol: sym, assetType: 'stock', price: /=X$/.test(sym) ? 0.92 : 20 + (hh % 400), currency: 'USD', change24h: ((hh % 900) - 450) / 100, timestamp: Date.now(), source: 'fixture', stale: false, confidence: 1, requested: sym, providerId: 1 }; }) });
+        return J(r, { generatedAt: Date.now(), partial: false, snapshot: syms.map(sym => { const hh = hash(String(sym).replace(/\.[A-Z]{1,3}$/, '')); /* mismo instrumento, mismo precio, con o sin sufijo de bolsa */ return { symbol: sym, assetType: 'stock', price: /=X$/.test(sym) ? fxOf(sym) : 20 + (hh % 400), currency: EUR_QUOTED.test(sym) ? 'EUR' : 'USD', change24h: ((hh % 900) - 450) / 100, timestamp: Date.now(), source: 'fixture', stale: false, confidence: 1, requested: sym, providerId: 1 }; }) });
       }
       const yahoo = /\/api\/prices\/history-yahoo/.test(u), cg = !yahoo && /\/api\/prices\/history/.test(u);
       if (yahoo || cg) {
