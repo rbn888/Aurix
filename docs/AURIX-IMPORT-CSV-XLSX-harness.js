@@ -51,7 +51,9 @@ r = csv('Date,Symbol,Quantity,Price\n12/25/2024,MSFT,1,400\n01/02/2025,MSFT,1,42
 ok('8 · fechas m/d/a reconocidas por columna (12/25 ⇒ diciembre)', r.items[0].date === '2024-12-25', r.items[0].date);
 ok('9 · serial de Excel ⇒ fecha (45689 = 2025-02-01)', vm.runInContext(`_impDate('45689', 'dmy', true)`, cx) === '2025-02-01');
 r = csv('Fecha;Activo;Cantidad;Precio;Moneda\n01/02/2025;X;1;10;USD\n02/02/2025;X;1;10;EUR');
-ok('10 · el mismo activo en DOS monedas ⇒ sin precio medio (no se mezcla)', r.items[0].price === null && r.items[0].ccy === '');
+// A16 · sin ISIN, el mismo símbolo en dos monedas son DOS candidatos (otro mercado u otra clase posible), cada uno con
+// su precio y su moneda, desmarcados: nunca un precio medio que mezcle monedas ni una consolidación automática.
+ok('10 · el mismo símbolo sin ISIN en DOS monedas ⇒ dos candidatos separados, sin mezclar monedas', r.items.length === 2 && r.items.every(x => x.ambId && x.price === 10 && x.qty === 1) && r.items[0].ccy !== r.items[1].ccy, JSON.stringify(r.items));
 ok('11 · sin columnas de activo y cantidad ⇒ error explicable', csv('a;b\n1;2').error === 'columns');
 ok('12 · precio en otra moneda: UNA conversión con tipo real (100 USD → 90 EUR)', Math.abs(vm.runInContext(`_impPriceToNative(100, 'USD', 'EUR').v`, cx) - 90) < 1e-9);
 vm.runInContext('LIVE = false', cx);
