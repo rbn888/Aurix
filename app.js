@@ -4760,6 +4760,9 @@ const USER_SCOPED_LOCAL_KEYS = [
   // quedándose huérfana en el dispositivo para siempre. La invariante de M.06
   // es que tras un cambio de usuario NO quede ninguna clave del anterior.
   'aurix_cmp_recent_v1',
+  // A17M — la caché persistida de series de Mercado. Las series son públicas, pero el conjunto dice QUÉ
+  // activos consultó la cuenta anterior. La copia en memoria la olvida `_aurixMktForgetAccount`.
+  'aurix.market.snapshots.v1',
   // SPEC ADVANCED INTELLIGENCE · A1 — linaje de clasificación. Es el mapa
   // activo→bucket de UNA cartera y su bitácora de cambios: con el de A vivo, una
   // afirmación de exposición histórica de B podría declararse «clasificación
@@ -13663,6 +13666,7 @@ function _aurixEnforceCacheOwner(userId) {
       // limpiaba este conjunto: las dos rutas eran asimétricas y ésta era la incompleta.
       try { assets = []; } catch (_) {}
       try { portfolioHistory = []; } catch (_) {}
+      try { if (typeof _aurixMktForgetAccount === 'function') _aurixMktForgetAccount(); } catch (_) {}
       try { categoryHistory = []; } catch (_) {}
       try { _aurixCanonicalCatHistory = null; } catch (_) {}
       try { _cardOrder = []; } catch (_) {}
@@ -95038,6 +95042,19 @@ function _aurixMktSnapshotStoreWrite() {
     return st.set(_AURIX_MKT_SNAP_KEY, payload);
   } catch (_) { return false; }   // cuota llena / storage caído ⇒ Market sigue funcionando igual
 }
+// A17M — CAMBIO DE USUARIO: Mercado olvida lo que pidió la cuenta anterior. Disco, copia en memoria,
+// series hidratadas, cola y trabajos en vuelo; y una respuesta que llegue después para la cuenta anterior
+// ya no se guarda ni se persiste (`_aurixMktAccountEpoch`). El render siguiente vuelve a pedir lo suyo.
+let _aurixMktAccountEpoch = 0;
+function _aurixMktForgetAccount() {
+  _aurixMktAccountEpoch++;
+  try { if (_aurixMktSnapTimer) clearTimeout(_aurixMktSnapTimer); } catch (_) {}
+  _aurixMktSnapTimer = null; _aurixMktSnapDirty = false; _aurixMktSnapCache = null;
+  try { const st = _aurixMktSnapStorage(); if (st) st.remove(_AURIX_MKT_SNAP_KEY); } catch (_) {}
+  try { _marketHistoryCache.clear(); } catch (_) {}
+  try { _marketHistoryQueue.pending.length = 0; } catch (_) {}
+  try { _mktHistoryInflight.clear(); } catch (_) {}
+}
 function _aurixMktSnapshotStoreSchedule() {
   if (_aurixMktSnapDirty) return;
   _aurixMktSnapDirty = true;
@@ -95152,6 +95169,7 @@ function _aurixMktSnapshotRestore(items) {
 }
 
 async function _mktHistoryFetchOne(item, range, gen) {
+  const acct = _aurixMktAccountEpoch;
   const adapter = _aurixMktPickAdapter(item);
   const key0 = _mktHistoryCacheKey(item, range);
   if (!adapter) {
@@ -95180,6 +95198,7 @@ async function _mktHistoryFetchOne(item, range, gen) {
   let result = null;
   try { result = await fn(args); }
   catch (_) { _marketHistoryErrors++; }
+  if (acct !== _aurixMktAccountEpoch) return;   // A17M — pedido por la cuenta anterior
   // PERF · MARKET-HISTORY-DEDUPE — si hubo otro render mientras se esperaba, el dato SIGUE siendo
   // real para esta clave y este rango: se guarda en caché igual (antes se tiraba y el render
   // siguiente lo volvía a pedir). Sólo se PINTA si la fila sigue en el render vigente, y se pinta
