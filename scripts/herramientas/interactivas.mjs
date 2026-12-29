@@ -29,7 +29,8 @@ function tablaHtml(r, nombres) {
 function importarHtml() {
   return '<section class="panel" id="importar" aria-labelledby="importar-t"><h2 id="importar-t">Cómo importar un Excel o CSV en Aurix</h2>'+
     '<ol class="pasos-imp"><li>Descarga de cada bróker el informe de posiciones o de operaciones en CSV o Excel (.xlsx), hasta 8 MB.</li>'+
-    '<li>En Aurix, abre «Importar» y elige el archivo. Se lee en tu dispositivo: el archivo no se sube.</li>'+
+    // A16 · 16B — la ruta real de la app (index.html: #portfolioFab, fabAddAsset, #addImportLink y #settingsImportBtn); no existe un botón «Importar».
+    '<li>En Aurix, pulsa «Añadir» → «Añadir activo» → «¿Tienes muchos? Impórtalos desde Excel o CSV», o ve a Ajustes → «Importar datos», y elige el archivo. Se lee en tu dispositivo: el archivo no se sube.</li>'+
     '<li>Aurix reconoce las columnas por su nombre, en español o en inglés: ISIN o símbolo, nombre, cantidad, precio de compra, moneda, fecha y compra o venta. Revisas la lista y solo se añade lo que confirmas.</li></ol>'+
     '<p>Archivo de ejemplo con datos ficticios: <a download href="/herramientas/descargas/ejemplo-importacion-aurix.csv">ejemplo-importacion-aurix.csv</a>. Para probar, usa este archivo, no tus extractos.</p>'+
     '<h3>Errores frecuentes</h3><ul><li>El .xls antiguo no se lee: guárdalo como .xlsx o .csv.</li>'+
@@ -56,7 +57,11 @@ ${fieldsets}
 <div class="salida" aria-live="polite" aria-atomic="true"><p class="paso"><span>2</span>Posiciones reunidas</p>
 <p class="small supuestos">Supuestos: saldos en unidades (no en dinero) de las dos cuentas a la misma fecha de corte. Se suman las unidades del mismo identificador; no se convierten divisas ni se suman importes, y no se elimina nada: cada coincidencia se marca para que decidas si son dos compras o la misma posición contada dos veces.</p>
 <div class="res"><div data-res>${tablaHtml(r, nombres)}</div><p role="status"></p>
-<a data-cta="resultado" class="micro" href="${esc(ctaUrl)}">Cómo importar mis posiciones <span aria-hidden="true">→</span></a>
+<details class="mas bk-revisar"><summary>Cómo revisar dos extractos</summary>
+<p>Comprueba que ambos extractos sean de la misma fecha y correspondan a la misma clase. Si mantienes 12,50 unidades en una cuenta y 7,75 en otra, tienes 20,25. Si las has trasladado de una cuenta a otra, revisa que el saldo de origen ya refleje la salida.</p>
+<p class="small">Método: se suman unidades del mismo identificador a una fecha de corte común. Límites: no convierte divisas, no suma importes y no detecta traspasos por sí sola.</p></details>
+<a data-cta="resultado" class="micro" href="${esc(ctaUrl)}">Abrir mi cartera en Aurix <span aria-hidden="true">→</span></a>
+<p class="small">Para importar después tus archivos, sigue los pasos de <a href="#importar">cómo importar un Excel o CSV</a>.</p>
 <p class="small">Los datos se procesan en este dispositivo y no se envían a Aurix. No escribas números de cuenta.</p></div></div>
 </section>`;
 }

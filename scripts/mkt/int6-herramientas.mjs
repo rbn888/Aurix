@@ -239,7 +239,7 @@ for (const [bn, bt] of browsers) {
   ok('brókeres · HTML sin JS: pregunta, ejemplo 20,25, límite de fechas y enlaces a Peso e importación',
     /¿Tienes el mismo ETF en dos cuentas\?/.test(texto) && /20,25/.test(texto) && /fechas distintas, no se suman/.test(texto) && html.includes('href="/herramientas/calculadoras/peso-inversion-cartera/"') && html.includes('href="#importar"') && html.includes('id="importar"'));
   ok('brókeres · título, canonical e indexable (sin noindex)', /<title>Cómo sumar el mismo ETF en dos brókeres \| Aurix<\/title>/.test(html) && html.includes('<link rel="canonical" href="https://aurixsystem.io' + BK + '">') && !/noindex/.test(html));
-  ok('brókeres · CTA «Cómo importar mis posiciones» por la salida /ir/ y sin prometer sincronización', /data-cta="resultado"[^>]*href="\/herramientas\/ir\/sumar-mismo-etf-dos-brokeres\/">Cómo importar mis posiciones/.test(html) && !/sincroniz/i.test(texto));
+  ok('brókeres · CTA «Abrir mi cartera en Aurix» por la salida /ir/ y sin prometer sincronización (A16)', /data-cta="resultado"[^>]*href="\/herramientas\/ir\/sumar-mismo-etf-dos-brokeres\/">Abrir mi cartera en Aurix/.test(html) && !/sincroniz/i.test(texto));
   for (const r of ['/es/fiscalidad/comparar-comisiones-brokers/', '/herramientas/fiscalidad/comisiones-brokers-apps-inversion-latinoamerica/'])
     ok(`brókeres · enlace contextual «Reunir las posiciones de dos brókeres» desde ${r}`, fs.readFileSync(path.join(LANDING, r, 'index.html'), 'utf8').match(new RegExp('<a (class="action" )?href="' + BK + '">Reunir las posiciones de dos brókeres →</a>')));
 }
