@@ -7412,6 +7412,7 @@ const T = {
     wsb_proj:   'Patrimonio proyectado',
     wsb_diff:   'Diferencia vs actual',
     wsb_save:   'Guardar escenario',
+    wsb_save_n: 'Guardar escenario {l}',
     wsb_saved:  'Guardado ✓',
     wsb_read_a: 'Una aportación constante suma de forma sólida a largo plazo.',
     wsb_read_b: 'Aportar más acelera notablemente tu patrimonio proyectado.',
@@ -11322,6 +11323,7 @@ const T = {
     wsb_proj:   'Projected wealth',
     wsb_diff:   'Difference vs current',
     wsb_save:   'Save scenario',
+    wsb_save_n: 'Save scenario {l}',
     wsb_saved:  'Saved ✓',
     wsb_read_a: 'A steady contribution adds up solidly over the long run.',
     wsb_read_b: 'Contributing more notably accelerates your projected wealth.',
@@ -30177,7 +30179,11 @@ function _wsbCardsHtml(cmp) {
       </div>
     </div>`).join('');
   }
-  return (cmp.rows || []).map(s => `
+  // 17M · P12 — cada «Guardar» dice QUÉ guarda: tres «Guardar escenario» idénticos junto a
+  // «Guardar comparación» no decían el alcance. La letra es la posición (A, B, C) y el nombre accesible
+  // añade el nombre del escenario.
+  const saveLbl = i => String(t('wsb_save_n') || t('wsb_save')).replace('{l}', String.fromCharCode(65 + i));
+  return (cmp.rows || []).map((s, i) => `
     <div class="wsb-card">
       <div class="wsb-card-head">
         <p class="wsb-card-name">${esc(s.name)}</p>
@@ -30189,7 +30195,7 @@ function _wsbCardsHtml(cmp) {
         <div class="wsb-row is-cause"><span>${esc(t('wsb_by_contrib'))}</span><b>${sign(s.byContribution)}${esc(money(s.byContribution))}</b></div>
         <div class="wsb-row is-cause"><span>${esc(t('wsb_by_growth'))}</span><b>${sign(s.byGrowth)}${esc(money(s.byGrowth))}</b></div>
       </div>
-      <button type="button" class="wsh-cta wsb-save${isSaved(s.id) ? ' is-saved' : ''}" data-wsh-save="${esc(s.id)}"${isSaved(s.id) ? ' disabled' : ''}>${esc(isSaved(s.id) ? t('wsb_saved') : t('wsb_save'))}</button>
+      <button type="button" class="wsh-cta wsb-save${isSaved(s.id) ? ' is-saved' : ''}" data-wsh-save="${esc(s.id)}"${isSaved(s.id) ? ' disabled' : ` aria-label="${esc(saveLbl(i) + (s.name ? ' · ' + s.name : ''))}"`}>${esc(isSaved(s.id) ? t('wsb_saved') : saveLbl(i))}</button>
     </div>`).join('');
 }
 // ── EL RANGO DE LA COMPARACIÓN, SIN LLAMAR MEJOR A NINGUNO ──────────────────

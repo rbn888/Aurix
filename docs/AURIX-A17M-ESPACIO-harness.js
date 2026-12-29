@@ -6,6 +6,7 @@
 // DOM mínimo. Cada sección es un requisito del lote y nació en rojo:
 //   P10 — con un documento, «Abrir [nombre]» y «Crear otro»; nunca «1 guardado(s)».
 //   P11 — comparador sin referencia: «Elige con qué comparar tu cartera».
+//   P12 — Escenarios: «Guardar escenario B», separado de «Guardar comparación».
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const ROOT = path.join(__dirname, '..');
 const app = fs.readFileSync(process.env.AURIX_APP || path.join(ROOT, 'app.js'), 'utf8');
@@ -131,6 +132,22 @@ const cmpHtml = fnSrc('_intv14ComparatorHtml') || '';
 ok('P11.5 la tarjeta pinta el aviso visible sólo sin referencia elegida', /!st\.benchmarkId \?[^\n]{0,40}data-cmp-pick-prompt[\s\S]{0,120}cmp_pick_prompt/.test(cmpHtml));
 ok('P11.6 el nombre accesible sale del owner nuevo, no de «cmp_none»', /_intv14CmpA11y\(bm, hasOther\)/.test(cmpHtml) && cmpHtml.indexOf("'cmp_none'") < 0);
 
+// ── P12 · cada botón de Escenarios dice su alcance ──────────────────────────
+console.log('\nP12 · «Guardar escenario B», separado de «Guardar comparación»');
+['es', 'en'].forEach(L => {
+  const sb = { t: k => T[L][k], String, Math, _intccEsc: x => String(x), _wsScenarios: () => [{ scenarioId: 'A' }],
+    _wsbMoney: v => String(v) };
+  vm.createContext(sb); vm.runInContext(fnSrc('_wsbCardsHtml'), sb);
+  const rows = ['A', 'B', 'C'].map((id, i) => ({ id, name: T[L]['wsb_' + id.toLowerCase() + '_name'], monthly: 100 * (i + 1), projected: 1000, diff: 10, byContribution: 5, byGrowth: 5 }));
+  sb.__cmp = { publishable: true, rows };
+  const html = vm.runInContext('_wsbCardsHtml(__cmp)', sb);
+  const btn = [...html.matchAll(/<button[^>]*data-wsh-save="([A-Z])"[^>]*>([^<]*)<\/button>/g)].map(m => [m[1], m[2], m[0]]);
+  const w = L === 'es' ? 'Guardar escenario' : 'Save scenario';
+  ok(`P12.${L}.1 «${w} B» y «${w} C»: cada botón nombra su escenario`, btn.length === 3 && btn[1][1] === w + ' B' && btn[2][1] === w + ' C', btn.map(b => b[1]).join(' | '));
+  ok(`P12.${L}.2 su nombre accesible incluye el nombre del escenario`, btn.length === 3 && btn[1][2].indexOf('aria-label="' + w + ' B · ' + rows[1].name + '"') >= 0);
+  ok(`P12.${L}.3 el ya guardado sigue diciendo «${T[L].wsb_saved}»`, btn.length === 3 && btn[0][1] === T[L].wsb_saved);
+  ok(`P12.${L}.4 «Guardar comparación» sigue siendo otro botón, con otro texto`, T[L].wsb2_save && T[L].wsb2_save.indexOf(w) < 0);
+});
 
 console.log('\n' + (fail ? 'FAIL' : 'PASS') + ' — ' + pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);
