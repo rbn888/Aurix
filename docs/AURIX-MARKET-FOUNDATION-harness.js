@@ -209,7 +209,8 @@ ok('4.2b la capitalización NO aparece en la UI (ni cabecera, ni celda, ni orden
    !/CAP\.|MKT CAP/.test(app) && !/class="col col-cap/.test(app) &&
    !/data-mkt-sort="cap/.test(read('index.html')));
 ok('4.3 la fila emite exactamente esas 5 celdas, en ese orden',
-   /col-asset[\s\S]{0,1400}col-price[\s\S]{0,400}col-change[\s\S]{0,600}col-chart[\s\S]{0,300}col-action/.test(fnSource('renderMarketItem') || ''));
+   // A17M · Lote 1 — la celda del gráfico lleva ahora tipo y estado (data-spark-type, data-mkt-state): ventana mayor, mismo orden.
+   /col-asset[\s\S]{0,1400}col-price[\s\S]{0,400}col-change[\s\S]{0,600}col-chart[\s\S]{0,600}col-action/.test(fnSource('renderMarketItem') || ''));
 ok('4.4 precio y variación usan cifras tabulares (el ancho no baila al actualizar precios)',
    /\.col-price \{[^}]*tabular-nums/.test(css) && /\.col-change \{[^}]*tabular-nums/.test(css));
 

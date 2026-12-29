@@ -27275,7 +27275,8 @@ function _wsOpenSurface(key, opts) {
   // silencio un documento que el usuario no abrió, que es exactamente la decisión
   // que §4 prohíbe tomar por él.
   if (k === 'scenario' && !(opts && opts.keepDoc)) { _wsbEditId = null; _wsbDirty = true; }
-  if (k === 'scenario') { _wsbTouched = false; _wsbBaseRevealed = false; }
+  if (k === 'scenario') _wsbTouched = false;
+  if (k === 'scenario') _wsbBaseRevealed = false;   // A17M · P01 — la revelación de la base vale para esta visita
   _wshView = (k === 'projection') ? 'planning' : k;
   renderWorkspaceHome();
   return true;
