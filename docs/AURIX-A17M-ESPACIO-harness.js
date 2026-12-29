@@ -1,0 +1,113 @@
+'use strict';
+// ════════════════════════════════════════════════════════════════════════════
+// AURIX-A17M-ESPACIO-harness — Bloque 17M · lote 4 (Espacio)
+// ════════════════════════════════════════════════════════════════════════════
+// Ejecuta los owners REALES extraídos de app.js (diccionario incluido) con un
+// DOM mínimo. Cada sección es un requisito del lote y nació en rojo:
+//   P10 — con un documento, «Abrir [nombre]» y «Crear otro»; nunca «1 guardado(s)».
+const fs = require('fs'), path = require('path'), vm = require('vm');
+const ROOT = path.join(__dirname, '..');
+const app = fs.readFileSync(process.env.AURIX_APP || path.join(ROOT, 'app.js'), 'utf8');
+
+let pass = 0, fail = 0;
+function ok(n, c, info) { if (c) { pass++; console.log('  ✓ ' + n); } else { fail++; console.log('  ✗ ' + n + (info ? '  [' + info + ']' : '')); } }
+function block(start, open) {
+  const i = app.indexOf(start); if (i < 0) return null;
+  let k = app.indexOf(open, i + start.length - 1), d = 0; const close = open === '{' ? '}' : ')';
+  for (; k < app.length; k++) { if (app[k] === open) d++; else if (app[k] === close) { d--; if (!d) { k++; break; } } }
+  return app.slice(i, k);
+}
+function fnSrc(n) {
+  const s = 'function ' + n + '('; const i = app.indexOf(s);
+  if (i < 0) return null;
+  let p = app.indexOf('(', i), pd = 0;
+  for (; p < app.length; p++) { if (app[p] === '(') pd++; else if (app[p] === ')') { pd--; if (!pd) { p++; break; } } }
+  let k = app.indexOf('{', p), d = 0;
+  for (; k < app.length; k++) { if (app[k] === '{') d++; else if (app[k] === '}') { d--; if (!d) { k++; break; } } }
+  return app.slice(i, k);
+}
+const T = (function () { const sb = {}; vm.createContext(sb); vm.runInContext(block('const T = {', '{') + ';this.T = T;', sb); return sb.T; })();
+
+console.log('AURIX-A17M-ESPACIO — Bloque 17M · lote 4\n');
+
+// ── P10 · un documento ───────────────────────────────────────────────────────
+console.log('P10 · con un documento, «Abrir [nombre]» y «Crear otro»');
+['es', 'en'].forEach(L => {
+  const bad = Object.keys(T[L]).filter(k => typeof T[L][k] === 'string' && /\(s\)/.test(T[L][k]) && /^ws/.test(k));
+  ok(`P10.${L}.0 ningún texto de Espacio con «(s)»`, bad.length === 0, bad.join(','));
+});
+function p10Sandbox(L, docs, last) {
+  const calls = { choice: null, pick: null, open: [], menu: null };
+  const sb = {
+    lang: L, T, t: k => T[L][k], String, Number, Object, Array, JSON, Math, Date,
+    localStorage: { getItem: () => JSON.stringify(last ? { budget: last } : {}), setItem() {} },
+    _wshWriteStore() {}, _WSH_LASTDOC_KEY: 'aurix_ws_lastdoc_v1',
+    _WS_NEW_DOC: '__new__',
+    _WS_CAT_DOCTYPE: { budget: 'monthly_budget', scenario: 'scenario_compare' },
+    _WSPL_TYPES: { monthly_budget: {} },
+    _wsTypeLabel: () => L === 'es' ? 'Presupuesto' : 'Budget',
+    _wsCapDocs: () => docs.slice(),
+    _wsSaveCandidates: () => docs.slice(),
+    _wsChoiceModal: o => { calls.choice = o; },
+    _wsPickDocModal: o => { calls.pick = o; },
+    _wsCapOpenDoc: (cat, id, origin) => { calls.open.push({ cat, id, origin }); },
+    _wsOpenTool: (k, id) => { calls.open.push({ cat: k, id, origin: 'tool' }); },
+    _wsToolStateType: () => 'monthly_budget', _wsToolActive: 'budget',
+    _wsToolSaveError() {},
+    _wsIsPinned: () => false, _wsIsDashTool: () => false, _wsIsToolCapRef: () => false,
+    _wsPopoverMenu: (a, id, items) => { calls.menu = items; },
+  };
+  vm.createContext(sb);
+  ['_wsLastDocOf', '_wsTplEntry', '_wsCapMenu', '_wsToolOpenSaved', '_wsOpenSavedPick', '_wsOpenSavedLabel']
+    .forEach(n => { const s = fnSrc(n); if (s) vm.runInContext(s, sb); });
+  return { sb, calls };
+}
+const ONE = [{ id: 'd1', kind: 'workspace', name: 'Enero 2027', meta: 'hace 2 días', dashable: true, onDash: false }];
+const THREE = [ONE[0], { id: 'd2', kind: 'workspace', name: 'Febrero', meta: 'hace 1 h', dashable: true },
+  { id: 'd3', kind: 'workspace', name: 'Marzo', meta: 'ayer', dashable: true }];
+['es', 'en'].forEach(L => {
+  const openLbl = L === 'es' ? 'Abrir Enero 2027' : 'Open Enero 2027';
+  const otherLbl = L === 'es' ? 'Crear otro' : 'Create another';
+  // Catálogo con uno: «Abrir [nombre]» primero y «Crear otro»; nunca el recuento.
+  let x = p10Sandbox(L, ONE);
+  vm.runInContext("_wsTplEntry('budget')", x.sb);
+  const ch = x.calls.choice;
+  const labels = ch ? ch.options.map(o => o.label) : [];
+  ok(`P10.${L}.1 catálogo con uno: «${openLbl}» y «${otherLbl}»`, labels[0] === openLbl && labels[1] === otherLbl && labels.length === 2, labels.join(' | '));
+  ok(`P10.${L}.2 catálogo con uno: el texto no cuenta guardados`, ch && !/\b1\b|guardad|saved|\(s\)/.test(ch.text || '') && (ch.text || '').indexOf('Enero 2027') >= 0, ch && ch.text);
+  if (ch && ch.options[0]) { ch.options[0].run(); }
+  ok(`P10.${L}.3 «Abrir [nombre]» abre ESE documento sin pasar por un selector`, x.calls.open.length === 1 && x.calls.open[0].id === 'd1' && !x.calls.pick, JSON.stringify(x.calls.open));
+  x = p10Sandbox(L, ONE); vm.runInContext("_wsTplEntry('budget')", x.sb);
+  if (x.calls.choice && x.calls.choice.options[1]) x.calls.choice.options[1].run();
+  ok(`P10.${L}.4 «${otherLbl}» abre uno nuevo`, x.calls.open.length === 1 && x.calls.open[0].id === '__new__');
+  // Catálogo con varios: recuento en plural correcto y selector con fecha y último abierto.
+  x = p10Sandbox(L, THREE, 'd3'); vm.runInContext("_wsTplEntry('budget')", x.sb);
+  const t3 = x.calls.choice ? x.calls.choice.text : '';
+  ok(`P10.${L}.5 catálogo con tres: «3 …» sin «(s)»`, /3/.test(t3) && !/\(s\)/.test(t3), t3);
+  const o2 = x.calls.choice && x.calls.choice.options[1]; if (o2) o2.run();
+  const pk = x.calls.pick;
+  ok(`P10.${L}.6 con varios, selector con fecha y el último abierto señalado`, pk && pk.docs.length === 3
+    && pk.docs.every(d => d.meta) && pk.docs.filter(d => d.meta.indexOf(T[L].wscap_last_used || '\u0000') >= 0).length === 1
+    && pk.docs.find(d => d.id === 'd3').meta.indexOf(T[L].wscap_last_used || '\u0000') >= 0, pk && pk.docs.map(d => d.meta).join(' | '));
+  // Mi espacio · menú ⋯: con uno, «Abrir [nombre]» y «Crear otro».
+  x = p10Sandbox(L, ONE);
+  const anchor = { closest: () => ({ getAttribute: () => 'budget', click() {} }) };
+  x.sb.__a = anchor; vm.runInContext("_wsCapMenu(__a, 'tool:budget')", x.sb);
+  const ml = (x.calls.menu || []).map(i => i.label);
+  ok(`P10.${L}.7 menú de Mi espacio con uno: «${openLbl}» y «${otherLbl}»`, ml[0] === openLbl && ml.indexOf(otherLbl) > 0, ml.join(' | '));
+  x = p10Sandbox(L, THREE); x.sb.__a = anchor; vm.runInContext("_wsCapMenu(__a, 'tool:budget')", x.sb);
+  const ml3 = (x.calls.menu || []).map(i => i.label);
+  ok(`P10.${L}.8 menú con varios: «Abrir» genérico y «${otherLbl}»`, ml3[0] === T[L].wsh_proj_open && ml3.indexOf(otherLbl) > 0, ml3.join(' | '));
+  // Dentro de la herramienta: con uno, se abre sin selector vacío.
+    x = p10Sandbox(L, THREE); x.calls.choice = null; vm.runInContext("_wsTplEntry('budget')", x.sb); if (x.calls.choice) x.calls.choice.options[1].run();
+  ok(`P10.${L}.6b sin último recordado no se señala ninguno`, x.calls.pick && x.calls.pick.docs.every(d => d.meta.indexOf(T[L].wscap_last_used) < 0));
+  x = p10Sandbox(L, ONE); vm.runInContext('_wsToolOpenSaved()', x.sb);
+  ok(`P10.${L}.9 herramienta con uno: «Abrir guardado» no abre un selector con el botón desactivado`, !x.calls.pick && x.calls.open.length === 1 && x.calls.open[0].id === 'd1');
+});
+// La tarjeta de Mi espacio con un documento: nombre y última edición, y la acción en su nombre accesible.
+ok('P10.10 tarjeta con uno: meta = nombre del documento y fecha; aria «Abrir [nombre]»',
+  /it\.docs\.length === 1[\s\S]{0,200}docs\[0\]\.name[\s\S]{0,120}docs\[0\]\.meta/.test(app)
+  && /wscap_open_doc[\s\S]{0,80}it\.docs\[0\]\.name/.test(app));
+
+console.log('\n' + (fail ? 'FAIL' : 'PASS') + ' — ' + pass + ' passed, ' + fail + ' failed');
+process.exit(fail ? 1 : 0);
