@@ -5807,6 +5807,9 @@ const T = {
     mkt_owned_suggest:      'De tu patrimonio',
     mkt_owned_suggest_lead: 'Aún no sigues ningún activo. Estos ya los tienes: toca la estrella para seguirlos.',
     mkt_quote_na:    'Cotización no disponible',
+    mkt_watch_on:    n => `Seguir ${n}`,
+    mkt_watch_off:   n => `Dejar de seguir ${n}`,
+    mkt_close_sheet: 'Cerrar ficha',
     mkt_hist_loading:     'Cargando histórico',
     mkt_hist_na:          'Histórico no disponible',
     mkt_hist_no_intraday: 'Sin serie intradía',
@@ -10065,6 +10068,9 @@ const T = {
     mkt_owned_suggest:      'From your wealth',
     mkt_owned_suggest_lead: 'You are not following any asset yet. You already own these: tap the star to follow them.',
     mkt_quote_na:    'Quote not available',
+    mkt_watch_on:    n => `Watch ${n}`,
+    mkt_watch_off:   n => `Unwatch ${n}`,
+    mkt_close_sheet: 'Close details',
     mkt_hist_loading:     'Loading history',
     mkt_hist_na:          'History unavailable',
     mkt_hist_no_intraday: 'No intraday series',
@@ -63912,12 +63918,25 @@ async function _aurixMktLoad(item, adapter) {
     _aurixMktRenderHead(_aurixMktCurrentVM());
   }
 }
+// A17M · P09 — el nombre accesible de una estrella, en el idioma activo: «Seguir [activo]» / «Dejar de
+// seguir [activo]» (EN «Watch …» / «Unwatch …»). Antes era «Watch/Unwatch TICKER» también en español, y la
+// estrella de la ficha no tenía nombre: el lector anunciaba el símbolo «★».
+function _aurixWatchLabel(isWatched, name) {
+  const n = String(name || '').trim();
+  try { return t(isWatched ? 'mkt_watch_off' : 'mkt_watch_on')(n); } catch (_) { return n; }
+}
 function _aurixMktUpdateWatchUI(symbol) {
   const btn = document.getElementById('mktPrvWatchBtn');
   if (!btn) return;
   const isWatched = (typeof isInWatchlist === 'function') ? isInWatchlist(symbol) : false;
   btn.textContent = isWatched ? '★' : '☆';
   btn.classList.toggle('is-active', isWatched);
+  const it = (typeof _aurixMktItem !== 'undefined') ? _aurixMktItem : null;
+  // El mismo nombre que la fila: el del proveedor si no es el ticker; si no, el nombre curado de Mercado.
+  const name = (it && it.name && it.name !== it.symbol) ? it.name
+    : ((typeof _MKT_DISPLAY_NAMES !== 'undefined' && _MKT_DISPLAY_NAMES[normalizeSymbol(symbol)]) || (it && it.symbol) || symbol);
+  btn.setAttribute('aria-label', _aurixWatchLabel(isWatched, name));
+  btn.setAttribute('aria-pressed', isWatched ? 'true' : 'false');
 }
 function _aurixMktOpenSymbol(symbol, itemOverride) {
   if (!_aurixMktFlag()) return false;
@@ -64118,6 +64137,8 @@ function _aurixMktOpenSymbol(symbol, itemOverride) {
           const isAdded = (typeof isInWatchlist === 'function') ? isInWatchlist(sym) : false;
           b.textContent = isAdded ? '★' : '☆';
           b.classList.toggle('active', isAdded);
+          b.setAttribute('aria-pressed', isAdded ? 'true' : 'false');
+          if (b.dataset.watchName) b.setAttribute('aria-label', _aurixWatchLabel(isAdded, b.dataset.watchName));
         });
       } catch (_) {}
       return;
@@ -69094,6 +69115,7 @@ function renderMarket() {
           b.classList.toggle('active', isAdded);
           // MARKET-FOUNDATION-V1 · BLOQUE D — el estado accesible acompaña al visual.
           b.setAttribute('aria-pressed', isAdded ? 'true' : 'false');
+          if (b.dataset.watchName) b.setAttribute('aria-label', _aurixWatchLabel(isAdded, b.dataset.watchName));
         });
         renderCurrentMarketView();
         return;
@@ -72555,7 +72577,7 @@ function renderMarketItem(item, idx) {
       </div>
       <div class="col col-chart ${_chartCls}" ${_quoteNA ? '' : `data-spark-key="${_sparkKey}" `}data-spark-change="${chg ?? ''}" data-spark-tf="${selectedTf}"${item.type ? ` data-spark-type="${escHtml(String(item.type))}"` : ''}${_chartState ? ` data-mkt-state="${_chartState}"` : ''}>${_chartHtml}</div>
       <div class="col col-action">
-        ${_wlForeign ? '' : `<button type="button" class="watchlist-btn ${watched ? 'active' : ''}" data-symbol="${normSym}" aria-pressed="${watched ? 'true' : 'false'}" aria-label="${watched ? 'Unwatch' : 'Watch'} ${escHtml(item.symbol)}">${watched ? '★' : '☆'}</button>`}
+        ${_wlForeign ? '' : `<button type="button" class="watchlist-btn ${watched ? 'active' : ''}" data-symbol="${normSym}" data-watch-name="${escHtml(idTitle)}" aria-pressed="${watched ? 'true' : 'false'}" aria-label="${escHtml(_aurixWatchLabel(watched, idTitle))}">${watched ? '★' : '☆'}</button>`}
       </div>
     </div>
   `;
