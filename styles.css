@@ -35530,7 +35530,7 @@ html body .gs-input-wrap:has(> #globalSearchInput:focus-visible) > #globalSearch
    La hoja de 980 × 640 px de ADD-V4.2 es para el alta de activo en dos columnas; heredada por estos cuatro
    formularios de tres campos estiraba la confirmación 930 px con media pantalla vacía. Vuelven a su ancho
    compacto y a la altura de su contenido. Mismo vidrio, borde, radio, colores y textos. */
-/* En una línea a propósito: varias sondas cortan los bloques @media hasta el siguiente «\n}». */
+/* En una línea a propósito: varias sondas cortan los bloques @media hasta la siguiente llave de cierre a principio de línea. */
 @media (min-width: 901px) { .modal-overlay.open .modal.modal--sm { max-width: 460px; min-height: 0; } }
 .modal--sm .btn-submit, #btnSubmitAsset { min-height: 44px; }
 /* Área de toque de 44 px sin cambiar el dibujo (mismo patrón que los cierres de modal). */
