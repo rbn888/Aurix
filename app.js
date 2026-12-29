@@ -66674,8 +66674,11 @@ function _aurixCatReturnDisplay(type) {
   // v876 · P0-13 — un inmueble sin variación frente a su coste no pinta «+0,00 %»: era ruido junto
   // a la cifra mayor de la pantalla. Cualquier variación real se sigue publicando.
   if (key === 'real_estate' && Math.abs(pct) < 0.005) return null;
-  const tone = pct > 0 ? 'up' : (pct < 0 ? 'down' : 'flat');
-  const sign = pct >= 0 ? '+' : '−';
+  // 17M · lo que se PUBLICA manda: una variación que redondea a 0,00 es «0,00 %», sin signo y en tono
+  // neutro. Antes −0,003 % salía «−0,00 %» en rojo (y +0,004 % «+0,00 %» en verde): un movimiento que no hay.
+  const zero = Number(Math.abs(pct).toFixed(2)) === 0;
+  const tone = zero ? 'flat' : (pct > 0 ? 'up' : 'down');
+  const sign = zero ? '' : (pct > 0 ? '+' : '−');
   // v876 · P2-06 — mismo convenio que el Panel: espacio fino antes de «%» en español.
   const pc = (typeof lang !== 'undefined' && lang === 'en') ? '%' : '\u202f%';
   // v902 · un % calculado sólo con PARTE de las posiciones (las demás sin precio de compra o sin precio)

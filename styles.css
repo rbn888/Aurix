@@ -34400,11 +34400,15 @@ body.aurix-skeleton #totalValue.skeleton::after { display: none; }   /* una sola
    toca. Sin `color-mix` (navegadores antiguos) la tarjeta queda exactamente como antes. */
 .categories-grid .cat-card {
   background:
-    radial-gradient(115% 105% at 0% 0%, color-mix(in srgb, var(--cat, #4a82f0) 12%, transparent), transparent 62%),
+    radial-gradient(115% 105% at 0% 0%, color-mix(in srgb, var(--cat-halo, var(--cat, #4a82f0)) 12%, transparent), transparent 62%),
     radial-gradient(130% 130% at 12% 0%, rgba(74,130,240,0.06), transparent 58%),
     linear-gradient(165deg, rgba(30,44,74,0.46), rgba(15,21,37,0.54));
-  border-color: color-mix(in srgb, var(--cat, #4a82f0) 18%, rgba(74,130,240,0.14));
+  border-color: color-mix(in srgb, var(--cat-halo, var(--cat, #4a82f0)) 18%, rgba(74,130,240,0.14));
 }
+/* 17M · el naranja-600 de Acciones al 12 % sobre azul pizarra se lee marrón rojizo, el color de una pérdida
+   antes de leer el dato. El HALO y el borde pasan a ámbar (misma familia cálida, mismo peso); el punto, la
+   barra y el donut conservan su naranja. Ningún halo depende del rendimiento. */
+.categories-grid .cat-card[data-type="stock"] { --cat-halo: #F5A524; }
 .categories-grid .cat-card:hover { border-color: color-mix(in srgb, var(--cat, #4a82f0) 38%, rgba(74,130,240,0.16)); }
 .categories-grid .cat-card .cat-card-dot { box-shadow: 0 0 0 3px color-mix(in srgb, var(--cat, #4a82f0) 20%, transparent), 0 0 10px color-mix(in srgb, var(--cat, #4a82f0) 45%, transparent); }
 .categories-grid .cat-card .cat-card-name { color: rgba(228,236,252,0.88); letter-spacing: .08em; }
