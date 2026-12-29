@@ -38164,7 +38164,7 @@ function renderCompositionModalDonut(keepRing) {
   _aurixModalEntries = entries;   // for the hover tooltip
   if (_aurixCompSel && !entries.some(e => e.type === _aurixCompSel)) _aurixCompSel = null;
   // Una selección NO vuelve a animar el anillo (sólo se repinta la tabla y el centro).
-  if (!keepRing || !chart.querySelector('svg')) {
+  if (!keepRing || !chart.querySelector('.aurix-composition-center')) {
     const reveal = !_dshReducedMotion();
     chart.classList.remove('donut-reveal', 'donut-ready');
     chart.innerHTML =
