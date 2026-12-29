@@ -35525,3 +35525,19 @@ body.aurix-skeleton #totalValue.skeleton::after { display: none; }   /* una sola
 html body .gs-input-wrap:has(> #globalSearchInput:focus-visible) { outline: 2px solid var(--border-focus); outline-offset: 2px; }
 html body .gs-input-wrap:has(> #globalSearchInput:focus-visible) > #globalSearchInput:focus-visible { outline: none !important; }
 @media (forced-colors: active) { .gs-input-wrap:focus-within { outline: 2px solid Highlight; outline-offset: 2px; } }
+
+/* ── A17M · Lote 2 · formularios de liquidez, transacción, aumento y reducción (.modal--sm) ───────────────
+   La hoja de 980 × 640 px de ADD-V4.2 es para el alta de activo en dos columnas; heredada por estos cuatro
+   formularios de tres campos estiraba la confirmación 930 px con media pantalla vacía. Vuelven a su ancho
+   compacto y a la altura de su contenido. Mismo vidrio, borde, radio, colores y textos. */
+@media (min-width: 901px) {
+  .modal-overlay.open .modal.modal--sm { max-width: 460px; min-height: 0; }
+}
+.modal--sm .btn-submit, #btnSubmitAsset { min-height: 44px; }
+/* Área de toque de 44 px sin cambiar el dibujo (mismo patrón que los cierres de modal). */
+.modal--sm :is(.liq-btn, .liq-source-pill, .type-btn) { position: relative; }
+.modal--sm :is(.liq-btn, .liq-source-pill, .type-btn)::after {
+  content: ''; position: absolute; left: 0; right: 0; top: 50%; pointer-events: inherit;
+  height: max(100%, 44px); transform: translateY(-50%);
+}
+@media (pointer: coarse) { .liq-source-row { row-gap: 14px; } }
