@@ -36,6 +36,8 @@ function disp(pct, lng) {
 { const r = disp(-0.005);
   ok('−0,005 % redondea a −0,01 %: sigue siendo bajada', r.text === '−0,01 %' && r.tone === 'down', JSON.stringify(r)); }
 
+ok('REVIEW · la cabecera del detalle de categoría tampoco escribe «−0,00 %» (el importe conserva su signo)',
+  /const pctSign = Number\(Math\.abs\(pct\)\.toFixed\(2\)\) === 0 \? '' : sign;/.test(fnSrc('_aurixCategoryPerfUpdateHeader')) && /\(\$\{pctSign\}/.test(fnSrc('_aurixCategoryPerfUpdateHeader')));
 // Superficie de la tarjeta: ninguna regla de fondo/borde/sombra cuelga del tono del rendimiento.
 const surf = css.split('}').filter(r => /\.cat-card(?![-\w])[^{]*\{/.test(r) && /(background|border|box-shadow)\s*:/.test(r));
 const tonal = surf.filter(r => /\.cat-card(\.(up|down|flat|is-up|is-down|is-neg|is-pos)|:has\([^)]*\.(up|down)\))/.test(r.split('{')[0]));

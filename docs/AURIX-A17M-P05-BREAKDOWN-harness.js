@@ -74,6 +74,14 @@ const D = [
   const h = c.R ? c.R(c.E()) : '';
   ok('Free: una pregunta y un solo botón «Ver Premium»', /FREEQ/.test(h) && (h.match(/data-comp-premium/g) || []).length === 1 && /Ver Premium/.test(h), h);
   ok('Free: el análisis NO se sirve (ni 7,2 ni los nombres del escenario en el HTML)', !/7,2|S2\(|S1\(/.test(h), h); }
+// REVIEW 29-12 · Free sólo ve la pregunta que Premium sabe contestar.
+{ const c = ctx([{ type: 'crypto', valueBase: 100, pct: 100 }], { premium: false });
+  ok('REVIEW · cartera 100 % en una categoría: Free no recibe una pregunta sin respuesta', c.R(c.E()) === ''); }
+{ const c = ctx(D, { premium: false, complete: false });
+  ok('REVIEW · valoración incompleta: tampoco la pregunta de Free', c.R(c.E()) === ''); }
+{ const c = ctx([{ type: 'stock', valueBase: 60, pct: 60 }, { type: 'crypto', valueBase: 40, pct: 40 }], { premium: false });
+  ok('REVIEW · dos que suman el 100 %: Free pregunta por la mayor (como contesta Premium)', /FREEQ1/.test(c.R(c.E())) && !/>FREEQ</.test(c.R(c.E()))); }
+ok('REVIEW · la lista de activos usa la cantidad utilizable del reparto', /_aurixUsableQuantity\(a && a\.qty\)/.test(fnSrc('_aurixCompositionAssets')));
 { const c = ctx(D, { loaded: false });
   ok('plan sin resolver: ni lectura ni venta (no se enseña ni se vende dos veces)', !!c.R && c.R(c.E()) === ''); }
 

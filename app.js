@@ -38014,14 +38014,14 @@ function _aurixCompositionReadHtml(entries) {
   try {
     if (typeof _aurixEntLoaded === 'function' && !_aurixEntLoaded()) return '';
     const esc = (typeof escHtml === 'function') ? escHtml : (x => String(x));
-    const mkN = (entries || []).filter(e => e && e.type !== 'cash' && e.type !== 'liquidity').length;
-    if (!(typeof hasAurixPremiumAccess === 'function' && hasAurixPremiumAccess())) {
-      if (!mkN) return '';
-      return `<p class="acr-q">${esc(t(mkN >= 2 ? 'compFreeQ' : 'compFreeQ1'))}</p>`
-        + `<button type="button" class="acr-cta" data-comp-premium>${esc(t('compFreeCta'))}</button>`;
-    }
+    // REVIEW: Free y Premium salen de la MISMA función — Free sólo ve la pregunta que Premium sabe
+    // contestar, con su mismo número de categorías (el escenario no llega al DOM de Free: sólo cuántas).
     const sc = _aurixCompositionScenario(entries);
     if (!sc) return '';
+    if (!(typeof hasAurixPremiumAccess === 'function' && hasAurixPremiumAccess())) {
+      return `<p class="acr-q">${esc(t(sc.names.length >= 2 ? 'compFreeQ' : 'compFreeQ1'))}</p>`
+        + `<button type="button" class="acr-cta" data-comp-premium>${esc(t('compFreeCta'))}</button>`;
+    }
     const x = _aurixCompPct(sc.pct);
     const txt = sc.names.length === 2 ? t('compScn2')(sc.names[0], sc.names[1], x) : t('compScn1')(sc.names[0], x);
     return `<p class="acr-scn" data-comp-scn="${esc(String(+sc.pct.toFixed(4)))}">${esc(txt)}</p><p class="acr-note">${esc(t('compScnNote'))}</p>`;
@@ -38090,7 +38090,7 @@ function _aurixCompositionAssets(type) {
   try {
     const tot = (typeof investableValueUSD === 'function') ? Number(investableValueUSD()) : NaN;
     if (!(tot > 0)) return [];
-    return activeAssets().filter(a => _aurixDisplayCategory(a.type, a) === type)
+    return activeAssets().filter(a => _aurixDisplayCategory(a.type, a) === type && (typeof _aurixUsableQuantity !== 'function' || Number.isFinite(_aurixUsableQuantity(a && a.qty))))
       .map(a => ({ name: (typeof getDisplayName === 'function') ? getDisplayName(a) : (a.name || a.ticker), pct: Number(assetValueUSD(a)) / tot * 100 }))
       .filter(x => Number.isFinite(x.pct) && x.pct > 0).sort((x, y) => y.pct - x.pct);
   } catch (_) { return []; }
@@ -62860,7 +62860,10 @@ function _aurixCategoryPerfUpdateHeader(panel, type) {
   changeEl.className = 'category-perf-change is-' + tone + (agg.state === 'partial' ? ' is-partial' : '');
   const absText = (typeof formatBase === 'function') ? formatBase(Math.abs(abs)) : Math.abs(abs).toFixed(2);
   const partialTag = (agg.state === 'partial') ? ' · ' + t('categoryPerfPartial') : '';
-  changeEl.textContent = `${sign}${absText} (${sign}${((typeof _aurixPctDigits === 'function') ? _aurixPctDigits(Math.abs(pct), 2) : (Math.abs(pct)).toFixed(2))}${((typeof lang !== 'undefined' && lang === 'en') ? '%' : '\u202f%')})${partialTag}`;
+  // 17M · REVIEW: mismo convenio que la tarjeta — un % que redondea a 0,00 va sin signo (nunca «−0,00 %»);
+  // el importe conserva su signo, que es real.
+  const pctSign = Number(Math.abs(pct).toFixed(2)) === 0 ? '' : sign;
+  changeEl.textContent = `${sign}${absText} (${pctSign}${((typeof _aurixPctDigits === 'function') ? _aurixPctDigits(Math.abs(pct), 2) : (Math.abs(pct)).toFixed(2))}${((typeof lang !== 'undefined' && lang === 'en') ? '%' : '\u202f%')})${partialTag}`;
 }
 
 function _aurixCategoryPerfApplyRange(range) {
@@ -81112,13 +81115,13 @@ function _intv22Selection(avail) {
   return { metric, win, metrics, wins, series: avail[metric].series[win] };
 }
 // 17M · P03 — la ventana ELEGIDA no es el intervalo MEDIDO: «En 30 días» sólo si la serie empieza de
-// verdad hace ~30 días (36 h de margen por la cadencia y el recorte de la historia); si empieza después,
+// verdad hace ~30 días (un día de margen: el desborde de la ventana); si empieza después,
 // se dice desde cuándo. Lo mismo para «hace 30 días» en las respuestas.
 function _intv17Covers(win, startTs) {
   const span = win === '7d' ? 7 * 864e5 : win === '30d' ? 30 * 864e5 : null;
   if (!span || !Number.isFinite(startTs)) return false;
   const now = (typeof _intv21Now === 'function') ? _intv21Now() : Date.now();
-  return startTs <= now - span + 36 * 3600e3;
+  return startTs <= now - span + 24 * 3600e3;   // REVIEW: el desborde de la ventana (un día), no 36 h
 }
 function _intv22WinLead(win, startTs) {
   if ((win === '7d' || win === '30d') && _intv17Covers(win, startTs)) return _intv4T('intv22_in_' + win);
@@ -81355,7 +81358,9 @@ function _intv22Ident() {
   try { return String((typeof currentUser !== 'undefined' && currentUser && currentUser.id) || '') + '|' + String(typeof lang !== 'undefined' ? lang : '')
     + '|' + String(typeof _aurixResetGeneration !== 'undefined' ? _aurixResetGeneration : 0)
     // La moneda principal también: el contenido guardado lleva importes formateados.
-    + '|' + String(typeof baseCurrency !== 'undefined' ? baseCurrency : ''); }
+    + '|' + String(typeof baseCurrency !== 'undefined' ? baseCurrency : '')
+    // 17M · REVIEW: y el modo privado (el HTML guardado lleva importes con o sin máscara).
+    + '|' + String((typeof _aurixPrivOn === 'function' && _aurixPrivOn()) ? 'p' : ''); }
   catch (_) { return ''; }
 }
 // Primera carga real (sin nada válido aún): esqueleto con la FORMA del contenido

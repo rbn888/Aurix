@@ -30,6 +30,8 @@ const c = ctx();
 ok('serie que cubre los 30 días ⇒ «En 30 días»', c.L('30d', NOW - 30 * D + 3600e3) === 'intv22_in_30d');
 ok('P03 · serie que empieza el 4 dic en la ventana de 30 días ⇒ «Desde el 4 dic», nunca «En 30 días»',
   c.L('30d', new Date(2026, 11, 4, 9).getTime()) === 'intv22_since(4 dic)', c.L('30d', new Date(2026, 11, 4, 9).getTime()));
+ok('REVIEW · 7 días con sólo 5,6 días medidos ⇒ «Desde el …», nunca «En 7 días»', /^intv22_since\(/.test(c.L('7d', NOW - 5.6 * D)), c.L('7d', NOW - 5.6 * D));
+ok('REVIEW · la identidad del memo de Evolución/Explora incluye el modo privado', /_aurixPrivOn\(\)\) \? 'p' : ''\)/.test(fnSrc('_intv22Ident')));
 ok('7 días con datos desde hace 7 días ⇒ «En 7 días»', c.L('7d', NOW - 7 * D + 7200e3) === 'intv22_in_7d');
 ok('P03 · las respuestas dicen «el 4 dic» en vez de «hace 30 días» cuando la serie empieza después',
   !!c.A && c.A('30d', new Date(2026, 11, 4, 9).getTime()) === 'intv17_ago_on(4 dic)' && c.A('30d', NOW - 30 * D + 3600e3) === 'intv22_ago_30d');
