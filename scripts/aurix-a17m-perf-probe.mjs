@@ -15,7 +15,7 @@
 //   mkt-slow     como mkt-cold, con el histórico a 900 ms (red limitada)
 //   mkt-todo     pestaña «Todo» por primera vez (lista larga) · mkt-todo-slow, ídem con red limitada
 // Medidas de Mercado (ms desde switchTab('market')): primera fila, primera serie real, todas las filas
-// VISIBLES resueltas (serie real o estado final declarado), celdas con la línea gris de relleno a los
+// VISIBLES resueltas (serie real o estado final declarado; «Cargando histórico» NO cuenta), celdas con la línea gris de relleno a los
 // 300 ms y al final, y peticiones de histórico.
 const ROOT = process.env.ROOT || new URL('..', import.meta.url).pathname.replace(/\/$/, '');
 process.env.ROOT = ROOT;
@@ -113,7 +113,7 @@ async function open({ warm = false, snapStore = null, histMs = HIST_MS }) {
 const MKT_MEASURE = (tab) => `new Promise(res => { ${tab ? `try{ currentMarketTab=${JSON.stringify(tab)}; }catch(_){}` : ''}
   var T0=performance.now(), o={firstRow:null,firstSeries:null,allVisible:null,grey300:null};
   function inView(e){ var r=e.getBoundingClientRect(); return r.bottom>0 && r.top<innerHeight && r.height>0; }
-  function cellDone(c){ return !!(c.querySelector('.aurix-chart-host,canvas') || c.classList.contains('col-chart--none') || c.hasAttribute('data-mkt-state')); }
+  function cellDone(c){ return !!(c.querySelector('.aurix-chart-host,canvas') || c.classList.contains('col-chart--none') || (c.hasAttribute('data-mkt-state') && c.getAttribute('data-mkt-state') !== 'loading')); }
   function tick(){ var t=Math.round(performance.now()-T0);
     var rows=[].slice.call(document.querySelectorAll('#marketList .market-row')).filter(inView);
     if(rows.length && o.firstRow==null) o.firstRow=t;
