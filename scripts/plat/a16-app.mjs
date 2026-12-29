@@ -122,7 +122,7 @@ for (const E of ENGINES) {
       const err = ((await p.textContent('#otp-error').catch(() => '')) || '').trim();
       const live = await p.evaluate(() => { const e = document.getElementById('otp-error'); return e ? (e.getAttribute('role') || e.getAttribute('aria-live') || (e.closest('[aria-live],[role=alert],[role=status]') ? 'región viva (padre)' : '')) : ''; });
       ok(E, '0a · OTP erróneo: se muestra el mensaje y no entra', !!err && /login/.test(p.url()), err);
-      note(E, '0a2 · OTP erróneo: ¿se anuncia a un lector de pantalla? (login.html, fuera de este cambio)', live || 'NO: #otp-error no tiene role=alert ni aria-live');
+      ok(E, '0a2 · OTP erróneo: el lector de pantalla lo anuncia (#otp-error con role=alert o aria-live=assertive)', live === 'alert' || live === 'assertive', live || 'NO: #otp-error no tiene role=alert ni aria-live');
       await p.fill('#otp-code', '123456'); await p.click('#otp-submit').catch(() => {});
       await p.waitForURL(/index\.html|\/$/, { timeout: 20000 }); r = p.url();
       ok(E, '0b · OTP correcto con cuenta existente ⇒ entra en la app', /app\.aurixsystem\.io/.test(r) && !/login/.test(r), r);
@@ -178,7 +178,7 @@ for (const E of ENGINES) {
     await p.keyboard.press('Escape'); await p.waitForTimeout(600);
     const back = await p.evaluate(() => ({ open: !!document.querySelector('#modalOverlay.open, #fabMenuGlobal.open'), focus: document.activeElement && (document.activeElement.id || document.activeElement.tagName) }));
     ok(E, `2g · ${tag}: cancelar el alta con Escape la cierra sin escribir`, !back.open && (await posCount(p)) === 1, JSON.stringify(back));
-    note(E, `2h · ${tag}: foco tras cerrar el alta con Escape`, back.focus);
+    ok(E, `2h · ${tag}: al cerrar el alta con Escape el foco vuelve a quien la abrió (${trig}), no a <body>`, back.focus === trig.slice(1), back.focus);
     await p.reload({ waitUntil: 'domcontentloaded' });
     await p.waitForFunction(() => typeof aurixOpenImport === 'function' && !!currentUser && window.__AURIX_SPLASH_HIDDEN, null, { timeout: 90000 }); await p.waitForTimeout(2500);
     const n2 = await posCount(p), ns2 = await noteState(p);
@@ -256,6 +256,39 @@ for (const E of ENGINES) {
     const left = await p.evaluate(() => ({ body: (document.getElementById('impBody') || {}).innerHTML || '', st: typeof _aurixImp !== 'undefined' && !!_aurixImp }));
     if (LABEL === 'despues') ok(E, `4g · ${tag}: cerrar descarta el archivo (nada en memoria ni en la página)`, !left.body && !left.st, JSON.stringify({ body: left.body.length, st: left.st }));
     else note(E, `4g · ${tag}: tras cerrar (antes)`, JSON.stringify({ body: left.body.length, st: left.st }));
+    await c.close();
+  }
+  // ── 5 · [cerrada 0 + abierta 10] del mismo ISIN (datos antiguos o del sync) y un alta nueva de 5 ──
+  // El alta va a la ABIERTA: no reactiva la cerrada ni le toca historia, lotes ni flujos. Tres caminos de alta.
+  for (const via of ['buscador', 'isin-manual', 'importacion']) {
+    const usr = seedUser(`cerrada.${E}.${via}@example.test`);
+    const { c } = await ctxFor(browser, { session: usr }); const { p, errs } = await boot(c);
+    await p.evaluate(() => {
+      const ISIN = 'US0378331005', d = Date.now() - 864e5 * 30, base = { name: 'Apple Inc', ticker: 'AAPL', type: 'stock', isin: ISIN, marketSymbol: 'AAPL', assetCurrency: 'USD', price: 200, change24h: null, prevPrice: null, location: null, coinId: null, image: null };
+      assets.push(Object.assign({}, base, { id: 'a16cerrada', qty: 0, costBasis: 0, lifecycleStatus: 'closed', closedAt: d + 864e5, realizedPnL: 40,
+        transactions: [{ type: 'buy', qty: 2, price: 150, ts: d, pv: 2, pvPrice: 150 }, { type: 'sell', qty: 2, price: 170, ts: d + 864e5, pv: 2, pvPrice: 170 }] }));
+      assets.push(Object.assign({}, base, { id: 'a16abierta', qty: 10, costBasis: 1800, transactions: [{ type: 'buy', qty: 10, price: 180, ts: d + 2 * 864e5, pv: 2, pvPrice: 180 }] }));
+      save(); render(true);
+      window.__a16Flows = []; const o = _ledgerTrade; _ledgerTrade = function (a) { window.__a16Flows.push(a && a.id); return o.apply(this, arguments); };
+    });
+    const before = await p.evaluate(() => JSON.stringify(assets.find(a => a.id === 'a16cerrada')));
+    let steps = [];
+    if (via === 'buscador') steps = await altaManual(p, E, 'Apple', 5, 'stocks');
+    else if (via === 'isin-manual') {
+      await p.evaluate(() => { openModal({ skipPicker: true }); enterManualMode('US0378331005', { type: 'stock', currency: 'USD' }); }); await p.waitForTimeout(500);
+      await p.fill('#isinInput', 'US0378331005').catch(() => steps.push('·sin isin')); await p.fill('#manualName', 'Apple Inc').catch(() => steps.push('·sin nombre'));
+      await p.fill('#assetQty', '5').catch(() => steps.push('·sin cantidad')); await p.fill('#manualPrice', '200').catch(() => steps.push('·sin precio'));
+      await p.click('#btnSubmitAsset').catch(e => steps.push('·enviar ' + e.message.slice(0, 60))); await p.waitForTimeout(1500);
+    } else { await importar(p, 'cerrada-abierta.csv'); await p.check('[data-imp-on]').catch(() => steps.push('·sin casilla')); await confirmar(p); }
+    const r = await p.evaluate(() => { const x = assets.filter(a => a && a.isin === 'US0378331005'); return { filas: x.map(a => [a.id.slice(0, 12), a.qty, a.lifecycleStatus || 'active', (a.transactions || []).length]), cerrada: JSON.stringify(assets.find(a => a.id === 'a16cerrada')), abierta: (assets.find(a => a.id === 'a16abierta') || {}).qty, flows: window.__a16Flows }; });
+    const caso = `5 · alta por ${via}: [cerrada 0 + abierta 10] + 5`;
+    const limite = via === 'importacion' ? ' · LÍMITE CONOCIDO: el arreglo exige cambiar _impCommit (fuera de este encargo)' : '';
+    // El alta manual por ISIN sobre una fila YA existente no apunta lote y syncQtyFromTransactions devuelve la cantidad
+    // a la suma de lotes: la compra se pierde y el flujo queda. Ya pasaba antes de este cambio (misma base, 997e7a68).
+    const previo = via === 'isin-manual' ? ' · HALLAZGO PREVIO: sin lote, syncQtyFromTransactions deshace la compra y el flujo queda' : '';
+    ok(E, `${caso} ⇒ la cerrada no cambia (historia, lotes, flujos)${limite}`, r.cerrada === before && !r.flows.includes('a16cerrada'), JSON.stringify({ filas: r.filas, flows: r.flows, steps }));
+    ok(E, `${caso} ⇒ la abierta pasa a 15 y sigue habiendo UNA abierta${limite}${previo}`, r.abierta === 15 && r.filas.filter(f => f[2] !== 'closed' && f[1] > 0).length === 1 && r.flows.length === 1, JSON.stringify({ filas: r.filas, flows: r.flows }));
+    ok(E, `${caso} ⇒ sin errores de JS`, !errs.length, JSON.stringify(errs.slice(0, 2)));
     await c.close();
   }
   await browser.close();

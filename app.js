@@ -18208,6 +18208,14 @@ function _reactivatePosition(asset) {
   asset.lifecycleStatus = 'active';
   asset.closedAt        = null;
 }
+// A16 · con una fila CERRADA y otra ABIERTA del mismo instrumento (datos antiguos o del sync), el alta va a la
+// abierta: reactivar la cerrada dejaba dos abiertas y le añadía lotes y flujos a su historia. Sin ninguna
+// abierta se sigue reactivando la cerrada (AURIX-CLOSED-POSITIONS-1). Mismo criterio de coincidencia del
+// llamante; sólo cambia cuál de las coincidencias gana.
+function _aurixFindForBuy(match) {
+  if (!Array.isArray(assets)) return undefined;
+  return assets.find(a => a && !isClosedAsset(a) && Number(a.qty) > 0 && match(a)) || assets.find(match);
+}
 
 function totalValueUSD() {
   // Closed positions carry qty 0 → assetValueUSD 0, so they never alter the
@@ -86993,6 +87001,12 @@ function openModal(opts) {
   // liquidity flow so state from one intent can never bleed into the
   // other (e.g. user opens liquidity, closes mid-input, opens asset).
   _modalContext = 'asset';
+  // A16 · quién abrió el alta, para devolverle el foco al cerrar (en móvil el bloque de abajo lo suelta y
+  // se quedaba en <body>). Una reapertura desde dentro del propio modal no lo sustituye.
+  try {
+    const _op = document.activeElement;
+    if (!modalOverlay.classList.contains('open')) _modalOpener = (_op && _op !== document.body && !modalOverlay.contains(_op)) ? _op : null;
+  } catch (_) {}
   // WL.2: clear any location/custodian left from a previous add so it never
   // bleeds into the next asset. Pre-fill on edit is handled at the call site.
   try { _wlResetLocationForm(); } catch (_) {}
@@ -87153,7 +87167,9 @@ function openModal(opts) {
   }, 70);
 }
 
+var _modalOpener = null;
 function closeModal() {
+  const _wasOpen = modalOverlay.classList.contains('open');
   modalOverlay.classList.remove('open');
   document.body.classList.remove('modal-open');
   clearTimeout(searchDebounceTimer);
@@ -87175,6 +87191,12 @@ function closeModal() {
     _modalContext = null;
   }
   _modalAssetFilterContext = null;
+  // A16 · el foco vuelve a quien abrió el alta si se ha quedado en <body> o dentro del modal ya cerrado.
+  try {
+    const _op = _modalOpener; _modalOpener = null;
+    const _ae = document.activeElement;
+    if (_wasOpen && _op && (!_ae || _ae === document.body || modalOverlay.contains(_ae)) && _op.isConnected && _op.getClientRects().length) _op.focus({ preventScroll: true });
+  } catch (_) {}
 }
 
 // ADD-V4.2 hotfix: ISIN advanced is only meaningful for traditional
@@ -87786,7 +87808,7 @@ assetForm.addEventListener('submit', e => {
     // qty/costBasis collapse across unrelated assets.
     const newManualCurrency = (manualCurrency || 'USD').toUpperCase();
     const existing = isinVal
-      ? assets.find(a => a.isin === isinVal && (a.assetCurrency || 'USD').toUpperCase() === newManualCurrency)
+      ? _aurixFindForBuy(a => a.isin === isinVal && (a.assetCurrency || 'USD').toUpperCase() === newManualCurrency)
       : null;
 
     let manualFlashId = existing?.id;
@@ -87909,7 +87931,7 @@ assetForm.addEventListener('submit', e => {
   // (`_aurixSameAssetIdentity`): misma CLASE siempre, luego identificador del proveedor, luego ticker de
   // mercado + moneda. Antes la rama `marketSymbol` no miraba la clase y fusionaba acción y cripto homónimas.
   const _selId = Object.assign({}, selectedDbAsset, { type, ticker, coinId, marketSymbol, assetCurrency: newCurrency });
-  const existing = assets.find(a => {
+  const existing = _aurixFindForBuy(a => {
     if (isGoldAsset) return a.ticker === 'XAU' && a.karat === karat && a.goldUnit === goldUnit && (a.visualType || 'bullion') === goldVisualType;
     if (a && a.ticker === 'XAU' && a.karat != null) return false;
     return _aurixSameAssetIdentity(a, _selId);
