@@ -29800,18 +29800,23 @@ function _wsbParams() {
   try { raw = localStorage.getItem(_WSB_PARAMS_KEY); } catch (_) { raw = null; }
   let v = null; try { v = raw ? JSON.parse(raw) : null; } catch (_) { v = null; }
   const o = (v && typeof v === 'object') ? v : {};
-  return {
+  // A17M · P01 — una base del Panel sólo vale si la TOMÓ el usuario (`baseFromUser`: «Usar mi patrimonio»
+  // o un documento que él guardó). La que precargó una versión anterior sin ningún acto suyo no se lee:
+  // la comparación vuelve a pedir la base y el borrador se limpia en el siguiente repintado.
+  const legacySeed = o.baseFrom === 'portfolio' && o.baseFromUser !== true;
+  const out = {
     years: (o.years != null && String(o.years) !== '') ? o.years : _WSB_HORIZON,
     ret:   (o.ret   != null && String(o.ret)   !== '') ? o.ret   : (_WSB_RETURN * 100),
     // La BASE del patrimonio. §C: «base manual o importación EXPLÍCITA de
     // patrimonio con fecha/procedencia. Sin datos certificados, permitir base
     // manual; no inventar cero.»
     baseMode:   o.baseMode || 'manual',       // 'manual' | 'imported'
-    baseManual: o.baseManual != null ? o.baseManual : '',
+    baseManual: (o.baseManual != null && !legacySeed) ? o.baseManual : '',
     baseImportedAt: Number.isFinite(Number(o.baseImportedAt)) ? Number(o.baseImportedAt) : null,
     baseImportedValue: o.baseImportedValue != null ? o.baseImportedValue : null,
-    baseFrom:   o.baseFrom === 'portfolio' ? 'portfolio' : null,
-    baseFromAt: Number.isFinite(Number(o.baseFromAt)) && o.baseFromAt != null ? Number(o.baseFromAt) : null,
+    baseFrom:   (o.baseFrom === 'portfolio' && !legacySeed) ? 'portfolio' : null,
+    baseFromAt: (!legacySeed && Number.isFinite(Number(o.baseFromAt)) && o.baseFromAt != null) ? Number(o.baseFromAt) : null,
+    baseFromUser: (o.baseFrom === 'portfolio' && o.baseFromUser === true) ? true : null,
     convention: o.convention || _WS_PROJ_CONV_DEFAULT,
     // La moneda de la comparación. Sin parámetros guardados nace en la base
     // visible; unos parámetros ANTERIORES sin moneda quedan sin confirmar.
@@ -29828,6 +29833,9 @@ function _wsbParams() {
     // única forma de leer la diferencia sin adivinar a qué se debe.
     altRet: o.altRet != null ? o.altRet : null,
   };
+  // No enumerable: nunca viaja al disco con `_wsbParamsSet` ni a un documento.
+  if (legacySeed) Object.defineProperty(out, '__legacySeed', { value: true, enumerable: false });
+  return out;
 }
 function _wsbParamsSet(patch) {
   const next = Object.assign(_wsbParams(), patch || {});
@@ -29861,6 +29869,8 @@ function _wsbBase() {
 // es lo que se guardó, también una base desconocida.
 function _wsbSeedBaseFromPortfolio() {
   try {
+    // A17M · P01 — el borrador que precargó una versión anterior se guarda ya limpio (sin la cifra).
+    { const p0 = _wsbParams(); if (p0.__legacySeed) { try { localStorage.setItem(_WSB_PARAMS_KEY, JSON.stringify(p0)); } catch (_) {} try { _wsDocsQueue(_WSB_PARAMS_KEY); } catch (_) {} } }
     if (_wsbEditId) return;
     // A17M · P01 — con «Ocultar cantidades» no se toca la base: ni se pone al día ni se monta.
     if (typeof _aurixPrivOn === 'function' && _aurixPrivOn()) return;
@@ -29871,10 +29881,10 @@ function _wsbSeedBaseFromPortfolio() {
     // A17M · P01 — y una comparación NUEVA ya no nace con el saldo propio: sólo lo pone «Usar mi
     // patrimonio» (`_wsbUseMine`). Lo único que se pone al día es una base que el usuario tomó así.
     if (p.baseMode === 'imported') return;
-    if (_wsNumOrNull(p.baseManual) == null || p.baseFrom !== 'portfolio') return;
+    if (_wsNumOrNull(p.baseManual) == null || p.baseFrom !== 'portfolio' || p.baseFromUser !== true) return;
     const v = _wsbMineValue(p);
     if (v == null) return;
-    _wsbParamsSet({ baseManual: String(v), baseFrom: 'portfolio', baseFromAt: lastRefreshAt });
+    _wsbParamsSet({ baseManual: String(v), baseFrom: 'portfolio', baseFromAt: lastRefreshAt, baseFromUser: true });
   } catch (_) {}
 }
 // El total financiero del Panel que puede servir de base, o null. Las mismas puertas de siempre:
@@ -29912,7 +29922,7 @@ function _wsbUseMine() {
   const v = _wsbMineValue();
   if (v == null) return;
   _wsbBaseRevealed = true;
-  _wsbParamsSet({ baseManual: String(v), baseFrom: 'portfolio', baseFromAt: lastRefreshAt });
+  _wsbParamsSet({ baseManual: String(v), baseFrom: 'portfolio', baseFromAt: lastRefreshAt, baseFromUser: true });
   _wsbDirty = true; _wsbTouched = true;
   _wsbRepaintSurface();
   try { const i = document.querySelector('[data-wsb-param="baseManual"]'); if (i) i.focus(); } catch (_) {}
@@ -30268,7 +30278,7 @@ function _wsbParamInput(el) {
   // PREMIUM v871 · B — si el usuario cambia la base tomada del Panel, pasa a ser suya. La
   // reemisión del mismo valor al salir del campo no es un cambio. Comparación numérica: el campo
   // reemite la cifra con formato («1.603,07») y el parámetro la guarda cruda («1603.07»).
-  if (k === 'baseManual' && changed && _wsNumOrNull(el.value) !== _wsNumOrNull((_wsbParams() || {}).baseManual)) { patch.baseFrom = null; patch.baseFromAt = null; }
+  if (k === 'baseManual' && changed && _wsNumOrNull(el.value) !== _wsNumOrNull((_wsbParams() || {}).baseManual)) { patch.baseFrom = null; patch.baseFromAt = null; patch.baseFromUser = null; }
   _wsbParamsSet(patch);
   const root = document.querySelector('.wsh-sb');
   if (!root) return;
@@ -30597,7 +30607,8 @@ function _wsbOpenDoc(id) {
   patch.currency = _wsDocCurrencyOf(p);
   // PREMIUM v871 · B — y la procedencia de la base, la del documento: uno anterior a la siembra no
   // la trae, y heredar la del borrador pondría «tomada del Panel» sobre una cifra que tecleó el usuario.
-  if (!(p.inputs && p.inputs.baseFrom === 'portfolio')) { patch.baseFrom = null; patch.baseFromAt = null; }
+  if (!(p.inputs && p.inputs.baseFrom === 'portfolio')) { patch.baseFrom = null; patch.baseFromAt = null; patch.baseFromUser = null; }
+  else patch.baseFromUser = true;   // A17M · P01 — guardar el documento fue el acto del usuario
   const opened = _wsOpenSurface('scenario', {
     keepDoc: true,
     before: () => { _wsbParamsSet(patch); _wsbEditId = id; _wsbDirty = false; },
