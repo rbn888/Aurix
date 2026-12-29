@@ -82272,10 +82272,16 @@ function _intv10UnitsHtml(esc) {
   if (_intv10Px.failed) return '';
   const px = _intv10Px.px;
   const tiles = [];
+  // 17M · P02 (P0 de privacidad): con «Ocultar cantidades», una medida derivada (onzas, gramos, bitcoin,
+  // participaciones) es el importe dividido por un precio PÚBLICO: dejarla visible permite reconstruirlo.
+  // Se enmascara en el origen, así que ninguna cifra llega al DOM ni al lector de pantalla.
+  const priv = (typeof _aurixPrivOn === 'function') && _aurixPrivOn();
+  const M = (typeof _AURIX_PRIV_MASK !== 'undefined') ? _AURIX_PRIV_MASK : '•••••';
+  const num = (v, dec) => priv ? M : _intv10Num(v, dec);
   if (px) {
-    if (px.gold) { const oz = tot / px.gold; tiles.push({ id: 'gold', ico: '◆', big: _intv10Num(oz, oz < 10 ? 2 : 1), unit: _intv4T('intv10_gold_u'), sub: _intv4T('intv10_gold_s', _intv10Num(oz * 31.1035, 0)) }); }
-    if (px.btc)  { const b = tot / px.btc;  tiles.push({ id: 'btc', ico: '₿', big: _intv10Num(b, b < 1 ? 3 : 2), unit: _intv4T('intv10_btc_u'), sub: _intv4T('intv10_btc_s', formatBase(toBase(px.btc, 'USD'))) }); }
-    if (px.spy)  { const n = tot / px.spy;  tiles.push({ id: 'spy', ico: '▲', big: _intv10Num(n, n < 1000 ? 1 : 0), unit: _intv4T('intv10_spy_u'), sub: _intv4T('intv10_px', formatBase(toBase(px.spy, 'USD'))) }); }
+    if (px.gold) { const oz = tot / px.gold; tiles.push({ id: 'gold', ico: '◆', big: num(oz, oz < 10 ? 2 : 1), unit: _intv4T('intv10_gold_u'), sub: _intv4T('intv10_gold_s', num(oz * 31.1035, 0)) }); }
+    if (px.btc)  { const b = tot / px.btc;  tiles.push({ id: 'btc', ico: '₿', big: num(b, b < 1 ? 3 : 2), unit: _intv4T('intv10_btc_u'), sub: _intv4T('intv10_btc_s', formatBase(toBase(px.btc, 'USD'))) }); }
+    if (px.spy)  { const n = tot / px.spy;  tiles.push({ id: 'spy', ico: '▲', big: num(n, n < 1000 ? 1 : 0), unit: _intv4T('intv10_spy_u'), sub: _intv4T('intv10_px', formatBase(toBase(px.spy, 'USD'))) }); }
     if (!tiles.length) return '';
   }
   const body = px
