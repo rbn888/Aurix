@@ -14,13 +14,17 @@
     '.menu-item--academy{display:flex;align-items:center;justify-content:space-between;gap:10px;text-decoration:none}';
   document.head.appendChild(css);
 
+  // A17M · L2 — textos del diccionario de la app (ES «Academia» · «NUEVO», EN «Academy» · «NEW»); `data-i18n` hace
+  // que applyI18n los repinte al cambiar de idioma. Sin diccionario (no debería ocurrir) se queda el texto en español.
+  var tx = function (k, d) { try { var v = T[lang][k]; return typeof v === 'string' ? v : d; } catch (_) { return d; } };
+  var etiqueta = function () { return '<span data-i18n="academyTab">' + tx('academyTab', 'Academia') + '</span> <span class="academy-chip" data-i18n="academyNew">' + tx('academyNew', 'Nuevo') + '</span>'; };
   var poner = function () {
     var tabs = document.getElementById('headerTabs');
     if (tabs && !tabs.querySelector('.header-tab--academy')) {
       var a = document.createElement('a');
       a.className = 'header-tab header-tab--academy';
       a.href = url;
-      a.innerHTML = 'Academy <span class="academy-chip">Nuevo</span>';
+      a.innerHTML = etiqueta();
       a.addEventListener('click', abrir);
       tabs.appendChild(a);
     }
@@ -31,7 +35,7 @@
       m.className = 'menu-item menu-item--academy';
       m.setAttribute('role', 'menuitem');
       m.href = url;
-      m.innerHTML = '<span>Aurix Academy</span><span class="academy-chip">Nuevo</span>';
+      m.innerHTML = etiqueta();
       m.addEventListener('click', abrir);
       div.insertAdjacentElement('afterend', m);
     }

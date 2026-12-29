@@ -5853,6 +5853,13 @@ const T = {
     ariaDisplayName:        'Nombre visible',
     ariaEditDisplayName:    'Editar nombre visible',
     ariaCloseModal:         'Cerrar',
+    // A17M · L2 — nombres accesibles y Academia, centralizados.
+    wl_aria_watch:          n => `Seguir ${n}`,
+    wl_aria_unwatch:        n => `Dejar de seguir ${n}`,
+    mkt_close_sheet:        'Cerrar ficha',
+    aria_loading:           'Cargando',
+    academyTab:             'Academia',
+    academyNew:             'Nuevo',
     ariaLangGroup:          'Idioma',
     ariaCurrencyGroup:      'Moneda base',
     mkt_not_addable: 'No disponible para cartera',
@@ -10096,6 +10103,13 @@ const T = {
     ariaDisplayName:        'Display name',
     ariaEditDisplayName:    'Edit display name',
     ariaCloseModal:         'Close',
+    // A17M · L2 — accessible names and Academy, centralised.
+    wl_aria_watch:          n => `Watch ${n}`,
+    wl_aria_unwatch:        n => `Unwatch ${n}`,
+    mkt_close_sheet:        'Close details',
+    aria_loading:           'Loading',
+    academyTab:             'Academy',
+    academyNew:             'New',
     ariaLangGroup:          'Language',
     ariaCurrencyGroup:      'Base currency',
     mkt_not_addable: 'Not available for portfolio',
@@ -63834,12 +63848,17 @@ async function _aurixMktLoad(item, adapter) {
     _aurixMktRenderHead(_aurixMktCurrentVM());
   }
 }
+// A17M · L2 — nombre accesible de la estrella de seguimiento, en el idioma de la app («Seguir BTC» / «Watch BTC»).
+function _aurixWatchAria(on, name) { return t(on ? 'wl_aria_unwatch' : 'wl_aria_watch')(String(name || '')); }
 function _aurixMktUpdateWatchUI(symbol) {
   const btn = document.getElementById('mktPrvWatchBtn');
   if (!btn) return;
   const isWatched = (typeof isInWatchlist === 'function') ? isInWatchlist(symbol) : false;
   btn.textContent = isWatched ? '★' : '☆';
   btn.classList.toggle('is-active', isWatched);
+  // A17M · L2 — la estrella de la ficha se anunciaba como símbolo: ahora con nombre y estado pulsado.
+  btn.setAttribute('aria-label', _aurixWatchAria(isWatched, (typeof _aurixMktItem !== 'undefined' && _aurixMktItem && _aurixMktItem.symbol) || symbol));
+  btn.setAttribute('aria-pressed', isWatched ? 'true' : 'false');
 }
 function _aurixMktOpenSymbol(symbol, itemOverride) {
   if (!_aurixMktFlag()) return false;
@@ -64040,6 +64059,8 @@ function _aurixMktOpenSymbol(symbol, itemOverride) {
           const isAdded = (typeof isInWatchlist === 'function') ? isInWatchlist(sym) : false;
           b.textContent = isAdded ? '★' : '☆';
           b.classList.toggle('active', isAdded);
+          b.setAttribute('aria-pressed', isAdded ? 'true' : 'false');
+          b.setAttribute('aria-label', _aurixWatchAria(isAdded, sym));
         });
       } catch (_) {}
       return;
@@ -69015,6 +69036,7 @@ function renderMarket() {
           b.classList.toggle('active', isAdded);
           // MARKET-FOUNDATION-V1 · BLOQUE D — el estado accesible acompaña al visual.
           b.setAttribute('aria-pressed', isAdded ? 'true' : 'false');
+          b.setAttribute('aria-label', _aurixWatchAria(isAdded, sym));
         });
         renderCurrentMarketView();
         return;
@@ -72386,14 +72408,14 @@ function renderMarketItem(item, idx) {
       <div class="col col-price">${(typeof safePriceIn === 'function') ? safePriceIn(price, item.currency, item.type) : safePrice(price)}</div>
       <div class="col col-change ${isLoading ? 'is-loading' : (chg > 0 ? 'is-up' : chg < 0 ? 'is-down' : '')}" data-mkt-tf="${selectedTf}">
         ${isLoading
-            ? '<span class="col-change-skeleton" aria-label="Loading"></span>'
+            ? `<span class="col-change-skeleton" aria-label="${escHtml(t('aria_loading'))}"></span>`
             : (chg == null || !Number.isFinite(chg)
                 ? '<span class="col-change-empty">—</span>'
                 : safeChange(chg))}
       </div>
       <div class="col col-chart ${_chartCls}" ${_quoteNA ? '' : `data-spark-key="${_sparkKey}" `}data-spark-change="${chg ?? ''}" data-spark-tf="${selectedTf}">${_chartHtml}</div>
       <div class="col col-action">
-        ${_wlForeign ? '' : `<button type="button" class="watchlist-btn ${watched ? 'active' : ''}" data-symbol="${normSym}" aria-pressed="${watched ? 'true' : 'false'}" aria-label="${watched ? 'Unwatch' : 'Watch'} ${escHtml(item.symbol)}">${watched ? '★' : '☆'}</button>`}
+        ${_wlForeign ? '' : `<button type="button" class="watchlist-btn ${watched ? 'active' : ''}" data-symbol="${normSym}" aria-pressed="${watched ? 'true' : 'false'}" aria-label="${escHtml(_aurixWatchAria(watched, item.symbol))}">${watched ? '★' : '☆'}</button>`}
       </div>
     </div>
   `;
