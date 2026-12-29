@@ -27097,6 +27097,29 @@ html[data-aurix-premium-ui="off"] .settings-body--nav .settings-panes > .setting
 }
 .col-chart--preview .mkt-spark-preview { display: block; }
 
+/* ════════ A17M · Lote 1 — estados honestos del mini gráfico ════════════════════
+   Sustituyen a la línea gris discontinua: el hueco dice «Cargando histórico», «Histórico no
+   disponible» o «Sin serie intradía», en el MISMO hueco (70×28 en móvil, 172×34 en escritorio) y sin
+   dibujar nada que pueda leerse como trayectoria. Texto secundario, sin color direccional. */
+#marketList .col-chart[data-mkt-state] { align-items: center; justify-content: center; line-height: 1.15; }
+.mkt-spark-state {
+  display: block; width: 100%; font-size: 10.5px; font-weight: 500; line-height: 1.15; letter-spacing: 0.01em;
+  text-align: center; white-space: normal; overflow-wrap: anywhere; color: var(--text-secondary, #9fb0c7);
+}
+#marketList .col-chart[data-mkt-state="loading"] .mkt-spark-state { color: var(--text-tertiary, #7d8ba3); }
+/* Una curva REAL que necesita decir de cuándo es: «Valor diario» o «Cierre anterior · fecha y hora».
+   La curva se encoge (JS) lo justo para que curva + rótulo quepan en el alto de siempre. */
+#marketList .col-chart.has-asof { flex-direction: column; align-items: stretch; justify-content: center; gap: 1px; line-height: 1; }
+.mkt-spark-asof {
+  display: block; font-size: 9.5px; font-weight: 500; line-height: 1.1; text-align: center; white-space: nowrap;
+  overflow: hidden; text-overflow: ellipsis; color: var(--text-secondary, #9fb0c7); opacity: 1;
+}
+@media (max-width: 1023px) {
+  /* Móvil y tableta: celda de 70 px; «Cierre anterior» y la fecha van en dos líneas. */
+  #marketList .col-chart.has-asof .mkt-spark-asof > span { display: block; }
+  #marketList .col-chart.has-asof .mkt-spark-asof-sep { display: none; }
+}
+
 /* Accesibilidad (SPEC · Reduced Motion): quien pide menos movimiento recibe el mismo
    esqueleto en estático, no un barrido infinito. */
 @media (prefers-reduced-motion: reduce) {

@@ -5807,6 +5807,11 @@ const T = {
     mkt_owned_suggest:      'De tu patrimonio',
     mkt_owned_suggest_lead: 'Aún no sigues ningún activo. Estos ya los tienes: toca la estrella para seguirlos.',
     mkt_quote_na:    'Cotización no disponible',
+    mkt_hist_loading:     'Cargando histórico',
+    mkt_hist_na:          'Histórico no disponible',
+    mkt_hist_no_intraday: 'Sin serie intradía',
+    mkt_hist_daily:       'Valor diario',
+    mkt_hist_prev:        'Cierre anterior · {d}',
     mkt_quoted_in:   c => `Convertido de ${c}`,
     mkt_native_price: v => `= ${v} en origen`,
     mkt_unit_oz:     'por onza troy',
@@ -10056,6 +10061,11 @@ const T = {
     mkt_owned_suggest:      'From your wealth',
     mkt_owned_suggest_lead: 'You are not following any asset yet. You already own these: tap the star to follow them.',
     mkt_quote_na:    'Quote not available',
+    mkt_hist_loading:     'Loading history',
+    mkt_hist_na:          'History unavailable',
+    mkt_hist_no_intraday: 'No intraday series',
+    mkt_hist_daily:       'Daily value',
+    mkt_hist_prev:        'Previous close · {d}',
     mkt_quoted_in:   c => `Converted from ${c}`,
     mkt_native_price: v => `= ${v} at source`,
     mkt_unit_oz:     'per troy ounce',
@@ -62199,23 +62209,20 @@ function _aurixSparkMountAll(container, _isRetry) {
       // estado que la delatara— hasta el cierre de 7 s. Aquí se repinta el provisional en el MISMO
       // turno síncrono que la destruyó, así que el vaciado no llega a ser observable.
       try {
-        if (!_mktSparkCellHasChart(cell) && !cell.querySelector('.mkt-spark-preview')) {
-          cell.innerHTML = _mktSparkPreviewSvg(key);
-        }
-        cell.classList.remove('is-loading', 'col-chart--none');
-        cell.classList.add('col-chart--preview');
+        if (!_mktSparkCellHasChart(cell)) _mktSparkSetState(cell, _mktSparkStateOf(realEntry, cell.dataset.sparkType, cell.dataset.sparkTf, false));
       } catch (_) {}
       return;
     }
 
     try {
+      const cap = _mktSparkCaptionOf(realEntry, cell.dataset.sparkTf);
       cell.innerHTML = '';
       const ctrl = window.AurixCharts.createSparkline(cell, {
         colorMode: tone,
         // MARKET-1A → MARKET-3: cell height = 32 px in V2, 34 px in V3.
         // Reading clientHeight at mount time keeps the chart filling
         // the cell in either layout with zero CSS coupling.
-        height:    cell.clientHeight || 32,
+        height:    cap ? _mktSparkCaptionHeight(cell) : (cell.clientHeight || 32),
       });
       ctrl.setData(realEntry.series, realEntry.meta || {
         source: 'history', currency: 'USD', granularity: '1d',
@@ -62227,15 +62234,12 @@ function _aurixSparkMountAll(container, _isRetry) {
       // MARKET-CRYPTO-PREVIEW-P0 — el histórico real desaloja al placeholder. `innerHTML = ''`
       // (arriba) y el montaje ocurren en el mismo turno síncrono, así que no hay frame vacío.
       cell.classList.remove('is-loading', 'col-chart--none', 'col-chart--preview');
+      _mktSparkCaptionApply(cell, cap);
       if (key) _aurixMarketSpark.set(key, ctrl);
     } catch (err) {
       // MARKET-CRYPTO-PREVIEW-P0 — el fallo de montaje NO se maquilla con una serie inventada,
       // pero tampoco deja el hueco: la celda vuelve al placeholder monocromo.
-      try {
-        cell.innerHTML = _mktSparkPreviewSvg(key);
-        cell.classList.remove('is-loading', 'col-chart--none');
-        cell.classList.add('col-chart--preview');
-      } catch (_) {}
+      try { _mktSparkSetState(cell, 'unavailable'); } catch (_) {}
       console.warn('[market-spark-v2] mount fail', key, err && err.message ? err.message : err);
     }
   });
@@ -62277,11 +62281,13 @@ function _mktSparkSettle(container) {
     // resuelto se queda en el placeholder, que es un final legítimo y no un vacío.
     el.querySelectorAll('.col-chart[data-spark-key]').forEach(cell => {
       if (_mktSparkCellHasChart(cell)) return;                      // ya resuelta: gráfico real
-      // Provisional ya en pie (con su SVG dentro): no se toca, así no hay repintado observable.
-      if (cell.classList.contains('col-chart--preview') && cell.firstElementChild) return;
-      cell.classList.remove('is-loading', 'col-chart--none');
-      cell.classList.add('col-chart--preview');
-      cell.innerHTML = _mktSparkPreviewSvg(cell.dataset.sparkKey || '');
+      // A17M · Lote 1 — lo que sigue sin curva dice POR QUÉ: si su petición aún está en la cola o en
+      // vuelo, «Cargando histórico»; si ya no hay nada pendiente, «Histórico no disponible» (nunca un
+      // «cargando» eterno). `_mktSparkSetState` no toca el DOM si el estado no cambia.
+      const entry = _mktHistoryEntryForCell(cell);
+      const tf = cell.dataset.sparkTf || '24H';
+      const k = cell.dataset.sparkKey ? (cell.dataset.sparkKey + '|' + (_MKT_HISTORY_RANGE_MAP[tf] || '24h')) : '';
+      _mktSparkSetState(cell, _mktSparkStateOf(entry, cell.dataset.sparkType, tf, !(k && _mktHistoryInflight.has(k))));
     });
   }, _AURIX_MKT_SPARK_SETTLE_MS);
 }
@@ -71898,17 +71904,76 @@ const CRYPTO_FALLBACK = [
 // El precio y la variación 24H de la fila siguen siendo REALES; esto sustituye únicamente al
 // hueco. El único dibujo con valor informativo sigue siendo el histórico real
 // (_mktHistoryFetchVisible → _mktHistoryApplyToRow), que lo reemplaza en cuanto llega.
-function _mktSparkPreviewSvg(sym) {
-  // v910 · M3 — UNA LÍNEA PLANA Y DISCONTINUA a media altura. La versión anterior dibujaba un paseo con
-  // forma propia por símbolo, escalado a toda la caja: aunque fuera gris, se LEÍA como mercado (el
-  // especialista vio «MSFT +3,99 % con la línea hacia abajo» cuando la serie real de MSFT subía) y se
-  // quedaba para siempre en las filas sin histórico. Plana no codifica dirección; discontinua no se
-  // confunde con una celda vacía ni con un gráfico real. Igual para todos los símbolos (determinista).
+function _mktSparkPreviewSvg(sym, state) {
+  // A17M · Lote 1 — SIN LÍNEA GRIS. La línea plana y discontinua (v910 · M3) no distinguía «esperando
+  // red» de «no hay histórico»: en la sesión auditada una fila de Seguimiento la enseñó en dos lecturas
+  // sin que se supiera cuál de las dos era. Ahora el hueco dice lo que pasa, en el mismo sitio y sin
+  // mover la fila: «Cargando histórico», «Histórico no disponible» o, en un fondo de valor liquidativo,
+  // «Sin serie intradía». Nada que se pueda leer como una trayectoria. (El nombre se conserva: es el
+  // único dueño de la celda sin curva y lo llaman siete sitios.)
   void sym;
-  return '<svg class="mkt-spark-preview" viewBox="0 0 100 32" preserveAspectRatio="none"'
-       + ' aria-hidden="true" focusable="false"><polyline points="0,16 100,16"'
-       + ' fill="none" stroke="currentColor" stroke-width="1.25" stroke-dasharray="3 4" stroke-linecap="round"'
-       + ' vector-effect="non-scaling-stroke"/></svg>';
+  const key = _MKT_SPARK_STATE_KEY[state] || _MKT_SPARK_STATE_KEY.loading;
+  return '<span class="mkt-spark-state">' + escHtml(t(key)) + '</span>';
+}
+const _MKT_SPARK_STATE_KEY = Object.freeze({ loading: 'mkt_hist_loading', unavailable: 'mkt_hist_na', no_intraday: 'mkt_hist_no_intraday' });
+// El estado de una celda que NO tiene curva que pintar, a partir de lo que de verdad se sabe:
+//   · sin entrada todavía → cargando (o, si ya no hay nada en vuelo, no disponible);
+//   · con serie pero sin motor de gráficos aún → cargando;
+//   · intento fallido sin lectura válida → no disponible (la cola reintenta tras _MKT_HISTORY_UNAVAIL_TTL);
+//   · respuesta correcta sin puntos: en un fondo, en 24H, «Sin serie intradía»; si no, no disponible.
+function _mktSparkStateOf(entry, type, tf, settled) {
+  if (!entry || !entry.ts) return settled ? 'unavailable' : 'loading';
+  if (Array.isArray(entry.series) && entry.series.length >= 2) return 'loading';
+  if (entry.unavailable) return 'unavailable';
+  if ((tf || '24H') === '24H' && /^funds?$/.test(String(type || '').toLowerCase())) return 'no_intraday';
+  return 'unavailable';
+}
+function _mktSparkSetState(cell, state) {
+  if (!cell) return;
+  const html = _mktSparkPreviewSvg(cell.dataset.sparkKey || '', state);
+  if (cell.getAttribute('data-mkt-state') !== state || cell.innerHTML !== html) cell.innerHTML = html;
+  cell.setAttribute('data-mkt-state', state);
+  cell.removeAttribute('data-mkt-caption');
+  cell.classList.remove('is-loading', 'col-chart--none', 'has-asof');
+  cell.classList.add('col-chart--preview');
+}
+// El rótulo que acompaña a una curva REAL cuando hace falta decir de cuándo es (sólo en 24H, la medida de
+// la fila): una serie de valor liquidativo diario es «Valor diario» —el periodo real, sin rótulo
+// intradía—; una serie cuyo último punto es de otro día es la sesión anterior: «Cierre anterior · fecha y
+// hora», para que la variación de hoy no parezca la de esa curva. Diaria = mediana entre puntos ≥ 20 h.
+function _mktSparkCaptionOf(entry, tf) {
+  try {
+    if ((tf || '24H') !== '24H' || !entry || !Array.isArray(entry.series) || entry.series.length < 2) return null;
+    const ts = entry.series.map(p => Number(p && (p.time ?? p.t))).filter(Number.isFinite);
+    if (ts.length < 2) return null;
+    const gaps = []; for (let i = 1; i < ts.length; i++) gaps.push(ts[i] - ts[i - 1]);
+    gaps.sort((a, b) => a - b);
+    if (gaps[Math.floor(gaps.length / 2)] >= 20 * 3600 * 1000) return { kind: 'daily', parts: [t('mkt_hist_daily')] };
+    const last = ts[ts.length - 1];
+    if (last < Date.now() && new Date(last).toDateString() !== new Date().toDateString()) {
+      const txt = String(t('mkt_hist_prev') || '').replace('{d}', _intccDateTime(last));
+      return { kind: 'previous', parts: txt.split(' · ') };
+    }
+    return null;
+  } catch (_) { return null; }
+}
+// Alto de la curva cuando lleva rótulo: lo justo para que curva + rótulo quepan en el alto de siempre
+// (70×28 en móvil, con el rótulo en dos líneas; 172×34 en escritorio, en una).
+function _mktSparkCaptionHeight(cell) { return (cell && cell.clientWidth < 120) ? 16 : 22; }
+function _mktSparkCaptionApply(cell, cap) {
+  if (!cell) return;
+  const old = cell.querySelector('.mkt-spark-asof'); if (old) old.remove();
+  cell.removeAttribute('data-mkt-state');
+  if (!cap) { cell.removeAttribute('data-mkt-caption'); cell.classList.remove('has-asof'); return; }
+  const el = document.createElement('span');
+  el.className = 'mkt-spark-asof';
+  cap.parts.forEach((txt, i) => {
+    if (i) { const sep = document.createElement('span'); sep.className = 'mkt-spark-asof-sep'; sep.textContent = ' · '; el.appendChild(sep); }
+    const sp = document.createElement('span'); sp.textContent = txt; el.appendChild(sp);
+  });
+  cell.appendChild(el);
+  cell.setAttribute('data-mkt-caption', cap.kind);
+  cell.classList.add('has-asof');
 }
 
 function normalizeMarketData(raw, type, symbol) {
@@ -72388,7 +72453,8 @@ function renderMarketItem(item, idx) {
   if (!_quoteNA && _mktRenderedItems) _mktRenderedItems.push(item);
   const _sparkKey  = (typeof _aurixMktQuoteKey === 'function') ? _aurixMktQuoteKey(item) : normSym;
   const _chartCls  = _quoteNA ? 'col-chart--none' : (_histHasSeries ? '' : 'col-chart--preview');
-  const _chartHtml = _quoteNA ? `<span class="intcc-sr-only">${escHtml(t('mkt_quote_na'))}</span>` : (_histHasSeries ? '' : _mktSparkPreviewSvg(normSym));
+  const _chartState = (_quoteNA || _histHasSeries) ? '' : _mktSparkStateOf(_histUsable ? _histEntry : null, item.type, selectedTf, false);
+  const _chartHtml = _quoteNA ? `<span class="intcc-sr-only">${escHtml(t('mkt_quote_na'))}</span>` : (_histHasSeries ? '' : _mktSparkPreviewSvg(normSym, _chartState));
   const idTitle = (name && name !== item.symbol) ? name : item.symbol;
   // MARKET-EXCELLENCE-B3 — ÚNICO delta real que quedaba entre la búsqueda de Market y
   // la de Add Asset. El motor, el retrieval, la dedupe canónica y el ranking ya son los
@@ -72452,7 +72518,7 @@ function renderMarketItem(item, idx) {
                 ? '<span class="col-change-empty">—</span>'
                 : safeChange(chg))}
       </div>
-      <div class="col col-chart ${_chartCls}" ${_quoteNA ? '' : `data-spark-key="${_sparkKey}" `}data-spark-change="${chg ?? ''}" data-spark-tf="${selectedTf}">${_chartHtml}</div>
+      <div class="col col-chart ${_chartCls}" ${_quoteNA ? '' : `data-spark-key="${_sparkKey}" `}data-spark-change="${chg ?? ''}" data-spark-tf="${selectedTf}"${item.type ? ` data-spark-type="${escHtml(String(item.type))}"` : ''}${_chartState ? ` data-mkt-state="${_chartState}"` : ''}>${_chartHtml}</div>
       <div class="col col-action">
         ${_wlForeign ? '' : `<button type="button" class="watchlist-btn ${watched ? 'active' : ''}" data-symbol="${normSym}" aria-pressed="${watched ? 'true' : 'false'}" aria-label="${watched ? 'Unwatch' : 'Watch'} ${escHtml(item.symbol)}">${watched ? '★' : '☆'}</button>`}
       </div>
@@ -95140,13 +95206,14 @@ function _mktHistoryApplyToRow(item, range, entry, gen) {
           try { _aurixMarketSpark.get(key).destroy(); } catch (_) {}
           _aurixMarketSpark.delete(key);
         }
+        const cap = _mktSparkCaptionOf(entry, sparkCell.dataset.sparkTf);
         sparkCell.innerHTML = '';
         try {
           // El color sigue al número que la fila MUESTRA (mismo criterio que el primer pintado).
           const v = (shown == null || !Number.isFinite(shown)) ? 0 : shown;
           const ctrl = window.AurixCharts.createSparkline(sparkCell, {
             colorMode: v > 0.005 ? 'positive' : v < -0.005 ? 'negative' : 'neutral',
-            height:    sparkCell.clientHeight || 32,
+            height:    cap ? _mktSparkCaptionHeight(sparkCell) : (sparkCell.clientHeight || 32),
           });
           ctrl.setData(entry.series, entry.meta || {
             source: 'history', currency: 'USD', granularity: '1d',
@@ -95161,14 +95228,11 @@ function _mktHistoryApplyToRow(item, range, entry, gen) {
           // montaje van en el mismo turno síncrono, así que no se puede observar frame vacío, y
           // la celda no cambia de caja, así que no hay reflow.
           sparkCell.classList.remove('col-chart--preview', 'col-chart--none');
+          _mktSparkCaptionApply(sparkCell, cap);
           if (key) _aurixMarketSpark.set(key, ctrl);
         } catch (_) {
           // Falló el motor tras vaciar la celda: se restituye el provisional, nunca el hueco.
-          try {
-            sparkCell.innerHTML = _mktSparkPreviewSvg(sparkCell.dataset.sparkKey || '');
-            sparkCell.classList.remove('is-loading', 'col-chart--none');
-            sparkCell.classList.add('col-chart--preview');
-          } catch (_e) {}
+          try { _mktSparkSetState(sparkCell, 'unavailable'); } catch (_e) {}
         }
       }
     } else if (sparkCell) {
@@ -95182,10 +95246,8 @@ function _mktHistoryApplyToRow(item, range, entry, gen) {
       // El esqueleto y el vacío declarado desaparecen los dos de esta ruta.
       sparkCell.classList.remove('is-loading', 'col-chart--none');
       if (!_mktSparkCellHasChart(sparkCell)) {
-        sparkCell.classList.add('col-chart--preview');
-        if (!sparkCell.firstElementChild) {
-          sparkCell.innerHTML = _mktSparkPreviewSvg(sparkCell.dataset.sparkKey || '');
-        }
+        // A17M · Lote 1 — con la respuesta ya en la mano, el estado es el que dice esa respuesta.
+        _mktSparkSetState(sparkCell, _mktSparkStateOf(entry, sparkCell.dataset.sparkType, sparkCell.dataset.sparkTf, true));
       }
     }
   });

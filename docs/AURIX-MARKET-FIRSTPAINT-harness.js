@@ -49,7 +49,9 @@ const NEEDED = ['_mktHistoryCacheKey', '_mktHistoryCacheFresh', '_mktHistoryCach
   'safePriceIn', '_aurixMktIsIndex', '_aurixMktToBase', '_aurixMktFracDigits',
   // MARKET-CRYPTO-PREVIEW-P0 — el pintor del provisional entra al sandbox: la fila lo invoca
   // en su primer paint, así que sin él `renderMarketItem` ni siquiera es ejecutable.
-  '_mktSparkPreviewSvg'];
+  '_mktSparkPreviewSvg',
+  // A17M · Lote 1 — el estado honesto de la celda sin curva (sustituye a la línea gris).
+  '_mktSparkStateOf'];
 const missing = NEEDED.filter(n => !fnSource(n));
 ok('0.1 todas las funciones del owner son extraíbles del bundle', missing.length === 0, missing.join(','));
 
@@ -73,6 +75,8 @@ const sandbox = {
   _aurixFxRate: () => 1,
   _aurixFxDisplayRate: () => null,
   _AURIX_MKT_CCY_SIGN: {},
+  _MKT_SPARK_STATE_KEY: { loading: 'mkt_hist_loading', unavailable: 'mkt_hist_na', no_intraday: 'mkt_hist_no_intraday' },
+  t: k => k,
 };
 sandbox.window = sandbox; sandbox.globalThis = sandbox;
 vm.createContext(sandbox);
@@ -144,77 +148,50 @@ if (!missing.length) {
   };
   S._marketHistoryCache.clear();
   const dry = S.renderMarketItem(ITEM, 0);
-  ok('3B.1 sin histórico la celda NO va vacía: trae el provisional dentro',
-     /<svg class="mkt-spark-preview"/.test(cellHtml(dry) || ''), cellHtml(dry));
-  ok('3B.2 el provisional se declara no-dato (aria-hidden, no anunciable)',
-     /aria-hidden="true"/.test(cellHtml(dry) || ''));
-  // DETERMINISMO: es lo que impide que el provisional "tiemble" entre renders y lo que hace que
-  // el parcheo in-place lo vea como "sin diferencia" y no toque el DOM.
-  ok('3B.3 mismo símbolo ⇒ misma forma exacta en renders sucesivos',
-     S._mktSparkPreviewSvg('SOL') === S._mktSparkPreviewSvg('SOL'));
-  // v910 · M3 — RE-DECIDIDO: «formas distintas por símbolo» hacía que el relleno se leyera como mercado.
-  ok('3B.4 el provisional es PLANO para todos los símbolos (no dibuja ninguna forma de mercado)',
-     S._mktSparkPreviewSvg('SOL') === S._mktSparkPreviewSvg('ADA') && /points="0,16 100,16"/.test(S._mktSparkPreviewSvg('SOL')));
-  // Este assert mira CÓDIGO, no prosa: el comentario de la función cita literalmente el
-  // `Math.random()` retirado para explicar por qué el provisional es determinista.
+  // A17M · Lote 1 — RE-DECIDIDO: la línea gris discontinua (v910 · M3) no distinguía «esperando red» de
+  // «no hay histórico». La celda sin curva dice ahora su estado en texto, en el mismo hueco.
+  ok('3B.1 sin histórico la celda NO va vacía: dice «Cargando histórico»',
+     /<span class="mkt-spark-state">mkt_hist_loading<\/span>/.test(cellHtml(dry) || '') && /data-mkt-state="loading"/.test(dry), cellHtml(dry));
+  ok('3B.2 no dibuja nada: ni svg, ni línea, ni trazo discontinuo',
+     !/<svg|<polyline|stroke-dasharray/.test(cellHtml(dry) || ''));
+  ok('3B.3 mismo estado ⇒ mismo marcado exacto en renders sucesivos (el parcheo in-place no toca el DOM)',
+     S._mktSparkPreviewSvg('SOL', 'loading') === S._mktSparkPreviewSvg('ADA', 'loading'));
   const stripComments = s => String(s || '').replace(/\/\*[\s\S]*?\*\//g, '')
     .split('\n').map(l => l.replace(/(^|[^:'"`\\])\/\/.*$/, '$1')).join('\n');
   const previewFn = stripComments(fnSource('_mktSparkPreviewSvg'));
-  ok('3B.5 el provisional NO usa Math.random() (esa era la serie falsa retirada)',
+  ok('3B.5 el estado NO usa Math.random() (esa era la serie falsa retirada)',
      !!previewFn && !/Math\.random\(/.test(previewFn));
-  // NO CODIFICA DIRECCIÓN: la diferencia dura con `generateSparkline()`. Un provisional que
-  // tomase el signo de la variación volvería a ser legible como mercado.
-  const up = S._mktSparkPreviewSvg('SOL');
-  ok('3B.6 la forma no depende de la variación: no puede leerse como subida/bajada',
-     up === S._mktSparkPreviewSvg('SOL') && !/(stroke="(?!currentColor)|fill="(?!none)")/.test(up) &&
-     /stroke="currentColor"/.test(up) && /fill="none"/.test(up));
-  // AMPLITUD MEDIDA EN PRODUCCIÓN: el paseo sin normalizar ocupaba 6-9 px de los 28 de la celda
-  // y en iPhone se leía como celda VACÍA — o sea, seguía siendo un hueco. Toda forma debe llenar
-  // la caja, sea cual sea la semilla.
-  const ampOf = svg => {
-    const ys = (svg.match(/points="([^"]+)"/)[1]).split(' ').map(p => parseFloat(p.split(',')[1]));
-    return Math.max.apply(null, ys) - Math.min.apply(null, ys);
-  };
-  const amps = ['SOL', 'ADA', 'USDC', 'AAVE', 'BTC', 'XRP', 'USDT', 'BNB'].map(s => ampOf(S._mktSparkPreviewSvg(s)));
-  // v910 · M3 — RE-DECIDIDO: amplitud 0 (no sugiere dirección); se distingue de una celda vacía por el trazo
-  // discontinuo visible, no por una forma inventada que ocupe la caja.
-  ok('3B.6b sin amplitud (no sube ni baja) y con trazo discontinuo visible (no es una celda vacía)',
-     Math.max.apply(null, amps) === 0 && /stroke-dasharray="3 4"/.test(S._mktSparkPreviewSvg('SOL')), 'max=' + Math.max.apply(null, amps));
-  ok('3B.7 es una línea, no un gráfico con relleno ni área',
-     !/<path/.test(up) && !/gradient/i.test(up) && (up.match(/<polyline/g) || []).length === 1);
-  // SIN REFLOW: el provisional y el gráfico real ocupan la MISMA celda; el provisional se
-  // dimensiona con las reglas `.col-chart svg` que ya existían (no inventa caja propia).
-  ok('3B.8 se estira a la caja de la celda (viewBox + preserveAspectRatio, sin width/height fijos)',
-     /viewBox="0 0 100 32"/.test(up) && /preserveAspectRatio="none"/.test(up) &&
-     !/<svg[^>]*\swidth="/.test(up) && !/<svg[^>]*\sheight="/.test(up));
-  // ALCANCE: el provisional pertenece SÓLO a la fila de Market. Ninguna otra superficie lo llama.
+  const ST = S._mktSparkStateOf;
+  ok('3B.6 el estado sale de lo que se sabe: sin entrada → cargando; sin nada en vuelo → no disponible',
+     ST(null, 'stock', '24H', false) === 'loading' && ST(null, 'stock', '24H', true) === 'unavailable');
+  ok('3B.6b intento fallido → «Histórico no disponible»; respuesta sin puntos → no disponible (o «Sin serie intradía» en un fondo, en 24H)',
+     ST({ ts: 1, series: [], unavailable: true }, 'fund', '24H') === 'unavailable'
+     && ST({ ts: 1, series: [] }, 'stock', '24H') === 'unavailable'
+     && ST({ ts: 1, series: [] }, 'fund', '24H') === 'no_intraday'
+     && ST({ ts: 1, series: [] }, 'fund', '7D') === 'unavailable');
+  ok('3B.7 con serie pero sin motor todavía → cargando (nunca «no disponible» con el dato en la mano)',
+     ST({ ts: 1, series: mkSeries(3, 1) }, 'stock', '24H') === 'loading');
+  ok('3B.8 cada estado tiene su texto y no codifica dirección',
+     ['loading', 'unavailable', 'no_intraday'].every(k => !/is-up|is-down|positive|negative/.test(S._mktSparkPreviewSvg('X', k))));
+  // ALCANCE: el pintor pertenece SÓLO a la fila de Market. Ninguna otra superficie lo llama.
   const callers = (appCode.match(/_mktSparkPreviewSvg\(/g) || []).length;
-  const owners = ['renderMarketItem', '_aurixSparkMountAll', '_mktSparkSettle', '_mktHistoryApplyToRow']
+  const owners = ['renderMarketItem', '_mktSparkSetState']
     .reduce((n, f) => n + ((stripComments(fnSource(f)) || '').match(/_mktSparkPreviewSvg\(/g) || []).length, 0);
-  ok('3B.9 sólo lo invocan los cuatro owners de la celda de Market List (nada más)',
+  ok('3B.9 sólo lo invocan la fila y `_mktSparkSetState` (nada más)',
      callers === owners + 1 /* la propia declaración */, 'callers=' + callers + ' owners=' + owners);
-  // EL CIERRE YA NO DECLARA VACÍOS. Éste era el productor real del hueco reportado en Cripto:
-  // a los 7 s, toda fila sin histórico acababa en `col-chart--none` + innerHTML vacío.
   const settleFn = stripComments(fnSource('_mktSparkSettle'));
-  ok('3B.10 el cierre de 7 s repinta el provisional en vez de declarar la celda vacía',
+  ok('3B.10 el cierre de 7 s declara el estado (cargando si sigue en vuelo, no disponible si no), nunca un vacío',
      !!settleFn && !/classList\.add\('col-chart--none'\)/.test(settleFn) &&
-     /classList\.add\('col-chart--preview'\)/.test(settleFn) &&
-     /innerHTML = _mktSparkPreviewSvg\(/.test(settleFn) &&
+     /_mktSparkSetState\(cell, _mktSparkStateOf\(/.test(settleFn) && /_mktHistoryInflight\.has\(/.test(settleFn) &&
      !/innerHTML = '';/.test(settleFn));
-  // NINGÚN CAMINO DE FALLO PUEDE DEJAR HUECO: si el motor revienta después de vaciar la celda,
-  // se restituye el provisional (antes volvía a esqueleto o a vacío).
   const mountFn2 = stripComments(fnSource('_aurixSparkMountAll'));
   const applyFn2 = stripComments(fnSource('_mktHistoryApplyToRow'));
-  // El barrido selectivo destruye el controlador de toda celda cuya serie ya no está en caché, y
-  // `destroy()` retira el host del DOM. Medido en producción: sin repintar ahí mismo, la celda se
-  // quedaba VACÍA —y sin clase de estado que lo delatase— hasta el cierre de 7 s.
   ok('3B.10b tras destruir un controlador la celda se repinta en el mismo turno, no queda vacía',
-     /const hasReal = [\s\S]{0,200}if \(!hasReal\) \{[\s\S]{0,400}innerHTML = _mktSparkPreviewSvg\(key\)[\s\S]{0,300}classList\.add\('col-chart--preview'\)/.test(mountFn2));
-  ok('3B.11 un fallo de montaje restituye el provisional, nunca deja la celda en blanco',
-     /catch \(err\) \{[\s\S]{0,400}innerHTML = _mktSparkPreviewSvg\(/.test(mountFn2) &&
-     /catch \(_\) \{[\s\S]{0,400}innerHTML = _mktSparkPreviewSvg\(/.test(applyFn2));
-  // Y el histórico real SIGUE MANDANDO: cuando llega, desaloja al provisional.
-  ok('3B.12 el histórico real desaloja al provisional en cuanto se monta',
+     /const hasReal = [\s\S]{0,200}if \(!hasReal\) \{[\s\S]{0,400}_mktSparkSetState\(cell, _mktSparkStateOf\(realEntry/.test(mountFn2));
+  ok('3B.11 un fallo de montaje declara «no disponible», nunca deja la celda en blanco',
+     /catch \(err\) \{[\s\S]{0,200}_mktSparkSetState\(cell, 'unavailable'\)/.test(mountFn2) &&
+     /catch \(_\) \{[\s\S]{0,200}_mktSparkSetState\(sparkCell, 'unavailable'\)/.test(applyFn2));
+  ok('3B.12 el histórico real desaloja al estado en cuanto se monta',
      /classList\.remove\([^)]*'col-chart--preview'/.test(mountFn2) &&
      /classList\.remove\('col-chart--preview'/.test(applyFn2));
 }

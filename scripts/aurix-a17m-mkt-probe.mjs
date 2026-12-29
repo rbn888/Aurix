@@ -11,6 +11,9 @@ const TX = LANG === 'en'
   ? { loading: 'Loading history', na: 'History unavailable', noIntra: 'No intraday series', daily: 'Daily value', prev: 'Previous close · ' }
   : { loading: 'Cargando histórico', na: 'Histórico no disponible', noIntra: 'Sin serie intradía', daily: 'Valor diario', prev: 'Cierre anterior · ' };
 let pass = 0, fail = 0;
+// Espera (hasta `ms`) a que la celda cumpla `pred`; devuelve la última lectura. Con la máquina cargada una
+// ventana fija daba falsos rojos.
+async function waitCell(o, sym, pred, ms = 10000) { let c = null; const t0 = Date.now(); while (Date.now() - t0 < ms) { c = await o.ev(CELL(sym)); if (c && pred(c)) return c; await o.p.waitForTimeout(150); } return c; }
 const ok = (n, c, x) => { if (c) { pass++; console.log('  ✓ ' + n); } else { fail++; console.log('  ✗ ' + n + (x ? '  →  ' + x : '')); } };
 const env = await setup({ engine: ENGINE });
 console.log(`A17M · Lote 1 — Mercado (${ENGINE.name()}, ${LANG}, ${W}px)\n`);
@@ -34,7 +37,7 @@ const WATCH = (tab, ms) => `new Promise(res => { try{ if (${JSON.stringify(tab)}
   switchTab('market'); requestAnimationFrame(tick); })`;
 const CELL = sym => `(function(){ var r = [].slice.call(document.querySelectorAll('#marketList .market-row')).find(function(x){ return x.getAttribute('data-symbol') === ${JSON.stringify(sym)}; }); if (!r) return null; var c = r.querySelector('.col-chart');
   var lab = c.querySelector('.mkt-spark-state,.mkt-spark-asof');
-  return { text: lab ? lab.textContent.replace(/\s+/g, ' ').trim() : '', state: c.getAttribute('data-mkt-state'), chart: !!c.querySelector('.aurix-chart-host,canvas'), cls: c.className, label: c.getAttribute('aria-label') || '' }; })()`;
+  return { text: lab ? lab.textContent.replace(/[ \\t\\n]+/g, ' ').trim() : '', state: c.getAttribute('data-mkt-state'), chart: !!c.querySelector('.aurix-chart-host,canvas'), cls: c.className, label: c.getAttribute('aria-label') || '' }; })()`;
 
 // 1 · «Todo» con la red limitada: lo visible se resuelve primero y nunca hay línea gris.
 {
@@ -60,8 +63,8 @@ const CELL = sym => `(function(){ var r = [].slice.call(document.querySelectorAl
 // 3 · Error del proveedor sin lectura válida: «Histórico no disponible», nunca un precio inventado.
 {
   const o = await env.open({ w: W, lang: LANG, histMs: 100, hist: (sym, rg) => sym === 'AAPL' ? { status: 503 } : null });
-  await o.p.waitForTimeout(400); await o.ev(WATCH('all', 2500));
-  const c = await o.ev(CELL('AAPL'));
+  await o.p.waitForTimeout(400); await o.ev(WATCH('all', 300));
+  const c = await waitCell(o, 'AAPL', c => c.state === 'unavailable');
   ok(`error sin lectura previa: «${TX.na}»`, !!c && c.state === 'unavailable' && c.text === TX.na && !c.chart, JSON.stringify(c));
   await o.ctx.close();
 }
@@ -69,15 +72,15 @@ const CELL = sym => `(function(){ var r = [].slice.call(document.querySelectorAl
 {
   const DAY = 86400e3;
   const o = await env.open({ w: W, lang: LANG, histMs: 100, watchlist: ['VG-WLD'], hist: (sym, rg) => /^0P/.test(sym) ? { granularity: '1d', points: series(sym, 3, DAY) } : null });
-  await o.p.waitForTimeout(400); await o.ev(WATCH(null, 2500));
-  const c = await o.ev(CELL('VGWLD'));
+  await o.p.waitForTimeout(400); await o.ev(WATCH(null, 300));
+  const c = await waitCell(o, 'VGWLD', c => c.chart && !!c.text);
   ok(`fondo con historia diaria: curva real rotulada «${TX.daily}»`, !!c && c.chart && c.text === TX.daily, JSON.stringify(c));
   await o.ctx.close();
 }
 {
   const o = await env.open({ w: W, lang: LANG, histMs: 100, watchlist: ['VG-WLD'], hist: (sym, rg) => /^0P/.test(sym) ? { granularity: '1d', points: [] } : null });
-  await o.p.waitForTimeout(400); await o.ev(WATCH(null, 2500));
-  const c = await o.ev(CELL('VGWLD'));
+  await o.p.waitForTimeout(400); await o.ev(WATCH(null, 300));
+  const c = await waitCell(o, 'VGWLD', c => c.state && c.state !== 'loading');
   ok(`fondo sin serie: «${TX.noIntra}»`, !!c && !c.chart && c.text === TX.noIntra, JSON.stringify(c));
   await o.ctx.close();
 }
@@ -86,10 +89,10 @@ const CELL = sym => `(function(){ var r = [].slice.call(document.querySelectorAl
   const y = new Date(); y.setDate(y.getDate() - 1); y.setHours(22, 0, 0, 0);
   const [n, st] = RANGE['24h'];
   const o = await env.open({ w: W, lang: LANG, histMs: 100, hist: (sym, rg) => sym === 'MSFT' && rg === '24h' ? { points: series(sym, n, st, y.getTime()) } : null });
-  await o.p.waitForTimeout(400); await o.ev(WATCH(null, 2500));
-  const c = await o.ev(CELL('MSFT'));
+  await o.p.waitForTimeout(400); await o.ev(WATCH(null, 300));
+  const c = await waitCell(o, 'MSFT', c => c.chart);
   ok(`serie de la sesión anterior: curva + «${TX.prev}fecha y hora»`, !!c && c.chart && c.text.startsWith(TX.prev) && /\d/.test(c.text.slice(TX.prev.length)), JSON.stringify(c));
-  const b = await o.ev(CELL('BTC'));
+  const b = await waitCell(o, 'BTC', c => c.chart);
   ok('serie de hoy: curva sin rótulo', !!b && b.chart && b.text === '', JSON.stringify(b));
   await o.ctx.close();
 }
