@@ -2026,15 +2026,16 @@
     <div class="modal-body settings-body settings-body--nav">
       <nav class="settings-nav" role="tablist" aria-label="Configuración" data-i18n-aria="ariaSettingsNav">
         <button type="button" class="settings-nav-item is-current" role="tab" data-settings-pane="account" data-i18n="settingsAccount">Cuenta</button>
+        <!-- A17M · L2 · P14 — misma secuencia que el menú (contrato de ACCOUNT CENTER V1). -->
+        <button type="button" class="settings-nav-item" role="tab" data-settings-pane="notifications" data-i18n="acNotifications">Notificaciones</button>
         <button type="button" class="settings-nav-item" role="tab" data-settings-pane="prefs" data-i18n="settingsPrefsTitle">Preferencias</button>
         <!-- SETTINGS-MOBILE-V2 — Membresía/Premium hidden for Launch 1 via the single
              `html[data-aurix-premium-ui="off"]` owner; markup/handlers preserved for Launch 2. -->
         <button type="button" class="settings-nav-item" role="tab" data-settings-pane="plan" data-i18n="settingsPlanTitle">Membresía</button>
+        <button type="button" class="settings-nav-item" role="tab" data-settings-pane="data" data-i18n="settingsData">Datos y seguridad</button>
+        <button type="button" class="settings-nav-item" role="tab" data-settings-pane="help" data-i18n="acHelp">Ayuda y soporte</button>
         <!-- ACCOUNT-CENTER-V1 — "Perfil inversor" deja de ser una entrada propia del rail:
              vive dentro de Preferencias (mismo markup, sin duplicar owners). -->
-        <button type="button" class="settings-nav-item" role="tab" data-settings-pane="notifications" data-i18n="acNotifications">Notificaciones</button>
-        <button type="button" class="settings-nav-item" role="tab" data-settings-pane="help" data-i18n="acHelp">Ayuda y soporte</button>
-        <button type="button" class="settings-nav-item" role="tab" data-settings-pane="data" data-i18n="settingsData">Datos y seguridad</button>
       </nav>
       <div class="settings-panes">
 
@@ -2232,6 +2233,16 @@
             </span>
           </a>
         </div>
+        <!-- A17M · L2 · P14 — la versión vive SÓLO en Ayuda y soporte: antes se pintaba debajo de cada sección. -->
+        <div class="settings-techinfo">
+          <span class="settings-techinfo-label" data-i18n="settingsBuild">Versión de la app</span>
+          <span class="settings-techinfo-value" id="settingsBuildVersion">—</span>
+          <!-- Era un literal que nadie actualizaba: soporte no podía saber qué build tenía el usuario.
+               Se publica el MISMO identificador que el diagnóstico técnico (AURIX_BUILD, el que se sube en cada deploy),
+               pero sólo su número («v863»): el sufijo interno («-fund-watch-sync-guard») se leía como un error. El
+               identificador completo sigue en el diagnóstico técnico y en el atributo `title`. -->
+          <script>try{var _sbv=document.getElementById('settingsBuildVersion');if(_sbv&&window.AURIX_BUILD){_sbv.textContent=String(window.AURIX_BUILD).split('-')[0];_sbv.title=window.AURIX_BUILD;}}catch(_){}</script>
+        </div>
       </section>
 
       <!-- DSH.SETTINGS.05 — Preferencias section removed; Idioma/Moneda moved to
@@ -2286,17 +2297,7 @@
         </div>
       </section>
 
-      <!-- 6 · INFORMACIÓN TÉCNICA — Build moved to the end, discreet secondary text.
-           Always visible (not a hideable pane); sits below the active pane on desktop. -->
-      <div class="settings-techinfo">
-        <span class="settings-techinfo-label" data-i18n="settingsBuild">Build</span>
-        <span class="settings-techinfo-value" id="settingsBuildVersion">v1.0 · 2026.05</span>
-        <!-- Era un literal que nadie actualizaba: soporte no podía saber qué build tenía el usuario.
-             Se publica el MISMO identificador que el diagnóstico técnico (AURIX_BUILD, el que se sube en cada deploy),
-             pero sólo su número («v863»): el sufijo interno («-fund-watch-sync-guard») se leía como un error. El
-             identificador completo sigue en el diagnóstico técnico y en el atributo `title`. -->
-        <script>try{var _sbv=document.getElementById('settingsBuildVersion');if(_sbv&&window.AURIX_BUILD){_sbv.textContent=String(window.AURIX_BUILD).split('-')[0];_sbv.title=window.AURIX_BUILD;}}catch(_){}</script>
-      </div>
+
 
       </div>
     </div>
