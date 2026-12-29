@@ -893,9 +893,10 @@ console.log('\n10 · Cierre de QA del founder: una bandeja, un historial, cinco 
     Number(heroPending(h2)) === Number(heroPending(h1)) - 1
     && (Number(heroPending(h2)) > 0 || !/intv12-see-changes/.test(h2)),
     JSON.stringify({ before: heroPending(h1), after: heroPending(h2) }));
-  ok('10.10 …y sin pendientes el hero dice «Todo revisado», no «sin novedades»',
+  // 17M · P04 (29-12): el texto pasa a «Sin cambios pendientes de revisar» (avisos, no riesgo revisado).
+  ok('10.10 …y sin pendientes el hero dice «Sin cambios pendientes de revisar», no «sin novedades»',
     Number(heroPending(h2)) > 0 || (heroState(h2) === 'all_reviewed'
-      && /Todo revisado/.test(heroTitle(h2))),
+      && /Sin cambios pendientes de revisar/.test(heroTitle(h2))),
     JSON.stringify({ pending: heroPending(h2), state: heroState(h2), title: heroTitle(h2) }));
   ok('10.11 el ledger, el Core y la Memoria financiera quedan INTACTOS',
     (() => { const coreBefore = run('_aurixIntelligenceCore({}).ledger.facts.length', c1);

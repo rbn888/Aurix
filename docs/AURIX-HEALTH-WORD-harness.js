@@ -8,10 +8,12 @@ console.log('AURIX-HEALTH-WORD — v875 · P0-08\n');
 ok('a el tramo 40–60 (ámbar) se llama «Mejorable» / «Could improve»', /intel_h_v_stable:      'Mejorable'/.test(src) && /intel_h_v_stable:      'Could improve'/.test(src));
 ok('b mismos tramos fijos (mismo número ⇒ misma palabra)', /_AURIX_INTEL_HEALTH_BANDS = Object\.freeze\(\{ few: 40, spread: 60 \}\)/.test(src));
 ok('c el color sale de los mismos cortes: 40–60 es ámbar', /s >= 40 \? 'amber'/.test(src));
-ok('d el chip del Panel lee la MISMA palabra (owner único)', /h2 = \(typeof _intccHealthScore === 'function'\) \? _intccHealthScore\(snap\) : null;/.test(src) && /t\('teaserHealthState'\)\(h2\.label\)/.test(src));
+ok('d el chip del Panel lee la MISMA palabra (owner único)', /h2 = \(typeof _intccHealthScore === 'function'\) \? _intccHealthScore\(snap\) : null;/.test(src) && /_aurixRepartoChip\(h2\)/.test(src) && /if \(label && t\('intel_h_v_' \+ k\) === label\) return t\('rep_v_' \+ k\);/.test(src));   // 17M · P04: misma palabra, dicha como reparto
 // RE-DECIDIDO (Salud V3, 23-12): la etiqueta de dos inversiones ya no es una frase («Todo depende de
 // dos posiciones») sino una palabra («Dos inversiones»), así que vuelve a llevar «Salud:» delante.
-ok('f V3 · «Dos inversiones» lleva «Salud:» como las demás palabras', /\? t\('teaserHealthState'\)\(h2\.label\)   \/\/ SALUD V3/.test(src) && !/h2\.band === 'two_positions' \? h2\.label/.test(src));
+// RE-DECIDIDO (17M · P04, 29-12): el chip dice el REPARTO («Reparto mejorable»); «Dos inversiones» ya es un
+// hecho completo y va sin prefijo, por el mismo owner para todas las bandas.
+ok('f 17M · un único owner del chip para todas las bandas', /\? _aurixRepartoChip\(h2\)   \/\/ 17M · P04/.test(src) && !/h2\.band === 'two_positions' \? h2\.label/.test(src));
 ok('e ya no queda «Estable» como palabra de Salud', !/intel_h_v_\w+:\s+'Estable'/.test(src));
 console.log('\n' + (fail ? 'FAIL' : 'PASS') + ' — ' + pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);

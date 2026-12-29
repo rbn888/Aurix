@@ -6281,7 +6281,7 @@ const T = {
     // «requiere revisión», que es lo que el usuario entiende.
     intel_now_novelty:     'Hay una novedad en tu patrimonio',
     intel_sub_review:      n => `${n} ${n === 1 ? 'cambio merece' : 'cambios merecen'} revisión.`,
-    intel_now_reviewed:    'Todo revisado',
+    intel_now_reviewed:    'Sin cambios pendientes de revisar',   // 17M · P04: avisos, no «hemos revisado tu riesgo»
     intel_sub_reviewed:    'No tienes cambios pendientes. Aurix seguirá observando la evolución de tu patrimonio.',
     // ── CHECKPOINT A · UNA SOLA REFERENCIA, Y QUE SEA VERIFICABLE ─────────
     // El titular decía «desde tu última visita» y el subtítulo «con la última
@@ -6415,7 +6415,7 @@ const T = {
     // nada más: es un indicador de reparto, no un diagnóstico integral.
     intv17_health_metric: 'Reparto del peso entre posiciones',
     intv16_health_scope: 'mide cómo se reparte el peso entre tus posiciones; no es una nota a tus decisiones ni una medida de riesgo',
-    intv16_health_aria: (v, scope) => `Salud ${v}\u202f%. Esta cifra ${scope}.`,
+    intv16_health_aria: (v, scope) => `Salud: ${v} de 100. Esta cifra ${scope}.`,   // 17M · P04: la unidad del «/100» visible
     intcc_health_suffix:  '/ 100',
     intcc_band_excellent: 'Excelente',
     intcc_band_good:      'Buena',
@@ -9414,6 +9414,13 @@ const T = {
     // AURIX-WORKSPACE-TEASER-POLISH-1: natural one-word-ish health states for
     // the dashboard teaser line (display only; Health Score logic unchanged).
     teaserHealthState:           l => `Salud: ${l}`,
+    // 17M · P04 — el chip del Panel habla del REPARTO (texto de Marketing: «Reparto mejorable»).
+    rep_v_weak:                  'Reparto débil',
+    rep_v_watch:                 'Reparto a vigilar',
+    rep_v_stable:                'Reparto mejorable',
+    rep_v_balanced:              'Reparto equilibrado',
+    rep_v_solid:                 'Reparto sólido',
+    rep_v_excellent:             'Reparto excelente',
     teaserHealthSolid:           'Salud sólida',
     teaserHealthModerate:        'Riesgo moderado',
     teaserHealthElevated:        'Riesgo elevado',
@@ -10478,7 +10485,7 @@ const T = {
     intel_see_history:     n => `${n} ${n === 1 ? 'change already reviewed' : 'changes already reviewed'} · See the history ↓`,
     intel_now_novelty:     'There is something new in your wealth',
     intel_sub_review:      n => `${n} ${n === 1 ? 'change deserves a review' : 'changes deserve a review'}.`,
-    intel_now_reviewed:    'All reviewed',
+    intel_now_reviewed:    'Nothing pending review',
     intel_sub_reviewed:    'You have no pending changes. Aurix will keep watching how your wealth evolves.',
     intel_now_no_news:     'No significant news',
     intel_sub_no_news:     'All calm. If anything important changes, you\'ll see it here first.',
@@ -10577,7 +10584,7 @@ const T = {
     intcc_health_help:    'Measures how weight is spread across your positions; it is not a risk rating.',
     intv17_health_metric: 'Weight spread across positions',
     intv16_health_scope: 'measures how weight is spread across your positions; it is not a grade on your decisions nor a measure of risk',
-    intv16_health_aria: (v, scope) => `Health ${v}%. This figure ${scope}.`,
+    intv16_health_aria: (v, scope) => `Health: ${v} out of 100. This figure ${scope}.`,
     intcc_health_suffix:  '/ 100',
     intcc_band_excellent: 'Excellent',
     intcc_band_good:      'Good',
@@ -13152,6 +13159,12 @@ const T = {
     compositionClose:            'Close',
     compositionCenterSub:        'Portfolio',
     teaserHealthState:           l => `Health: ${l}`,
+    rep_v_weak:                  'Breakdown is weak',
+    rep_v_watch:                 'Breakdown worth watching',
+    rep_v_stable:                'Breakdown could improve',
+    rep_v_balanced:              'Balanced breakdown',
+    rep_v_solid:                 'Solid breakdown',
+    rep_v_excellent:             'Excellent breakdown',
     teaserHealthSolid:           'Solid health',
     teaserHealthModerate:        'Moderate risk',
     teaserHealthElevated:        'Elevated risk',
@@ -100258,6 +100271,16 @@ function _aurixEmptyGuideSync() {
 }
 
 let _aurixSignalWaitArmed = false;
+// 17M · P04 — la palabra de Salud (misma banda, mismo owner que Intelligence) dicha como REPARTO, que es lo
+// que mide: «Mejorable» ⇒ «Reparto mejorable». Un estado que ya es un hecho completo («Dos inversiones»,
+// «Todo en liquidez») va solo, sin prefijo. Sólo cambia el texto: ninguna banda ni umbral.
+function _aurixRepartoChip(h2) {
+  const label = String((h2 && h2.label) || '');
+  for (const k of ['weak', 'watch', 'stable', 'balanced', 'solid', 'excellent']) {
+    if (label && t('intel_h_v_' + k) === label) return t('rep_v_' + k);
+  }
+  return label;
+}
 function renderAurixSignal() {
   const sec = document.getElementById('aurixSignal');
   if (!sec) return;
@@ -100305,7 +100328,7 @@ function renderAurixSignal() {
   // v884 · «Todo depende de dos posiciones» ya es una frase completa: con «Salud:» delante parecía
   // que «Salud» formaba parte de ella. Va sola. Las palabras sueltas («Equilibrada»…) conservan el rótulo.
   const state = (h2 && h2.band !== 'empty' && h2.band !== 'no_positions' && h2.label)
-    ? t('teaserHealthState')(h2.label)   // SALUD V3 · «Dos inversiones» ya no es una frase completa
+    ? _aurixRepartoChip(h2)   // 17M · P04: «Reparto mejorable»; un hecho que ya es frase va solo
     : (t('healthScoreEmpty') || '—');
 
   const msgEl = document.getElementById('aurixSignalMsg');

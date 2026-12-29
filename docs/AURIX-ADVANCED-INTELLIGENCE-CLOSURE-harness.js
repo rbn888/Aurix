@@ -833,7 +833,7 @@ console.log('\n§7 · hero · titular, revisiones y orden');
       // bandas son POSITIVAS—; lo que se certifica es la coherencia con Salud positiva.
       return (band === 'weight_spread' || band === 'weight_uneven')
         && !/requiere atención/i.test(t0)
-        && /Hay una novedad|Todo revisado|Sin novedades|equilibrio/i.test(t0); })(),
+        && /Hay una novedad|Todo revisado|Sin cambios pendientes de revisar|Sin novedades|equilibrio/i.test(t0); })(),
     JSON.stringify({ band: num(render(CUENTA_B).html, /data-health-state="([^"]*)"/),
       title: num(render(CUENTA_B).html, /class="intcc-hero-title">([^<]*)</) }));
   ok('7.2d el titular de la bandeja lee el estado COHERENTE, no el crudo del motor',
