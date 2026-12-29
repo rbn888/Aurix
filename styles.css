@@ -35583,3 +35583,16 @@ body.aurix-skeleton #totalValue.skeleton::after { display: none; }   /* una sola
 #compositionOverlay .aurix-composition-tip { position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%); pointer-events: none; }
 #compositionOverlay .aurix-composition-body { position: relative; }
 #compositionOverlay .acl-assets li { background: none; padding: 0; border-radius: 0; }
+
+/* ══ 17M · PULSO EN REPOSO ══════════════════════════════════════════════════════════════════════════════
+   Auditoría 17: «el pulso animado compite con los avisos cuando no hay nada pendiente». Con nada pendiente el
+   latido se oculta y el halo queda quieto (los anillos siguen girando despacio: el orbe no parece apagado);
+   con avisos vuelve el pulso. Con movimiento reducido no se anima nada del titular. */
+.intcc-hero[data-review-pending="0"] .intcc-orb-ecg path { animation: none; opacity: 0; }
+.intcc-hero[data-review-pending="0"] .intcc-orb-glow,
+.intcc-hero[data-review-pending="0"] .intcc-orb-core { animation: none; }
+@media (prefers-reduced-motion: reduce) {
+  .intcc-orb-glow, .intcc-orb-ring, .intcc-orb-core, .intcc-orb-ecg path,
+  .aurix-intv21 .intcc-hero::after, .aurix-intv21 .intcc-m-hero::after, .aurix-intv21 .intcc-m-health::after,
+  .aurix-intv21 .intcc-card-title::before { animation: none !important; }
+}
