@@ -53,16 +53,16 @@ function brokeresHtml(ctaUrl) {
 ${fieldsets}
 <template data-fila>${filaHtml('', 0, ['', ''])}</template>
 <div class="actions bk-acciones"><button type="button" class="bk-vaciar" data-vaciar hidden>Vaciar todo</button><button type="button" class="bk-imprimir" data-imprimir hidden>Imprimir resumen</button></div>
-<p class="small" data-sin-js>Activa JavaScript para añadir o quitar posiciones y recalcular.</p></div>
+<p class="small" data-sin-js>Activa JavaScript para añadir o quitar posiciones y recalcular.</p>
+<details class="mas bk-revisar"><summary>Cómo revisar dos extractos</summary>
+<p>Comprueba que ambos extractos sean de la misma fecha y correspondan a la misma clase. Si mantienes 12,50 unidades en una cuenta y 7,75 en otra, tienes 20,25. Si las has trasladado de una cuenta a otra, revisa que el saldo de origen ya refleje la salida.</p>
+<p class="small">Método: se suman unidades del mismo identificador a una fecha de corte común. Límites: no convierte divisas, no suma importes y no detecta traspasos por sí sola.</p></details></div>
 <div class="salida" aria-live="polite" aria-atomic="true"><p class="paso"><span>2</span>Posiciones reunidas</p>
 <p class="small supuestos">Supuestos: saldos en unidades (no en dinero) de las dos cuentas a la misma fecha de corte. Se suman las unidades del mismo identificador; no se convierten divisas ni se suman importes, y no se elimina nada: cada coincidencia se marca para que decidas si son dos compras o la misma posición contada dos veces.</p>
 <div class="res"><div data-res>${tablaHtml(r, nombres)}</div><p role="status"></p>
 <a data-cta="resultado" class="micro" href="${esc(ctaUrl)}">Abrir mi cartera en Aurix <span aria-hidden="true">→</span></a>
 <p class="small">Para importar después tus archivos, sigue los pasos de <a href="#importar">cómo importar un Excel o CSV</a>.</p>
 <p class="small">Los datos se procesan en este dispositivo y no se envían a Aurix. No escribas números de cuenta.</p></div></div>
-<details class="mas bk-revisar"><summary>Cómo revisar dos extractos</summary>
-<p>Comprueba que ambos extractos sean de la misma fecha y correspondan a la misma clase. Si mantienes 12,50 unidades en una cuenta y 7,75 en otra, tienes 20,25. Si las has trasladado de una cuenta a otra, revisa que el saldo de origen ya refleje la salida.</p>
-<p class="small">Método: se suman unidades del mismo identificador a una fecha de corte común. Límites: no convierte divisas, no suma importes y no detecta traspasos por sí sola.</p></details>
 </section>`;
 }
 
