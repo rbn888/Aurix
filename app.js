@@ -8022,6 +8022,7 @@ const T = {
     wsmse_s_goal_far:     'más de 100 años',
     wsmse_k_goal_done:    'Meta alcanzada',
     wsmse_s_goal_nopace:  'sin ritmo de ahorro',
+    wsmse_v_goal_nodata:  'sin dato',
     wsmse_k_goal:         'Progreso',
     wsmse2_docs_n:      '{n} documentos',
     wsmse2_on_dash:     'En el Panel',
@@ -11904,6 +11905,7 @@ const T = {
     wsmse_s_goal_far:     'over 100 years',
     wsmse_k_goal_done:    'Goal reached',
     wsmse_s_goal_nopace:  'no saving pace',
+    wsmse_v_goal_nodata:  'no data',
     wsmse_k_goal:         'Progress',
     wsmse2_docs_n:      '{n} documents',
     wsmse2_on_dash:     'On Dashboard',
@@ -29345,7 +29347,11 @@ function _wsMseKpi(docs) {
       if (!g) return null;
       // Un objetivo ligado al patrimonio deriva su progreso del saldo: con cantidades ocultas, nada.
       if (g.mode === 'sync' && (typeof _aurixPrivOn === 'function') && _aurixPrivOn()) return null;
-      const r = calculateGoalProgress(g, g.mode === 'sync' ? _ws4Real().wealth : null);
+      // Ligado al patrimonio y sin un patrimonio LEÍDO (con la lectura real apagada `_ws4Real` da
+      // 0): el progreso sería un «0 %» inventado. Se dice «sin dato» (revisión financiera, 17M).
+      const real = g.mode === 'sync' ? _ws4Real() : null;
+      if (real && !real.hasReal) return { k: t('wsmse_k_goal'), v: t('wsmse_v_goal_nodata') };
+      const r = calculateGoalProgress(g, real ? real.wealth : null);
       if (!r || r.state === 'no-data' || r.state === 'needs-rate') return null;
       // El 100 % es de la meta alcanzada y de nadie más (revisión financiera, 17M).
       const v = (r.state === 'reached' ? 100 : Math.min(99, Math.round(Number(r.pct) || 0))) + ' %';

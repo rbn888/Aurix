@@ -305,7 +305,7 @@ function lazy(L) {
 }
 
 // ── F · revisión financiera de Marketing (30-12): la tarjeta de Objetivos ─────
-console.log('\nF · Objetivos: ni un 100 % sin meta alcanzada');
+console.log('\nF · Objetivos: ni un 100 % sin meta alcanzada ni un 0 % de un patrimonio que no se leyó');
 {
   const X = lazy('es'), R = e => X.run(e);
   const g = R(`calculateGoalProgress({ target: 10000, current: 9960, monthly: 100, mode: 'manual' }, null)`);
@@ -318,8 +318,13 @@ console.log('\nF · Objetivos: ni un 100 % sin meta alcanzada');
 ['es', 'en'].forEach(L => {
   let k = eSandbox(L, [{ id: 'g', kind: 'goal', mode: 'manual', __r: { state: 'no-date', pct: 99.6, months: 1 } }]);
   ok(`F.${L}.4 Tarjeta: 99,6 % se publica 99 %, nunca 100 % ni «meta alcanzada»`, k && k.v === '99 %' && k.k === T[L].wsmse_k_goal, JSON.stringify(k));
+  k = eSandbox(L, [{ id: 'g', kind: 'goal', mode: 'sync', __r: { state: 'no-date', pct: 0, months: 40 } }], { real: { wealth: 0, hasReal: false } });
+  ok(`F.${L}.5 Objetivo ligado al patrimonio sin patrimonio leído: «sin dato», ni un 0 % ni un plazo`, k && k.v === T[L].wsmse_v_goal_nodata && !/\d/.test(k.v + (k.sub || '')) && !k.sub, JSON.stringify(k));
+  k = eSandbox(L, [{ id: 'g', kind: 'goal', mode: 'sync', __r: { state: 'no-date', pct: 30, months: 12 } }], { real: { wealth: 3000, hasReal: true } });
+  ok(`F.${L}.6 Objetivo ligado al patrimonio con patrimonio leído: su progreso`, k && k.v === '30 %', JSON.stringify(k));
   k = eSandbox(L, [{ id: 'g', kind: 'goal', mode: 'manual', __r: { state: 'no-date', pct: 0, months: 10 } }]);
   ok(`F.${L}.7 Objetivo manual sin ahorrar aún: un 0 % declarado sí es un dato`, k && k.v === '0 %', JSON.stringify(k));
+  ok(`F.${L}.8 «sin dato» existe en el diccionario y es corto (cabe en la línea de la tarjeta)`, typeof T[L].wsmse_v_goal_nodata === 'string' && T[L].wsmse_v_goal_nodata.length <= 24, T[L].wsmse_v_goal_nodata);
 });
 
 console.log('\n' + (fail ? 'FAIL' : 'PASS') + ' — ' + pass + ' passed, ' + fail + ' failed');
