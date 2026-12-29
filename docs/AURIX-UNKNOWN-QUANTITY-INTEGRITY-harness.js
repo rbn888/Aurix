@@ -534,7 +534,11 @@ console.log('\n26–30 · Chart, Performance, Reader, Preview and User Health:')
     // estado se persistiera) exige cantidad CANÓNICA cero: una cantidad desconocida no es
     // un cero y no puede cerrar una posición. Lo pidió la revisión financiera. Gate propio:
     // docs/AURIX-COHERENCE-PREMIUM-harness.js §1.4b-1.4c.
-    '_aurixHoldingIsClosed'];
+    '_aurixHoldingIsClosed',
+    // 17M · P05 — la lista de activos de la ventana de reparto usa la MISMA cantidad utilizable que el
+    // reparto y el total (revisión financiera 29-12): si no, la sublista sumaría más que su categoría.
+    // Gate propio: docs/AURIX-A17M-P05-BREAKDOWN-harness.js.
+    '_aurixCompositionAssets'];
   ok('30.3 the quantity rule is used ONLY where this SPEC declares it',
     (app.match(/_aurixUsableQuantity\(/g) || []).length === DECLARED_CALL_SITES.length + 2   // +1 definicion, +1 recomputeDerivedFinancialState
     && DECLARED_CALL_SITES.every(n => /_aurixUsableQuantity\(/.test(fnSrc(n)))

@@ -6281,7 +6281,7 @@ const T = {
     // «requiere revisión», que es lo que el usuario entiende.
     intel_now_novelty:     'Hay una novedad en tu patrimonio',
     intel_sub_review:      n => `${n} ${n === 1 ? 'cambio merece' : 'cambios merecen'} revisión.`,
-    intel_now_reviewed:    'Todo revisado',
+    intel_now_reviewed:    'Sin cambios pendientes de revisar',   // 17M · P04: avisos, no «hemos revisado tu riesgo»
     intel_sub_reviewed:    'No tienes cambios pendientes. Aurix seguirá observando la evolución de tu patrimonio.',
     // ── CHECKPOINT A · UNA SOLA REFERENCIA, Y QUE SEA VERIFICABLE ─────────
     // El titular decía «desde tu última visita» y el subtítulo «con la última
@@ -6415,7 +6415,7 @@ const T = {
     // nada más: es un indicador de reparto, no un diagnóstico integral.
     intv17_health_metric: 'Reparto del peso entre posiciones',
     intv16_health_scope: 'mide cómo se reparte el peso entre tus posiciones; no es una nota a tus decisiones ni una medida de riesgo',
-    intv16_health_aria: (v, scope) => `Salud ${v}\u202f%. Esta cifra ${scope}.`,
+    intv16_health_aria: (v, scope) => `Salud: ${v} de 100. Esta cifra ${scope}.`,   // 17M · P04: la unidad del «/100» visible
     intcc_health_suffix:  '/ 100',
     intcc_band_excellent: 'Excelente',
     intcc_band_good:      'Buena',
@@ -6637,6 +6637,7 @@ const T = {
     intv22_pos_unit: 'posiciones iguales',
     intv22_plot_aria: 'Usa las flechas para recorrer las observaciones.',
     intv22_obs_note: n => `${n} observaciones registradas`,
+    intv17_cov: (a, b, n) => `Del ${a} al ${b} · ${n} observaciones`, intv17_ago_on: d => `el ${d}`,
     intv22_tip_obs: 'observación registrada',
     intv22_note_top: 'El porcentaje es el peso de la inversión que lideraba tu cartera en cada observación.', intv22_note_return: '',
     intv22_note_liquidity: 'Mide el peso de la liquidez dentro de tu cartera. Que suba o baje no es bueno ni malo por sí mismo.',
@@ -6736,9 +6737,9 @@ const T = {
     intv3_tag_class2: (a, b, p) => `${a} y ${b}: ${p}`,
     intv3_tag_driver: n => `${n}, principal movimiento de tu cartera en 24 h`,
     intv51_tag_quote: (n, p, per) => `${n}: ${p} · ${per}`, intv51_p_24h: '24 h', intv51_p_session: 'última sesión',
-    intv51_today_weight: p => `${p} de tu cartera.`,
+    intv51_today_weight: p => `Peso actual: ${p} de tu cartera.`,   // 17M · P06
     intv944_today_money: m => `Con tu posición actual, equivale a ≈ ${m}.`,
-    intv51_today_weight_tiny: 'Menos del 0,1\u202f% de tu cartera.',
+    intv51_today_weight_tiny: 'Peso actual: menos del 0,1\u202f% de tu cartera.',
     intv3_tag_quote: n => `Cotización de ${n}`,
     intv3_tag_liq_up: w => `Más peso en liquidez ${w}`,
     intv3_tag_liq_down: w => `Menos peso en liquidez ${w}`,
@@ -6767,7 +6768,7 @@ const T = {
     intv21_evo_note_diversification: 'A cuántas posiciones del mismo peso equivale tu reparto en cada fecha registrada.',
     intv21_evo_aria: (m, d0, v0, d1, v1) => `${m}: ${v0} el ${d0} y ${v1} el ${d1}. Usa las flechas para recorrer los puntos.`,
     intv21_mv_title: 'Qué movió tu patrimonio',
-    intv21_mv_period: (w, a, b) => `${w} · ${a} – ${b}`,
+    intv21_mv_period: (w, a, b) => `${w} · ${a} – ${b} · contribución al resultado`,   // 17M · P06
     intv21_mv_up: 'Impulsaron el resultado',
     intv21_mv_down: 'Lo frenaron',
     intv21_mv_foot: 'Contribución al resultado en puntos porcentuales, sin aportaciones ni retiradas. No es la subida del activo.',
@@ -9409,11 +9410,28 @@ const T = {
     signalHealthCta:             'Ver análisis',
     compositionTitle:            'Composición de cartera',
     compositionOpen:             'Ver composición de cartera',
+    // 17M · P05 — ventana de reparto (textos de Marketing).
+    compositionView:             'Ver reparto',
+    compositionDenom:            '% de la cartera',
+    compScn2:                    (a, b, x) => `Si ${a} y ${b} bajaran un 10\u202f% y el resto no cambiara, tu cartera bajaría un ${x}.`,
+    compScn1:                    (a, x) => `Si ${a} bajara un 10\u202f% y el resto no cambiara, tu cartera bajaría un ${x}.`,
+    compScnNote:                 'Es una simulación con tus pesos de hoy, no una previsión.',
+    compFreeQ:                   '¿Cuánto bajaría tu cartera si tus dos mayores categorías cayeran un 10\u202f%?',
+    compFreeQ1:                  '¿Cuánto bajaría tu cartera si tu mayor categoría cayera un 10\u202f%?',
+    compFreeCta:                 'Ver Premium',
+    compOutside:                 n => `${n}: fuera del total de la cartera`,
     compositionClose:            'Cerrar',
     compositionCenterSub:        'Cartera',
     // AURIX-WORKSPACE-TEASER-POLISH-1: natural one-word-ish health states for
     // the dashboard teaser line (display only; Health Score logic unchanged).
     teaserHealthState:           l => `Salud: ${l}`,
+    // 17M · P04 — el chip del Panel habla del REPARTO (texto de Marketing: «Reparto mejorable»).
+    rep_v_weak:                  'Reparto muy concentrado',   // 17M · Marketing, 30-12
+    rep_v_watch:                 'Reparto concentrado',
+    rep_v_stable:                'Reparto mejorable',
+    rep_v_balanced:              'Reparto equilibrado',
+    rep_v_solid:                 'Reparto sólido',
+    rep_v_excellent:             'Reparto excelente',
     teaserHealthSolid:           'Salud sólida',
     teaserHealthModerate:        'Riesgo moderado',
     teaserHealthElevated:        'Riesgo elevado',
@@ -10478,7 +10496,7 @@ const T = {
     intel_see_history:     n => `${n} ${n === 1 ? 'change already reviewed' : 'changes already reviewed'} · See the history ↓`,
     intel_now_novelty:     'There is something new in your wealth',
     intel_sub_review:      n => `${n} ${n === 1 ? 'change deserves a review' : 'changes deserve a review'}.`,
-    intel_now_reviewed:    'All reviewed',
+    intel_now_reviewed:    'Nothing pending review',
     intel_sub_reviewed:    'You have no pending changes. Aurix will keep watching how your wealth evolves.',
     intel_now_no_news:     'No significant news',
     intel_sub_no_news:     'All calm. If anything important changes, you\'ll see it here first.',
@@ -10577,7 +10595,7 @@ const T = {
     intcc_health_help:    'Measures how weight is spread across your positions; it is not a risk rating.',
     intv17_health_metric: 'Weight spread across positions',
     intv16_health_scope: 'measures how weight is spread across your positions; it is not a grade on your decisions nor a measure of risk',
-    intv16_health_aria: (v, scope) => `Health ${v}%. This figure ${scope}.`,
+    intv16_health_aria: (v, scope) => `Health: ${v} out of 100. This figure ${scope}.`,
     intcc_health_suffix:  '/ 100',
     intcc_band_excellent: 'Excellent',
     intcc_band_good:      'Good',
@@ -10752,6 +10770,7 @@ const T = {
     intv22_pos_unit: 'equal positions',
     intv22_plot_aria: 'Use the arrow keys to move between observations.',
     intv22_obs_note: n => `${n} recorded observations`,
+    intv17_cov: (a, b, n) => `${a} to ${b} · ${n} observations`, intv17_ago_on: d => `on ${d}`,
     intv22_tip_obs: 'recorded observation',
     intv22_note_top: 'The percentage is the weight of the investment that led your portfolio at each observation.', intv22_note_return: '',
     intv22_note_liquidity: 'It measures the weight of cash within your portfolio. Going up or down is neither good nor bad in itself.',
@@ -10851,9 +10870,9 @@ const T = {
     intv3_tag_class2: (a, b, p) => `${a} and ${b}: ${p}`,
     intv3_tag_driver: n => `${n}, your portfolio's main move in 24 h`,
     intv51_tag_quote: (n, p, per) => `${n}: ${p} · ${per}`, intv51_p_24h: '24 h', intv51_p_session: 'last session',
-    intv51_today_weight: p => `${p} of your portfolio.`,
+    intv51_today_weight: p => `Current weight: ${p} of your portfolio.`,
     intv944_today_money: m => `On your current holding, that's ≈ ${m}.`,
-    intv51_today_weight_tiny: 'Less than 0.1% of your portfolio.',
+    intv51_today_weight_tiny: 'Current weight: less than 0.1% of your portfolio.',
     intv3_tag_quote: n => `${n} price`,
     intv3_tag_liq_up: w => `More weight in cash ${w}`,
     intv3_tag_liq_down: w => `Less weight in cash ${w}`,
@@ -10882,7 +10901,7 @@ const T = {
     intv21_evo_note_diversification: 'How many equal-weight positions your spread amounts to on each recorded date.',
     intv21_evo_aria: (m, d0, v0, d1, v1) => `${m}: ${v0} on ${d0} and ${v1} on ${d1}. Use the arrow keys to move between points.`,
     intv21_mv_title: 'What moved your wealth',
-    intv21_mv_period: (w, a, b) => `${w} · ${a} – ${b}`,
+    intv21_mv_period: (w, a, b) => `${w} · ${a} – ${b} · contribution to the result`,
     intv21_mv_up: 'Lifted the result',
     intv21_mv_down: 'Held it back',
     intv21_mv_foot: 'Contribution to the result in percentage points, excluding contributions and withdrawals. Not the asset\'s own rise.',
@@ -13149,9 +13168,24 @@ const T = {
     signalHealthCta:             'View analysis',
     compositionTitle:            'Portfolio composition',
     compositionOpen:             'View portfolio composition',
+    compositionView:             'View breakdown',
+    compositionDenom:            '% of portfolio',
+    compScn2:                    (a, b, x) => `If ${a} and ${b} fell 10% and the rest stayed the same, your portfolio would fall ${x}.`,
+    compScn1:                    (a, x) => `If ${a} fell 10% and the rest stayed the same, your portfolio would fall ${x}.`,
+    compScnNote:                 'A simulation with today’s weights, not a forecast.',
+    compFreeQ:                   'How much would your portfolio fall if your two largest categories dropped 10%?',
+    compFreeQ1:                  'How much would your portfolio fall if your largest category dropped 10%?',
+    compFreeCta:                 'See Premium',
+    compOutside:                 n => `${n}: outside the portfolio total`,
     compositionClose:            'Close',
     compositionCenterSub:        'Portfolio',
     teaserHealthState:           l => `Health: ${l}`,
+    rep_v_weak:                  'Very concentrated breakdown',   // 17M · Marketing, 30-12
+    rep_v_watch:                 'Concentrated breakdown',
+    rep_v_stable:                'Breakdown could improve',
+    rep_v_balanced:              'Balanced breakdown',
+    rep_v_solid:                 'Solid breakdown',
+    rep_v_excellent:             'Excellent breakdown',
     teaserHealthSolid:           'Solid health',
     teaserHealthModerate:        'Moderate risk',
     teaserHealthElevated:        'Elevated risk',
@@ -37927,15 +37961,71 @@ let _aurixCompositionOpener = null, _aurixCompositionInit = false, _aurixMiniDon
 // Real composition entries (incl. real estate), share computed over the displayed total. Carries
 // valueBase (for the tooltip's monetary figure). Always derived from the real portfolio.
 function _aurixCompositionEntries() {
+  // 17M · P05 — los MISMOS % que las tarjetas («Participación») y el resto de la app: denominador = tu cartera
+  // (`getInvestableDistribution`, sin inmuebles, que se nombran aparte). Antes la ventana dividía también por el
+  // inmueble y la misma categoría decía un % distinto aquí que en su tarjeta. Una posición diminuta NO se
+  // descarta (antes `pct > 0.05`): se publica «<0,1 %».
   let dist = null;
-  try { dist = (typeof getInvestableDistribution === 'function') ? getInvestableDistribution({ includeNonInvestable: true }) : null; } catch (_) { dist = null; }
+  try { dist = (typeof getInvestableDistribution === 'function') ? getInvestableDistribution() : null; } catch (_) { dist = null; }
   if (!Array.isArray(dist) || !dist.length) return [];
-  const total = dist.reduce((s, d) => s + (Number(d.valueBase) || 0), 0);
+  const inv = dist.filter(d => !d.nonInvestable);
+  const total = inv.reduce((s, d) => s + (Number(d.valueBase) || 0), 0);
   if (!(total > 0)) return [];
-  return dist.map(d => {
+  return inv.map(d => {
     const meta = (typeof TYPE_META !== 'undefined' && TYPE_META[d.type]) || { label: d.type, color: '#6b7280' };
     return { type: d.type, label: meta.label || d.type, color: meta.color || '#6b7280', valueBase: (Number(d.valueBase) || 0), pct: (Number(d.valueBase) || 0) / total * 100 };
-  }).filter(e => e.pct > 0.05).sort((a, b) => b.pct - a.pct);
+  }).filter(e => e.pct > 0).sort((a, b) => b.pct - a.pct);
+}
+// Lo que tienes y NO cuenta en el total de la cartera (inmuebles): se nombra, sin %.
+function _aurixCompositionOutside() {
+  let dist = null;
+  try { dist = (typeof getInvestableDistribution === 'function') ? getInvestableDistribution({ includeNonInvestable: true }) : null; } catch (_) { dist = null; }
+  return (Array.isArray(dist) ? dist : []).filter(d => d && d.nonInvestable && Number(d.valueBase) > 0).map(d => {
+    const meta = (typeof TYPE_META !== 'undefined' && TYPE_META[d.type]) || { label: d.type };
+    return { type: d.type, label: meta.label || d.type };
+  });
+}
+// Un decimal y cifras tabulares; un peso positivo que redondearía a 0,0 se dice «<0,1 %».
+function _aurixCompPct(p) {
+  const v = Number(p) || 0;
+  if (v > 0 && v < 0.05) return (typeof lang !== 'undefined' && lang === 'en') ? '<0.1%' : '<0,1\u202f%';
+  return (typeof _aurixPct1 === 'function') ? _aurixPct1(v) : v.toFixed(1) + '%';
+}
+// PREMIUM · «Si A y B bajaran un 10 % y el resto no cambiara…»: las dos mayores categorías que se mueven con
+// el mercado (la liquidez no «cae»), pesos originales, efecto = Σ peso × 10 %. Nunca una probabilidad de
+// pérdida. Con dos categorías que son TODA la cartera la frase sería trivial (bajaría un 10 %): se usa la
+// mayor. Sólo con la valoración completa.
+function _aurixCompositionScenario(entries) {
+  try {
+    const val = (typeof _aurixAssessValuationCompleteness === 'function') ? _aurixAssessValuationCompleteness() : null;
+    if (!val || !val.complete) return null;
+    const mk = (entries || []).filter(e => e && e.type !== 'cash' && e.type !== 'liquidity' && e.pct > 0);
+    if (!mk.length) return null;
+    let pick = mk.slice(0, 2);
+    if (pick.length === 2 && pick[0].pct + pick[1].pct >= 99.95) pick = pick.slice(0, 1);
+    const w = pick.reduce((t, e) => t + e.pct, 0);
+    if (!(w > 0) || w >= 99.95) return null;
+    return { names: pick.map(e => e.label), pct: w * 0.10 };
+  } catch (_) { return null; }
+}
+// La lectura de la ventana según el plan, con el control de acceso EXISTENTE (`hasAurixPremiumAccess`):
+// Free no recibe el análisis (ni una cifra en el DOM); plan sin resolver ⇒ nada (ni lectura ni venta).
+function _aurixCompositionReadHtml(entries) {
+  try {
+    if (typeof _aurixEntLoaded === 'function' && !_aurixEntLoaded()) return '';
+    const esc = (typeof escHtml === 'function') ? escHtml : (x => String(x));
+    // REVIEW: Free y Premium salen de la MISMA función — Free sólo ve la pregunta que Premium sabe
+    // contestar, con su mismo número de categorías (el escenario no llega al DOM de Free: sólo cuántas).
+    const sc = _aurixCompositionScenario(entries);
+    if (!sc) return '';
+    if (!(typeof hasAurixPremiumAccess === 'function' && hasAurixPremiumAccess())) {
+      return `<p class="acr-q">${esc(t(sc.names.length >= 2 ? 'compFreeQ' : 'compFreeQ1'))}</p>`
+        + `<button type="button" class="acr-cta" data-comp-premium>${esc(t('compFreeCta'))}</button>`;
+    }
+    const x = _aurixCompPct(sc.pct);
+    const txt = sc.names.length === 2 ? t('compScn2')(sc.names[0], sc.names[1], x) : t('compScn1')(sc.names[0], x);
+    return `<p class="acr-scn" data-comp-scn="${esc(String(+sc.pct.toFixed(4)))}">${esc(txt)}</p><p class="acr-note">${esc(t('compScnNote'))}</p>`;
+  } catch (_) { return ''; }
 }
 // Segmented ring as <circle> strings (pathLength=100 ⇒ dasharray in % units). `gap` (% units)
 // leaves a clean separation between segments. Real % share is preserved (gap is purely visual:
@@ -37977,20 +38067,51 @@ function _aurixDonutRevealSVG(entries, r, cx, cy, w, gap, opts) {
   } else { inner += segs; }
   return inner;
 }
+// 17M · P05 — selección ESTABLE: el cursor previsualiza; clic, toque o Intro fija (y despliega sus activos);
+// repetir la quita. La selección no se pierde porque el cursor caiga en otro sector al cambiar la altura.
+let _aurixCompSel = null;
+function _aurixCompositionCenter(idx) {
+  const c = document.querySelector('#compositionChart .aurix-composition-center'); if (!c) return;
+  const list = _aurixModalEntries || [];
+  const selIdx = list.findIndex(e => e.type === _aurixCompSel);
+  const e = list[(idx != null && idx >= 0) ? idx : (selIdx >= 0 ? selIdx : 0)];
+  if (!e) return;
+  const esc = (typeof escHtml === 'function') ? escHtml : (x => String(x));
+  c.innerHTML = '<span class="aurix-composition-center-val">' + esc(_aurixCompPct(e.pct)) + '</span><span class="aurix-composition-center-sub">' + esc(e.label) + '</span>';
+}
+function _aurixCompositionSelect(type) {
+  _aurixCompSel = (_aurixCompSel === type) ? null : type;
+  const keep = document.activeElement && document.activeElement.getAttribute && document.activeElement.getAttribute('data-type');
+  renderCompositionModalDonut(true);
+  if (keep) { try { const b = document.querySelector('#compositionLegend .acl-row[data-type="' + keep + '"]'); if (b) b.focus(); } catch (_) {} }
+}
+// Activos de la categoría elegida, con su peso sobre la MISMA cartera (sólo %).
+function _aurixCompositionAssets(type) {
+  try {
+    const tot = (typeof investableValueUSD === 'function') ? Number(investableValueUSD()) : NaN;
+    if (!(tot > 0)) return [];
+    return activeAssets().filter(a => _aurixDisplayCategory(a.type, a) === type && (typeof _aurixUsableQuantity !== 'function' || Number.isFinite(_aurixUsableQuantity(a && a.qty))))
+      .map(a => ({ name: (typeof getDisplayName === 'function') ? getDisplayName(a) : (a.name || a.ticker), pct: Number(assetValueUSD(a)) / tot * 100 }))
+      .filter(x => Number.isFinite(x.pct) && x.pct > 0).sort((x, y) => y.pct - x.pct);
+  } catch (_) { return []; }
+}
 // Donut ↔ legend hover sync (brightness only).
 function _aurixCompositionHover(idx, on) {
   const chart = document.getElementById('compositionChart'), legend = document.getElementById('compositionLegend');
   if (!chart || !legend) return;
-  chart.classList.toggle('hot', !!on);
-  chart.querySelectorAll('.mcd-seg').forEach(s => s.classList.toggle('is-hot', !!on && +s.getAttribute('data-idx') === idx));
-  legend.querySelectorAll('li').forEach(li => li.classList.toggle('is-hot', !!on && +li.getAttribute('data-idx') === idx));
+  const selIdx = (_aurixModalEntries || []).findIndex(e => e.type === _aurixCompSel);
+  const hot = on ? idx : selIdx;
+  chart.classList.toggle('hot', hot >= 0);
+  chart.querySelectorAll('.mcd-seg').forEach(s => s.classList.toggle('is-hot', hot >= 0 && +s.getAttribute('data-idx') === hot));
+  legend.querySelectorAll('li').forEach(li => li.classList.toggle('is-hot', hot >= 0 && +li.getAttribute('data-idx') === hot));
+  _aurixCompositionCenter(on ? idx : null);
   // Tooltip: name · % · real monetary value (from the live portfolio).
   const tip = document.getElementById('compositionTip');
   if (tip) {
     const e = (on && _aurixModalEntries && _aurixModalEntries[idx]) ? _aurixModalEntries[idx] : null;
     if (e) {
       const esc = (typeof escHtml === 'function') ? escHtml : (s => String(s));
-      tip.innerHTML = '<span class="act-dot" style="background:' + e.color + '"></span><span class="act-name">' + esc(e.label) + '</span><span class="act-pct">' + ((typeof _aurixPct1 === 'function') ? _aurixPct1(e.pct) : (e.pct).toFixed(1) + '%') + '</span><span class="act-val">' + esc(e.value || '') + '</span>';
+      tip.innerHTML = '<span class="act-dot" style="background:' + e.color + '"></span><span class="act-name">' + esc(e.label) + '</span><span class="act-pct">' + (_aurixCompPct(e.pct) || (e.pct).toFixed(1) + '%') + '</span><span class="act-val">' + esc(e.value || '') + '</span>';
       tip.classList.add('show');
     } else { tip.classList.remove('show'); }
   }
@@ -38030,40 +38151,57 @@ function renderMiniCompositionDonut() {
   btn.style.display = entries.length ? '' : 'none';
   _aurixInitCompositionModalOnce();
 }
-function renderCompositionModalDonut() {
+function renderCompositionModalDonut(keepRing) {
   const chart = document.getElementById('compositionChart');
   const legend = document.getElementById('compositionLegend');
   if (!chart || !legend) return;
   const entries = _aurixCompositionEntries();
-  if (!entries.length) { chart.innerHTML = ''; legend.innerHTML = ''; _aurixModalEntries = []; return; }
+  const readEl = document.getElementById('compositionRead');
+  if (!entries.length) { chart.innerHTML = ''; legend.innerHTML = ''; _aurixModalEntries = []; if (readEl) readEl.innerHTML = ''; return; }
   const esc = (typeof escHtml === 'function') ? escHtml : (s => String(s));
   const fmt = (typeof formatBase === 'function') ? formatBase : (v => String(Math.round(v)));
-  const sub = (typeof t === 'function' && typeof t('compositionCenterSub') === 'string') ? t('compositionCenterSub') : 'Cartera';
   entries.forEach(e => { try { e.value = fmt(e.valueBase); } catch (_) { e.value = ''; } });
   _aurixModalEntries = entries;   // for the hover tooltip
-  const reveal = !_dshReducedMotion();
-  chart.classList.remove('donut-reveal', 'donut-ready');
-  chart.innerHTML =
-    '<svg viewBox="0 0 200 200" width="100%" height="100%" preserveAspectRatio="xMidYMid meet" aria-hidden="true">' +
-      _aurixDonutRevealSVG(entries, 74, 100, 100, 26, 0.9, { reveal: reveal, uid: 'mcdMaskModal', vb: 200, track: 'rgba(255,255,255,.045)' }) +
-    '</svg>' +
-    '<div class="aurix-composition-center"><span class="aurix-composition-center-val">100%</span><span class="aurix-composition-center-sub">' + esc(sub) + '</span></div>';
-  legend.innerHTML = entries.map((e, i) =>
-    '<li data-idx="' + i + '"><span class="acl-dot" style="background:' + e.color + '"></span><span class="acl-label">' + esc(e.label) + '</span><span class="acl-pct">' + ((typeof _aurixPct1 === 'function') ? _aurixPct1(e.pct) : (e.pct).toFixed(1) + '%') + '</span></li>'
-  ).join('');
-  if (reveal) { chart.classList.add('donut-ready'); requestAnimationFrame(() => requestAnimationFrame(() => { try { chart.classList.add('donut-reveal'); } catch (_) {} })); }
+  if (_aurixCompSel && !entries.some(e => e.type === _aurixCompSel)) _aurixCompSel = null;
+  // Una selección NO vuelve a animar el anillo (sólo se repinta la tabla y el centro).
+  if (!keepRing || !chart.querySelector('.aurix-composition-center')) {
+    const reveal = !_dshReducedMotion();
+    chart.classList.remove('donut-reveal', 'donut-ready');
+    chart.innerHTML =
+      '<svg viewBox="0 0 200 200" width="100%" height="100%" preserveAspectRatio="xMidYMid meet" aria-hidden="true">' +
+        _aurixDonutRevealSVG(entries, 74, 100, 100, 26, 0.9, { reveal: reveal, uid: 'mcdMaskModal', vb: 200, track: 'rgba(255,255,255,.045)' }) +
+      '</svg>' +
+      '<div class="aurix-composition-center"></div>';
+    if (reveal) { chart.classList.add('donut-ready'); requestAnimationFrame(() => requestAnimationFrame(() => { try { chart.classList.add('donut-reveal'); } catch (_) {} })); }
+  }
+  // 17M · P05 — la leyenda es la TABLA: ordenada por peso, seleccionable (botón con aria-pressed: toque,
+  // Intro o Espacio) y, al fijar una categoría, despliega sus activos con su peso sobre la misma cartera.
+  legend.innerHTML = entries.map((e, i) => {
+    const on = e.type === _aurixCompSel;
+    const assetsHtml = on ? (() => {
+      const list = _aurixCompositionAssets(e.type);
+      return list.length ? '<ul class="acl-assets">' + list.map(a => '<li><span class="acl-a-name">' + esc(a.name) + '</span><span class="acl-a-pct">' + esc(_aurixCompPct(a.pct)) + '</span></li>').join('') + '</ul>' : '';
+    })() : '';
+    return '<li data-idx="' + i + '"' + (on ? ' class="is-sel"' : '') + '><button type="button" class="acl-row" data-type="' + esc(e.type) + '" aria-pressed="' + (on ? 'true' : 'false') + '">'
+      + '<span class="acl-dot" style="background:' + e.color + '"></span><span class="acl-label">' + esc(e.label) + '</span><span class="acl-pct">' + esc(_aurixCompPct(e.pct)) + '</span></button>' + assetsHtml + '</li>';
+  }).join('') + _aurixCompositionOutside().map(o => '<li class="acl-out">' + esc(t('compOutside')(o.label)) + '</li>').join('');
+  if (readEl) readEl.innerHTML = _aurixCompositionReadHtml(entries);
+  _aurixCompositionCenter(null);
   _aurixCompositionWireHover();   // donut ↔ legend brightness sync + tooltip
+  _aurixCompositionHover(-1, false);
 }
 function openCompositionModal() {
+  // 17M · P05 — también en móvil (antes sólo escritorio): ancho del dispositivo − 24 px, desplazamiento interior.
   try {
-    if (typeof window !== 'undefined' && window.innerWidth <= 768) return;   // desktop only
     const overlay = document.getElementById('compositionOverlay'); if (!overlay) return;
+    _aurixInitCompositionModalOnce();
+    _aurixCompSel = null;
     renderCompositionModalDonut();
-    _aurixCompositionOpener = document.getElementById('microCompositionDonut');
+    _aurixCompositionOpener = (document.activeElement && document.activeElement !== document.body) ? document.activeElement : document.getElementById('microCompositionDonut');
     overlay.classList.add('open');
     overlay.setAttribute('aria-hidden', 'false');
     try { document.body.classList.add('modal-open'); } catch (_) {}
-    const cb = document.getElementById('compositionCloseBtn'); if (cb) { try { cb.focus(); } catch (_) {} }
+    const cb = document.getElementById('compositionClose'); if (cb) { try { cb.focus(); } catch (_) {} }
   } catch (_) {}
 }
 function closeCompositionModal() {
@@ -38071,6 +38209,7 @@ function closeCompositionModal() {
     const overlay = document.getElementById('compositionOverlay'); if (!overlay) return;
     overlay.classList.remove('open');
     overlay.setAttribute('aria-hidden', 'true');
+    _aurixCompSel = null;
     try { document.body.classList.remove('modal-open'); } catch (_) {}
     if (_aurixCompositionOpener) { try { _aurixCompositionOpener.focus(); } catch (_) {} _aurixCompositionOpener = null; }
   } catch (_) {}
@@ -38083,16 +38222,41 @@ function _aurixInitCompositionModalOnce() {
     // Own handler ONLY: stop the event so it can never reach the pill's delegated
     // #aurixSignal → Intelligence navigation (the donut is now a sibling, but guard anyway).
     if (btn) btn.addEventListener('click', (e) => { try { e.stopPropagation(); e.preventDefault(); } catch (_) {} openCompositionModal(); });
+    const mBtn = document.getElementById('compositionOpenMobile');
+    if (mBtn) mBtn.addEventListener('click', (e) => { try { e.stopPropagation(); e.preventDefault(); } catch (_) {} openCompositionModal(); });
     const overlay = document.getElementById('compositionOverlay');
-    if (overlay) overlay.addEventListener('click', (e) => { if (e.target === overlay) closeCompositionModal(); });
+    if (overlay) overlay.addEventListener('click', (e) => {
+      if (e.target === overlay) { closeCompositionModal(); return; }
+      const row = e.target && e.target.closest && e.target.closest('#compositionLegend .acl-row');
+      if (row) { _aurixCompositionSelect(row.getAttribute('data-type')); return; }
+      const seg = e.target && e.target.closest && e.target.closest('#compositionChart .mcd-seg');
+      if (seg) { const en = (_aurixModalEntries || [])[+seg.getAttribute('data-idx')]; if (en) _aurixCompositionSelect(en.type); return; }
+      // Free · «Ver Premium» abre la información del plan (el paywall canónico) por encima; al cerrarla se
+      // vuelve a esta misma ventana.
+      if (e.target && e.target.closest && e.target.closest('[data-comp-premium]')) {
+        try { if (typeof openUpgradeIntent === 'function') openUpgradeIntent({ featureKey: '', source: 'composition_reading' }); } catch (_) {}
+      }
+    });
     const x = document.getElementById('compositionClose'); if (x) x.addEventListener('click', closeCompositionModal);
-    const c = document.getElementById('compositionCloseBtn'); if (c) c.addEventListener('click', closeCompositionModal);
     document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape') { const ov = document.getElementById('compositionOverlay'); if (ov && ov.classList.contains('open')) closeCompositionModal(); }
+      if (e.key !== 'Escape') return;
+      const ov = document.getElementById('compositionOverlay');
+      if (!ov || !ov.classList.contains('open')) return;
+      // Con la información del plan abierta encima, Escape es suyo.
+      if (document.body && document.body.classList.contains('aurix-premium-lock')) return;
+      if (_aurixCompSel) { _aurixCompositionSelect(_aurixCompSel); return; }
+      closeCompositionModal();
     });
     try { window.openCompositionModal = openCompositionModal; window.closeCompositionModal = closeCompositionModal; } catch (_) {}
   } catch (_) {}
 }
+// 17M · P05 — los manejadores no pueden depender de que se pinte el mini círculo (en móvil no se pinta).
+try {
+  if (typeof document !== 'undefined') {
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => { try { _aurixInitCompositionModalOnce(); } catch (_) {} }, { once: true });
+    else _aurixInitCompositionModalOnce();
+  }
+} catch (_) {}
 
 // ════════════════════════════════════════════════════════════════════════
 // DSH.09 — PERFORMANCE SNAPSHOT V3 · Wealth Management Standard (desktop ≥769)
@@ -62696,7 +62860,10 @@ function _aurixCategoryPerfUpdateHeader(panel, type) {
   changeEl.className = 'category-perf-change is-' + tone + (agg.state === 'partial' ? ' is-partial' : '');
   const absText = (typeof formatBase === 'function') ? formatBase(Math.abs(abs)) : Math.abs(abs).toFixed(2);
   const partialTag = (agg.state === 'partial') ? ' · ' + t('categoryPerfPartial') : '';
-  changeEl.textContent = `${sign}${absText} (${sign}${((typeof _aurixPctDigits === 'function') ? _aurixPctDigits(Math.abs(pct), 2) : (Math.abs(pct)).toFixed(2))}${((typeof lang !== 'undefined' && lang === 'en') ? '%' : '\u202f%')})${partialTag}`;
+  // 17M · REVIEW: mismo convenio que la tarjeta — un % que redondea a 0,00 va sin signo (nunca «−0,00 %»);
+  // el importe conserva su signo, que es real.
+  const pctSign = Number(Math.abs(pct).toFixed(2)) === 0 ? '' : sign;
+  changeEl.textContent = `${sign}${absText} (${pctSign}${((typeof _aurixPctDigits === 'function') ? _aurixPctDigits(Math.abs(pct), 2) : (Math.abs(pct)).toFixed(2))}${((typeof lang !== 'undefined' && lang === 'en') ? '%' : '\u202f%')})${partialTag}`;
 }
 
 function _aurixCategoryPerfApplyRange(range) {
@@ -66674,8 +66841,11 @@ function _aurixCatReturnDisplay(type) {
   // v876 · P0-13 — un inmueble sin variación frente a su coste no pinta «+0,00 %»: era ruido junto
   // a la cifra mayor de la pantalla. Cualquier variación real se sigue publicando.
   if (key === 'real_estate' && Math.abs(pct) < 0.005) return null;
-  const tone = pct > 0 ? 'up' : (pct < 0 ? 'down' : 'flat');
-  const sign = pct >= 0 ? '+' : '−';
+  // 17M · lo que se PUBLICA manda: una variación que redondea a 0,00 es «0,00 %», sin signo y en tono
+  // neutro. Antes −0,003 % salía «−0,00 %» en rojo (y +0,004 % «+0,00 %» en verde): un movimiento que no hay.
+  const zero = Number(Math.abs(pct).toFixed(2)) === 0;
+  const tone = zero ? 'flat' : (pct > 0 ? 'up' : 'down');
+  const sign = zero ? '' : (pct > 0 ? '+' : '−');
   // v876 · P2-06 — mismo convenio que el Panel: espacio fino antes de «%» en español.
   const pc = (typeof lang !== 'undefined' && lang === 'en') ? '%' : '\u202f%';
   // v902 · un % calculado sólo con PARTE de las posiciones (las demás sin precio de compra o sin precio)
@@ -80944,10 +81114,26 @@ function _intv22Selection(avail) {
   const win = (st.evoWin && wins.indexOf(st.evoWin) !== -1) ? st.evoWin : wins[wins.length - 1];
   return { metric, win, metrics, wins, series: avail[metric].series[win] };
 }
+// 17M · P03 — la ventana ELEGIDA no es el intervalo MEDIDO: «En 30 días» sólo si la serie empieza de
+// verdad hace ~30 días (un día de margen: el desborde de la ventana); si empieza después,
+// se dice desde cuándo. Lo mismo para «hace 30 días» en las respuestas.
+function _intv17Covers(win, startTs) {
+  const span = win === '7d' ? 7 * 864e5 : win === '30d' ? 30 * 864e5 : null;
+  if (!span || !Number.isFinite(startTs)) return false;
+  const now = (typeof _intv21Now === 'function') ? _intv21Now() : Date.now();
+  return startTs <= now - span + 24 * 3600e3;   // REVIEW: el desborde de la ventana (un día), no 36 h
+}
 function _intv22WinLead(win, startTs) {
-  if (win === '7d') return _intv4T('intv22_in_7d');
-  if (win === '30d') return _intv4T('intv22_in_30d');
+  if ((win === '7d' || win === '30d') && _intv17Covers(win, startTs)) return _intv4T('intv22_in_' + win);
   return _intv4T('intv22_since', _intccDate(startTs));
+}
+function _intv17Ago(win, startTs) {
+  if ((win === '7d' || win === '30d') && _intv17Covers(win, startTs)) return _intv4T('intv22_ago_' + win);
+  return _intv4T('intv17_ago_on', _intccDate(startTs));
+}
+// «Del 4 dic al 29 dic · 4 observaciones»: el intervalo medido y su cobertura, siempre a la vista.
+function _intv17Coverage(aTs, bTs, n) {
+  return _intv4T('intv17_cov', _intccDate(aTs), _intccDate(bTs), n);
 }
 // Inicio · Actual · Cambio, con la unidad de cada métrica (pp para pesos).
 function _intv22Stats(metric, s) {
@@ -81172,7 +81358,9 @@ function _intv22Ident() {
   try { return String((typeof currentUser !== 'undefined' && currentUser && currentUser.id) || '') + '|' + String(typeof lang !== 'undefined' ? lang : '')
     + '|' + String(typeof _aurixResetGeneration !== 'undefined' ? _aurixResetGeneration : 0)
     // La moneda principal también: el contenido guardado lleva importes formateados.
-    + '|' + String(typeof baseCurrency !== 'undefined' ? baseCurrency : ''); }
+    + '|' + String(typeof baseCurrency !== 'undefined' ? baseCurrency : '')
+    // 17M · REVIEW: y el modo privado (el HTML guardado lleva importes con o sin máscara).
+    + '|' + String((typeof _aurixPrivOn === 'function' && _aurixPrivOn()) ? 'p' : ''); }
   catch (_) { return ''; }
 }
 // Primera carga real (sin nada válido aún): esqueleto con la FORMA del contenido
@@ -81345,7 +81533,8 @@ function _intv22EvoModuleHtml(esc) {
         ${g.svg}
         <div class="intv21-evo-tip" aria-hidden="true"></div>
       </div>
-      <div class="intv21-evo-axis"><span>${esc(_intccDate(st.a.ts))}</span><span>${esc(sparse ? _intv4T('intv22_obs_note', g.pts.length) : '')}</span><span>${esc(_intccDate(st.b.ts))}</span></div>
+      <div class="intv21-evo-axis"><span>${esc(_intccDate(st.a.ts))}</span><span></span><span>${esc(_intccDate(st.b.ts))}</span></div>
+      <p class="intv17-cov" data-cov-points="${g.pts.length}">${esc(_intv17Coverage(st.a.ts, st.b.ts, g.pts.length))}</p>
     </div>`;
   { const id = _intv22Ident(), clean = html.replace(' is-anim', '');
     if (!_intv22EvoMemo || _intv22EvoMemo.id !== id) _intv22EvoMemo = { id, bySel: {}, last: clean };
@@ -81399,7 +81588,7 @@ function _intv22ExploreCandidates(W, esc) {
   try {
     const s = _intv22Series('top', '30d') || _intv22Series('top', '7d');
     if (rows && s) {
-      const ago = _intv4T('intv22_ago_' + s.win);
+      const ago = _intv17Ago(s.win, s.pts[0].ts);
       const a = s.pts[0], b = s.pts[s.pts.length - 1];
       const start = rows.find(r => r.ts === a.ts), end = rows.find(r => r.ts === b.ts);
       const ws = start && _intv21RowWeights(start), we = end && _intv21RowWeights(end);
@@ -81449,7 +81638,7 @@ function _intv22ExploreCandidates(W, esc) {
   try {
     const s = _intv22Series('effective', '30d') || _intv22Series('effective', '7d');
     if (rows && s) {
-      const ago = _intv4T('intv22_ago_' + s.win);
+      const ago = _intv17Ago(s.win, s.pts[0].ts);
       const a = s.pts[0], b = s.pts[s.pts.length - 1];
       const ws = _intv21RowWeights(rows.find(r => r.ts === a.ts)), we = _intv21RowWeights(rows.find(r => r.ts === b.ts));
       if (ws && we && Math.abs(b.v - a.v) >= 0.3) {
@@ -81509,7 +81698,7 @@ function _intv22ExploreCandidates(W, esc) {
   try {
     const s = _intv22Series('liquidity', '7d') || _intv22Series('liquidity', '30d');
     if (rows && s) {
-      const lead = _intv4T('intv22_in_' + s.win);
+      const lead = _intv22WinLead(s.win, s.pts[0].ts);
       const a = s.pts[0], b = s.pts[s.pts.length - 1];
       const ws = _intv21RowWeights(rows.find(r => r.ts === a.ts)), we = _intv21RowWeights(rows.find(r => r.ts === b.ts));
       if (ws && we && Math.abs(b.v - a.v) >= 0.2) {
@@ -82272,10 +82461,16 @@ function _intv10UnitsHtml(esc) {
   if (_intv10Px.failed) return '';
   const px = _intv10Px.px;
   const tiles = [];
+  // 17M · P02 (P0 de privacidad): con «Ocultar cantidades», una medida derivada (onzas, gramos, bitcoin,
+  // participaciones) es el importe dividido por un precio PÚBLICO: dejarla visible permite reconstruirlo.
+  // Se enmascara en el origen, así que ninguna cifra llega al DOM ni al lector de pantalla.
+  const priv = (typeof _aurixPrivOn === 'function') && _aurixPrivOn();
+  const M = (typeof _AURIX_PRIV_MASK !== 'undefined') ? _AURIX_PRIV_MASK : '•••••';
+  const num = (v, dec) => priv ? M : _intv10Num(v, dec);
   if (px) {
-    if (px.gold) { const oz = tot / px.gold; tiles.push({ id: 'gold', ico: '◆', big: _intv10Num(oz, oz < 10 ? 2 : 1), unit: _intv4T('intv10_gold_u'), sub: _intv4T('intv10_gold_s', _intv10Num(oz * 31.1035, 0)) }); }
-    if (px.btc)  { const b = tot / px.btc;  tiles.push({ id: 'btc', ico: '₿', big: _intv10Num(b, b < 1 ? 3 : 2), unit: _intv4T('intv10_btc_u'), sub: _intv4T('intv10_btc_s', formatBase(toBase(px.btc, 'USD'))) }); }
-    if (px.spy)  { const n = tot / px.spy;  tiles.push({ id: 'spy', ico: '▲', big: _intv10Num(n, n < 1000 ? 1 : 0), unit: _intv4T('intv10_spy_u'), sub: _intv4T('intv10_px', formatBase(toBase(px.spy, 'USD'))) }); }
+    if (px.gold) { const oz = tot / px.gold; tiles.push({ id: 'gold', ico: '◆', big: num(oz, oz < 10 ? 2 : 1), unit: _intv4T('intv10_gold_u'), sub: _intv4T('intv10_gold_s', num(oz * 31.1035, 0)) }); }
+    if (px.btc)  { const b = tot / px.btc;  tiles.push({ id: 'btc', ico: '₿', big: num(b, b < 1 ? 3 : 2), unit: _intv4T('intv10_btc_u'), sub: _intv4T('intv10_btc_s', formatBase(toBase(px.btc, 'USD'))) }); }
+    if (px.spy)  { const n = tot / px.spy;  tiles.push({ id: 'spy', ico: '▲', big: num(n, n < 1000 ? 1 : 0), unit: _intv4T('intv10_spy_u'), sub: _intv4T('intv10_px', formatBase(toBase(px.spy, 'USD'))) }); }
     if (!tiles.length) return '';
   }
   const body = px
@@ -100249,6 +100444,16 @@ function _aurixEmptyGuideSync() {
 }
 
 let _aurixSignalWaitArmed = false;
+// 17M · P04 — la palabra de Salud (misma banda, mismo owner que Intelligence) dicha como REPARTO, que es lo
+// que mide: «Mejorable» ⇒ «Reparto mejorable». Un estado que ya es un hecho completo («Dos inversiones»,
+// «Todo en liquidez») va solo, sin prefijo. Sólo cambia el texto: ninguna banda ni umbral.
+function _aurixRepartoChip(h2) {
+  const label = String((h2 && h2.label) || '');
+  for (const k of ['weak', 'watch', 'stable', 'balanced', 'solid', 'excellent']) {
+    if (label && t('intel_h_v_' + k) === label) return t('rep_v_' + k);
+  }
+  return label;
+}
 function renderAurixSignal() {
   const sec = document.getElementById('aurixSignal');
   if (!sec) return;
@@ -100296,7 +100501,7 @@ function renderAurixSignal() {
   // v884 · «Todo depende de dos posiciones» ya es una frase completa: con «Salud:» delante parecía
   // que «Salud» formaba parte de ella. Va sola. Las palabras sueltas («Equilibrada»…) conservan el rótulo.
   const state = (h2 && h2.band !== 'empty' && h2.band !== 'no_positions' && h2.label)
-    ? t('teaserHealthState')(h2.label)   // SALUD V3 · «Dos inversiones» ya no es una frase completa
+    ? _aurixRepartoChip(h2)   // 17M · P04: «Reparto mejorable»; un hecho que ya es frase va solo
     : (t('healthScoreEmpty') || '—');
 
   const msgEl = document.getElementById('aurixSignalMsg');

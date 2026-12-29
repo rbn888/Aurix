@@ -74,7 +74,8 @@ ok('4 detail header also derives its % from computeCategoryPerformance', /comput
 ok('4 card text built as sign + _aurixPctDigits(Math.abs(pct), 2) + % del idioma', /_aurixPctDigits\(Math\.abs\(pct\), 2\)[^\n]*\+ pc/.test(rd) && /const pc = \(typeof lang !== 'undefined' && lang === 'en'\) \? '%' : '\\u202f%';/.test(rd));
 
 // ── 5 positive/negative format + colors identical to the detail header ───────
-ok('5 up/down/flat tone from pct sign (same semantics as detail)', /pct > 0 \? 'up' : \(pct < 0 \? 'down' : 'flat'\)/.test(rd));
+// RE-DECIDIDO (17M, 29-12): el tono sale de lo PUBLICADO — lo que redondea a 0,00 es «flat».
+ok('5 up/down/flat tone from pct sign (same semantics as detail)', /const tone = zero \? 'flat' : \(pct > 0 \? 'up' : 'down'\);/.test(rd));
 ok('5 card % colors === detail colors (--green / --red / --text-muted)',
    /\.cat-card \.cat-card-return\.up\s*\{\s*color:\s*var\(--green\)/.test(desktopBlock) &&
    /\.cat-card \.cat-card-return\.down\s*\{\s*color:\s*var\(--red\)/.test(desktopBlock) &&

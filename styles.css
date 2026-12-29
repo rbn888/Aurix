@@ -21557,7 +21557,7 @@ body.gs-open { overflow: hidden; }
   .intv12-qcard    { order: 2; }
   /* V7 · ORDEN MÓVIL: Factores antes que Radar (el DOM ya los emite así en ≤1023 px). */
   .intcc-drivers   { order: 3; }
-  .intcc-radar     { order: 18; }   /* F3+ · el Radar baja tras «Tus récords» (17) */
+  .intcc-radar     { order: 19; }   /* F3+ · el Radar baja tras «Tus récords» (18) · 17M: +1 por la moneda (17) */
   .intcc-explore   { order: 5; }
   /* §6 — el comparador va DETRÁS del Radar y DELANTE de «Lo que importa hoy».
      Mi primer intento fue darle el MISMO `order` que `.intcc-watch` y dejar que
@@ -21575,7 +21575,7 @@ body.gs-open { overflow: hidden; }
   .intv5-structure { order: 11; }
   .intv4-changed   { order: 13; }
   .intv4-discovery { order: 14; }
-  .intcc-disclaimer { order: 19; }   /* F3 · Récords 17 y Radar 18, tras «Otras medidas»; el aviso, al final */
+  .intcc-disclaimer { order: 20; }   /* F3 · Moneda 17, Récords 18 y Radar 19, tras «Otras medidas»; el aviso, al final */
 }
 @media (max-width: 640px) {
   /* Bloque 12 — clear the bottom nav (safe area) so last cards aren't hidden */
@@ -34400,11 +34400,15 @@ body.aurix-skeleton #totalValue.skeleton::after { display: none; }   /* una sola
    toca. Sin `color-mix` (navegadores antiguos) la tarjeta queda exactamente como antes. */
 .categories-grid .cat-card {
   background:
-    radial-gradient(115% 105% at 0% 0%, color-mix(in srgb, var(--cat, #4a82f0) 12%, transparent), transparent 62%),
+    radial-gradient(115% 105% at 0% 0%, color-mix(in srgb, var(--cat-halo, var(--cat, #4a82f0)) 12%, transparent), transparent 62%),
     radial-gradient(130% 130% at 12% 0%, rgba(74,130,240,0.06), transparent 58%),
     linear-gradient(165deg, rgba(30,44,74,0.46), rgba(15,21,37,0.54));
-  border-color: color-mix(in srgb, var(--cat, #4a82f0) 18%, rgba(74,130,240,0.14));
+  border-color: color-mix(in srgb, var(--cat-halo, var(--cat, #4a82f0)) 18%, rgba(74,130,240,0.14));
 }
+/* 17M · el naranja-600 de Acciones al 12 % sobre azul pizarra se lee marrón rojizo, el color de una pérdida
+   antes de leer el dato. El HALO y el borde pasan a ámbar (misma familia cálida, mismo peso); el punto, la
+   barra y el donut conservan su naranja. Ningún halo depende del rendimiento. */
+.categories-grid .cat-card[data-type="stock"] { --cat-halo: #F5A524; }
 .categories-grid .cat-card:hover { border-color: color-mix(in srgb, var(--cat, #4a82f0) 38%, rgba(74,130,240,0.16)); }
 .categories-grid .cat-card .cat-card-dot { box-shadow: 0 0 0 3px color-mix(in srgb, var(--cat, #4a82f0) 20%, transparent), 0 0 10px color-mix(in srgb, var(--cat, #4a82f0) 45%, transparent); }
 .categories-grid .cat-card .cat-card-name { color: rgba(228,236,252,0.88); letter-spacing: .08em; }
@@ -35313,7 +35317,7 @@ body.aurix-skeleton #totalValue.skeleton::after { display: none; }   /* una sola
 .intv23-rec-lab, .intv23-rec-when { font-size: 12px; line-height: 1.3; color: rgba(206,219,244,0.82); }
 .intv23-rec-val { font-size: 20px; line-height: 1.2; font-weight: 600; color: var(--text-bright, #eef3ff); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 @media (min-width: 1024px) { .aurix-intcc.aurix-intv21.aurix-intv21 > .intv23-rec { grid-column: 1 / 13; grid-row: auto; } }
-@media (max-width: 1023px) { .intv23-rec { order: 17; } }
+@media (max-width: 1023px) { .intv23-rec { order: 18; } }
 
 /* F3 · FRASE DEL DÍA en móvil: la frase nunca se come la esfera. Aire fijo a su izquierda
    (el halo del orbe necesita ~19 px más allá de su caja) y como mucho tres líneas. */
@@ -35502,7 +35506,7 @@ body.aurix-skeleton #totalValue.skeleton::after { display: none; }   /* una sola
   .aurix-intcc.aurix-intv21.aurix-intv21 > .intv24-ccy { grid-column: 1 / 13; grid-row: auto; }
   .intv24-ccy-list { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
 }
-@media (max-width: 1023px) { .intv24-ccy { order: 16; } }
+@media (max-width: 1023px) { .intv24-ccy { order: 17; } }   /* 17M · sin empate con «Otras medidas» (16) */
 
 /* v953 · STABLECOINS = LIQUIDEZ — encabezados de SECCIÓN dentro de la lista de detalle (Efectivo /
    Stablecoins), con el mismo margen interior que las filas: nombre en versalitas, etiqueta, subtotal a la
@@ -35517,3 +35521,78 @@ body.aurix-skeleton #totalValue.skeleton::after { display: none; }   /* una sola
 .dar-section-note { margin: 4px 0 0; font-size: 12px; line-height: 1.45; color: var(--text-dim, #7C8393); }
 .dar-section-note.is-warn { color: var(--aurix-warning, #e9a857); }
 .dar-section--stable-out { margin-top: 8px; }
+
+/* 17M · P03 — el intervalo medido y su cobertura, bajo el gráfico de Evolución. */
+.aurix-intcc .intv17-cov { margin: 6px 0 0; font-size: 12px; line-height: 1.4; color: var(--text-dim, #7C8393); font-variant-numeric: tabular-nums; }
+
+/* ══ 17M · P05 — VENTANA DE REPARTO ════════════════════════════════════════════════════════════════════
+   «Ver reparto» como etiqueta visible del círculo; ventana compacta (~730 px) con el anillo a la izquierda y la
+   tabla seleccionable a la derecha; en móvil, ancho del dispositivo − 24 px, alto del área útil y desplazamiento
+   interior, con el cierre siempre visible. Mismos colores de categoría que las tarjetas. */
+@media (min-width: 769px) {
+  .micro-composition-donut { width: auto; height: 46px; border-radius: 999px; padding: 3px 14px 3px 3px; gap: 8px; }
+  .micro-composition-donut::after { border-radius: 999px; }
+  .micro-composition-donut .mcd-ring { width: 40px; height: 40px; flex: 0 0 auto; }
+}
+.micro-composition-donut .mcd-label { font-size: 13px; font-weight: 600; color: var(--text, #e6e6e8); white-space: nowrap; }
+.aurix-composition-open-m { display: none; }
+@media (max-width: 768px) {
+  .aurix-composition-open-m { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; margin: 10px auto 2px; padding: 0 18px;
+    border-radius: 999px; font-size: 14px; font-weight: 600; color: var(--text, #e6e6e8); background: rgba(20, 30, 55, 0.55); border: 1px solid rgba(120, 170, 255, 0.28); cursor: pointer; }
+  .mobile-slide-donut { display: flex; flex-direction: column; }
+}
+.aurix-composition-denom { margin: 2px 0 0; font-size: 12px; color: var(--text-dim, #7C8393); }
+#compositionOverlay .modal--composition { max-width: 730px; width: min(730px, calc(100% - 48px)); max-height: calc(100dvh - 48px); display: flex; flex-direction: column; }
+#compositionOverlay .aurix-composition-body { flex-direction: row; align-items: flex-start; justify-content: center; gap: 28px; padding: 14px 26px 6px; flex-wrap: nowrap; overflow-y: auto; min-height: 0; }
+#compositionOverlay .aurix-composition-chart { width: 240px; height: 240px; flex: 0 0 auto; }
+#compositionOverlay .aurix-composition-center { padding: 0 34px; text-align: center; }
+#compositionOverlay .aurix-composition-center-sub { font-size: 12px; letter-spacing: .04em; line-height: 1.25; }
+#compositionOverlay .aurix-composition-legend { flex: 1 1 auto; max-width: none; width: auto; min-width: 0; gap: 2px; margin: 0; }
+#compositionOverlay .aurix-composition-legend li { display: block; padding: 0; border-radius: 10px; }
+#compositionOverlay .aurix-composition-legend li.is-sel { background: rgba(120,170,255,0.08); }
+#compositionOverlay .acl-row { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 0 10px; border: 0; border-radius: 10px;
+  background: none; color: inherit; font: inherit; font-size: 14px; text-align: left; cursor: pointer; }
+#compositionOverlay .acl-row:hover, #compositionOverlay li.is-hot > .acl-row { background: rgba(120,170,255,0.10); }
+#compositionOverlay .acl-row:focus-visible { outline: 2px solid rgba(120,170,255,.6); outline-offset: -2px; }
+#compositionOverlay .acl-row .acl-label { flex: 1 1 auto; min-width: 0; color: var(--text, #e6e6e8); overflow-wrap: anywhere; }
+#compositionOverlay .acl-row .acl-pct { flex: 0 0 auto; font-variant-numeric: tabular-nums; font-weight: 700; color: var(--text-bright, #fff); }
+#compositionOverlay .acl-assets { list-style: none; margin: 0; padding: 2px 10px 10px 31px; display: flex; flex-direction: column; gap: 6px; }
+#compositionOverlay .acl-assets li { display: flex; gap: 10px; font-size: 13px; color: var(--text-muted, #b0b4bd); }
+#compositionOverlay .acl-a-name { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+#compositionOverlay .acl-a-pct { flex: 0 0 auto; font-variant-numeric: tabular-nums; }
+#compositionOverlay .acl-out { padding: 8px 10px 0; font-size: 12px; color: var(--text-dim, #7C8393); }
+.aurix-composition-read { padding: 4px 26px 20px; }
+.aurix-composition-read:empty { display: none; }
+.aurix-composition-read .acr-q, .aurix-composition-read .acr-scn { margin: 0; font-size: 14px; line-height: 1.5; color: var(--text, #e6e6e8); }
+.aurix-composition-read .acr-note { margin: 6px 0 0; font-size: 12px; color: var(--text-dim, #7C8393); }
+.aurix-composition-read .acr-cta { margin-top: 10px; min-height: 44px; padding: 0 18px; border-radius: 999px; font-size: 14px; font-weight: 600; cursor: pointer;
+  color: #fff; background: rgba(74,130,240,0.22); border: 1px solid rgba(120,170,255,0.45); }
+.aurix-composition-read .acr-cta:hover { background: rgba(74,130,240,0.32); }
+@media (max-width: 768px) {
+  #compositionOverlay .modal--composition { width: calc(100vw - 24px); max-width: none; max-height: calc(100dvh - 24px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)); }
+  #compositionOverlay .aurix-composition-body { flex-direction: column; align-items: center; gap: 16px; padding: 8px 16px 6px; }
+  #compositionOverlay .aurix-composition-chart { width: 210px; height: 210px; }
+  #compositionOverlay .aurix-composition-legend { width: 100%; }
+  .aurix-composition-read { padding: 4px 16px 18px; }
+}
+@media (prefers-reduced-motion: reduce) { #compositionOverlay .modal--composition { transition: none; } }
+/* 17M · P05 — una sola columna de tabla, sin hueco heredado, y por encima de la barra inferior del móvil. */
+#compositionOverlay { z-index: 300; }
+#compositionOverlay .modal--composition { height: auto; min-height: 0; }
+#compositionOverlay .aurix-composition-legend { display: flex; flex-direction: column; grid-template-columns: none; }
+#compositionOverlay .aurix-composition-tip { position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%); pointer-events: none; }
+#compositionOverlay .aurix-composition-body { position: relative; }
+#compositionOverlay .acl-assets li { background: none; padding: 0; border-radius: 0; }
+
+/* ══ 17M · PULSO EN REPOSO ══════════════════════════════════════════════════════════════════════════════
+   Auditoría 17: «el pulso animado compite con los avisos cuando no hay nada pendiente». Con nada pendiente el
+   latido se oculta y el halo queda quieto (los anillos siguen girando despacio: el orbe no parece apagado);
+   con avisos vuelve el pulso. Con movimiento reducido no se anima nada del titular. */
+.intcc-hero[data-review-pending="0"] .intcc-orb-ecg path { animation: none; opacity: 0; }
+.intcc-hero[data-review-pending="0"] .intcc-orb-glow,
+.intcc-hero[data-review-pending="0"] .intcc-orb-core { animation: none; }
+@media (prefers-reduced-motion: reduce) {
+  .intcc-orb-glow, .intcc-orb-ring, .intcc-orb-core, .intcc-orb-ecg path,
+  .aurix-intv21 .intcc-hero::after, .aurix-intv21 .intcc-m-hero::after, .aurix-intv21 .intcc-m-health::after,
+  .aurix-intv21 .intcc-card-title::before { animation: none !important; }
+}
