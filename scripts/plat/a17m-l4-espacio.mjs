@@ -119,6 +119,24 @@ for (const eng of ENGINES) for (const L of LANGS) {
         ok(tag, 'E cobros: lo vencido, y lo pendiente en su nombre accesible', rc && /(Vencido|Overdue)/.test(rc.kpi) && /(pendiente|pending)/.test(rc.aria), rc && rc.kpi + ' / ' + rc.aria);
         const gl = cards.find(c => c.cap === 'goals');
         ok(tag, 'E objetivos: progreso y meses en su línea (sin bloque de cifra nuevo)', gl && !gl.kpi && /45\s?%/.test(gl.meta) && /(meses|mo)\b/.test(gl.meta), gl && gl.kpi + ' / ' + gl.meta);
+        // Revisión financiera (17M): 9.960 de 10.000 no es «100 %», y un objetivo ligado al patrimonio
+        // sin patrimonio leído dice «sin dato». La tarjeta sigue con su altura (±1 px). Con Mi espacio ya
+        // pintado, `renderWorkspaceHome` sólo refresca métricas: se repinta con `_wshRepaintHome`.
+        const goalCard = async g => {
+          await page.evaluate(g => { const now = Date.now();
+            _wshWriteStore('aurix_ws_goals_v1', [Object.assign({ id: 'g1', name: 'Fondo de emergencia', type: 'free', target: 10000, monthly: 100, createdAt: now, updatedAt: now }, g)]);
+            _wshRepaintHome(); }, g);
+          await page.waitForTimeout(300);
+          return page.evaluate(() => { const c = document.querySelector('.wsh-mse2-card[data-wsmse-cap="goals"]');
+            return c ? { meta: (c.querySelector('.wsh-mse2-meta') || {}).innerText || '', h: Math.round(c.getBoundingClientRect().height) } : null; });
+        };
+        const near = await goalCard({ current: 9960, mode: 'manual' });
+        ok(tag, 'F objetivos: 9.960 de 10.000 se publica 99 %, no 100 %', near && /99\s?%/.test(near.meta) && !/100\s?%/.test(near.meta) && Math.abs(near.h - gl.h) <= 1, near && near.meta + ' / ' + near.h + ' vs ' + gl.h);
+        await shot(page, tag, 'objetivo-99');
+        const sync = await goalCard({ current: 0, mode: 'sync' });
+        ok(tag, 'F objetivos: ligado al patrimonio sin leerlo, «sin dato» y ningún 0 %', sync && /^(sin dato|no data)$/.test(sync.meta.trim()) && !/\d/.test(sync.meta) && Math.abs(sync.h - gl.h) <= 1, sync && sync.meta + ' / ' + sync.h + ' vs ' + gl.h);
+        await shot(page, tag, 'objetivo-sin-dato');
+        await page.evaluate(() => { const now = Date.now(); _wshWriteStore('aurix_ws_goals_v1', [{ id: 'g1', name: 'Fondo de emergencia', type: 'free', target: 10000, current: 4500, monthly: 400, mode: 'manual', createdAt: now, updatedAt: now }]); _wshRepaintHome(); });
 
       }
       // ── P10 · menú ⋯ con un documento ────────────────────────────────────
