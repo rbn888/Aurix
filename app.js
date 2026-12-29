@@ -9426,8 +9426,8 @@ const T = {
     // the dashboard teaser line (display only; Health Score logic unchanged).
     teaserHealthState:           l => `Salud: ${l}`,
     // 17M · P04 — el chip del Panel habla del REPARTO (texto de Marketing: «Reparto mejorable»).
-    rep_v_weak:                  'Reparto débil',
-    rep_v_watch:                 'Reparto a vigilar',
+    rep_v_weak:                  'Reparto muy concentrado',   // 17M · Marketing, 30-12
+    rep_v_watch:                 'Reparto concentrado',
     rep_v_stable:                'Reparto mejorable',
     rep_v_balanced:              'Reparto equilibrado',
     rep_v_solid:                 'Reparto sólido',
@@ -13180,8 +13180,8 @@ const T = {
     compositionClose:            'Close',
     compositionCenterSub:        'Portfolio',
     teaserHealthState:           l => `Health: ${l}`,
-    rep_v_weak:                  'Breakdown is weak',
-    rep_v_watch:                 'Breakdown worth watching',
+    rep_v_weak:                  'Very concentrated breakdown',   // 17M · Marketing, 30-12
+    rep_v_watch:                 'Concentrated breakdown',
     rep_v_stable:                'Breakdown could improve',
     rep_v_balanced:              'Balanced breakdown',
     rep_v_solid:                 'Solid breakdown',
