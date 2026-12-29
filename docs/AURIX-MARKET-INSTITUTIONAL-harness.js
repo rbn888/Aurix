@@ -422,13 +422,14 @@ console.log('\n14 — Market V2 bloque 1 (verdad del mini gráfico):');
      // de búsqueda sin cotización no pinta gráfico; sin histórico, el provisional de siempre.
      /data-spark-key="\$\{_sparkKey\}"[^>]*>\$\{_chartHtml\}<\/div>/.test(rowFn) &&
      /_chartCls\s+= _quoteNA \? 'col-chart--none' : \(_histHasSeries \? '' : 'col-chart--preview'\)/.test(rowFn) &&
-     /_chartHtml = _quoteNA \? [^\n]*: \(_histHasSeries \? '' : _mktSparkPreviewSvg\(normSym\)\)/.test(rowFn));
+     // A17M · Lote 1 — sin histórico, el estado honesto («Cargando histórico»…), ya no la línea gris.
+     /_chartHtml = _quoteNA \? [^\n]*: \(_histHasSeries \? '' : _mktSparkPreviewSvg\(normSym, _chartState\)\)/.test(rowFn));
   // MARKET-CRYPTO-PREVIEW-P0 — la guarda sigue siendo la misma (sin serie real no se monta el
   // motor), pero ya no sale con un `return` pelado: repinta el provisional, porque el barrido de
   // arriba pudo acabar de vaciar la celda al destruir su controlador.
   ok('14.3 el montaje exige serie real: sin ella no dibuja el motor, sólo el provisional',
      !!mountFn && /const hasReal = /.test(mountFn) &&
-     /if \(!hasReal\) \{[\s\S]{0,500}_mktSparkPreviewSvg\(key\)[\s\S]{0,300}return;\s*\}/.test(mountFn) &&
+     /if \(!hasReal\) \{[\s\S]{0,500}_mktSparkSetState\(cell, _mktSparkStateOf\(realEntry[\s\S]{0,300}return;\s*\}/.test(mountFn) &&
      !/createSparkline[\s\S]{0,200}hasReal/.test(mountFn) &&
      !/synthetic/.test(mountFn.replace(/\/\/.*$/gm, '')));
   ok('14.4 desaparece el meta que mentía (source synthetic declarado isSynthetic:false)',
@@ -447,13 +448,14 @@ console.log('\n14 — Market V2 bloque 1 (verdad del mini gráfico):');
      // mismo turno síncrono (por eso no hay frame vacío observable).
      (applyFn.match(/sparkCell\.innerHTML = '';/g) || []).length === 1 &&
      /sparkCell\.innerHTML = '';\s*try \{[\s\S]{0,200}createSparkline/.test(applyFn) &&
-     /sparkCell\.classList\.add\('col-chart--preview'\)/.test(applyFn) &&
-     /_mktSparkPreviewSvg\(/.test(applyFn));
+     // A17M · Lote 1 — el estado lo pone `_mktSparkSetState` (clase provisional + texto honesto).
+     /_mktSparkSetState\(sparkCell, _mktSparkStateOf\(entry/.test(applyFn) &&
+     /classList\.add\('col-chart--preview'\)/.test(fnSource('_mktSparkSetState') || ''));
   ok('14.7 un activo sin adaptador resuelve la celda en vez de dejarla en esqueleto',
      !!fetchOneFn && /if \(!adapter\) \{/.test(fetchOneFn) && /_mktHistoryApplyToRow\(item, range, none, gen\)/.test(fetchOneFn));
   ok('14.8 cierre acotado: ningún esqueleto puede quedarse parpadeando para siempre',
      !!settleFn && /_AURIX_MKT_SPARK_SETTLE_MS/.test(settleFn) &&
-     /_aurixSparkMountAll\(el\)/.test(settleFn) && /col-chart--none/.test(settleFn) &&
+     /_aurixSparkMountAll\(el\)/.test(settleFn) && /_mktSparkSetState\(cell, _mktSparkStateOf\(/.test(settleFn) &&
      /_mktSparkSettle\(el\)/.test(fnSource('renderCurrentMarketView')));
   ok('14.9 la ausencia se dibuja sin dirección ni color (no simula "no se movió")',
      /\.col-chart--none::after \{/.test(v2) &&

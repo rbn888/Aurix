@@ -16,10 +16,12 @@ function run(params, editId) {
   let st = Object.assign({}, params);
   const ctx = { Math, Number, String, _wsbEditId: editId || null, baseCurrency: 'EUR', lastRefreshAt: 1800000000000,
     _wsbParams: () => st, _wsbParamsSet: p => { st = Object.assign({}, st, p); }, _wsNumOrNull: v => (v == null || v === '' ? null : Number(v)), _wsCcyCode: c => c,
-    _aurixAssessValuationCompleteness: () => ({ totalActive: 1, complete: true }), investableValueBase: () => 27600 };
-  vm.createContext(ctx); vm.runInContext(fnSrc('_wsbSeedBaseFromPortfolio') + '; _wsbSeedBaseFromPortfolio();', ctx); return st;
+    _aurixAssessValuationCompleteness: () => ({ totalActive: 1, complete: true }), investableValueBase: () => 27600, _aurixPrivOn: () => !!params.__priv };
+  vm.createContext(ctx); vm.runInContext(fnSrc('_wsbMineValue') + fnSrc('_wsbSeedBaseFromPortfolio') + '; _wsbSeedBaseFromPortfolio();', ctx); return st;
 }
-ok('comparación nueva: nace con el total de hoy y su hora', (s => s.baseManual === '27600' && s.baseFrom === 'portfolio' && s.baseFromAt === 1800000000000)(run({ currency: 'EUR' })));
+// A17M · P01 — una comparación nueva ya no nace con el saldo propio: sólo «Usar mi patrimonio» lo pone.
+ok('comparación nueva: nace SIN el saldo propio (A17M P01)', run({ currency: 'EUR' }).baseManual === undefined);
+ok('con «Ocultar cantidades» no se pone al día ni una base tomada del Panel', run({ currency: 'EUR', baseManual: '1234', baseFrom: 'portfolio', baseFromAt: 1796000000000, __priv: true }).baseManual === '1234');
 ok('base TOMADA del Panel hace días: se pone al día', (s => s.baseManual === '27600' && s.baseFromAt === 1800000000000)(run({ currency: 'EUR', baseManual: '1234', baseFrom: 'portfolio', baseFromAt: 1796000000000 })));
 ok('base que escribió el usuario: intacta', run({ currency: 'EUR', baseManual: '5000', baseFrom: null }).baseManual === '5000');
 ok('documento guardado abierto: intacto', run({ currency: 'EUR', baseManual: '1234', baseFrom: 'portfolio', baseFromAt: 1 }, 'doc1').baseManual === '1234');

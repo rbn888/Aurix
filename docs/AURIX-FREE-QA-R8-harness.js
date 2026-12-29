@@ -23,7 +23,7 @@ console.log('R7-01a — el histórico sigue a las filas pintadas:');
   const r = fnSrc('renderCurrentMarketView'), item = fnSrc('renderMarketItem');
   ok('cada render abre su registro de filas antes de construir el HTML', /_mktRenderedItems = \[\];\s*if \(_marketSearchQuery\) \{/.test(r));
   ok('la fila con cotización propia se anota (un resultado sin precio no pide histórico)', /const _quoteNA   = !!item\._fromSearch && _noPrice;\s*if \(!_quoteNA && _mktRenderedItems\) _mktRenderedItems\.push\(item\);/.test(item));
-  ok('el histórico cubre el universo de la pestaña MÁS lo pintado, y el registro se cierra', /const _painted = _mktRenderedItems; _mktRenderedItems = null;\s*_mktHistoryFetchVisible\(_painted && _painted\.length \? _histData\.concat\(_painted\) : _histData\);/.test(r));
+  ok('el histórico cubre el universo de la pestaña MÁS lo pintado, y el registro se cierra', /const _painted = _mktRenderedItems; _mktRenderedItems = null;\s*_mktHistoryFetchVisible\(_painted && _painted\.length \? _painted\.concat\(_histData\) : _histData, _painted \? _painted\.length : 0\);/.test(r));
   ok('el registro se declara antes del render (sin zona muerta)', app.indexOf('let _mktRenderedItems = null;') >= 0 && app.indexOf('let _mktRenderedItems = null;') < app.indexOf('function renderCurrentMarketView('));
 }
 

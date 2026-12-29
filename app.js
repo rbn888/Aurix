@@ -4760,6 +4760,9 @@ const USER_SCOPED_LOCAL_KEYS = [
   // quedándose huérfana en el dispositivo para siempre. La invariante de M.06
   // es que tras un cambio de usuario NO quede ninguna clave del anterior.
   'aurix_cmp_recent_v1',
+  // A17M — la caché persistida de series de Mercado. Las series son públicas, pero el conjunto dice QUÉ
+  // activos consultó la cuenta anterior. La copia en memoria la olvida `_aurixMktForgetAccount`.
+  'aurix.market.snapshots.v1',
   // SPEC ADVANCED INTELLIGENCE · A1 — linaje de clasificación. Es el mapa
   // activo→bucket de UNA cartera y su bitácora de cambios: con el de A vivo, una
   // afirmación de exposición histórica de B podría declararse «clasificación
@@ -5807,6 +5810,14 @@ const T = {
     mkt_owned_suggest:      'De tu patrimonio',
     mkt_owned_suggest_lead: 'Aún no sigues ningún activo. Estos ya los tienes: toca la estrella para seguirlos.',
     mkt_quote_na:    'Cotización no disponible',
+    mkt_watch_on:    n => `Seguir ${n}`,
+    mkt_watch_off:   n => `Dejar de seguir ${n}`,
+    mkt_close_sheet: 'Cerrar ficha',
+    mkt_hist_loading:     'Cargando histórico',
+    mkt_hist_na:          'Histórico no disponible',
+    mkt_hist_no_intraday: 'Sin serie intradía',
+    mkt_hist_daily:       'Valor diario',
+    mkt_hist_prev:        'Cierre anterior · {d}',
     mkt_quoted_in:   c => `Convertido de ${c}`,
     mkt_native_price: v => `= ${v} en origen`,
     mkt_unit_oz:     'por onza troy',
@@ -5970,6 +5981,7 @@ const T = {
     purchasePriceLabel: 'Precio de compra',
     purchasePriceOptional: ' (opcional)',
     purchasePriceHint: 'Precio medio pagado por unidad.',
+    purchasePriceCcyHint: (base, quote) => `En ${base}, la moneda de tu cartera. Este activo cotiza en ${quote}.`,
     purchasePricePerOz: ' por onza troy (31,1 g)',   // v885 · con gramos elegidos, la etiqueta dice por qué es por onza
     // Bottom nav
     tabHome:     'Inicio',
@@ -5979,6 +5991,9 @@ const T = {
     // Market screen
     market_subtitle:   'Descubre y monitoriza activos globales',
     market_search_ph:  'Buscar BTC, Apple, Oro, S&P 500…',
+    mkt_search_all:    'Resultados en todo Mercado',
+    mkt_search_in_wl:  'En seguimiento',
+    mkt_search_others: 'Otros resultados',
     market_cap:        'Capitalización',
     fear_greed:        'Miedo y Codicia',
     btc_dom:           'Dominancia BTC',
@@ -6068,7 +6083,7 @@ const T = {
     // ARIA labels
     ariaBackHome:      'Volver al inicio',
     ariaPrimaryNav:    'Navegación principal',
-    ariaSearch:        'Buscar',
+    ariaSearch:        'Buscar activos',
     ariaSettings:      'Ajustes y preferencias',
     ariaCurrency:      'Moneda',
     // Shell labels
@@ -7391,6 +7406,8 @@ const T = {
     wsb_params_title:  'Parámetros de la comparación',
     wsb_p_base:        'Patrimonio de partida',
     wsb_base_from_at:  'Total del Panel · {d}',
+    wsb_use_mine:      'Usar mi patrimonio',
+    wsb_use_mine_v:    'Usar mi patrimonio · {v}',
     wsb_p_years:       'Horizonte',
     wsb_p_ret:         'Rentabilidad supuesta',
     wsb_need_inputs:   'Los resultados aparecen cuando declares el patrimonio de partida y el horizonte.',
@@ -10072,6 +10089,14 @@ const T = {
     mkt_owned_suggest:      'From your wealth',
     mkt_owned_suggest_lead: 'You are not following any asset yet. You already own these: tap the star to follow them.',
     mkt_quote_na:    'Quote not available',
+    mkt_watch_on:    n => `Watch ${n}`,
+    mkt_watch_off:   n => `Unwatch ${n}`,
+    mkt_close_sheet: 'Close details',
+    mkt_hist_loading:     'Loading history',
+    mkt_hist_na:          'History unavailable',
+    mkt_hist_no_intraday: 'No intraday series',
+    mkt_hist_daily:       'Daily value',
+    mkt_hist_prev:        'Previous close · {d}',
     mkt_quoted_in:   c => `Converted from ${c}`,
     mkt_native_price: v => `= ${v} at source`,
     mkt_unit_oz:     'per troy ounce',
@@ -10225,6 +10250,7 @@ const T = {
     purchasePriceLabel: 'Purchase price',
     purchasePriceOptional: ' (optional)',
     purchasePriceHint: 'Average price paid per unit.',
+    purchasePriceCcyHint: (base, quote) => `In ${base}, your portfolio currency. This asset is quoted in ${quote}.`,
     purchasePricePerOz: ' per troy oz (31.1 g)',
     filterAll: 'All', filterCrypto: 'Crypto', filterStock: 'Stocks',
     filterEtf: 'ETF / Funds', filterMetal: 'Metals', filterRE: 'Real Estate',
@@ -10240,6 +10266,9 @@ const T = {
     // Market screen
     market_subtitle:   'Discover and monitor global assets',
     market_search_ph:  'Search BTC, Apple, Gold, S&P 500…',
+    mkt_search_all:    'Results across Market',
+    mkt_search_in_wl:  'In your watchlist',
+    mkt_search_others: 'Other results',
     market_cap:        'Market Cap',
     fear_greed:        'Fear & Greed',
     btc_dom:           'BTC Dominance',
@@ -10328,7 +10357,7 @@ const T = {
     // ARIA labels
     ariaBackHome:      'Back to home',
     ariaPrimaryNav:    'Primary',
-    ariaSearch:        'Search',
+    ariaSearch:        'Search assets',
     ariaSettings:      'Settings & preferences',
     ariaCurrency:      'Currency',
     // Shell labels
@@ -11311,6 +11340,8 @@ const T = {
     wsb_params_title:  'Comparison parameters',
     wsb_p_base:        'Starting wealth',
     wsb_base_from_at:  'Dashboard total · {d}',
+    wsb_use_mine:      'Use my portfolio',
+    wsb_use_mine_v:    'Use my portfolio · {v}',
     wsb_p_years:       'Horizon',
     wsb_p_ret:         'Assumed return',
     wsb_need_inputs:   'Results appear once you declare your starting wealth and the horizon.',
@@ -13669,6 +13700,7 @@ function _aurixEnforceCacheOwner(userId) {
       // limpiaba este conjunto: las dos rutas eran asimétricas y ésta era la incompleta.
       try { assets = []; } catch (_) {}
       try { portfolioHistory = []; } catch (_) {}
+      try { if (typeof _aurixMktForgetAccount === 'function') _aurixMktForgetAccount(); } catch (_) {}
       try { categoryHistory = []; } catch (_) {}
       try { _aurixCanonicalCatHistory = null; } catch (_) {}
       try { _cardOrder = []; } catch (_) {}
@@ -27282,6 +27314,7 @@ function _wsOpenSurface(key, opts) {
   // que §4 prohíbe tomar por él.
   if (k === 'scenario' && !(opts && opts.keepDoc)) { _wsbEditId = null; _wsbDirty = true; }
   if (k === 'scenario') _wsbTouched = false;
+  if (k === 'scenario') _wsbBaseRevealed = false;   // A17M · P01 — la revelación de la base vale para esta visita
   _wshView = (k === 'projection') ? 'planning' : k;
   renderWorkspaceHome();
   return true;
@@ -29805,18 +29838,23 @@ function _wsbParams() {
   try { raw = localStorage.getItem(_WSB_PARAMS_KEY); } catch (_) { raw = null; }
   let v = null; try { v = raw ? JSON.parse(raw) : null; } catch (_) { v = null; }
   const o = (v && typeof v === 'object') ? v : {};
-  return {
+  // A17M · P01 — una base del Panel sólo vale si la TOMÓ el usuario (`baseFromUser`: «Usar mi patrimonio»
+  // o un documento que él guardó). La que precargó una versión anterior sin ningún acto suyo no se lee:
+  // la comparación vuelve a pedir la base y el borrador se limpia en el siguiente repintado.
+  const legacySeed = o.baseFrom === 'portfolio' && o.baseFromUser !== true;
+  const out = {
     years: (o.years != null && String(o.years) !== '') ? o.years : _WSB_HORIZON,
     ret:   (o.ret   != null && String(o.ret)   !== '') ? o.ret   : (_WSB_RETURN * 100),
     // La BASE del patrimonio. §C: «base manual o importación EXPLÍCITA de
     // patrimonio con fecha/procedencia. Sin datos certificados, permitir base
     // manual; no inventar cero.»
     baseMode:   o.baseMode || 'manual',       // 'manual' | 'imported'
-    baseManual: o.baseManual != null ? o.baseManual : '',
+    baseManual: (o.baseManual != null && !legacySeed) ? o.baseManual : '',
     baseImportedAt: Number.isFinite(Number(o.baseImportedAt)) ? Number(o.baseImportedAt) : null,
     baseImportedValue: o.baseImportedValue != null ? o.baseImportedValue : null,
-    baseFrom:   o.baseFrom === 'portfolio' ? 'portfolio' : null,
-    baseFromAt: Number.isFinite(Number(o.baseFromAt)) && o.baseFromAt != null ? Number(o.baseFromAt) : null,
+    baseFrom:   (o.baseFrom === 'portfolio' && !legacySeed) ? 'portfolio' : null,
+    baseFromAt: (!legacySeed && Number.isFinite(Number(o.baseFromAt)) && o.baseFromAt != null) ? Number(o.baseFromAt) : null,
+    baseFromUser: (o.baseFrom === 'portfolio' && o.baseFromUser === true) ? true : null,
     convention: o.convention || _WS_PROJ_CONV_DEFAULT,
     // La moneda de la comparación. Sin parámetros guardados nace en la base
     // visible; unos parámetros ANTERIORES sin moneda quedan sin confirmar.
@@ -29833,6 +29871,9 @@ function _wsbParams() {
     // única forma de leer la diferencia sin adivinar a qué se debe.
     altRet: o.altRet != null ? o.altRet : null,
   };
+  // No enumerable: nunca viaja al disco con `_wsbParamsSet` ni a un documento.
+  if (legacySeed) Object.defineProperty(out, '__legacySeed', { value: true, enumerable: false });
+  return out;
 }
 function _wsbParamsSet(patch) {
   const next = Object.assign(_wsbParams(), patch || {});
@@ -29866,23 +29907,69 @@ function _wsbBase() {
 // es lo que se guardó, también una base desconocida.
 function _wsbSeedBaseFromPortfolio() {
   try {
+    // A17M · P01 — el borrador que precargó una versión anterior se guarda ya limpio (sin la cifra).
+    { const p0 = _wsbParams(); if (p0.__legacySeed) { try { localStorage.setItem(_WSB_PARAMS_KEY, JSON.stringify(p0)); } catch (_) {} try { _wsDocsQueue(_WSB_PARAMS_KEY); } catch (_) {} } }
     if (_wsbEditId) return;
+    // A17M · P01 — con «Ocultar cantidades» no se toca la base: ni se pone al día ni se monta.
+    if (typeof _aurixPrivOn === 'function' && _aurixPrivOn()) return;
     const p = _wsbParams();
     // v912 · M9 — una base TOMADA del Panel en una comparación sin guardar se pone al día con el total de
     // HOY (antes se quedaba con «Total del Panel · 8 dic, 10:40» indefinidamente). Una base que escribió el
     // usuario (`baseFrom` se borra al teclear) o un documento guardado no se tocan nunca.
+    // A17M · P01 — y una comparación NUEVA ya no nace con el saldo propio: sólo lo pone «Usar mi
+    // patrimonio» (`_wsbUseMine`). Lo único que se pone al día es una base que el usuario tomó así.
     if (p.baseMode === 'imported') return;
-    if (_wsNumOrNull(p.baseManual) != null && p.baseFrom !== 'portfolio') return;
-    const ccy = _wsCcyCode(p.currency);
-    if (!ccy || typeof baseCurrency === 'undefined' || ccy !== String(baseCurrency).toUpperCase()) return;
-    const val = (typeof _aurixAssessValuationCompleteness === 'function') ? _aurixAssessValuationCompleteness() : null;
-    if (!val || !val.totalActive || !val.complete) return;
-    const v = (typeof investableValueBase === 'function') ? investableValueBase() : null;
-    if (!(Number.isFinite(v) && v > 0)) return;
-    // Sin un refresco fiable no hay fecha cierta para la cifra: no se toma.
-    if (!(typeof lastRefreshAt === 'number' && lastRefreshAt > 0)) return;
-    _wsbParamsSet({ baseManual: String(Math.round(v * 100) / 100), baseFrom: 'portfolio', baseFromAt: lastRefreshAt });
+    if (_wsNumOrNull(p.baseManual) == null || p.baseFrom !== 'portfolio' || p.baseFromUser !== true) return;
+    const v = _wsbMineValue(p);
+    if (v == null) return;
+    _wsbParamsSet({ baseManual: String(v), baseFrom: 'portfolio', baseFromAt: lastRefreshAt, baseFromUser: true });
   } catch (_) {}
+}
+// El total financiero del Panel que puede servir de base, o null. Las mismas puertas de siempre:
+// valoración COMPLETA, cifra positiva, comparación en la moneda visible y un refresco con fecha cierta.
+function _wsbMineValue(params) {
+  try {
+    const p = params || _wsbParams();
+    const ccy = _wsCcyCode(p.currency);
+    if (!ccy || typeof baseCurrency === 'undefined' || ccy !== String(baseCurrency).toUpperCase()) return null;
+    const val = (typeof _aurixAssessValuationCompleteness === 'function') ? _aurixAssessValuationCompleteness() : null;
+    if (!val || !val.totalActive || !val.complete) return null;
+    const v = (typeof investableValueBase === 'function') ? investableValueBase() : null;
+    if (!(Number.isFinite(v) && v > 0)) return null;
+    if (!(typeof lastRefreshAt === 'number' && lastRefreshAt > 0)) return null;
+    return Math.round(v * 100) / 100;
+  } catch (_) { return null; }
+}
+// A17M · P01 — «Usar mi patrimonio» es la ÚNICA puerta por la que el saldo propio entra en Escenarios.
+// Con «Ocultar cantidades» el botón no lleva la cifra (ni en el texto ni en atributos) y una base tomada
+// del Panel —también la que precargaron versiones anteriores— no se pinta en el campo hasta que el
+// usuario pulsa el botón en esta visita (`_wsbBaseRevealed`, que se reinicia al entrar en Escenarios).
+let _wsbBaseRevealed = false;
+function _wsbBaseMasked(params) {
+  const p = params || _wsbParams();
+  return !_wsbBaseRevealed && p.baseFrom === 'portfolio' && typeof _aurixPrivOn === 'function' && _aurixPrivOn();
+}
+function _wsbUseMineHtml() {
+  const v = _wsbMineValue();
+  if (v == null) return '';
+  const priv = typeof _aurixPrivOn === 'function' && _aurixPrivOn();
+  const label = priv ? t('wsb_use_mine') : String(t('wsb_use_mine_v') || '').replace('{v}', _wsbMoney(v));
+  return `<button type="button" class="wsx-mine" data-wsb-use-mine><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3 3 7-7"/></svg>${_intccEsc(label)}</button>`;
+}
+function _wsbUseMine() {
+  const v = _wsbMineValue();
+  if (v == null) return;
+  _wsbBaseRevealed = true;
+  _wsbParamsSet({ baseManual: String(v), baseFrom: 'portfolio', baseFromAt: lastRefreshAt, baseFromUser: true });
+  _wsbDirty = true; _wsbTouched = true;
+  _wsbRepaintSurface();
+  try { const i = document.querySelector('[data-wsb-param="baseManual"]'); if (i) i.focus(); } catch (_) {}
+}
+if (typeof document !== 'undefined' && document.addEventListener) {
+  document.addEventListener('click', e => {
+    const b = e.target && e.target.closest ? e.target.closest('[data-wsb-use-mine]') : null;
+    if (b) _wsbUseMine();
+  });
 }
 // Los escenarios GUARDADOS del usuario, o los tres de arranque si no hay ninguno.
 // Los de arranque ya NO afirman estabilidad: se distinguen por su APORTACIÓN, que
@@ -30087,8 +30174,9 @@ function _wsbShortMoney(v) {
   if (!Number.isFinite(n)) return '—';
   try {
     const c = _wsCcyCode(_wsbDocCcy()) || 'EUR';
-    return new Intl.NumberFormat((typeof lang !== 'undefined' && lang === 'en') ? 'en-US' : 'es-ES', { style: 'currency', currency: c, notation: 'compact', maximumFractionDigits: 1 }).format(n);
-  } catch (_) { return _wsMoney(n); }
+    // A17M · P01 — la cifra de cada barra también pasa por «Ocultar cantidades» (no usa un formateador común).
+    return _aurixPrivMask(new Intl.NumberFormat((typeof lang !== 'undefined' && lang === 'en') ? 'en-US' : 'es-ES', { style: 'currency', currency: c, notation: 'compact', maximumFractionDigits: 1 }).format(n));
+  } catch (_) { return _aurixPrivMask(_wsMoney(n)); }
 }
 // Simple pure-SVG comparative bar chart (baseline + 3 scenarios). No libraries.
 function _wsbChartHtml(baselineProj, results, years) {
@@ -30220,12 +30308,15 @@ function _wsbParamInput(el) {
   // canónico como `input`, así que guardar y salir del campo marcaba el documento
   // como «cambios pendientes» sin que el usuario hubiera tocado nada — y eso
   // invita a un segundo guardado que no guarda nada nuevo.
+  // A17M · P01 — con la base del Panel enmascarada el campo está vacío a propósito: su reemisión al salir no
+  // es un borrado. Escribir una cifra sí la sustituye (y deja de ser «del Panel»).
+  if (k === 'baseManual' && el.value === '' && _wsbBaseMasked()) return;
   const changed = String((_wsbParams() || {})[k]) !== String(el.value);
   const patch = {}; patch[k] = el.value;          // crudo: se puede borrar
   // PREMIUM v871 · B — si el usuario cambia la base tomada del Panel, pasa a ser suya. La
   // reemisión del mismo valor al salir del campo no es un cambio. Comparación numérica: el campo
   // reemite la cifra con formato («1.603,07») y el parámetro la guarda cruda («1603.07»).
-  if (k === 'baseManual' && changed && _wsNumOrNull(el.value) !== _wsNumOrNull((_wsbParams() || {}).baseManual)) { patch.baseFrom = null; patch.baseFromAt = null; }
+  if (k === 'baseManual' && changed && _wsNumOrNull(el.value) !== _wsNumOrNull((_wsbParams() || {}).baseManual)) { patch.baseFrom = null; patch.baseFromAt = null; patch.baseFromUser = null; }
   _wsbParamsSet(patch);
   const root = document.querySelector('.wsh-sb');
   if (!root) return;
@@ -30554,7 +30645,8 @@ function _wsbOpenDoc(id) {
   patch.currency = _wsDocCurrencyOf(p);
   // PREMIUM v871 · B — y la procedencia de la base, la del documento: uno anterior a la siembra no
   // la trae, y heredar la del borrador pondría «tomada del Panel» sobre una cifra que tecleó el usuario.
-  if (!(p.inputs && p.inputs.baseFrom === 'portfolio')) { patch.baseFrom = null; patch.baseFromAt = null; }
+  if (!(p.inputs && p.inputs.baseFrom === 'portfolio')) { patch.baseFrom = null; patch.baseFromAt = null; patch.baseFromUser = null; }
+  else patch.baseFromUser = true;   // A17M · P01 — guardar el documento fue el acto del usuario
   const opened = _wsOpenSurface('scenario', {
     keepDoc: true,
     before: () => { _wsbParamsSet(patch); _wsbEditId = id; _wsbDirty = false; },
@@ -30609,7 +30701,7 @@ function _renderScenarioBuilder() {
     <section class="wsh-card wsb-params">
       <header class="wsh-head"><h3 class="wsh-title">${esc(t('wsb_params_title'))}</h3></header>
       <div class="wsb-params-grid">
-        <label class="ws4-field"><span class="ws4-field-name">${esc(t('wsb_p_base'))}</span><span class="ws4-field-input"><input class="ws4-num" type="text" inputmode="decimal" autocomplete="off" data-wsb-param="baseManual" value="${esc(_wsFormatInputNumber(params.baseManual))}">${_wsFieldUnitHtml('€')}</span>${(params.baseFrom === 'portfolio' && Number.isFinite(Number(params.baseFromAt)) && params.baseFromAt) ? `<span class="ws4-field-sub" data-wsb-base-at>${esc(String(t('wsb_base_from_at') || '').replace('{d}', _intccDateTime(Number(params.baseFromAt))))}</span>` : ''}</label>
+        <div class="wsb-base-wrap"><label class="ws4-field"><span class="ws4-field-name">${esc(t('wsb_p_base'))}</span><span class="ws4-field-input"><input class="ws4-num" type="text" inputmode="decimal" autocomplete="off" data-wsb-param="baseManual" value="${_wsbBaseMasked(params) ? '' : esc(_wsFormatInputNumber(params.baseManual))}"${_wsbBaseMasked(params) ? ` placeholder="${esc(_AURIX_PRIV_MASK)}"` : ''}>${_wsFieldUnitHtml('€')}</span>${(params.baseFrom === 'portfolio' && Number.isFinite(Number(params.baseFromAt)) && params.baseFromAt) ? `<span class="ws4-field-sub" data-wsb-base-at>${esc(String(t('wsb_base_from_at') || '').replace('{d}', _intccDateTime(Number(params.baseFromAt))))}</span>` : ''}</label>${_wsbUseMineHtml()}</div>
         <label class="ws4-field"><span class="ws4-field-name">${esc(t('wsb_p_years'))}</span><span class="ws4-field-input"><input class="ws4-num" type="text" inputmode="decimal" autocomplete="off" data-wsb-param="years" value="${esc(_wsFormatInputNumber(params.years))}">${_wsFieldUnitHtml(t('wstool_unit_years'))}</span></label>
         <label class="ws4-field"><span class="ws4-field-name">${esc(t('wsb_p_ret'))}</span><span class="ws4-field-input"><input class="ws4-num" type="text" inputmode="decimal" autocomplete="off" data-wsb-param="ret" value="${esc(_wsFormatInputNumber(params.ret))}">${_wsFieldUnitHtml('%')}</span></label>
       </div>
@@ -33404,7 +33496,7 @@ function _wsMyWealthValue() {
 }
 // `ccy` sólo para formularios que NACEN en la base (crear objetivo): ahí no hay documento abierto
 // y la cartera se compara contra la base, con las mismas condiciones de valoración completa.
-function _wsMyWealthChipHtml(field, ccy) {
+function _wsMyWealthAmount(ccy) {
   let v = null;
   if (ccy) {
     try {
@@ -33413,9 +33505,15 @@ function _wsMyWealthChipHtml(field, ccy) {
       v = (typeof baseCurrency !== 'undefined' && String(ccy).toUpperCase() === String(baseCurrency).toUpperCase() && Number.isFinite(raw) && raw > 0) ? Math.round(raw) : null;
     } catch (_) { v = null; }
   } else v = _wsMyWealthValue();
+  return v;
+}
+function _wsMyWealthChipHtml(field, ccy) {
+  const v = _wsMyWealthAmount(ccy);
   if (v == null) return '';
   const esc = _intccEsc;
-  return `<button type="button" class="wsx-mine" data-wsx-mine="${esc(field)}" data-wsx-mine-v="${v}">`
+  // A17M · P01 — la cifra NO viaja en un atributo: con «Ocultar cantidades» seguía en el DOM. Se vuelve a
+  // calcular al pulsar, con las mismas condiciones (`ccy` en `data-wsx-mine-ccy` cuando el formulario la trae).
+  return `<button type="button" class="wsx-mine" data-wsx-mine="${esc(field)}"${ccy ? ` data-wsx-mine-ccy="${esc(String(ccy))}"` : ''}>`
     + `<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3 3 7-7"/></svg>${esc(String(t('wsx_mine')).replace('{v}', _wsMoneyIn(v, ccy || _wsDocCcy())))}</button>`;
 }
 if (typeof document !== 'undefined' && document.addEventListener) {
@@ -33426,7 +33524,9 @@ if (typeof document !== 'undefined' && document.addEventListener) {
       ? document.querySelector('[data-wsg-form="' + f.slice(4) + '"]')
       : document.querySelector('[data-wstool-input="' + f + '"]');
     if (!inp) return;
-    inp.value = String(b.getAttribute('data-wsx-mine-v'));
+    const v = _wsMyWealthAmount(b.getAttribute('data-wsx-mine-ccy') || null);
+    if (v == null) return;
+    inp.value = String(v);
     inp.dispatchEvent(new Event('input', { bubbles: true }));
     try { inp.dispatchEvent(new Event('change', { bubbles: true })); } catch (_) {}
     try { inp.focus(); } catch (_) {}
@@ -62303,23 +62403,20 @@ function _aurixSparkMountAll(container, _isRetry) {
       // estado que la delatara— hasta el cierre de 7 s. Aquí se repinta el provisional en el MISMO
       // turno síncrono que la destruyó, así que el vaciado no llega a ser observable.
       try {
-        if (!_mktSparkCellHasChart(cell) && !cell.querySelector('.mkt-spark-preview')) {
-          cell.innerHTML = _mktSparkPreviewSvg(key);
-        }
-        cell.classList.remove('is-loading', 'col-chart--none');
-        cell.classList.add('col-chart--preview');
+        if (!_mktSparkCellHasChart(cell)) _mktSparkSetState(cell, _mktSparkStateOf(realEntry, cell.dataset.sparkType, cell.dataset.sparkTf, false));
       } catch (_) {}
       return;
     }
 
     try {
+      const cap = _mktSparkCaptionOf(realEntry, cell.dataset.sparkTf);
       cell.innerHTML = '';
       const ctrl = window.AurixCharts.createSparkline(cell, {
         colorMode: tone,
         // MARKET-1A → MARKET-3: cell height = 32 px in V2, 34 px in V3.
         // Reading clientHeight at mount time keeps the chart filling
         // the cell in either layout with zero CSS coupling.
-        height:    cell.clientHeight || 32,
+        height:    cap ? _mktSparkCaptionHeight(cell) : (cell.clientHeight || 32),
       });
       ctrl.setData(realEntry.series, realEntry.meta || {
         source: 'history', currency: 'USD', granularity: '1d',
@@ -62331,15 +62428,12 @@ function _aurixSparkMountAll(container, _isRetry) {
       // MARKET-CRYPTO-PREVIEW-P0 — el histórico real desaloja al placeholder. `innerHTML = ''`
       // (arriba) y el montaje ocurren en el mismo turno síncrono, así que no hay frame vacío.
       cell.classList.remove('is-loading', 'col-chart--none', 'col-chart--preview');
+      _mktSparkCaptionApply(cell, cap);
       if (key) _aurixMarketSpark.set(key, ctrl);
     } catch (err) {
       // MARKET-CRYPTO-PREVIEW-P0 — el fallo de montaje NO se maquilla con una serie inventada,
       // pero tampoco deja el hueco: la celda vuelve al placeholder monocromo.
-      try {
-        cell.innerHTML = _mktSparkPreviewSvg(key);
-        cell.classList.remove('is-loading', 'col-chart--none');
-        cell.classList.add('col-chart--preview');
-      } catch (_) {}
+      try { _mktSparkSetState(cell, 'unavailable'); } catch (_) {}
       console.warn('[market-spark-v2] mount fail', key, err && err.message ? err.message : err);
     }
   });
@@ -62381,11 +62475,13 @@ function _mktSparkSettle(container) {
     // resuelto se queda en el placeholder, que es un final legítimo y no un vacío.
     el.querySelectorAll('.col-chart[data-spark-key]').forEach(cell => {
       if (_mktSparkCellHasChart(cell)) return;                      // ya resuelta: gráfico real
-      // Provisional ya en pie (con su SVG dentro): no se toca, así no hay repintado observable.
-      if (cell.classList.contains('col-chart--preview') && cell.firstElementChild) return;
-      cell.classList.remove('is-loading', 'col-chart--none');
-      cell.classList.add('col-chart--preview');
-      cell.innerHTML = _mktSparkPreviewSvg(cell.dataset.sparkKey || '');
+      // A17M · Lote 1 — lo que sigue sin curva dice POR QUÉ: si su petición aún está en la cola o en
+      // vuelo, «Cargando histórico»; si ya no hay nada pendiente, «Histórico no disponible» (nunca un
+      // «cargando» eterno). `_mktSparkSetState` no toca el DOM si el estado no cambia.
+      const entry = _mktHistoryEntryForCell(cell);
+      const tf = cell.dataset.sparkTf || '24H';
+      const k = cell.dataset.sparkKey ? (cell.dataset.sparkKey + '|' + (_MKT_HISTORY_RANGE_MAP[tf] || '24h')) : '';
+      _mktSparkSetState(cell, _mktSparkStateOf(entry, cell.dataset.sparkType, tf, !(k && _mktHistoryInflight.has(k))));
     });
   }, _AURIX_MKT_SPARK_SETTLE_MS);
 }
@@ -63515,9 +63611,13 @@ function _aurixMktRenderStats(vm) {
       const v = (typeof _aurixMktToBase === 'function') ? _aurixMktToBase(Number(e.field && e.field.value), ccy) : NaN;
       const lab = t((vm.labels && vm.labels[e.key]) || '');
       if (!Number.isFinite(v) || !lab || typeof lab !== 'string') return '';
-      if (e.key === 'periodHigh' || e.key === 'periodLow') _shown[e.key] = formatBase(v);
-      if ((e.key === 'availableHigh' && _shown.periodHigh === formatBase(v)) || (e.key === 'availableLow' && _shown.periodLow === formatBase(v))) return '';
-      return `<div class="mkt-prv-stat"><dt>${escHtml(lab)}</dt><dd>${escHtml(formatBase(v))}</dd></div>`;
+      // A17M · P08 — máximos y mínimos de MERCADO son cotización pública, como el precio de la ficha:
+      // mismo formateador que él (`fmtMktPrice`, fuera de «Ocultar cantidades»). Antes pasaban por
+      // `formatBase` y se tapaban mientras el precio y la escala del gráfico seguían a la vista.
+      const txt = fmtMktPrice(v, baseCurrency);
+      if (e.key === 'periodHigh' || e.key === 'periodLow') _shown[e.key] = txt;
+      if ((e.key === 'availableHigh' && _shown.periodHigh === txt) || (e.key === 'availableLow' && _shown.periodLow === txt)) return '';
+      return `<div class="mkt-prv-stat"><dt>${escHtml(lab)}</dt><dd>${escHtml(txt)}</dd></div>`;
     }).filter(Boolean);
     dl.innerHTML = cells.join(''); dl.hidden = !cells.length;
   }
@@ -64001,12 +64101,25 @@ async function _aurixMktLoad(item, adapter) {
     _aurixMktRenderHead(_aurixMktCurrentVM());
   }
 }
+// A17M · P09 — el nombre accesible de una estrella, en el idioma activo: «Seguir [activo]» / «Dejar de
+// seguir [activo]» (EN «Watch …» / «Unwatch …»). Antes era «Watch/Unwatch TICKER» también en español, y la
+// estrella de la ficha no tenía nombre: el lector anunciaba el símbolo «★».
+function _aurixWatchLabel(isWatched, name) {
+  const n = String(name || '').trim();
+  try { return t(isWatched ? 'mkt_watch_off' : 'mkt_watch_on')(n); } catch (_) { return n; }
+}
 function _aurixMktUpdateWatchUI(symbol) {
   const btn = document.getElementById('mktPrvWatchBtn');
   if (!btn) return;
   const isWatched = (typeof isInWatchlist === 'function') ? isInWatchlist(symbol) : false;
   btn.textContent = isWatched ? '★' : '☆';
   btn.classList.toggle('is-active', isWatched);
+  const it = (typeof _aurixMktItem !== 'undefined') ? _aurixMktItem : null;
+  // El mismo nombre que la fila: el del proveedor si no es el ticker; si no, el nombre curado de Mercado.
+  const name = (it && it.name && it.name !== it.symbol) ? it.name
+    : ((typeof _MKT_DISPLAY_NAMES !== 'undefined' && _MKT_DISPLAY_NAMES[normalizeSymbol(symbol)]) || (it && it.symbol) || symbol);
+  btn.setAttribute('aria-label', _aurixWatchLabel(isWatched, name));
+  btn.setAttribute('aria-pressed', isWatched ? 'true' : 'false');
 }
 function _aurixMktOpenSymbol(symbol, itemOverride) {
   if (!_aurixMktFlag()) return false;
@@ -64207,6 +64320,8 @@ function _aurixMktOpenSymbol(symbol, itemOverride) {
           const isAdded = (typeof isInWatchlist === 'function') ? isInWatchlist(sym) : false;
           b.textContent = isAdded ? '★' : '☆';
           b.classList.toggle('active', isAdded);
+          b.setAttribute('aria-pressed', isAdded ? 'true' : 'false');
+          if (b.dataset.watchName) b.setAttribute('aria-label', _aurixWatchLabel(isAdded, b.dataset.watchName));
         });
       } catch (_) {}
       return;
@@ -69147,6 +69262,7 @@ function renderMarket() {
           <input
             type="text"
             id="marketSearchInput"
+            aria-label="${t('ariaSearch')}"
             placeholder="${t('market_search_ph')}"
             autocomplete="off"
             spellcheck="false"
@@ -69185,6 +69301,7 @@ function renderMarket() {
           b.classList.toggle('active', isAdded);
           // MARKET-FOUNDATION-V1 · BLOQUE D — el estado accesible acompaña al visual.
           b.setAttribute('aria-pressed', isAdded ? 'true' : 'false');
+          if (b.dataset.watchName) b.setAttribute('aria-label', _aurixWatchLabel(isAdded, b.dataset.watchName));
         });
         renderCurrentMarketView();
         return;
@@ -70040,8 +70157,18 @@ function renderCurrentMarketView() {
       const hidden = results.some(_px) ? results.filter(_hide) : [];
       const shown = results.filter(r => hidden.indexOf(r) < 0);
       const showAll = hidden.length && _mktDiscShowUnpriced === _mktDiscQuery;
+      // A17M · P07 — la búsqueda es de TODO Mercado, también con «Seguimiento» seleccionado, y ahora lo
+      // dice. En Seguimiento, lo que ya sigues va primero y aparte. «Seguido» se lee del propio HTML de la
+      // fila (la estrella activa), así que la regla es exactamente la de la estrella, sin duplicarla.
+      const _head = txt => `<div class="mkt-unverified-sep mkt-results-head" role="heading" aria-level="3">${escHtml(txt)}</div>`;
+      const _rows = shown.map((r, i) => renderMarketItem(r, i));
+      const _isW = h => /class="watchlist-btn active"/.test(h);
+      const _grouped = currentMarketTab === 'watchlist' && _rows.some(_isW);
+      const _listHtml = !_grouped ? _rows.join('')
+        : _head(t('mkt_search_in_wl')) + _rows.filter(_isW).join('')
+          + (_rows.some(h => !_isW(h)) ? _head(t('mkt_search_others')) + _rows.filter(h => !_isW(h)).join('') : '');
       html = shown.length || hidden.length
-        ? shown.map(renderMarketItem).join('')
+        ? _head(t('mkt_search_all')) + _listHtml
           + (!hidden.length ? ''
             : showAll ? `<div class="mkt-unverified-sep">${escHtml(t('mkt_unverified_title'))}</div>`
                 + hidden.map(r => renderMarketItem(r).replace('<div class="market-row"', '<div class="market-row is-unverified"')).join('')
@@ -70113,8 +70240,9 @@ function renderCurrentMarketView() {
     const _histData = (currentMarketTab === 'watchlist' && !_marketSearchQuery && _aurixWlExtraShown.length) ? data.concat(_aurixWlExtraShown) : data;
     // Superconjunto, nunca una porción: el universo de la pestaña (la ordenación por periodo lo
     // necesita entero) MÁS las filas pintadas que no están en él (búsqueda, chips). La cola deduplica.
+    // A17M · Lote 1 — lo pintado PRIMERO y al frente de la cola (ver `_mktHistoryPromote`).
     const _painted = _mktRenderedItems; _mktRenderedItems = null;
-    _mktHistoryFetchVisible(_painted && _painted.length ? _histData.concat(_painted) : _histData);
+    _mktHistoryFetchVisible(_painted && _painted.length ? _painted.concat(_histData) : _histData, _painted ? _painted.length : 0);
   } catch (e) { console.warn('[mkt-history] fetch fail:', e && e.message); }
   // MARKET-V2-01: una celda de mini gráfico sólo puede acabar en gráfico real o en vacío
   // honesto. Este cierre acotado garantiza que ningún esqueleto se quede parpadeando.
@@ -70159,9 +70287,11 @@ function _aurixMarketScrollHint(el) {
   }
 }
 
+let _mktPreSearchScroll = null;
 function initMarketSearch() {
   const input = document.getElementById('marketSearchInput');
   if (!input) return;
+  _mktPreSearchScroll = null;
   input.addEventListener('input', e => {
     _marketSearchQuery = e.target.value.trim().toLowerCase();
     // MARKET-INSTITUTIONAL-V1 · §2 — la consulta deja de filtrar sólo la tabla
@@ -70169,10 +70299,20 @@ function initMarketSearch() {
     // como en Add Asset: una sola petición en vuelo, sin duplicados.
     try { if (_mktDiscTimer) clearTimeout(_mktDiscTimer); } catch (_) {}
     const q = _marketSearchQuery;
+    // A17M · P07 — al empezar a buscar se recuerda dónde estaba la lista; al borrar, vuelve ahí.
+    const _list = document.getElementById('marketList');
+    if (q && _mktPreSearchScroll == null) _mktPreSearchScroll = { list: _list ? _list.scrollTop : 0, win: window.scrollY || 0 };
     if (!q) {
       try { if (_mktDiscAbort) _mktDiscAbort.abort(); } catch (_) {}
       _mktDiscQuery = ''; _mktDiscResults = []; _mktDiscState = 'idle';
       renderCurrentMarketView();
+      const back = _mktPreSearchScroll; _mktPreSearchScroll = null;
+      if (back) {
+        const put = () => { try { const l = document.getElementById('marketList'); if (l) l.scrollTop = back.list; if (Math.abs((window.scrollY || 0) - back.win) > 1) window.scrollTo(0, back.win); } catch (_) {} };
+        put();
+        // Los mini gráficos se montan en el frame siguiente: se reafirma la posición tras ellos.
+        try { requestAnimationFrame(() => { put(); requestAnimationFrame(put); }); } catch (_) {}
+      }
       return;
     }
     // Repintado inmediato para que el estado de carga aparezca sin esperar al debounce.
@@ -72007,17 +72147,76 @@ const CRYPTO_FALLBACK = [
 // El precio y la variación 24H de la fila siguen siendo REALES; esto sustituye únicamente al
 // hueco. El único dibujo con valor informativo sigue siendo el histórico real
 // (_mktHistoryFetchVisible → _mktHistoryApplyToRow), que lo reemplaza en cuanto llega.
-function _mktSparkPreviewSvg(sym) {
-  // v910 · M3 — UNA LÍNEA PLANA Y DISCONTINUA a media altura. La versión anterior dibujaba un paseo con
-  // forma propia por símbolo, escalado a toda la caja: aunque fuera gris, se LEÍA como mercado (el
-  // especialista vio «MSFT +3,99 % con la línea hacia abajo» cuando la serie real de MSFT subía) y se
-  // quedaba para siempre en las filas sin histórico. Plana no codifica dirección; discontinua no se
-  // confunde con una celda vacía ni con un gráfico real. Igual para todos los símbolos (determinista).
+function _mktSparkPreviewSvg(sym, state) {
+  // A17M · Lote 1 — SIN LÍNEA GRIS. La línea plana y discontinua (v910 · M3) no distinguía «esperando
+  // red» de «no hay histórico»: en la sesión auditada una fila de Seguimiento la enseñó en dos lecturas
+  // sin que se supiera cuál de las dos era. Ahora el hueco dice lo que pasa, en el mismo sitio y sin
+  // mover la fila: «Cargando histórico», «Histórico no disponible» o, en un fondo de valor liquidativo,
+  // «Sin serie intradía». Nada que se pueda leer como una trayectoria. (El nombre se conserva: es el
+  // único dueño de la celda sin curva y lo llaman siete sitios.)
   void sym;
-  return '<svg class="mkt-spark-preview" viewBox="0 0 100 32" preserveAspectRatio="none"'
-       + ' aria-hidden="true" focusable="false"><polyline points="0,16 100,16"'
-       + ' fill="none" stroke="currentColor" stroke-width="1.25" stroke-dasharray="3 4" stroke-linecap="round"'
-       + ' vector-effect="non-scaling-stroke"/></svg>';
+  const key = _MKT_SPARK_STATE_KEY[state] || _MKT_SPARK_STATE_KEY.loading;
+  return '<span class="mkt-spark-state">' + escHtml(t(key)) + '</span>';
+}
+const _MKT_SPARK_STATE_KEY = Object.freeze({ loading: 'mkt_hist_loading', unavailable: 'mkt_hist_na', no_intraday: 'mkt_hist_no_intraday' });
+// El estado de una celda que NO tiene curva que pintar, a partir de lo que de verdad se sabe:
+//   · sin entrada todavía → cargando (o, si ya no hay nada en vuelo, no disponible);
+//   · con serie pero sin motor de gráficos aún → cargando;
+//   · intento fallido sin lectura válida → no disponible (la cola reintenta tras _MKT_HISTORY_UNAVAIL_TTL);
+//   · respuesta correcta sin puntos: en un fondo, en 24H, «Sin serie intradía»; si no, no disponible.
+function _mktSparkStateOf(entry, type, tf, settled) {
+  if (!entry || !entry.ts) return settled ? 'unavailable' : 'loading';
+  if (Array.isArray(entry.series) && entry.series.length >= 2) return 'loading';
+  if (entry.unavailable) return 'unavailable';
+  if ((tf || '24H') === '24H' && /^funds?$/.test(String(type || '').toLowerCase())) return 'no_intraday';
+  return 'unavailable';
+}
+function _mktSparkSetState(cell, state) {
+  if (!cell) return;
+  const html = _mktSparkPreviewSvg(cell.dataset.sparkKey || '', state);
+  if (cell.getAttribute('data-mkt-state') !== state || cell.innerHTML !== html) cell.innerHTML = html;
+  cell.setAttribute('data-mkt-state', state);
+  cell.removeAttribute('data-mkt-caption');
+  cell.classList.remove('is-loading', 'col-chart--none', 'has-asof');
+  cell.classList.add('col-chart--preview');
+}
+// El rótulo que acompaña a una curva REAL cuando hace falta decir de cuándo es (sólo en 24H, la medida de
+// la fila): una serie de valor liquidativo diario es «Valor diario» —el periodo real, sin rótulo
+// intradía—; una serie cuyo último punto es de otro día es la sesión anterior: «Cierre anterior · fecha y
+// hora», para que la variación de hoy no parezca la de esa curva. Diaria = mediana entre puntos ≥ 20 h.
+function _mktSparkCaptionOf(entry, tf) {
+  try {
+    if ((tf || '24H') !== '24H' || !entry || !Array.isArray(entry.series) || entry.series.length < 2) return null;
+    const ts = entry.series.map(p => Number(p && (p.time ?? p.t))).filter(Number.isFinite);
+    if (ts.length < 2) return null;
+    const gaps = []; for (let i = 1; i < ts.length; i++) gaps.push(ts[i] - ts[i - 1]);
+    gaps.sort((a, b) => a - b);
+    if (gaps[Math.floor(gaps.length / 2)] >= 20 * 3600 * 1000) return { kind: 'daily', parts: [t('mkt_hist_daily')] };
+    const last = ts[ts.length - 1];
+    if (last < Date.now() && new Date(last).toDateString() !== new Date().toDateString()) {
+      const txt = String(t('mkt_hist_prev') || '').replace('{d}', _intccDateTime(last));
+      return { kind: 'previous', parts: txt.split(' · ') };
+    }
+    return null;
+  } catch (_) { return null; }
+}
+// Alto de la curva cuando lleva rótulo: lo justo para que curva + rótulo quepan en el alto de siempre
+// (70×28 en móvil, con el rótulo en dos líneas; 172×34 en escritorio, en una).
+function _mktSparkCaptionHeight(cell) { return (cell && cell.clientWidth < 120) ? 16 : 22; }
+function _mktSparkCaptionApply(cell, cap) {
+  if (!cell) return;
+  const old = cell.querySelector('.mkt-spark-asof'); if (old) old.remove();
+  cell.removeAttribute('data-mkt-state');
+  if (!cap) { cell.removeAttribute('data-mkt-caption'); cell.classList.remove('has-asof'); return; }
+  const el = document.createElement('span');
+  el.className = 'mkt-spark-asof';
+  cap.parts.forEach((txt, i) => {
+    if (i) { const sep = document.createElement('span'); sep.className = 'mkt-spark-asof-sep'; sep.textContent = ' · '; el.appendChild(sep); }
+    const sp = document.createElement('span'); sp.textContent = txt; el.appendChild(sp);
+  });
+  cell.appendChild(el);
+  cell.setAttribute('data-mkt-caption', cap.kind);
+  cell.classList.add('has-asof');
 }
 
 function normalizeMarketData(raw, type, symbol) {
@@ -72497,7 +72696,10 @@ function renderMarketItem(item, idx) {
   if (!_quoteNA && _mktRenderedItems) _mktRenderedItems.push(item);
   const _sparkKey  = (typeof _aurixMktQuoteKey === 'function') ? _aurixMktQuoteKey(item) : normSym;
   const _chartCls  = _quoteNA ? 'col-chart--none' : (_histHasSeries ? '' : 'col-chart--preview');
-  const _chartHtml = _quoteNA ? `<span class="intcc-sr-only">${escHtml(t('mkt_quote_na'))}</span>` : (_histHasSeries ? '' : _mktSparkPreviewSvg(normSym));
+  const _chartState = (_quoteNA || _histHasSeries) ? '' : _mktSparkStateOf(_histUsable ? _histEntry : null, item.type, selectedTf, false);
+  // A17M · Lote 1 — sin cotización propia, el texto ya no es sólo para el lector: se ve en lugar de la línea
+  // fina de «vacío declarado», que era otra línea gris de sustitución.
+  const _chartHtml = _quoteNA ? `<span class="mkt-spark-state">${escHtml(t('mkt_quote_na'))}</span>` : (_histHasSeries ? '' : _mktSparkPreviewSvg(normSym, _chartState));
   const idTitle = (name && name !== item.symbol) ? name : item.symbol;
   // MARKET-EXCELLENCE-B3 — ÚNICO delta real que quedaba entre la búsqueda de Market y
   // la de Add Asset. El motor, el retrieval, la dedupe canónica y el ranking ya son los
@@ -72561,9 +72763,9 @@ function renderMarketItem(item, idx) {
                 ? '<span class="col-change-empty">—</span>'
                 : safeChange(chg))}
       </div>
-      <div class="col col-chart ${_chartCls}" ${_quoteNA ? '' : `data-spark-key="${_sparkKey}" `}data-spark-change="${chg ?? ''}" data-spark-tf="${selectedTf}">${_chartHtml}</div>
+      <div class="col col-chart ${_chartCls}" ${_quoteNA ? '' : `data-spark-key="${_sparkKey}" `}data-spark-change="${chg ?? ''}" data-spark-tf="${selectedTf}"${item.type ? ` data-spark-type="${escHtml(String(item.type))}"` : ''}${_chartState ? ` data-mkt-state="${_chartState}"` : (_quoteNA ? ' data-mkt-state="quote_na"' : '')}>${_chartHtml}</div>
       <div class="col col-action">
-        ${_wlForeign ? '' : `<button type="button" class="watchlist-btn ${watched ? 'active' : ''}" data-symbol="${normSym}" aria-pressed="${watched ? 'true' : 'false'}" aria-label="${watched ? 'Unwatch' : 'Watch'} ${escHtml(item.symbol)}">${watched ? '★' : '☆'}</button>`}
+        ${_wlForeign ? '' : `<button type="button" class="watchlist-btn ${watched ? 'active' : ''}" data-symbol="${normSym}" data-watch-name="${escHtml(idTitle)}" aria-pressed="${watched ? 'true' : 'false'}" aria-label="${escHtml(_aurixWatchLabel(watched, idTitle))}">${watched ? '★' : '☆'}</button>`}
       </div>
     </div>
   `;
@@ -86379,6 +86581,7 @@ async function selectAsset(entry) {
   pendingMarketSymbol = null;
   pendingPrice        = null;
   pendingCurrency     = null;
+  try { _addPurchaseCcyHint(); } catch (_) {}
   pendingIsManualNav  = false;
 
   // Show chip, hide search
@@ -86504,7 +86707,8 @@ async function selectAsset(entry) {
 
     if (price) {
       pendingPrice            = price;
-      chipPriceEl.textContent = formatDisplay(price, 'USD');
+      try { _addPurchaseCcyHint(); } catch (_) {}
+      chipPriceEl.textContent = _addQuotePriceText(price, pendingCurrency);
       setLookupStatus('ok', '');
       if (typeof _addV4RenderPreview === 'function') _addV4RenderPreview();
     } else if (entry.type === 'fund') {
@@ -87629,6 +87833,23 @@ document.getElementById('manualCurrToggle')?.addEventListener('click', e => {
 });
 
 // ── Live Preview ───────────────────────────────────────────
+// A17M · P08 — el precio de la COTIZACIÓN en el alta: es público (no pasa por «Ocultar cantidades») y se
+// convierte desde la moneda en que cotiza, con la misma regla que la lista y la ficha de Mercado.
+function _addQuotePriceText(price, ccy) {
+  const c = /^[A-Z]{3}$/.test(String(ccy || '').toUpperCase()) ? String(ccy).toUpperCase() : 'USD';
+  try { if (typeof safePriceIn === 'function') return safePriceIn(Number(price), c); } catch (_) {}
+  return formatDisplay(price, c);
+}
+// A17M · P08 — en qué moneda se escribe el precio de compra, y en cuál cotiza el activo si es otra.
+function _addPurchaseCcyHint() {
+  const el = document.getElementById('purchasePriceCcyHint');
+  if (!el) return;
+  const base = String(baseCurrency || '').toUpperCase();
+  const q = String(pendingCurrency || '').toUpperCase();
+  const show = /^[A-Z]{3}$/.test(q) && q !== base && !(selectedDbAsset && selectedDbAsset.ticker === 'XAU');
+  el.textContent = show ? t('purchasePriceCcyHint')(base, q) : '';
+  el.hidden = !show;
+}
 function updatePreview() {
   const qty = _aurixReadNumberInput(qtyInput) || 0;
   // Real estate: qty IS the value, already in rePendingCurrency
@@ -87671,7 +87892,9 @@ function updatePreview() {
   } else {
     value = qty * price;
   }
-  previewTotal.textContent = valueUnavail ? '—' : formatDisplay(value, 'USD');
+  // A17M · P08 — el precio está en la moneda de SU cotización (`pendingCurrency`; el oro, en USD por onza).
+  // Antes se convertía como si fuera USD: un ETF de Xetra a 209 € salía «209,00 US$».
+  previewTotal.textContent = valueUnavail ? '—' : formatDisplay(value, (selectedDbAsset?.ticker === 'XAU') ? 'USD' : (pendingCurrency || 'USD'));
   // ADD-V4.2: keep the desktop preview value in lockstep with the
   // inline preview text. Mobile ignores this element (display:none).
   if (typeof _addV4RenderPreview === 'function') _addV4RenderPreview();
@@ -90185,7 +90408,7 @@ function _addV4RenderPreview() {
 
   if (priceEl) {
     if (typeof pendingPrice === 'number' && Number.isFinite(pendingPrice)) {
-      priceEl.textContent = formatDisplay(pendingPrice, 'USD');
+      priceEl.textContent = _addQuotePriceText(pendingPrice, pendingCurrency);
     } else {
       priceEl.textContent = '—';
     }
@@ -94798,6 +95021,18 @@ function _mktHistoryEnqueue(job) {
   _marketHistoryQueue.pending.push(job);
   _mktHistoryDrain();
 }
+// A17M · Lote 1 — LO PINTADO PASA DELANTE. La cola es FIFO entre renders: una fila que se pinta en el
+// segundo render (Seguimiento resuelve sus filas propias después del universo) quedaba detrás de las
+// ~100 series que encoló el primero. `jobs` va al frente en su orden y un trabajo de esas filas que ya
+// esperaba en la cola se adelanta con ellas (nunca se duplica ni se cancela nada en vuelo).
+function _mktHistoryPromote(keys, jobs) {
+  const q = _marketHistoryQueue.pending, want = new Set(keys), moved = [];
+  for (let i = q.length - 1; i >= 0; i--) if (q[i] && want.has(q[i].__mktKey)) moved.unshift(q.splice(i, 1)[0]);
+  const order = new Map(keys.map((k, i) => [k, i]));
+  const front = moved.concat(jobs).sort((a, b) => (order.get(a.__mktKey) ?? 0) - (order.get(b.__mktKey) ?? 0));
+  q.unshift.apply(q, front);
+  _mktHistoryDrain();
+}
 function _mktHistoryDrain() {
   while (_marketHistoryQueue.running < _marketHistoryQueue.max && _marketHistoryQueue.pending.length) {
     const job = _marketHistoryQueue.pending.shift();
@@ -95002,6 +95237,19 @@ function _aurixMktSnapshotStoreWrite() {
     return st.set(_AURIX_MKT_SNAP_KEY, payload);
   } catch (_) { return false; }   // cuota llena / storage caído ⇒ Market sigue funcionando igual
 }
+// A17M — CAMBIO DE USUARIO: Mercado olvida lo que pidió la cuenta anterior. Disco, copia en memoria,
+// series hidratadas, cola y trabajos en vuelo; y una respuesta que llegue después para la cuenta anterior
+// ya no se guarda ni se persiste (`_aurixMktAccountEpoch`). El render siguiente vuelve a pedir lo suyo.
+let _aurixMktAccountEpoch = 0;
+function _aurixMktForgetAccount() {
+  _aurixMktAccountEpoch++;
+  try { if (_aurixMktSnapTimer) clearTimeout(_aurixMktSnapTimer); } catch (_) {}
+  _aurixMktSnapTimer = null; _aurixMktSnapDirty = false; _aurixMktSnapCache = null;
+  try { const st = _aurixMktSnapStorage(); if (st) st.remove(_AURIX_MKT_SNAP_KEY); } catch (_) {}
+  try { _marketHistoryCache.clear(); } catch (_) {}
+  try { _marketHistoryQueue.pending.length = 0; } catch (_) {}
+  try { _mktHistoryInflight.clear(); } catch (_) {}
+}
 function _aurixMktSnapshotStoreSchedule() {
   if (_aurixMktSnapDirty) return;
   _aurixMktSnapDirty = true;
@@ -95116,6 +95364,7 @@ function _aurixMktSnapshotRestore(items) {
 }
 
 async function _mktHistoryFetchOne(item, range, gen) {
+  const acct = _aurixMktAccountEpoch;
   const adapter = _aurixMktPickAdapter(item);
   const key0 = _mktHistoryCacheKey(item, range);
   if (!adapter) {
@@ -95144,6 +95393,7 @@ async function _mktHistoryFetchOne(item, range, gen) {
   let result = null;
   try { result = await fn(args); }
   catch (_) { _marketHistoryErrors++; }
+  if (acct !== _aurixMktAccountEpoch) return;   // A17M — pedido por la cuenta anterior
   // PERF · MARKET-HISTORY-DEDUPE — si hubo otro render mientras se esperaba, el dato SIGUE siendo
   // real para esta clave y este rango: se guarda en caché igual (antes se tiraba y el render
   // siguiente lo volvía a pedir). Sólo se PINTA si la fila sigue en el render vigente, y se pinta
@@ -95262,13 +95512,14 @@ function _mktHistoryApplyToRow(item, range, entry, gen) {
           try { _aurixMarketSpark.get(key).destroy(); } catch (_) {}
           _aurixMarketSpark.delete(key);
         }
+        const cap = _mktSparkCaptionOf(entry, sparkCell.dataset.sparkTf);
         sparkCell.innerHTML = '';
         try {
           // El color sigue al número que la fila MUESTRA (mismo criterio que el primer pintado).
           const v = (shown == null || !Number.isFinite(shown)) ? 0 : shown;
           const ctrl = window.AurixCharts.createSparkline(sparkCell, {
             colorMode: v > 0.005 ? 'positive' : v < -0.005 ? 'negative' : 'neutral',
-            height:    sparkCell.clientHeight || 32,
+            height:    cap ? _mktSparkCaptionHeight(sparkCell) : (sparkCell.clientHeight || 32),
           });
           ctrl.setData(entry.series, entry.meta || {
             source: 'history', currency: 'USD', granularity: '1d',
@@ -95283,14 +95534,11 @@ function _mktHistoryApplyToRow(item, range, entry, gen) {
           // montaje van en el mismo turno síncrono, así que no se puede observar frame vacío, y
           // la celda no cambia de caja, así que no hay reflow.
           sparkCell.classList.remove('col-chart--preview', 'col-chart--none');
+          _mktSparkCaptionApply(sparkCell, cap);
           if (key) _aurixMarketSpark.set(key, ctrl);
         } catch (_) {
           // Falló el motor tras vaciar la celda: se restituye el provisional, nunca el hueco.
-          try {
-            sparkCell.innerHTML = _mktSparkPreviewSvg(sparkCell.dataset.sparkKey || '');
-            sparkCell.classList.remove('is-loading', 'col-chart--none');
-            sparkCell.classList.add('col-chart--preview');
-          } catch (_e) {}
+          try { _mktSparkSetState(sparkCell, 'unavailable'); } catch (_e) {}
         }
       }
     } else if (sparkCell) {
@@ -95304,15 +95552,13 @@ function _mktHistoryApplyToRow(item, range, entry, gen) {
       // El esqueleto y el vacío declarado desaparecen los dos de esta ruta.
       sparkCell.classList.remove('is-loading', 'col-chart--none');
       if (!_mktSparkCellHasChart(sparkCell)) {
-        sparkCell.classList.add('col-chart--preview');
-        if (!sparkCell.firstElementChild) {
-          sparkCell.innerHTML = _mktSparkPreviewSvg(sparkCell.dataset.sparkKey || '');
-        }
+        // A17M · Lote 1 — con la respuesta ya en la mano, el estado es el que dice esa respuesta.
+        _mktSparkSetState(sparkCell, _mktSparkStateOf(entry, sparkCell.dataset.sparkType, sparkCell.dataset.sparkTf, true));
       }
     }
   });
 }
-function _mktHistoryFetchVisible(dataset) {
+function _mktHistoryFetchVisible(dataset, priorityCount) {
   if (!_mktHistoryAdaptersReady()) return;
   const range = _mktHistoryAdapterRange();
   // Bump generation so any in-flight responses from a previous render
@@ -95330,13 +95576,18 @@ function _mktHistoryFetchVisible(dataset) {
   // MARKET-EXCELLENCE-B5 — se cuenta el trabajo REALMENTE encolado para saber si el
   // ranking por periodo está publicándose con cobertura incompleta.
   let enqueued = 0;
+  // A17M · Lote 1 — las `priorityCount` primeras son las filas pintadas, en orden de pantalla.
+  const prioKeys = [], prioJobs = [], restJobs = [];
+  let idx = -1;
   // For 24H we only enqueue when the cache is stale AND a sparkline
   // upgrade is desired. To keep 24H rendering instant (using live
   // change24h), we still backfill the sparkline asynchronously.
   for (const item of items) {
+    idx++;
     if (!item || !item.symbol) continue;
     const key = _mktHistoryCacheKey(item, range);
     if (!key) continue;
+    const prio = idx < (priorityCount || 0);
     const cached = _marketHistoryCache.get(key);
     if (_mktHistoryCacheFresh(cached, range)) {
       // Cache fresh — apply now so re-renders with stale DOM rehydrate. No refetch.
@@ -95349,11 +95600,18 @@ function _mktHistoryFetchVisible(dataset) {
     if (_mktHistoryCacheUsable(cached)) _mktHistoryApplyToRow(item, range, cached, gen);
     // PERF · MARKET-HISTORY-DEDUPE — ya pedida: no se pide otra vez. Cuenta como pendiente para el
     // re-ranking (B5) porque su resultado todavía no ha llegado; al llegar se pinta en esta fila.
-    if (_mktHistoryInflight.has(key)) { enqueued++; continue; }
+    if (_mktHistoryInflight.has(key)) { if (prio && prioKeys.indexOf(key) < 0) prioKeys.push(key); enqueued++; continue; }
     _mktHistoryInflight.add(key);
-    _mktHistoryEnqueue(() => _mktHistoryFetchOne(item, range, gen).finally(() => _mktHistoryInflight.delete(key)));
+    const job = () => _mktHistoryFetchOne(item, range, gen).finally(() => _mktHistoryInflight.delete(key));
+    job.__mktKey = key;
+    if (prio) { if (prioKeys.indexOf(key) < 0) prioKeys.push(key); prioJobs.push(job); }
+    else restJobs.push(job);
     enqueued++;
   }
+  // El resto se encola SIN arrancar: si arrancara aquí, sus tres primeros saldrían antes que lo pintado.
+  if (restJobs.length) _marketHistoryQueue.pending.push.apply(_marketHistoryQueue.pending, restJobs);
+  if (prioKeys.length) _mktHistoryPromote(prioKeys, prioJobs);
+  else if (restJobs.length) _mktHistoryDrain();
   // Si la ordenación activa se resuelve con histórico de periodo y ha quedado trabajo
   // por hacer, este orden es PROVISIONAL: se declara pendiente y la cola lo publicará
   // completo al terminar. Con 24H, o sin trabajo pendiente, nada de esto se activa.
@@ -100814,6 +101072,9 @@ function aurixTogglePrivate() {
   const on = !_aurixPrivOn();
   try { window.__aurixPrivate = on; } catch (_) {}
   try { localStorage.setItem(_AURIX_PRIV_KEY, on ? '1' : '0'); } catch (_) {}
+  // A17M · P01 — ocultar anula en el acto la base revelada con «Usar mi patrimonio»: el repintado de
+  // abajo vuelve a pintar el campo, las barras y los textos ya enmascarados.
+  if (on) { try { _wsbBaseRevealed = false; } catch (_) {} }
   _aurixPrivSyncUI();
   _aurixPrivRepaint();
 }
