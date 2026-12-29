@@ -35624,3 +35624,28 @@ body.aurix-skeleton #totalValue.skeleton::after { display: none; }   /* una sola
   .aurix-intv21 .intcc-hero::after, .aurix-intv21 .intcc-m-hero::after, .aurix-intv21 .intcc-m-health::after,
   .aurix-intv21 .intcc-card-title::before { animation: none !important; }
 }
+
+/* ── A17M · Lote 2 · buscador global: UN indicador de foco, en el contenedor ─────────────────────────────
+   La regla global de foco pintaba además un contorno de 2 px con radio 0 en el <input>, dentro de un contenedor
+   redondeado que ya tiene su anillo. El indicador pasa al contenedor (mismo color y grosor que el resto de la app)
+   y el del campo se quita SÓLO bajo esa misma condición: sin `:has` se queda el de siempre, nunca sin foco. */
+html body .gs-input-wrap:has(> #globalSearchInput:focus-visible) { outline: 2px solid var(--border-focus); outline-offset: 2px; }
+html body .gs-input-wrap:has(> #globalSearchInput:focus-visible) > #globalSearchInput:focus-visible { outline: none !important; }
+@media (forced-colors: active) { .gs-input-wrap:focus-within { outline: 2px solid Highlight; outline-offset: 2px; } }
+
+/* ── A17M · Lote 2 · formularios de liquidez, transacción, aumento y reducción (.modal--sm) ───────────────
+   La hoja de 980 × 640 px de ADD-V4.2 es para el alta de activo en dos columnas; heredada por estos cuatro
+   formularios de tres campos estiraba la confirmación 930 px con media pantalla vacía. Vuelven a su ancho
+   compacto y a la altura de su contenido. Mismo vidrio, borde, radio, colores y textos. */
+/* En una línea a propósito: varias sondas cortan los bloques @media hasta la siguiente llave de cierre a principio de línea. */
+@media (min-width: 901px) { .modal-overlay.open .modal.modal--sm { max-width: 460px; min-height: 0; } }
+.modal--sm .btn-submit, #btnSubmitAsset { min-height: 44px; }
+/* Área de toque de 44 px sin cambiar el dibujo (mismo patrón que los cierres de modal). */
+.modal--sm :is(.liq-btn, .liq-source-pill, .type-btn) { position: relative; }
+.modal--sm :is(.liq-btn, .liq-source-pill, .type-btn)::after { content: ''; position: absolute; left: 0; right: 0; top: 50%; pointer-events: inherit; height: max(100%, 44px); transform: translateY(-50%); }
+@media (pointer: coarse) { .liq-source-row { row-gap: 14px; } }
+
+/* ── A17M · Lote 2 · P13 — «Resetear cartera» separado de Importar y Diagnóstico (mismo dibujo, otro grupo). ── */
+.settings-actions--danger-zone { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--border-default, rgba(255,255,255,0.08)); }
+.imp-title:focus { outline: none; }
+.imp-title:focus-visible { outline: 2px solid var(--border-focus); outline-offset: 4px; border-radius: 6px; }

@@ -5864,6 +5864,9 @@ const T = {
     ariaDisplayName:        'Nombre visible',
     ariaEditDisplayName:    'Editar nombre visible',
     ariaCloseModal:         'Cerrar',
+    // A17M · L2 — Academia, centralizada (las estrellas y «Cerrar ficha» de Mercado son de P09, Lote 1).
+    academyTab:             'Academia',
+    academyNew:             'Nuevo',
     ariaLangGroup:          'Idioma',
     ariaCurrencyGroup:      'Moneda base',
     mkt_not_addable: 'No disponible para cartera',
@@ -8883,7 +8886,7 @@ const T = {
     settingsEmail:            'Email',
     settingsStatus:           'Estado',
     settingsStatusLocal:      'Local · sin sesión',
-    settingsBuild:            'Build',
+    settingsBuild:            'Versión de la app',
     settingsPlanTitle:        'Membresía',
     settingsPlanCurrent:      'Plan actual',
     settingsAssetsUsed:       'Activos usados',
@@ -10139,6 +10142,9 @@ const T = {
     ariaDisplayName:        'Display name',
     ariaEditDisplayName:    'Edit display name',
     ariaCloseModal:         'Close',
+    // A17M · L2 — Academy, centralised (Market stars and «Close details» belong to P09, Lote 1).
+    academyTab:             'Academy',
+    academyNew:             'New',
     ariaLangGroup:          'Language',
     ariaCurrencyGroup:      'Base currency',
     mkt_not_addable: 'Not available for portfolio',
@@ -12712,7 +12718,7 @@ const T = {
     settingsEmail:            'Email',
     settingsStatus:           'Status',
     settingsStatusLocal:      'Local · no session',
-    settingsBuild:            'Build',
+    settingsBuild:            'App version',
     settingsPlanTitle:        'Membership',
     settingsPlanCurrent:      'Current plan',
     settingsAssetsUsed:       'Assets used',
@@ -97794,7 +97800,7 @@ function exportPortfolioBackup() {
     // v927 · Importar desde Excel o CSV.
     if (e.target.closest && e.target.closest('#settingsImportBtn')) {
       try { closeSettingsPanel(); } catch (_) {}
-      aurixOpenImport();
+      aurixOpenImport('settings');
       return;
     }
     // SPEC PLATFORM-HARDENING.3 — open the user-safe technical diagnostics modal.
@@ -101321,6 +101327,7 @@ function _aurixRecClose(id) {
   const ov = document.getElementById(id); if (!ov) return;
   ov.classList.remove('open'); ov.setAttribute('aria-hidden', 'true');
   if (!document.querySelector('.manage-overlay.open, .modal-overlay.open')) document.body.classList.remove('modal-open');
+  if (id === 'importOverlay') _aurixImpReturn();   // A17M · L2 · P13 — cancelar (✕, Escape, fondo) vuelve al origen
 }
 // ── Configurar ──
 function aurixRecOpenEditor(assetId) {
@@ -102646,9 +102653,26 @@ document.addEventListener('click', e => {
   if (!(e.target && e.target.closest && e.target.closest('#addImportLink'))) return;
   e.preventDefault();
   try { closeModal(); } catch (_) {}
-  aurixOpenImport();
+  aurixOpenImport('add');
 });
-function aurixOpenImport() {
+// A17M · L2 · P13 — de dónde se abrió la importación, para volver allí al CANCELAR (no tras un alta correcta).
+let _aurixImpOrigin = null;
+function _aurixImpReturn() {
+  const o = _aurixImpOrigin; _aurixImpOrigin = null;
+  if (!o) return;
+  try {
+    if (o === 'settings') {
+      openSettingsPanel('data');
+      setTimeout(() => { const b = document.getElementById('settingsImportBtn'); if (b && b.getClientRects().length) b.focus({ preventScroll: true }); }, 60);
+      return;
+    }
+    const el = o === 'add'
+      ? ['btnAdd', 'portfolioFab'].map(id => document.getElementById(id)).find(b => b && b.getClientRects().length)
+      : o;
+    if (el && el.isConnected && el.getClientRects().length) el.focus({ preventScroll: true });
+  } catch (_) {}
+}
+function aurixOpenImport(origin) {
   try { _aurixRecordFunnelStep('import_open'); } catch (_) {}
   if (_aurixImp) _aurixImp.aborted = true;
   _aurixImp = null;
@@ -102660,6 +102684,13 @@ function aurixOpenImport() {
   ov.querySelector('.rec-sheet').classList.add('imp-sheet');
   ov.querySelector('[data-imp-close]').addEventListener('click', _aurixImpClose);
   _impRenderPick();
+  // A17M · L2 · P13 — la hoja se nombra con su título y el foco entra en él (antes se quedaba en el botón del menú).
+  try {
+    const _ae = document.activeElement;
+    _aurixImpOrigin = (origin === 'settings' || origin === 'add') ? origin : ((_ae && _ae !== document.body && !ov.contains(_ae)) ? _ae : null);
+    ov.querySelector('.rec-sheet').setAttribute('aria-labelledby', 'impTitle');
+    const _h = document.getElementById('impTitle'); if (_h) _h.focus({ preventScroll: true });
+  } catch (_) {}
 }
 function _aurixImpClose() {
   if (_aurixImp) _aurixImp.aborted = true;
@@ -102671,7 +102702,7 @@ function _impBody() { return document.getElementById('impBody'); }
 function _impRenderPick(err) {
   const b = _impBody(); if (!b) return;
   b.innerHTML = `
-    <h3 class="imp-title">${escHtml(t('imp_title'))}</h3>
+    <h3 class="imp-title" id="impTitle" tabindex="-1">${escHtml(t('imp_title'))}</h3>
     <p class="imp-lead">${escHtml(t('imp_lead'))}</p>
     <label class="imp-drop" id="impDrop">
       <input type="file" id="impFile" accept=".csv,.tsv,.txt,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden>
@@ -102898,6 +102929,7 @@ function _impCommit() {
       }
     }
   } catch (_) {}
+  _aurixImpOrigin = null;   // A17M · L2 · P13 — tras un alta correcta no se reabre el origen
   save();
   render(true);
   _aurixImpClose();
