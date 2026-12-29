@@ -130,6 +130,10 @@ function head(html, dict, lang) {
     '\n  <link rel="alternate" hreflang="es" href="' + URLS.es + '">' +
     '\n  <link rel="alternate" hreflang="en" href="' + URLS.en + '">' +
     '\n  <link rel="alternate" hreflang="x-default" href="' + URLS.es + '">');
+  // A22 · enlace rastreable a la otra versión: los botones ES/EN cambian de idioma por JavaScript y ningún enlace
+  // llevaba a /en/ (Google solo la conocía por el hreflang). Se reescribe entero para ser idempotente.
+  html = html.replace(/<a class="foot-lang"[^>]*>[^<]*<\/a>/,
+    '<a class="foot-lang" href="' + (other === 'en' ? '/en/' : '/') + '" hreflang="' + other + '" lang="' + other + '">' + (other === 'en' ? 'English' : 'Español') + '</a>');
   // El comentario antiguo de Open Graph describía la portada única en inglés: ya no es cierto.
   html = html.replace(/<!-- Open Graph \/ X · carátula V3[\s\S]*?-->/,
     '<!-- Open Graph / X · carátula V3 (scripts/aurix-og-render.mjs). Cada idioma tiene su HTML\n       (/ en español, /en/ en inglés, generados por scripts/landing-lang-build.mjs) y su carátula. -->');
