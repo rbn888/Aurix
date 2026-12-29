@@ -35517,3 +35517,11 @@ body.aurix-skeleton #totalValue.skeleton::after { display: none; }   /* una sola
 .dar-section-note { margin: 4px 0 0; font-size: 12px; line-height: 1.45; color: var(--text-dim, #7C8393); }
 .dar-section-note.is-warn { color: var(--aurix-warning, #e9a857); }
 .dar-section--stable-out { margin-top: 8px; }
+
+/* ── A17M · Lote 2 · buscador global: UN indicador de foco, en el contenedor ─────────────────────────────
+   La regla global de foco pintaba además un contorno de 2 px con radio 0 en el <input>, dentro de un contenedor
+   redondeado que ya tiene su anillo. El indicador pasa al contenedor (mismo color y grosor que el resto de la app)
+   y el del campo se quita SÓLO bajo esa misma condición: sin `:has` se queda el de siempre, nunca sin foco. */
+html body .gs-input-wrap:has(> #globalSearchInput:focus-visible) { outline: 2px solid var(--border-focus); outline-offset: 2px; }
+html body .gs-input-wrap:has(> #globalSearchInput:focus-visible) > #globalSearchInput:focus-visible { outline: none !important; }
+@media (forced-colors: active) { .gs-input-wrap:focus-within { outline: 2px solid Highlight; outline-offset: 2px; } }
