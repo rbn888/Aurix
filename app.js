@@ -100837,6 +100837,9 @@ function aurixTogglePrivate() {
   const on = !_aurixPrivOn();
   try { window.__aurixPrivate = on; } catch (_) {}
   try { localStorage.setItem(_AURIX_PRIV_KEY, on ? '1' : '0'); } catch (_) {}
+  // A17M · P01 — ocultar anula en el acto la base revelada con «Usar mi patrimonio»: el repintado de
+  // abajo vuelve a pintar el campo, las barras y los textos ya enmascarados.
+  if (on) { try { _wsbBaseRevealed = false; } catch (_) {} }
   _aurixPrivSyncUI();
   _aurixPrivRepaint();
 }

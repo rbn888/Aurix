@@ -92,6 +92,48 @@ const DUMP = `(function(){ var root = document.querySelector('.wsh-sb'); if(!roo
   ok('privado: el atajo no guarda la cifra en atributos ni texto', !!chip && !needles(total.v).some(n => chip.includes(n)) && !/data-wsx-mine-v="\d/.test(chip), String(chip).slice(0, 200));
   await ctx.close();
 }
+// 5 · Revisión financiera 1 — revelado con el modo privado APAGADO y después «Ocultar cantidades»: la
+// revelación se anula en el acto. Ni campo, ni barras, ni atributos llevan la cifra.
+{
+  const { ctx, p, errs, ev, total } = await scenario({ priv: false });
+  await ev(`(function(){ var b = document.querySelector('[data-wsb-use-mine]'); if (b) b.click(); })()`); await p.waitForTimeout(250);
+  const shown = await ev(`(document.querySelector('[data-wsb-param="baseManual"]')||{}).value || ''`);
+  ok('visible: «Usar mi patrimonio» pone la cifra en el campo', needles(total.v).some(n => shown.includes(n) || shown.replace(/\./g, '').includes(n)), JSON.stringify(shown));
+  await ev(`aurixTogglePrivate()`); await p.waitForTimeout(300);
+  const dump = await ev(DUMP);
+  const hit = needles(total.v).filter(n => dump && dump.includes(n));
+  ok('al activar «Ocultar cantidades» la cifra revelada desaparece del campo, las barras y los atributos', !hit.length, hit.join(' | '));
+  const base = await ev(`(document.querySelector('[data-wsb-param="baseManual"]')||{}).value`);
+  ok('y el campo queda vacío con la máscara', base === '', JSON.stringify(base));
+  const money = (dump || '').split('\n').filter(l => /\d[\d.,  ]*\s?(?:mil\s?|M\s?|K\s?)?(?:€|US\$|\$)|(?:€|\$)\s?\d/.test(l) && !/^(placeholder)=/.test(l));
+  ok('y ningún importe con moneda queda en el simulador', !money.length, money.slice(0, 4).join(' | '));
+  await ev(`aurixTogglePrivate()`); await p.waitForTimeout(300);
+  const back = await ev(`(document.querySelector('[data-wsb-param="baseManual"]')||{}).value || ''`);
+  ok('al volver a mostrar cantidades, la base que el usuario tomó sigue ahí', needles(total.v).some(n => back.includes(n) || back.replace(/\./g, '').includes(n)), JSON.stringify(back));
+  ok('sin errores de consola', !errs.length, errs.slice(0, 2).join(' | '));
+  await ctx.close();
+}
+// 6 · Revisión financiera 2 — un borrador de una versión anterior con la base PRECARGADA (`baseFrom:
+// 'portfolio'` sin acto del usuario) no se monta ni se pone al día sola, tampoco sin modo privado.
+{
+  const { ctx, p, ev, total } = await scenario({ priv: false, legacySeed: true });
+  const dump = await ev(DUMP);
+  const hit = needles(total.v).filter(n => dump && dump.includes(n) && !/^data-wsb-use-mine|Usar mi patrimonio|Use my portfolio/.test(n));
+  const base = await ev(`(document.querySelector('[data-wsb-param="baseManual"]')||{}).value`);
+  ok('visible + borrador antiguo precargado: el campo nace vacío', base === '', JSON.stringify(base));
+  const stored = await ev(`(function(){ try { var o = JSON.parse(localStorage.getItem(_WSB_PARAMS_KEY)||'{}'); return { m: o.baseManual, f: o.baseFrom, at: o.baseFromAt }; } catch(_) { return null; } })()`);
+  ok('y el borrador ya no guarda la cifra ni se pone al día con el total de hoy', !!stored && (stored.m == null || stored.m === '') && stored.f == null, JSON.stringify(stored));
+  const bl = await ev(`_wsbBase().known`);
+  ok('y la comparación pide la base (sin cifra propia)', bl === false, String(bl));
+  await ev(`(function(){ var b = document.querySelector('[data-wsb-use-mine]'); if (b) b.click(); })()`); await p.waitForTimeout(250);
+  const after = await ev(`(document.querySelector('[data-wsb-param="baseManual"]')||{}).value || ''`);
+  ok('«Usar mi patrimonio» sigue funcionando', needles(total.v).some(n => after.includes(n) || after.replace(/\./g, '').includes(n)), JSON.stringify(after));
+  await ev(`(function(){ switchTab('dashboard'); switchTab('workspace'); _wsOpenSurface('scenario'); })()`); await p.waitForTimeout(300);
+  const kept = await ev(`(document.querySelector('[data-wsb-param="baseManual"]')||{}).value || ''`);
+  ok('y lo que el usuario tomó así se conserva al volver', needles(total.v).some(n => kept.includes(n) || kept.replace(/\./g, '').includes(n)), JSON.stringify(kept));
+  void hit;
+  await ctx.close();
+}
 await b.close(); s.close();
 console.log(`\n${fail ? '✗ FAIL' : '✓ PASS'}  ${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
