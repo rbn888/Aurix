@@ -68,8 +68,8 @@ function impactoHtml(ctaUrl) {
   return '<section class="panel imp" id="impacto" aria-labelledby="imp-t" hidden><h2 id="imp-t">¿Qué pasaría si esta empresa subiera o bajara?</h2>'+
     '<p class="small">Usa los datos de la calculadora de arriba. Elige un cambio o escribe el tuyo.</p>'+
     '<form class="imp-form" novalidate><div class="imp-bs" role="group" aria-label="Cambios rápidos">'+['-20','-10','10'].map(boton).join('')+'</div>'+
-    '<div class="control imp-c"><label for="imp-r">Otro cambio de la empresa (%)</label><div class="imp-fila"><div class="inp"><input id="imp-r" type="text" autocomplete="off" spellcheck="false" value="-20" aria-describedby="imp-ayuda imp-error"><span class="u">%</span></div><button type="submit" class="imp-ok">Calcular</button></div>'+
-    '<p class="small" id="imp-ayuda">Con signo menos si baja (−15) y con coma o punto para los decimales (5,5). De −100 % a 1.000 %.</p></div></form>'+
+    '<div class="control imp-c"><label for="imp-r">Otro cambio de la empresa (%)</label><div class="imp-fila"><div class="inp"><input id="imp-r" type="text" autocomplete="off" spellcheck="false" value="-20" aria-describedby="imp-ayuda imp-error"><span class="u">%</span></div><button type="submit" class="imp-ok">Calcular</button></div></div>'+
+    '<p class="small imp-ayuda" id="imp-ayuda">Con signo menos si baja (−15) y con coma o punto para los decimales (5,5). De −100\u00a0% a 1.000\u00a0%.</p></form>'+
     '<p class="imp-error" id="imp-error" data-imp-error></p>'+
     '<div class="res" data-imp-res><p class="imp-frase" data-imp-frase>'+esc(frase(e))+'</p><dl>'+filasHtml(e)+'</dl></div>'+
     '<p class="imp-sr" role="status" data-imp-aviso></p>'+

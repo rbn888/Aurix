@@ -34,13 +34,14 @@ export function escenario(total, directa, a, pa, b, pb, r) {
 }
 
 // Con signo en texto y en cifra. Lo que se muestra como cero no lleva signo (nunca «−0,00»).
+// El «%» va pegado a su cifra con un espacio duro, para que una línea estrecha no los separe.
 export function firmado(valor, unidad, moneda = 'EUR', idioma = 'es') {
-  const cifra = mostrar(Math.abs(valor), unidad, moneda, idioma);
-  if (cifra === mostrar(0, unidad, moneda, idioma)) return cifra;
+  const cifra = mostrar(Math.abs(valor), unidad, moneda, idioma).replace(/ %$/, '\u00a0%');
+  if (cifra === mostrar(0, unidad, moneda, idioma).replace(/ %$/, '\u00a0%')) return cifra;
   return (valor < 0 ? '−' : '+') + cifra;
 }
 
-const pct = r => firmado(r, 'pct2').replace(',00 %', ' %');
+const pct = r => firmado(r, 'pct2').replace(',00\u00a0%', '\u00a0%');
 
 export function filas(e, moneda = 'EUR', idioma = 'es') {
   const d = v => firmado(v, 'dinero', moneda, idioma);
