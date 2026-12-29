@@ -8288,6 +8288,11 @@ const T = {
     wsre_f_value:       'Valor actual',
     wsre_f_rent:        'Alquiler mensual',
     wsre_f_expenses:    'Gastos mensuales',
+    wsre_f_vacancy:     'Vacancia anual',
+    wsre_d_rent_eff:    'Renta efectiva (vacancia {v})',
+    wsre_d_net_cost:    'Rentabilidad neta sobre coste',
+    wsre_d_net_value:   'Rentabilidad neta sobre valor actual',
+    wsre_d_net_value_none: 'Sin valor actual declarado',
     wsre_f_mortgage:    'Hipoteca pendiente',
     wsre_f_payment:     'Cuota hipotecaria',
     wsre_f_date:        'Fecha compra',
@@ -12146,6 +12151,11 @@ const T = {
     wsre_f_value:       'Current value',
     wsre_f_rent:        'Monthly rent',
     wsre_f_expenses:    'Monthly expenses',
+    wsre_f_vacancy:     'Annual vacancy',
+    wsre_d_rent_eff:    'Effective rent ({v} vacancy)',
+    wsre_d_net_cost:    'Net yield on cost',
+    wsre_d_net_value:   'Net yield on current value',
+    wsre_d_net_value_none: 'No current value declared',
     wsre_f_mortgage:    'Mortgage balance',
     wsre_f_payment:     'Mortgage payment',
     wsre_f_date:        'Purchase date',
@@ -35221,7 +35231,12 @@ function calculateRealEstatePortfolio(properties) {
     const mortgage = n0(p.mortgage);
     const payment = n0(p.payment);
     // ── CAPA 1 · OPERATIVO ───────────────────────────────────────────────────
-    const noiMonthly = rent - expenses;
+    // 17M · lote 4 — LA VACANCIA, editable: el porcentaje del año sin inquilino. La renta pactada
+    // sigue siendo la bruta; el flujo y la rentabilidad NETA cuentan con la efectiva. 0 % (lo que
+    // tenían todos los documentos) da exactamente las cifras de siempre.
+    const vacancyRate = Math.min(100, n0(p.vacancyRate));
+    const rentEffective = rent * (1 - vacancyRate / 100);
+    const noiMonthly = rentEffective - expenses;
     const noiAnnual = noiMonthly * 12;
     // ── CAPA 2 · SERVICIO DE LA DEUDA ────────────────────────────────────────
     const debtServiceMonthly = payment;
@@ -35235,6 +35250,9 @@ function calculateRealEstatePortfolio(properties) {
     // movería sola cada vez que el usuario reestimara el valor.
     const grossYield = buy > 0 ? (rent * 12) / buy * 100 : null;
     const netYield = buy > 0 ? noiAnnual / buy * 100 : null;
+    // 17M · lote 4 — y APARTE, la neta sobre el VALOR ACTUAL, con su nombre: sólo si alguien lo declaró
+    // (caer al coste repetiría `netYield` con otra etiqueta). No sustituye a la de coste.
+    const netYieldValue = valueIsDeclared ? noiAnnual / declaredValue * 100 : null;
     const equity = value - mortgage;
     // Cash-on-cash: flujo DESPUÉS de deuda sobre el equity. Es la única de las
     // tres que depende del valor declarado, y por eso se marca.
@@ -35246,9 +35264,10 @@ function calculateRealEstatePortfolio(properties) {
     const status = cashflowMonthly < 0 ? 'red' : (cashflowMonthly > 0 ? 'green' : 'amber');
     return Object.assign({}, p, {
       buy, value, declaredValue, valueIsDeclared, rent, expenses, mortgage, payment,
+      vacancyRate, rentEffective,
       noiMonthly, noiAnnual, debtServiceMonthly,
       cashflowMonthly, cashflowAnnual, appreciation,
-      grossYield, netYield, equity, cashOnCash,
+      grossYield, netYield, netYieldValue, equity, cashOnCash,
       // Se conserva `roi` como alias de `cashOnCash` para los consumidores que ya
       // lo leían, pero deja de ser 0 cuando no es calculable: null no es cero.
       roi: cashOnCash, status,
@@ -35506,6 +35525,7 @@ function _wsReAdd() {
     id: _wsReEditId || ('pr_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6)),
     name: name || t('wsre_n'), ptype: d.ptype || 'flat', city: (d.city || '').trim(), photo: d.photo || '',
     buy: _wsNum(d.buy), value: _wsNum(d.value), rent: _wsNum(d.rent), expenses: _wsNum(d.expenses),
+    vacancyRate: Math.min(100, Math.max(0, _wsNum(d.vacancyRate))),
     mortgage: _wsNum(d.mortgage), payment: _wsNum(d.payment), buyDate: d.buyDate || '', notes: (d.notes || '').trim(),
     timeline: Array.isArray(d.timeline) ? d.timeline : [],
   });
@@ -35717,6 +35737,7 @@ function _wsReFormHtml() {
           ${num('buy', t('wsre_f_buy'), '€')}
           ${num('rent', t('wsre_f_rent'), '€')}
           ${num('expenses', t('wsre_f_expenses'), '€')}
+          ${num('vacancyRate', t('wsre_f_vacancy'), '%')}
         </div>
         ${editing && _wsReLinked(_wsReProps().find(x => x && x.id === _wsReEditId)) ? `<p class="wsre-link-sub">${esc(t('wsre_edit_linked'))}</p>` : ''}
       </div>
@@ -35774,6 +35795,9 @@ function _wsReDetailHtml(p) {
           ${row(t('wsre_kpi_mortgage'), _wsMoney(one.mortgage))}
           ${row(t('wsre_kpi_equity'), _wsMoney(one.equity))}
           ${row(t('wsre_d_gross'), _wsJrnPct(one.grossYield))}
+          ${one.vacancyRate > 0 ? row(String(t('wsre_d_rent_eff')).replace('{v}', _wsJrnPct(one.vacancyRate).replace(/^\+/, '')), _wsMoney(one.rentEffective) + t('wsre_permonth')) : ''}
+          ${row(t('wsre_d_net_cost'), _wsJrnPct(one.netYield))}
+          ${row(t('wsre_d_net_value'), one.netYieldValue == null ? t('wsre_d_net_value_none') : _wsJrnPct(one.netYieldValue))}
           ${row(t('wsre_d_roi'), _wsJrnPct(one.roi))}
         </div>
         ${p.notes ? `<p class="wsre-d-notes">${esc(p.notes)}</p>` : ''}

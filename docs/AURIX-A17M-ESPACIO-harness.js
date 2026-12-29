@@ -8,6 +8,7 @@
 //   P11 — comparador sin referencia: «Elige con qué comparar tu cartera».
 //   P12 — Escenarios: «Guardar escenario B», separado de «Guardar comparación».
 //   E   — Mi espacio: con un documento, el dato protagonista de cada experiencia.
+//   I   — Inmuebles: vacancia editable; rentabilidad sobre coste y sobre valor actual.
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const ROOT = path.join(__dirname, '..');
 const app = fs.readFileSync(process.env.AURIX_APP || path.join(ROOT, 'app.js'), 'utf8');
@@ -218,6 +219,26 @@ console.log('\nT · el modal común de Espacio: botones de 44 px en pantallas t�
 const css = fs.readFileSync(path.join(ROOT, 'styles.css'), 'utf8');
 ok('T.1 «Cancelar» y el resto de .ws-modal-btn miden 44 px con puntero grueso',
   /@media \(pointer: coarse\) \{\s*\.ws-modal-btn \{ min-height: 44px; \}/.test(css));
+
+// ── I · Inmuebles: vacancia editable y rentabilidad sobre coste y sobre valor ─
+console.log('\nI · Inmuebles: vacancia y rentabilidad sobre coste frente a valor actual');
+{
+  const sb = { Math, Number, String, Object, Array, _wsNum: v => Number(String(v == null ? '' : v).replace(',', '.')) || 0 };
+  vm.createContext(sb); [fnSrc('calculateRealEstatePortfolio')].forEach(x => { if (x) vm.runInContext(x, sb); });
+  const one = p => { sb.__p = [p]; return vm.runInContext('calculateRealEstatePortfolio(__p).list[0]', sb); };
+  const base = { buy: 150000, value: 200000, rent: 1000, expenses: 200, payment: 300, mortgage: 100000 };
+  const a = one(base), b = one(Object.assign({}, base, { vacancyRate: 10 }));
+  ok('I.1 sin vacancia, las mismas cifras de siempre', a.cashflowMonthly === 500 && Math.abs(a.netYield - 6.4) < 1e-9);
+  ok('I.2 una vacancia del 10 % reduce la renta efectiva y el flujo neto (−100 €/mes)', b.cashflowMonthly === 400 && b.rentEffective === 900, JSON.stringify([b.cashflowMonthly, b.rentEffective]));
+  ok('I.3 la rentabilidad bruta sigue sobre la renta pactada; la neta, sobre la efectiva', Math.abs(b.grossYield - 8) < 1e-9 && Math.abs(b.netYield - 5.6) < 1e-9);
+  ok('I.4 rentabilidad neta sobre valor actual, separada de la de coste', Math.abs(a.netYieldValue - 4.8) < 1e-9 && Math.abs(a.netYield - 6.4) < 1e-9, a.netYieldValue);
+  ok('I.5 sin valor declarado, no hay rentabilidad sobre valor (no se usa el coste como valor)', one(Object.assign({}, base, { value: '' })).netYieldValue === null);
+  const c = one(Object.assign({}, base, { vacancyRate: 150 })), d0 = one(Object.assign({}, base, { vacancyRate: -5 }));
+  ok('I.6 vacancia acotada a 0–100 %', c.rentEffective === 0 && d0.rentEffective === 1000);
+}
+['es', 'en'].forEach(L => ok(`I.7.${L} etiquetas de vacancia y de las dos rentabilidades`, !!(T[L].wsre_f_vacancy && T[L].wsre_d_net_cost && T[L].wsre_d_net_value)));
+ok('I.8 el formulario ofrece la vacancia y el alta la guarda', /num\('vacancyRate', t\('wsre_f_vacancy'\)/.test(fnSrc('_wsReFormHtml') || '') && /vacancyRate: Math\.min\(100, Math\.max\(0, _wsNum\(d\.vacancyRate\)\)\)/.test(fnSrc('_wsReAdd') || ''));
+ok('I.9 la ficha separa neta sobre coste y neta sobre valor actual', /wsre_d_net_cost[\s\S]{0,200}wsre_d_net_value/.test(fnSrc('_wsReDetailHtml') || ''));
 
 console.log('\n' + (fail ? 'FAIL' : 'PASS') + ' — ' + pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);
