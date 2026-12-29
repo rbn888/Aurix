@@ -163,7 +163,8 @@ for (const [bn, bt] of browsers) {
       await p.emulateMedia({ media: 'screen' });
       // Teclado
       await p.reload({ waitUntil: 'load' }); await p.waitForTimeout(300);
-      const vistos = new Set(); for (let i = 0; i < 30; i++) { await p.keyboard.press(bn === 'webkit' ? 'Alt+Tab' : 'Tab'); vistos.add(await p.evaluate(() => { const e = document.activeElement; return e?.id || (e?.matches('[data-anadir]') ? 'anadir' : e?.matches('[data-quitar]') ? 'quitar' : e?.matches('[data-vaciar]') ? 'vaciar' : e?.getAttribute('data-cta') || e?.tagName); })); }
+      // A16 · 40 pulsaciones: la ayuda «Cómo revisar dos extractos» añade un control enfocable; se mide alcance, no número de pulsaciones.
+      const vistos = new Set(); for (let i = 0; i < 40; i++) { await p.keyboard.press(bn === 'webkit' ? 'Alt+Tab' : 'Tab'); vistos.add(await p.evaluate(() => { const e = document.activeElement; return e?.id || (e?.matches('[data-anadir]') ? 'anadir' : e?.matches('[data-quitar]') ? 'quitar' : e?.matches('[data-vaciar]') ? 'vaciar' : e?.getAttribute('data-cta') || e?.tagName); })); }
       ok(`${tag} · teclado: corte, añadir, quitar, vaciar y enlace alcanzables`, ['bk-corte', 'anadir', 'quitar', 'vaciar', 'resultado'].every(x => vistos.has(x)), [...vistos].join(','));
       await p.emulateMedia({ media: 'print' });
       ok(`${tag} · impresión con datos: tabla visible`, await p.evaluate(() => !!document.querySelector('#brokeres table') && getComputedStyle(document.querySelector('#brokeres table')).display !== 'none'));
@@ -185,18 +186,19 @@ for (const [bn, bt] of browsers) {
     const c = await b.newContext({ viewport: vp, deviceScaleFactor: w === 'zoom200' ? 2 : 1, locale: 'es-ES' });
     await c.route('https://aurixsystem.io/**', serve(LANDING)); await c.route('https://app.aurixsystem.io/**', serve(ROOT));
     const p = await c.newPage(); const errs = [], reqs = []; p.on('pageerror', e => errs.push(e.message)); p.on('request', r => reqs.push(r.url()));
+    // A16 · fechas en prosa desde A12.1 (`legible`: «17 ene 2027»); la sonda seguía esperando 17/01/2027.
     const tag = `calendario-vencimientos · ${bn} · ${w}`;
     await p.goto('https://aurixsystem.io' + VC, { waitUntil: 'load' }); await p.waitForTimeout(400);
     const res = async () => norm(await p.evaluate(() => { const s = document.querySelector('#vencimientos .salida'); return [...s.querySelectorAll('h3, tbody tr')].map(x => x.tagName === 'H3' ? '# ' + x.textContent : [...x.cells].map(c => c.textContent).join(' ')).join(' | ') + ' || ' + (s.querySelector('[role="status"]')?.textContent || ''); }));
     ok(`${tag} · sin scroll horizontal`, !(await p.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1)));
     let s = await res();
-    ok(`${tag} · ejemplo: soles ordenados por fecha y acumulados aparte de los dólares`, /# En PEN · 9\.000,00 PEN en total \| 17\/01\/2027 Faltan 30 días Depósito a 30 días 2\.000,00 PEN 2\.000,00 PEN \| 18\/03\/2027 .* 5\.000,00 PEN \| 16\/06\/2027 .* 9\.000,00 PEN \| # En USD/.test(s), s.slice(0, 260));
+    ok(`${tag} · ejemplo: soles ordenados por fecha y acumulados aparte de los dólares`, /# En PEN · 9\.000,00 PEN en total \| 17 ene 2027 Faltan 30 días Depósito a 30 días 2\.000,00 PEN 2\.000,00 PEN \| 18 mar 2027 .* 5\.000,00 PEN \| 16 jun 2027 .* 9\.000,00 PEN \| # En USD/.test(s), s.slice(0, 260));
     if (w === 390 || w === 1440) {
       await p.click('#vencimientos [data-anadir]'); const filas = p.locator('#vencimientos [data-fila-pos]');
       ok(`${tag} · añadir depósito con foco en el nombre`, (await filas.count()) === 5 && await p.evaluate(() => document.activeElement?.matches('[data-nombre]')));
       const n = filas.nth(4); await n.locator('[data-nombre]').fill('Nuevo'); await n.locator('[data-capital]').fill('100,50'); await n.locator('[data-divisa]').selectOption('USD'); await n.locator('[data-vence]').fill('2026-12-20'); await n.locator('[data-vence]').dispatchEvent('input');
       await p.waitForTimeout(200); s = await res();
-      ok(`${tag} · un depósito nuevo en USD se ordena antes y no se mezcla con soles`, /# En USD · 1\.600,50 USD en total \| 20\/12\/2026 Faltan 2 días Nuevo 100,50 USD 100,50 USD \| 26\/02\/2027/.test(s) && /9\.000,00 PEN en total/.test(s), s.slice(0, 260));
+      ok(`${tag} · un depósito nuevo en USD se ordena antes y no se mezcla con soles`, /# En USD · 1\.600,50 USD en total \| 20 dic 2026 Faltan 2 días Nuevo 100,50 USD 100,50 USD \| 26 feb 2027/.test(s) && /9\.000,00 PEN en total/.test(s), s.slice(0, 260));
       await n.locator('[data-quitar]').click(); await p.waitForTimeout(150);
       ok(`${tag} · quitar depósito`, (await filas.count()) === 4 && !/Nuevo/.test(await res()));
       await filas.nth(0).locator('[data-capital]').fill('4.000,5'); await p.waitForTimeout(150); s = await res();
@@ -204,9 +206,9 @@ for (const [bn, bt] of browsers) {
       await filas.nth(0).locator('[data-capital]').fill('4000');
       // Ayuda de fechas: fin de mes y bisiesto, y «usar esta fecha»
       await p.click('#vencimientos .vc-ayuda summary'); await p.fill('#vc-apertura', '2027-01-31'); await p.dispatchEvent('#vc-apertura', 'input'); await p.waitForTimeout(150);
-      ok(`${tag} · ayuda: 31/01/2027 + 1 mes = 28/02/2027`, /Vence el 28\/02\/2027/.test(await p.textContent('[data-ayuda-res]')));
+      ok(`${tag} · ayuda: 31/01/2027 + 1 mes = 28/02/2027`, /Vence el 28\sfeb\s2027/.test(await p.textContent('[data-ayuda-res]')));
       await p.fill('#vc-apertura', '2028-01-31'); await p.dispatchEvent('#vc-apertura', 'input'); await p.waitForTimeout(150);
-      ok(`${tag} · ayuda: 31/01/2028 + 1 mes = 29/02/2028 (bisiesto)`, /Vence el 29\/02\/2028/.test(await p.textContent('[data-ayuda-res]')));
+      ok(`${tag} · ayuda: 31/01/2028 + 1 mes = 29/02/2028 (bisiesto)`, /Vence el 29\sfeb\s2028/.test(await p.textContent('[data-ayuda-res]')));
       await p.click('[data-usar-fecha]'); await p.waitForTimeout(150);
       ok(`${tag} · «usar esta fecha» la lleva a un depósito nuevo`, (await filas.count()) === 5 && (await filas.nth(4).locator('[data-vence]').inputValue()) === '2028-02-29');
       // Vaciar: hoja vacía imprimible
