@@ -101763,7 +101763,7 @@ function _impParseCsv(txt) {
   const lines = txt.split(/\r\n|\n|\r/).filter(l => l.trim()).slice(0, 30);
   const score = d => { const c = lines.map(l => l.split(d).length - 1).filter(n => n > 0); return c.length ? c.length * 10 - (Math.max(...c) - Math.min(...c)) : -1; };
   const delim = [';', ',', '\t', '|'].map(d => [d, score(d)]).sort((a, b) => b[1] - a[1])[0][0];
-  const rows = []; let row = [], cell = '', q = false;
+  const rows = []; let row = [], cell = '', q = false, cut = false;
   for (let i = 0; i < txt.length; i++) {
     const ch = txt[i];
     if (q) {
@@ -101776,11 +101776,11 @@ function _impParseCsv(txt) {
       row.push(cell); cell = '';
       if (row.some(c => String(c).trim() !== '')) rows.push(row);
       row = [];
-      if (rows.length > _IMP_MAX_ROWS) break;
+      if (rows.length > _IMP_MAX_ROWS) { cut = txt.slice(i + 1).trim() !== ''; break; }
     } else cell += ch;
   }
   if (cell !== '' || row.length) { row.push(cell); if (row.some(c => String(c).trim() !== '')) rows.push(row); }
-  return { rows, delim, cutRows: rows.length > _IMP_MAX_ROWS };   // A16 · el corte se dice, no se calla
+  return { rows, delim, cutRows: cut };   // A16 · el corte se dice, no se calla (sólo si quedaba algo detrás)
 }
 async function _impInflate(u8) {
   const ds = new DecompressionStream('deflate-raw');
@@ -101829,7 +101829,7 @@ async function _impParseXlsx(buf) {
   }
   const col = ref => { const m = /^([A-Z]+)/.exec(ref || ''); let n = 0; if (m) for (const ch of m[1]) n = n * 26 + ch.charCodeAt(0) - 64; return n - 1; };
   const rows = [], xrows = [...xml(f[sheetPath]).getElementsByTagName('row')];
-  xrows.slice(0, _IMP_MAX_ROWS).forEach(r => {
+  xrows.slice(0, _IMP_MAX_ROWS + 1).forEach(r => {   // A16 · cabecera + 5.000, como el CSV
     const out = [];
     [...r.getElementsByTagName('c')].forEach(c => {
       const t = c.getAttribute('t'), v = c.getElementsByTagName('v')[0];
@@ -101842,7 +101842,7 @@ async function _impParseXlsx(buf) {
     for (let i = 0; i < out.length; i++) if (out[i] == null) out[i] = '';
     if (out.some(x => String(x).trim() !== '')) rows.push(out);
   });
-  return { rows, delim: null, xlsx: true, cutRows: xrows.length > _IMP_MAX_ROWS };
+  return { rows, delim: null, xlsx: true, cutRows: xrows.length > _IMP_MAX_ROWS + 1 };
 }
 async function _impReadFile(file) {
   if (!file) throw new Error('nofile');
@@ -102002,6 +102002,7 @@ function _impBuildPositions(parsed) {
   [...groups.keys()].forEach(k => {
     const list = groups.get(k);
     if (list[0].isin || new Set(list.map(r => r.ccy).filter(Boolean)).size < 2) return;
+    if (list.some(r => r.side !== 'buy')) { list.forEach(r => { r.ambId = true; }); return; }   // ventas o traspasos: un solo grupo, avisado
     groups.delete(k);
     list.forEach(r => { const k2 = k + '|' + (r.ccy || '?'); if (!groups.has(k2)) groups.set(k2, []); groups.get(k2).push(r); r.ambId = true; });
   });
@@ -102034,13 +102035,13 @@ function _impBuildPositions(parsed) {
     const f = list[0];
     // A16 · filas IDÉNTICAS (tipo, cantidad, precio y fecha): se enseñan antes de sumar, no se dan por buenas.
     const sig = r => [r.side, r.qty, r.price, r.date].join('|'), seen = new Map();
-    list.forEach(r => seen.set(sig(r), (seen.get(sig(r)) || 0) + 1));
+    list.filter(r => r.side === 'buy').forEach(r => seen.set(sig(r), (seen.get(sig(r)) || 0) + 1));
     const rep = [...seen.entries()].find(([, n]) => n > 1);
     const dup = rep ? { n: rep[1], qty: list.find(r => sig(r) === rep[0]).qty, only: seen.size === 1 } : null;
     // A16 · sin tipo de operación ni precio, el mismo activo en fechas distintas puede ser el SALDO de cada día,
     // no compras: no se acumula solo; se ofrece quedarse con el último.
     const lastRow = list.reduce((a, r) => (r.date > a.date ? r : a), list[0]);
-    const snap = (map.side == null && map.price == null && map.total == null && list.length > 1 && list.every(r => r.date)
+    const snap = (map.side == null && map.price == null && map.total == null && list.length > 1 && list.every(r => r.date && r.side === 'buy')
       && new Set(list.map(r => r.date)).size > 1) ? { n: list.length, qty: lastRow.qty, date: lastRow.date } : null;
     items.push({ isin: f.isin, ticker: f.ticker, name: list.map(r => r.name).find(Boolean) || f.ticker || f.isin,
       qty: q, price: (costKnown && !mixed && cost > 0) ? cost / q : null, ccy: mixed ? '' : ccy, date: firstDate,
@@ -102117,7 +102118,7 @@ async function _impResolveAll(st, onTick) {
         const sel = Object.assign({}, e, { assetCurrency: q.currency });
         const mine = (Array.isArray(assets) ? assets : []).filter(a => a && !(a.ticker === 'XAU' && a.karat != null) && _aurixSameAssetIdentity(a, sel));
         it.owned = mine.length > 0;
-        it.haveQty = mine.reduce((s, a) => s + (Number(a.qty) || 0), 0);   // A16 · sólo para la vista previa
+        it.haveQty = mine.length ? (Number(mine[0].qty) || 0) : 0;   // A16 · sólo vista previa: la MISMA fila que suma el alta
         if (it.isin && e.isin && String(e.isin).toUpperCase() !== it.isin) it.ambId = true;   // otra clase u otro ISIN
         it.ccyAssumed = !it.ccy && !!it.price && String(q.currency).toUpperCase() !== String(baseCurrency || 'EUR').toUpperCase();
         it.on = !it.owned && !it.warnPx && !it.incomplete && !it.ambQty && !it.dup && !it.snap && !it.ambId && it.qty > 0;
@@ -102256,7 +102257,7 @@ function _impRenderReview() {
         </div>
         ${it.date ? `<div class="imp-note">${escHtml(t('imp_since')(new Date(it.date + 'T12:00:00').toLocaleDateString(lang === 'en' ? 'en-GB' : 'es-ES', { day: 'numeric', month: 'short', year: 'numeric' })))}</div>` : ''}
         ${notes.length ? `<div class="imp-note${it.warnPx || it.owned || it.incomplete || it.ambQty || it.ccyAssumed || it.dup || it.ambId || it.sameAs ? ' is-warn' : ''}">${escHtml(notes.join(' · '))}</div>` : ''}
-        ${ownedSum ? `<div class="imp-note is-warn" data-imp-sum><span data-imp-sum-off${it.on ? ' hidden' : ''}>${escHtml(t('imp_owned_ask')(dec(+(+it.haveQty).toPrecision(12)), it.haveQty === it.qty))}</span><span data-imp-sum-on${it.on ? '' : ' hidden'}>${escHtml(t('imp_owned_sum')(dec(+(+it.haveQty).toPrecision(12)), dec(+it.qty.toPrecision(12)), dec(+(it.haveQty + it.qty).toPrecision(12))) + (e.type === 'etf' ? ' ' + t('imp_two_accounts') : ''))}</span></div>` : ''}
+        ${ownedSum ? `<div class="imp-note is-warn" data-imp-sum><span data-imp-sum-off${it.on ? ' hidden' : ''}>${escHtml(t('imp_owned_ask')(dec(+(+it.haveQty).toPrecision(12)), it.haveQty === it.qty))}</span><span data-imp-sum-on${it.on ? '' : ' hidden'}>${escHtml(_impOwnedSumText(it))}</span></div>` : ''}
         ${it.snap ? `<button type="button" class="imp-link" data-imp-once="${escHtml(dec(it.snap.qty))}">${escHtml(t('imp_snap_last')(dec(it.snap.qty)))}</button>` : ''}
         ${it.dup && it.dup.only ? `<button type="button" class="imp-link" data-imp-once="${escHtml(dec(it.dup.qty))}">${escHtml(t('imp_dup_once')(dec(it.dup.qty)))}</button>` : ''}
       </div></li>`;
@@ -102290,13 +102291,29 @@ function _impRenderReview() {
       if (so && sf) { so.hidden = !it.on; sf.hidden = it.on; }
     });
     const once = li.querySelector('[data-imp-once]');
-    if (once) once.addEventListener('click', () => { const q = li.querySelector('[data-imp-qty]'); q.value = once.dataset.impOnce; q.dispatchEvent(new Event('input')); });
-    li.querySelector('[data-imp-qty]').addEventListener('input', e => { const v = _aurixImpReadNum(e.target.value); it.qtyEdit = v; e.target.toggleAttribute('aria-invalid', !(v > 0)); });
+    if (once) once.addEventListener('click', () => { _impUseOnce(it); const q = li.querySelector('[data-imp-qty]'); q.value = once.dataset.impOnce; q.dispatchEvent(new Event('input')); });
+    li.querySelector('[data-imp-qty]').addEventListener('input', e => {
+      const v = _aurixImpReadNum(e.target.value); it.qtyEdit = v; e.target.toggleAttribute('aria-invalid', !(v > 0));
+      const so = li.querySelector('[data-imp-sum-on]'); if (so) so.textContent = _impOwnedSumText(it);   // A16 · la suma sigue a lo editado
+    });
     li.querySelector('[data-imp-px]').addEventListener('input', e => { const s = String(e.target.value).trim(); const v = s ? _aurixImpReadNum(s) : null; it.pxEdit = s ? v : null; it.pxTouched = true; e.target.toggleAttribute('aria-invalid', !!s && !(v > 0)); });
   });
   b.querySelector('[data-imp-again]').addEventListener('click', () => { st.aborted = true; _aurixImp = null; _impRenderPick(); });
   b.querySelector('[data-imp-go]').addEventListener('click', _impCommit);
   sync();
+}
+// A16 · la suma de dos cuentas con la cantidad que se GUARDARÁ (la editada si la hay), igual que _impCommit.
+function _impOwnedSumText(it) {
+  const f = v => { const x = String(+(+v).toPrecision(12)); return lang === 'en' ? x : x.replace('.', ','); };
+  const q = it.qtyEdit != null ? it.qtyEdit : it.qty;
+  if (!(q > 0)) return '';
+  return t('imp_owned_sum')(f(it.haveQty), f(q), f(it.haveQty + q)) + (it.entry && it.entry.type === 'etf' ? ' ' + t('imp_two_accounts') : '');
+}
+// A16 · «Contar una sola vez» / «Quedarme con el último saldo»: cantidad y, si es un saldo, SU fecha.
+function _impUseOnce(it) {
+  if (it.snap) { it.qtyEdit = it.snap.qty; it.date = it.snap.date; return it.snap.qty; }
+  if (it.dup && it.dup.only) { it.qtyEdit = it.dup.qty; return it.dup.qty; }
+  return null;
 }
 function _aurixImpReadNum(s) { const x = String(s || '').trim(); return _impNum(x, /,\d{1,8}$/.test(x) && !/\.\d{1,8}$/.test(x) ? ',' : '.'); }
 // ── El alta: la MISMA que la manual, fila a fila ──

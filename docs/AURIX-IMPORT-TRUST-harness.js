@@ -9,6 +9,7 @@
 const fs = require('fs'), vm = require('vm'), path = require('path');
 const APP = process.env.AURIX_APP || path.join(__dirname, '..', 'app.js');
 const app = fs.readFileSync(APP, 'utf8');
+globalThis.__APP = app;
 const i0 = app.indexOf('const _IMP_MAX_BYTES'), iC = app.indexOf('function _impCommit()');
 function braceSlice(s, i) { let k = s.indexOf('{', i), d = 0; for (; k < s.length; k++) { const c = s[k]; if (c === '{') d++; else if (c === '}') { d--; if (!d) { k++; break; } } } return s.slice(i, k); }
 const block = app.slice(i0, iC) + braceSlice(app, iC);
@@ -240,6 +241,35 @@ const it0 = T => T.st() && T.st().items[0];
     ok(11, '11c · cambiar de archivo a mitad: solo cuenta el último', T.st().name === 'nuevo.csv' && T.st().items.length === 1 && /Empresa/.test(T.html()) && !/Fondo/.test(T.html()));
     T.run('_aurixImpClose()');
     ok(11, '11d · cambiar de usuario: tras cerrar no queda nada del archivo en memoria ni en la página (el cierre de sesión además recarga la página)', !T.st() && T.html() === ''); }
+
+  console.log('Revisión financiera (Marketing, 29-12) · cinco escenarios del revisor + uno propio');
+  { const T = tab();
+    await T.load('signo.csv', 'Nombre;ISIN;Fecha;Cantidad\nFondo Mundial Acc;IE00FICT0001;02/01/2026;1\nFondo Mundial Acc;IE00FICT0001;02/02/2026;2\nFondo Mundial Acc;IE00FICT0001;02/03/2026;-0,5');
+    const it = it0(T);
+    ok('R', 'RF1 · cantidades con signo (sin columna de tipo) son operaciones: 2,5 marcada, sin «último saldo»', it.qty === 2.5 && it.on && !it.snap && !/último saldo/.test(T.html()), JSON.stringify([it.qty, it.on, it.snap]));
+    await T.load('cierre.csv', 'Fecha;Tipo;Nombre;Ticker;Cantidad;Precio;Moneda\n01/03/2025;Compra;Empresa Ficticia;EFX;10;50;USD\n01/04/2025;Venta;Empresa Ficticia;EFX;10;46;EUR');
+    ok('R', 'RF2 · compra en USD y venta en EUR sin ISIN: no se parten; la posición está cerrada', T.st().closed === 1 && T.st().items.length === 0, JSON.stringify([T.st().closed, T.st().items.map(x => [x.qty, x.ccy])]));
+    const U = tab();
+    await U.load('a.csv', H + 'Fondo Mundial Acc;IE00FICT0001;10'); U.commit();
+    await U.load('b.csv', H + 'Fondo Mundial Acc;IE00FICT0001;5');
+    U.run('_aurixImp.items[0].qtyEdit = 3; _aurixImp.items[0].on = true');
+    const txt = U.run('typeof _impOwnedSumText === "function" ? _impOwnedSumText(_aurixImp.items[0]) : ""');
+    U.commit();
+    ok('R', 'RF3 · «tendrás X» usa la cantidad EDITADA: dice 13 y se guardan 13', /tendrás 13 \(10 que ya tienes \+ 3/.test(txt) && U.snap().pos[0].qty === 13, JSON.stringify([txt, U.snap().pos[0].qty]));
+    const exact = ['Nombre;ISIN;Cantidad'].concat(Array.from({ length: 5000 }, () => 'Fondo Mundial Acc;IE00FICT0001;1')).join('\n');
+    await T.load('exacto.csv', exact);
+    ok('R', 'RF4a · cabecera + 5.000 filas exactas: sin falso «archivo cortado» y 5.000 leídas', !T.st().cutRows && T.st().items[0].qty === 5000, JSON.stringify([T.st().cutRows, T.st().items[0].qty]));
+    const xl = T.run(`(function(){ var x = (${JSON.stringify(app.slice(app.indexOf('async function _impParseXlsx'), app.indexOf('async function _impReadFile')))}); return /slice\\(0, _IMP_MAX_ROWS \\+ 1\\)/.test(x) && /> _IMP_MAX_ROWS \\+ 1/.test(x); })()`);
+    ok('R', 'RF4b · XLSX corta en el MISMO punto que CSV (cabecera + 5.000)', xl);
+    const V = tab();
+    await V.load('saldos.csv', 'Fecha;Nombre;ISIN;Cantidad\n01/01/2026;Fondo Mundial Acc;IE00FICT0001;1\n06/01/2026;Fondo Mundial Acc;IE00FICT0001;3');
+    V.run('typeof _impUseOnce === "function" && _impUseOnce(_aurixImp.items[0]); _aurixImp.items[0].on = true'); V.commit();
+    const tx = V.run('assets[0] ? JSON.stringify([assets[0].qty, assets[0].transactions[0].execDate]) : "[]"');
+    ok('R', 'RF5 · «Quedarme con el último saldo» guarda 3 con la fecha de ESE saldo (2026-01-06), no la primera', tx === '[3,"2026-01-06"]', tx);
+    const W = tab();
+    W.run(`assets.push({ id: 'x1', name: 'F', ticker: 'FMA', type: 'etf', isin: 'IE00FICT0001', qty: 4, price: 100, assetCurrency: 'EUR', costBasis: 400, transactions: [] }, { id: 'x2', name: 'F', ticker: 'FMA', type: 'etf', isin: 'IE00FICT0001', qty: 6, price: 100, assetCurrency: 'EUR', costBasis: 600, transactions: [] })`);
+    await W.load('b.csv', H + 'Fondo Mundial Acc;IE00FICT0001;1');
+    ok('R', 'RF6 · con dos filas guardadas del mismo activo, la vista previa cuenta la que el alta suma (la primera): 4, no 10', it0(W).haveQty === 4, String(it0(W).haveQty)); }
 
   const byCase = {}; matrix.forEach(m => { byCase[m.caso] = byCase[m.caso] || [0, 0]; byCase[m.caso][m.ok ? 0 : 1]++; });
   console.log('\nMatriz: ' + Object.entries(byCase).map(([c, [p, f]]) => c + ':' + (f ? '✗' : '✓') + p + '/' + (p + f)).join('  '));
