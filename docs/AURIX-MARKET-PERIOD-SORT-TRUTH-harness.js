@@ -145,7 +145,7 @@ const universe = (n, type) => Array.from({ length: n }, (_, i) => ({ symbol: 'S'
      true
      // AURIX-LIVE-PUSH-STALE-GUARD: en Seguimiento recibe el universo completo MÁS las filas extra marcadas
      // desde una búsqueda (superconjunto, nunca una porción); en el resto de pestañas, `data` tal cual.
-     && /const _histData = \(currentMarketTab === 'watchlist' && !_marketSearchQuery && _aurixWlExtraShown\.length\) \? data\.concat\(_aurixWlExtraShown\) : data;[\s\S]{0,400}_mktHistoryFetchVisible\(_painted && _painted\.length \? _histData\.concat\(_painted\) : _histData\);/.test(app)
+     && /const _histData = \(currentMarketTab === 'watchlist' && !_marketSearchQuery && _aurixWlExtraShown\.length\) \? data\.concat\(_aurixWlExtraShown\) : data;[\s\S]{0,400}_mktHistoryFetchVisible\(_painted && _painted\.length \? _painted\.concat\(_histData\) : _histData, _painted \? _painted\.length : 0\);/.test(app)
      && /const data = isAggregate[\s\S]{0,160}Object\.freeze\(\[\.\.\.MARKET_DATA\]\)/.test(app));
   ok('1.3 la precarga recorre TODO el dataset (sin corte ni ventana)',
      /const items = Array\.isArray\(dataset\) \? dataset : \[\];/.test(fnSource('_mktHistoryFetchVisible'))
@@ -306,8 +306,10 @@ const universe = (n, type) => Array.from({ length: n }, (_, i) => ({ symbol: 'S'
   // ── 6. Presupuesto: ni una petición nueva, ni precarga especulativa ────
   console.log('\n6 — Presupuesto de red y alcance:');
   const fv = fnSource('_mktHistoryFetchVisible');
+  // A17M · Lote 1 — lo pintado va al frente de la cola (`_mktHistoryPromote`): sigue habiendo UN solo
+  // sitio que crea el trabajo de red por fila.
   ok('6.1 no se ha añadido ninguna petición: el conteo es sobre el trabajo YA encolado',
-     (fv.match(/_mktHistoryEnqueue\(/g) || []).length === 1);
+     (fv.match(/_mktHistoryFetchOne\(/g) || []).length === 1);
   ok('6.2 no hay precarga especulativa de otros periodos',
      !/for \(const r of \['7d','30d','1y','all'\]/.test(app) && !/PRELOAD_RANGES/.test(app));
   ok('6.3 el re-ranking vive en el drenaje de la cola (un solo owner)',

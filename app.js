@@ -70003,8 +70003,9 @@ function renderCurrentMarketView() {
     const _histData = (currentMarketTab === 'watchlist' && !_marketSearchQuery && _aurixWlExtraShown.length) ? data.concat(_aurixWlExtraShown) : data;
     // Superconjunto, nunca una porción: el universo de la pestaña (la ordenación por periodo lo
     // necesita entero) MÁS las filas pintadas que no están en él (búsqueda, chips). La cola deduplica.
+    // A17M · Lote 1 — lo pintado PRIMERO y al frente de la cola (ver `_mktHistoryPromote`).
     const _painted = _mktRenderedItems; _mktRenderedItems = null;
-    _mktHistoryFetchVisible(_painted && _painted.length ? _histData.concat(_painted) : _histData);
+    _mktHistoryFetchVisible(_painted && _painted.length ? _painted.concat(_histData) : _histData, _painted ? _painted.length : 0);
   } catch (e) { console.warn('[mkt-history] fetch fail:', e && e.message); }
   // MARKET-V2-01: una celda de mini gráfico sólo puede acabar en gráfico real o en vacío
   // honesto. Este cierre acotado garantiza que ningún esqueleto se quede parpadeando.
@@ -94663,6 +94664,18 @@ function _mktHistoryEnqueue(job) {
   _marketHistoryQueue.pending.push(job);
   _mktHistoryDrain();
 }
+// A17M · Lote 1 — LO PINTADO PASA DELANTE. La cola es FIFO entre renders: una fila que se pinta en el
+// segundo render (Seguimiento resuelve sus filas propias después del universo) quedaba detrás de las
+// ~100 series que encoló el primero. `jobs` va al frente en su orden y un trabajo de esas filas que ya
+// esperaba en la cola se adelanta con ellas (nunca se duplica ni se cancela nada en vuelo).
+function _mktHistoryPromote(keys, jobs) {
+  const q = _marketHistoryQueue.pending, want = new Set(keys), moved = [];
+  for (let i = q.length - 1; i >= 0; i--) if (q[i] && want.has(q[i].__mktKey)) moved.unshift(q.splice(i, 1)[0]);
+  const order = new Map(keys.map((k, i) => [k, i]));
+  const front = moved.concat(jobs).sort((a, b) => (order.get(a.__mktKey) ?? 0) - (order.get(b.__mktKey) ?? 0));
+  q.unshift.apply(q, front);
+  _mktHistoryDrain();
+}
 function _mktHistoryDrain() {
   while (_marketHistoryQueue.running < _marketHistoryQueue.max && _marketHistoryQueue.pending.length) {
     const job = _marketHistoryQueue.pending.shift();
@@ -95177,7 +95190,7 @@ function _mktHistoryApplyToRow(item, range, entry, gen) {
     }
   });
 }
-function _mktHistoryFetchVisible(dataset) {
+function _mktHistoryFetchVisible(dataset, priorityCount) {
   if (!_mktHistoryAdaptersReady()) return;
   const range = _mktHistoryAdapterRange();
   // Bump generation so any in-flight responses from a previous render
@@ -95195,13 +95208,18 @@ function _mktHistoryFetchVisible(dataset) {
   // MARKET-EXCELLENCE-B5 — se cuenta el trabajo REALMENTE encolado para saber si el
   // ranking por periodo está publicándose con cobertura incompleta.
   let enqueued = 0;
+  // A17M · Lote 1 — las `priorityCount` primeras son las filas pintadas, en orden de pantalla.
+  const prioKeys = [], prioJobs = [], restJobs = [];
+  let idx = -1;
   // For 24H we only enqueue when the cache is stale AND a sparkline
   // upgrade is desired. To keep 24H rendering instant (using live
   // change24h), we still backfill the sparkline asynchronously.
   for (const item of items) {
+    idx++;
     if (!item || !item.symbol) continue;
     const key = _mktHistoryCacheKey(item, range);
     if (!key) continue;
+    const prio = idx < (priorityCount || 0);
     const cached = _marketHistoryCache.get(key);
     if (_mktHistoryCacheFresh(cached, range)) {
       // Cache fresh — apply now so re-renders with stale DOM rehydrate. No refetch.
@@ -95214,11 +95232,18 @@ function _mktHistoryFetchVisible(dataset) {
     if (_mktHistoryCacheUsable(cached)) _mktHistoryApplyToRow(item, range, cached, gen);
     // PERF · MARKET-HISTORY-DEDUPE — ya pedida: no se pide otra vez. Cuenta como pendiente para el
     // re-ranking (B5) porque su resultado todavía no ha llegado; al llegar se pinta en esta fila.
-    if (_mktHistoryInflight.has(key)) { enqueued++; continue; }
+    if (_mktHistoryInflight.has(key)) { if (prio && prioKeys.indexOf(key) < 0) prioKeys.push(key); enqueued++; continue; }
     _mktHistoryInflight.add(key);
-    _mktHistoryEnqueue(() => _mktHistoryFetchOne(item, range, gen).finally(() => _mktHistoryInflight.delete(key)));
+    const job = () => _mktHistoryFetchOne(item, range, gen).finally(() => _mktHistoryInflight.delete(key));
+    job.__mktKey = key;
+    if (prio) { if (prioKeys.indexOf(key) < 0) prioKeys.push(key); prioJobs.push(job); }
+    else restJobs.push(job);
     enqueued++;
   }
+  // El resto se encola SIN arrancar: si arrancara aquí, sus tres primeros saldrían antes que lo pintado.
+  if (restJobs.length) _marketHistoryQueue.pending.push.apply(_marketHistoryQueue.pending, restJobs);
+  if (prioKeys.length) _mktHistoryPromote(prioKeys, prioJobs);
+  else if (restJobs.length) _mktHistoryDrain();
   // Si la ordenación activa se resuelve con histórico de periodo y ha quedado trabajo
   // por hacer, este orden es PROVISIONAL: se declara pendiente y la cola lo publicará
   // completo al terminar. Con 24H, o sin trabajo pendiente, nada de esto se activa.
