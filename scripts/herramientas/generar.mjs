@@ -427,6 +427,8 @@ const CONTEXTO = {
   'comision-compras-periodicas': ['I1', '¿Y la comisión anual del fondo?'],
   'efecto-divisa-inversion': ['I27', '¿Qué posiciones movieron tu cartera?'],
   'recuperar-una-caida': ['I27', '¿Qué posiciones movieron tu cartera?'],
+  // A16 · 16D — del método de pago de deudas a la plantilla que lo organiza mes a mes (relación que no existía).
+  'bola-de-nieve-o-avalancha': ['T-6', 'Organiza el pago de tus deudas mes a mes'],
   'meses-de-autonomia': ['E12', 'Calcula tu fondo de emergencia'],
   'fondo-de-emergencia': ['E20', '¿Y si tus ingresos bajan? Mira cuántos meses aguantas'],
   'gastos-compartidos-proporcionales': ['T-3', 'Reparte tu parte con el 50/30/20'],
