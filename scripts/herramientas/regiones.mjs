@@ -300,7 +300,7 @@ agregar('CL', ['T4'], 'calcular-sueldo-liquido-chile', 'Calculadora de sueldo l�
   'Reconstruye tu sueldo líquido con los haberes y las cotizaciones de tu liquidación y calcula el impuesto mensual.',
   'Para una remuneración ordinaria dependiente, resta las cotizaciones deducibles ya topadas por tu empleador. Aplica al saldo el factor y la rebaja del tramo SII según la UTM del mes. Añade haberes no imponibles y resta los descuentos adicionales que correspondan.',
   ['SII Chile · Impuesto único de segunda categoría por mes, 2026','https://www.sii.cl/valores_y_fechas/impuesto_2da_categoria/impuesto2026.htm'],
-  [dinero('Haberes imponibles y tributables en CLP', 1500000), dinero('AFP y comisión a cargo del trabajador', 165000), dinero('Salud y cesantía deducibles a cargo del trabajador', 114000), dinero('Haberes no imponibles ni tributables', 50000), dinero('Otros descuentos del líquido', 0), valor('UTM del mes en pesos (ejemplo de diciembre 2026)', 72151)],
+  [dinero('Haberes imponibles y tributables en CLP', 1500000), dinero('AFP y comisión a cargo del trabajador', 165000), dinero('Salud y cesantía deducibles a cargo del trabajador', 114000), dinero('Haberes no imponibles ni tributables', 50000), dinero('Otros descuentos del líquido', 0), valor('UTM del mes en pesos (ejemplo de diciembre 2026)', 72802)],
   (bruto, afp, salud, haberes, otros, utm) => {
     if (afp + salud > bruto) throw new Error('Las cotizaciones introducidas superan el sueldo imponible.');
     const base = bruto - afp - salud;
@@ -443,8 +443,8 @@ agregar('CL', ['F13'], 'ganancia-acciones-articulo-107-2026-2027', 'Ganancia por
 
 agregar('CL', ['F14'], 'uf-y-utm-en-pesos', 'UF y UTM en pesos chilenos', 'Fiscalidad',
   'Convierte una obligación expresada en UF y otra en UTM usando la fecha y el mes correctos.',
-  'La UF tiene valor diario y la UTM valor mensual. El ejemplo usa 41.542 pesos por UF el 14 de diciembre de 2026 y 72.151 pesos por UTM en diciembre de 2026. Para otras fechas sustituye los valores consultando ambas tablas del SII.', utm,
-  [['Cantidad en UF',2,0,1e8,'any'], valor('Pesos por UF del día',41542), ['Cantidad en UTM',1,0,1e8,'any'], valor('Pesos por UTM del mes',72151)],
+  'La UF tiene valor diario y la UTM valor mensual. El ejemplo usa 41.542 pesos por UF el 14 de diciembre de 2026 y 72.802 pesos por UTM en diciembre de 2026. Para otras fechas sustituye los valores consultando ambas tablas del SII.', utm,
+  [['Cantidad en UF',2,0,1e8,'any'], valor('Pesos por UF del día',41542), ['Cantidad en UTM',1,0,1e8,'any'], valor('Pesos por UTM del mes',72802)],
   (nUF, uf, nUTM, utm) => [['Importe en pesos de las UF', nUF * uf, 'dinero'], ['Importe en pesos de las UTM', nUTM * utm, 'dinero']]);
 
 function guia(pais, ids, slug, titulo, resumen, metodo, fuente, articulo) {
