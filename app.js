@@ -6754,6 +6754,15 @@ const T = {
     intv23_day_typ: (p, n) => `Un día típico tuyo se mueve ±${p} (${n} días, sin aportaciones ni retiradas).`,
     intv23_stable_line: (n, p, c) => `Liquidez en stablecoins (${n}): ${p} de tu cartera, dentro de ${c}.`,
     intv23_and: ' y ',
+    intv24_ccy_title: 'En qué moneda cotizan tus inversiones',
+    intv24_ccy_base: (p, b) => `El ${p} de tus inversiones cotiza en tu moneda de referencia (${b}).`,
+    intv24_ccy_nobase: b => `Ninguna de tus inversiones cotiza en tu moneda de referencia (${b}).`,
+    intv24_ccy_single: (c, b) => `Todas tus inversiones cotizan en ${c}, no en tu moneda de referencia (${b}).`,
+    intv24_ccy_note: 'Según la moneda registrada para cada inversión, que es la de su precio; no la de los negocios que hay detrás.',
+    intv24_ccy_crypto: c => `Cripto (cotiza en ${c})`,
+    intv24_ccy_class: (k, c) => `${k} (cotiza en ${c})`,
+    intv24_ccy_none: 'Moneda sin declarar',
+    intv24_ccy_lt1: '<1 %',
     intv23_rec_title: 'Tus récords',
     intv23_rec_30d: 'Últimos 30 días · sin aportaciones ni retiradas',
     intv23_rec_ndays: n => `En ${n} días con datos completos · sin aportaciones ni retiradas`,
@@ -10835,6 +10844,15 @@ const T = {
     intv23_day_typ: (p, n) => `A typical day for you moves ±${p} (${n} days, excluding contributions and withdrawals).`,
     intv23_stable_line: (n, p, c) => `Stablecoin liquidity (${n}): ${p} of your portfolio, within ${c}.`,
     intv23_and: ' and ',
+    intv24_ccy_title: 'Which currency your investments are priced in',
+    intv24_ccy_base: (p, b) => `${p} of your investments are priced in your reference currency (${b}).`,
+    intv24_ccy_nobase: b => `None of your investments are priced in your reference currency (${b}).`,
+    intv24_ccy_single: (c, b) => `All of your investments are priced in ${c}, not in your reference currency (${b}).`,
+    intv24_ccy_note: 'Based on the currency recorded for each investment, which is its price currency; not that of the businesses behind it.',
+    intv24_ccy_crypto: c => `Crypto (priced in ${c})`,
+    intv24_ccy_class: (k, c) => `${k} (priced in ${c})`,
+    intv24_ccy_none: 'Currency not declared',
+    intv24_ccy_lt1: '<1%',
     intv23_rec_title: 'Your records',
     intv23_rec_30d: 'Last 30 days · excluding contributions and withdrawals',
     intv23_rec_ndays: n => `Over ${n} days with complete data · excluding contributions and withdrawals`,
@@ -81795,6 +81813,105 @@ function _intv23RecordsHtml(esc) {
       </ul>
     </section>`;
 }
+// ── v952 · EN QUÉ MONEDA COTIZAN TUS INVERSIONES ─────────────────────────────────────────────
+// Revisión financiera PRE 29-12: COMPUTABLE WITH CONDITIONS. Reparto de las INVERSIONES (la liquidez
+// no cotiza) por la moneda en la que se publica su precio (`assetCurrency`). Es un hecho de
+// composición, no un riesgo: nunca «exposición», «estás en dólares» ni tiempo pasado.
+// · Cripto y metales/materias primas van en su propio grupo («Cripto (cotiza en USD)»): su moneda es
+//   la del precio, no una divisa que se tenga. Las stablecoins en dólares cuentan como USD sólo si
+//   pasan la puerta de `_intv23Stablecoins` (precio ≈ 1).
+// · Una moneda AUSENTE nunca se publica como USD: va a «Moneda sin declarar». OJO (REVIEW 29-12): el
+//   alta, la importación y `convertFromNewToFlat` ya guardan 'USD' cuando el proveedor no trae moneda,
+//   así que en acciones/fondos 'USD' puede ser ese valor por defecto. Por eso la card no dice «moneda
+//   del precio» sino «la moneda registrada para cada inversión»: publica lo que Aurix tiene guardado
+//   (lo mismo con lo que valora), sin afirmar más.
+// · Sólo con precios listos, valoración completa y TODOS los tipos de cambio necesarios al día
+//   (cualquier par aproximado o desconocido ⇒ no se publica: el reparto dependería de él).
+// · Pesos enteros que suman 100 (resto mayor); nada si todo cotiza en la moneda de referencia, y una
+//   sola frase si todo cotiza en UNA moneda distinta.
+function _intv24CcyName(c) {
+  try {
+    const n = new Intl.DisplayNames([lang === 'en' ? 'en' : 'es'], { type: 'currency' }).of(c);
+    if (n && n !== c) return n.charAt(0).toUpperCase() + n.slice(1) + ' (' + c + ')';
+  } catch (_) {}
+  return c;
+}
+function _intv24Currencies(W0) {
+  if (typeof _aurixPricesReady !== 'undefined' && !_aurixPricesReady) return null;
+  try {
+    if (typeof _aurixAssessValuationCompleteness === 'function') {
+      const v = _aurixAssessValuationCompleteness();
+      if (!v || !v.complete) return null;
+    }
+  } catch (_) { return null; }
+  const U = _intv6Universe(W0);
+  const inv = (U && U.invested) || [];
+  const tot = inv.reduce((t, r) => t + (r.usd > 0 ? r.usd : 0), 0);
+  if (!inv.length || !(tot > 0)) return null;
+  const base = String(typeof baseCurrency !== 'undefined' ? baseCurrency : 'USD').toUpperCase();
+  let stableOk = false;
+  try { stableOk = (typeof _intv23Stablecoins === 'function') && !!_intv23Stablecoins(U.W); } catch (_) {}
+  const g = {};
+  for (const r of inv) {
+    if (!(r.usd > 0)) continue;
+    const raw = String((r.a && r.a.assetCurrency) || '').toUpperCase().replace(/[^A-Z]/g, '');
+    const ccy = raw.length === 3 ? raw : '';
+    // El peso de una inversión en otra moneda sale de convertirla: sin tipo al día, no hay reparto.
+    if (ccy && ccy !== 'USD' && (typeof _aurixFxStatus !== 'function' || _aurixFxStatus(ccy) !== 'live')) return null;
+    const stable = stableOk && r.type === 'crypto' && r.a && _INTV23_STABLE_IDS[String(r.a.coinId || '')];
+    const kind = !ccy ? 'none' : stable ? 'ccy' : r.bucket === 'crypto' ? 'crypto' : r.bucket === 'metal' ? 'metal' : 'ccy';
+    const key = kind + ':' + ccy;
+    (g[key] = g[key] || { key, kind, ccy, usd: 0 }).usd += r.usd;
+  }
+  const groups = Object.keys(g).map(k => g[k]).sort((x, y) => y.usd - x.usd);
+  if (!groups.length) return null;
+  // Resto mayor: enteros que suman exactamente 100.
+  const raws = groups.map(x => x.usd / tot * 100);
+  const ints = raws.map(Math.floor);
+  let left = 100 - ints.reduce((t, v) => t + v, 0);
+  raws.map((v, i) => ({ i, f: v - ints[i] })).sort((a, b) => b.f - a.f || a.i - b.i).forEach(o => { if (left > 0) { ints[o.i]++; left--; } });
+  groups.forEach((x, i) => {
+    x.raw = +raws[i].toFixed(4);
+    x.pct = ints[i];
+    x.pctLabel = ints[i] >= 1 ? _intv21Pct(ints[i], 0) : _intv4T('intv24_ccy_lt1');
+    x.label = x.kind === 'none' ? _intv4T('intv24_ccy_none')
+      : x.kind === 'crypto' ? _intv4T('intv24_ccy_crypto', x.ccy)
+      : x.kind === 'metal' ? _intv4T('intv24_ccy_class', _intv21ClassLabel('metal'), x.ccy)
+      : _intv24CcyName(x.ccy);
+  });
+  const ccys = Array.from(new Set(groups.map(x => x.ccy)));
+  const known = ccys.every(c => !!c);
+  // Todo en la moneda de referencia: no hay nada que contar.
+  if (known && ccys.length === 1 && ccys[0] === base) return null;
+  // Una frase sólo si todo son monedas «de verdad»: cripto o metales en USD no son tener dólares
+  // y conservan su grupo propio en la lista.
+  if (known && ccys.length === 1 && groups.every(x => x.kind === 'ccy')) return { base, groups: [], single: true, lead: _intv4T('intv24_ccy_single', ccys[0], base) };
+  // «Ninguna» sólo si de verdad no hay NADA en la base (un 0,4 % redondeado a 0 es «<1 %»).
+  const bg = groups.filter(x => x.ccy === base);
+  const inBase = bg.reduce((t, x) => t + x.pct, 0), inBaseRaw = bg.reduce((t, x) => t + x.raw, 0);
+  // Con una parte «sin declarar» no se afirma «Ninguna»: esa parte podría estar en la base.
+  const lead = inBaseRaw > 0 ? _intv4T('intv24_ccy_base', inBase >= 1 ? _intv21Pct(inBase, 0) : _intv4T('intv24_ccy_lt1'), base)
+    : groups.some(x => x.kind === 'none') ? '' : _intv4T('intv24_ccy_nobase', base);
+  return { base, groups, single: false, lead };
+}
+function _intv24CurrenciesHtml(esc) {
+  let C = null;
+  try { C = _intv24Currencies(); } catch (_) { C = null; }
+  if (!C) return '';
+  return `
+    <section class="intcc-card intv24-ccy" data-ccy-base="${esc(C.base)}" data-ccy="${esc(C.groups.map(x => x.key + '=' + x.pct).join(','))}">
+      <h3 class="intcc-card-title">${esc(_intv4T('intv24_ccy_title'))}</h3>
+${C.lead ? `
+      <p class="intv24-ccy-lead">${esc(C.lead)}</p>` : ''}${C.groups.length ? `
+      <ul class="intv24-ccy-list">${C.groups.map(x => `
+        <li class="intv24-ccy-row${x.ccy === C.base ? ' is-base' : ''}" data-ccy-key="${esc(x.key)}" data-ccy-raw="${esc(String(x.raw))}" style="--w:${Math.max(1, Math.min(100, x.raw)).toFixed(2)}%">
+          <span class="intv24-ccy-lab">${esc(x.label)}</span>
+          <strong class="intv24-ccy-val">${esc(x.pctLabel)}</strong>
+        </li>`).join('')}
+      </ul>` : ''}
+      <p class="intv24-ccy-note">${esc(_intv4T('intv24_ccy_note'))}</p>
+    </section>`;
+}
 function _intv22ScenarioHtml(W, esc) {
   const sc = _intv21Scenarios(W);
   if (!sc.length) return '';
@@ -82700,6 +82817,7 @@ function _renderIntelligenceCommandCenter() {
       ${changedHtml}
       ${discoveryHtml}
       ${logHtml}
+      ${(typeof _intv24CurrenciesHtml === 'function') ? _intv24CurrenciesHtml(esc) : ''}
       ${(typeof _intv23RecordsHtml === 'function') ? _intv23RecordsHtml(esc) : ''}
       ${radarHtml}
       ${/* CHECKPOINT J — el pie publica SÓLO la advertencia de producto. La
