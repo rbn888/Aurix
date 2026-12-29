@@ -6968,6 +6968,9 @@ const T = {
     cmp_range_24h: '24H', cmp_range_7d: '7D', cmp_range_30d: '30D',
     cmp_range_90d: '3M', cmp_range_1y: '1A', cmp_range_all: 'TOTAL',
     cmp_a11y: (mine, other) => `Comparación de rentabilidad entre ${mine} y ${other}, con base 100 en la primera fecha común.`,
+    cmp_pick_prompt: 'Elige con qué comparar tu cartera',
+    cmp_a11y_mine: mine => `Rentabilidad de ${mine}, con base 100 en la primera fecha.`,
+    cmp_a11y_wait: (mine, other) => `Rentabilidad de ${mine}. La comparación con ${other} aparecerá cuando haya dos series válidas.`,
     cmp_b_sp500: 'S&P 500', cmp_b_ndx100: 'Nasdaq 100', cmp_b_btc: 'Bitcoin', cmp_b_gold: 'Oro',
     // ── CHECKPOINT I.3 · EL SELECTOR ES DE AURIX, NO DEL SISTEMA ─────────
     // El `<select>` nativo abría el menú gris/blanco del sistema operativo en
@@ -7430,6 +7433,7 @@ const T = {
     wsb_proj:   'Patrimonio proyectado',
     wsb_diff:   'Diferencia vs actual',
     wsb_save:   'Guardar escenario',
+    wsb_save_n: 'Guardar escenario {l}',
     wsb_saved:  'Guardado ✓',
     wsb_read_a: 'Una aportación constante suma de forma sólida a largo plazo.',
     wsb_read_b: 'Aportar más acelera notablemente tu patrimonio proyectado.',
@@ -7838,7 +7842,11 @@ const T = {
     wsx_pinned_unpin:     'Quitar del Panel',
     wscap_dash_add:       'Mostrar en Panel',
     wscap_pin_add:        'Fijar acceso en Panel',
-    wscap_has_docs:       'Tienes {n} guardado(s). ¿Qué quieres hacer?',
+    wscap_has_docs:       'Tienes {n} documentos guardados. ¿Qué quieres hacer?',
+    wscap_has_one:        'Ya tienes «{name}». ¿Lo abres o creas otro?',
+    wscap_open_doc:       'Abrir {name}',
+    wscap_new_other:      'Crear otro',
+    wscap_last_used:      'último abierto',
     wscap_open_saved:     'Abrir guardado',
     wscap_see_all:        'Ver todos ({n})',
     wscap_pick_publish:   'Elige qué documento mostrar.',
@@ -8025,6 +8033,18 @@ const T = {
     wsmse2_fav:         'Favorito',
     search_token_label: 'Token derivado',
     wsmse2_docs_one:    '1 documento',
+    wsmse_k_overdue:      'Vencido',
+    wsmse_k_cashflow:     'Flujo neto',
+    wsmse_s_monthly:      'al mes',
+    wsmse_s_overdue_of:   'de {p} pendiente',
+    wsmse_s_next_due:     'vence el {d}',
+    wsmse_s_goal_m:       '{n} meses',
+    wsmse_s_goal_m1:      '1 mes',
+    wsmse_s_goal_far:     'más de 100 años',
+    wsmse_k_goal_done:    'Meta alcanzada',
+    wsmse_s_goal_nopace:  'sin ritmo de ahorro',
+    wsmse_v_goal_nodata:  'sin dato',
+    wsmse_k_goal:         'Progreso',
     wsmse2_docs_n:      '{n} documentos',
     wsmse2_on_dash:     'En el Panel',
     wscap_pick_text:    'Elige un documento o crea uno nuevo.',
@@ -8289,6 +8309,11 @@ const T = {
     wsre_f_value:       'Valor actual',
     wsre_f_rent:        'Alquiler mensual',
     wsre_f_expenses:    'Gastos mensuales',
+    wsre_f_vacancy:     'Vacancia anual',
+    wsre_d_rent_eff:    'Renta efectiva (vacancia {v})',
+    wsre_d_net_cost:    'Rentabilidad neta sobre coste',
+    wsre_d_net_value:   'Rentabilidad neta sobre valor actual',
+    wsre_d_net_value_none: 'Sin valor actual declarado',
     wsre_f_mortgage:    'Hipoteca pendiente',
     wsre_f_payment:     'Cuota hipotecaria',
     wsre_f_date:        'Fecha compra',
@@ -8360,7 +8385,8 @@ const T = {
     wssave_update_hint:   'Modifica ese documento y conserva su historial.',
     wssave_new:           'Guardar como nueva',
     wssave_new_hint:      'Crea un documento independiente.',
-    wssave_exists_text:   'Ya tienes {n} documento(s) de este tipo.',
+    wssave_exists_text:   'Ya tienes {n} documentos de este tipo.',
+    wssave_exists_one:    'Ya tienes un documento de este tipo.',
     wssave_replace:       'Reemplazar una existente',
     wssave_replace_hint:  'Elige cuál en el paso siguiente.',
     wssave_pick_title:    '¿Cuál quieres reemplazar?',
@@ -11090,6 +11116,9 @@ const T = {
     cmp_range_24h: '24H', cmp_range_7d: '7D', cmp_range_30d: '30D',
     cmp_range_90d: '3M', cmp_range_1y: '1Y', cmp_range_all: 'ALL',
     cmp_a11y: (mine, other) => `Performance comparison between ${mine} and ${other}, rebased to 100 at the first common date.`,
+    cmp_pick_prompt: 'Choose what to compare your portfolio with',
+    cmp_a11y_mine: mine => `Performance of ${mine}, rebased to 100 at the first date.`,
+    cmp_a11y_wait: (mine, other) => `Performance of ${mine}. The comparison with ${other} will appear once there are two valid series.`,
     cmp_b_sp500: 'S&P 500', cmp_b_ndx100: 'Nasdaq 100', cmp_b_btc: 'Bitcoin', cmp_b_gold: 'Gold',
     cmp_pick_none: 'Choose comparator',
     cmp_range_off: 'No certified return for this period yet',
@@ -11367,6 +11396,7 @@ const T = {
     wsb_proj:   'Projected wealth',
     wsb_diff:   'Difference vs current',
     wsb_save:   'Save scenario',
+    wsb_save_n: 'Save scenario {l}',
     wsb_saved:  'Saved ✓',
     wsb_read_a: 'A steady contribution adds up solidly over the long run.',
     wsb_read_b: 'Contributing more notably accelerates your projected wealth.',
@@ -11745,7 +11775,11 @@ const T = {
     wsx_pinned_unpin:     'Remove from Dashboard',
     wscap_dash_add:       'Show on Dashboard',
     wscap_pin_add:        'Pin shortcut to Dashboard',
-    wscap_has_docs:       'You have {n} saved. What would you like to do?',
+    wscap_has_docs:       'You have {n} saved documents. What would you like to do?',
+    wscap_has_one:        'You already have “{name}”. Open it or create another?',
+    wscap_open_doc:       'Open {name}',
+    wscap_new_other:      'Create another',
+    wscap_last_used:      'last opened',
     wscap_open_saved:     'Open saved',
     wscap_see_all:        'See all ({n})',
     wscap_pick_publish:   'Choose which document to show.',
@@ -11917,6 +11951,18 @@ const T = {
     wsmse2_fav:         'Favourite',
     search_token_label: 'Derivative token',
     wsmse2_docs_one:    '1 document',
+    wsmse_k_overdue:      'Overdue',
+    wsmse_k_cashflow:     'Net flow',
+    wsmse_s_monthly:      'per month',
+    wsmse_s_overdue_of:   'of {p} pending',
+    wsmse_s_next_due:     'due {d}',
+    wsmse_s_goal_m:       '{n} mo',
+    wsmse_s_goal_m1:      '1 mo',
+    wsmse_s_goal_far:     'over 100 years',
+    wsmse_k_goal_done:    'Goal reached',
+    wsmse_s_goal_nopace:  'no saving pace',
+    wsmse_v_goal_nodata:  'no data',
+    wsmse_k_goal:         'Progress',
     wsmse2_docs_n:      '{n} documents',
     wsmse2_on_dash:     'On Dashboard',
     wscap_pick_text:    'Pick a document or create a new one.',
@@ -12161,6 +12207,11 @@ const T = {
     wsre_f_value:       'Current value',
     wsre_f_rent:        'Monthly rent',
     wsre_f_expenses:    'Monthly expenses',
+    wsre_f_vacancy:     'Annual vacancy',
+    wsre_d_rent_eff:    'Effective rent ({v} vacancy)',
+    wsre_d_net_cost:    'Net yield on cost',
+    wsre_d_net_value:   'Net yield on current value',
+    wsre_d_net_value_none: 'No current value declared',
     wsre_f_mortgage:    'Mortgage balance',
     wsre_f_payment:     'Mortgage payment',
     wsre_f_date:        'Purchase date',
@@ -12225,7 +12276,8 @@ const T = {
     wssave_update_hint:   'Changes that document and keeps its history.',
     wssave_new:           'Save as new',
     wssave_new_hint:      'Creates an independent document.',
-    wssave_exists_text:   'You already have {n} document(s) of this type.',
+    wssave_exists_text:   'You already have {n} documents of this type.',
+    wssave_exists_one:    'You already have one document of this type.',
     wssave_replace:       'Replace an existing one',
     wssave_replace_hint:  'You will choose which one next.',
     wssave_pick_title:    'Which one do you want to replace?',
@@ -26202,9 +26254,8 @@ function _wshWireOnce() {
     if (t.hasAttribute('data-wsb2-open')) {
       const docs = _wsSaveCandidates('scenario_compare', null);
       if (!docs.length) return;
-      _wsPickDocModal({
-        title: t('wstool_open_title'), text: t('wstool_open_text'),
-        docs: docs, okLabel: t('wstool_open_saved'),
+      _wsOpenSavedPick(docs, {
+        title: t('wstool_open_title'), text: t('wstool_open_text'), last: 'scenario',
         onPick: d => { if (d && d.id) _wsbOpenDoc(d.id); },
       });
       return;
@@ -26793,7 +26844,7 @@ function _wsSaveDecide(ctx) {
   }
   return _wsChoiceModal({
     title: t('wssave_title'),
-    text: String(t('wssave_exists_text') || '').replace('{n}', String(cands.length)),
+    text: cands.length === 1 ? t('wssave_exists_one') : String(t('wssave_exists_text') || '').replace('{n}', String(cands.length)),
     options: [
       { label: t('wssave_new'), primary: true, hint: t('wssave_new_hint'),
         run: () => askName(t('wsname_save_title'), ctx.suggest(), name => ctx.commit(name, true, null)) },
@@ -29312,15 +29363,127 @@ function _wsLastDocOf(cat) {
 function _wsTplEntry(cat) {
   const docs = _wsCapDocs(cat);
   if (!docs.length || cat === 'goals') { _wsCapOpenDoc(cat, _WS_NEW_DOC, 'templates'); return; }
+  // 17M · P10 — CON UNO, LA ELECCIÓN NOMBRA EL DOCUMENTO. «Tienes 1 guardado(s)» y «Abrir guardado»
+  // llevaban a un selector con una sola fila sin marcar y el botón desactivado: dos toques para
+  // llegar al único destino posible. Ahora «Abrir [nombre]» lo abre y «Crear otro» sigue al lado.
+  if (docs.length === 1) {
+    const d = docs[0];
+    _wsChoiceModal({
+      title: _wsTypeLabel(_WS_CAT_DOCTYPE[cat]) || '', text: String(t('wscap_has_one')).replace('{name}', d.name),
+      options: [
+        { label: _wsOpenSavedLabel(docs), primary: true, run: () => _wsCapOpenDoc(cat, d.id, 'templates') },
+        { label: t('wscap_new_other'), run: () => _wsCapOpenDoc(cat, _WS_NEW_DOC, 'templates') },
+      ],
+    });
+    return;
+  }
   // El modal de ELECCIÓN que ya existe (`_wsChoiceModal`): mismas opciones, Cancelar incluido.
   _wsChoiceModal({
     title: _wsTypeLabel(_WS_CAT_DOCTYPE[cat]) || '', text: String(t('wscap_has_docs')).replace('{n}', String(docs.length)),
     options: [
       { label: t('wscap_new'), primary: true, run: () => _wsCapOpenDoc(cat, _WS_NEW_DOC, 'templates') },
-      { label: t('wscap_open_saved'), run: () => _wsPickDocModal({ title: t('wscap_open_saved'), docs: docs, limit: 5, okLabel: t('wstool_open_saved'),
+      { label: t('wscap_open_saved'), run: () => _wsOpenSavedPick(docs, { title: t('wscap_open_saved'), limit: 5, last: cat,
           onPick: d => { if (d && d.id) _wsCapOpenDoc(cat, d.id, 'templates'); } }) },
     ],
   });
+}
+// 17M · P10 — abrir UN guardado: con uno, ése, sin selector; con varios, el selector común con su
+// fecha y el último abierto señalado (no preseleccionado: elegir sigue siendo del usuario).
+function _wsOpenSavedLabel(docs) {
+  return docs && docs.length === 1 ? String(t('wscap_open_doc')).replace('{name}', docs[0].name) : t('wstool_open_saved');
+}
+function _wsOpenSavedPick(docs, o) {
+  docs = (docs || []).filter(Boolean);
+  if (!docs.length) return;
+  if (docs.length === 1) { if (typeof o.onPick === 'function') o.onPick(docs[0]); return; }
+  // Sólo el RECORDADO: «el más reciente» ya lo dice la fecha y llamarlo «último abierto» sería falso.
+  let last = null; try { last = o.last ? (JSON.parse(localStorage.getItem(_WSH_LASTDOC_KEY) || '{}') || {})[o.last] || null : null; } catch (_) { last = null; }
+  const marked = docs.map(d => (last && d.id === last)
+    ? Object.assign({}, d, { meta: [t('wscap_last_used'), d.meta].filter(Boolean).join(' · ') }) : d);
+  _wsPickDocModal(Object.assign({ okLabel: t('wstool_open_saved') }, o, { docs: marked }));
+}
+// 17M · lote 4 — EL DATO PROTAGONISTA de cada experiencia en su tarjeta de Mi espacio (tabla de las
+// nueve de 01-Producto). Con UN documento la capacidad ES ese documento y su cifra sale del MISMO
+// motor que «Tus planes» (`_wsPlanMetrics`) o que la herramienta, en la divisa del documento y sólo
+// si es cierta. Con varios, ninguna: la tarjeta no puede afirmar la cifra de uno representando a
+// todos. Antes: el presupuesto sin su mes, los cobros sin vencido ni fecha, el inmueble por su valor y
+// no por su flujo, el compuesto sin separar aportado de crecimiento, el préstamo sin su coste, los
+// escenarios sin su diferencia y los objetivos sin ninguna cifra.
+// LA DISTRIBUCIÓN DE LA TARJETA NO CAMBIA: etiqueta corta y cifra en su línea de siempre; el contexto
+// (mes, fecha, aportado, intereses, meses) va en `sub`, la línea pequeña junto al nombre del documento.
+function _wsMseKpi(docs) {
+  try {
+    if (!docs || docs.length !== 1) return null;
+    const d = docs[0];
+    if (d.kind === 'goal') {
+      const g = (_wsgGoals() || []).find(x => x && x.id === d.id);
+      if (!g) return null;
+      // Un objetivo ligado al patrimonio deriva su progreso del saldo: con cantidades ocultas, nada.
+      if (g.mode === 'sync' && (typeof _aurixPrivOn === 'function') && _aurixPrivOn()) return null;
+      // Ligado al patrimonio y sin un patrimonio LEÍDO (con la lectura real apagada `_ws4Real` da
+      // 0): el progreso sería un «0 %» inventado. Se dice «sin dato» (revisión financiera, 17M).
+      const real = g.mode === 'sync' ? _ws4Real() : null;
+      if (real && !real.hasReal) return { k: t('wsmse_k_goal'), v: t('wsmse_v_goal_nodata') };
+      const r = calculateGoalProgress(g, real ? real.wealth : null);
+      if (!r || r.state === 'no-data' || r.state === 'needs-rate') return null;
+      // El 100 % es de la meta alcanzada y de nadie más (revisión financiera, 17M).
+      const v = (r.state === 'reached' ? 100 : Math.min(99, Math.round(Number(r.pct) || 0))) + ' %';
+      if (r.state === 'reached') return { k: t('wsmse_k_goal_done'), v, tone: 'pos' };
+      const n = Number(r.months);
+      const sub = r.state === 'no-solution' ? t('wsmse_s_goal_nopace') : r.state === 'far' ? t('wsmse_s_goal_far')
+        : !(n > 0) ? '' : n === 1 ? t('wsmse_s_goal_m1') : String(t('wsmse_s_goal_m')).replace('{n}', String(Math.ceil(n)));
+      return { k: t('wsmse_k_goal'), v, sub };
+    }
+    if (d.kind !== 'workspace') return null;
+    const p = _ws4Projects().find(x => x && x.id === d.id);
+    if (!p) return null;
+    const _PCCY = _wsDocCurrencyOf(p);
+    const loc = (typeof lang !== 'undefined' && lang === 'en') ? 'en-GB' : 'es-ES';
+    // El Diario: su «Beneficio neto», la MISMA cifra que encabeza la herramienta, y sólo si es
+    // publicable (una divisa) y hay operaciones cerradas; si no, el recuento de siempre.
+    if (p.type === 'trade_journal') {
+      const r = calculateTradeJournal(p.inputs && p.inputs.trades);
+      if (r.totalsPublishable && r.closedCount > 0 && Number.isFinite(r.netProfit)) {
+        const np = r.netProfit;
+        return { k: t('wsjrn_sum_net'), v: (np > 0 ? '+' : np < 0 ? '−' : '') + _wsMoneyIn(Math.abs(np), r.currency), tone: np > 0 ? 'pos' : np < 0 ? 'neg' : '' };
+      }
+    }
+    // Cobros: lo vencido frente a lo pendiente y, sin vencidos, la fecha más cercana.
+    if (p.type === 'receivables_app') {
+      const r = calculateReceivables(p.inputs && p.inputs.items);
+      if (!r.count) return null;
+      if (Number(r.totalVencido) > 0) {
+        // «de X pendiente» no cabe en la línea de la tarjeta sin cortarse: va sólo en el nombre accesible.
+        return { k: t('wsmse_k_overdue'), v: _wsMoneyIn(r.totalVencido, _PCCY), tone: 'warn', aria: String(t('wsmse_s_overdue_of')).replace('{p}', _wsMoneyIn(r.totalPendiente, _PCCY)) };
+      }
+      if (Number(r.totalPendiente) > 0) {
+        const next = r.list.filter(x => x.status !== 'cobrado').map(x => _wsRecvParseDate(x.dueDate)).filter(Boolean).sort()[0];
+        let dl = '';
+        if (next) { try { dl = new Date(next + 'T12:00:00').toLocaleDateString(loc, { day: 'numeric', month: 'short' }); } catch (_) { dl = next; } }
+        return { k: t('wspl_m_pending'), v: _wsMoneyIn(r.totalPendiente, _PCCY), sub: dl ? String(t('wsmse_s_next_due')).replace('{d}', dl) : '' };
+      }
+    }
+    const res = p.results || {};
+    // Interés compuesto y Préstamos se quedan como estaban («Capital final», «Cuota»): lo aportado y
+    // los intereses no caben en la línea de la tarjeta sin cortarse (decisión de Plataform, 17M).
+    const ms = _wsPlanMetrics(p);
+    if (!ms.length) return null;
+    let k = ms[0];
+    // Presupuesto: el disponible (o lo que falta) con su MES.
+    if (p.type === 'monthly_budget') {
+      let mk = ''; try { mk = calculateMonthlyBudget(p.inputs || {}).month || ''; } catch (_) { mk = ''; }
+      if (/^\d{4}-\d{2}$/.test(mk)) {
+        let ml = mk; try { ml = new Date(mk + '-01T12:00:00').toLocaleDateString(loc, { month: 'short', year: 'numeric' }); } catch (_) {}
+        k = Object.assign({}, k, { sub: ml });
+      }
+    }
+    // Inmuebles: el flujo neto mensual manda sobre el valor (es lo que se decide al editar).
+    if (p.type === 'real_estate_portfolio') { const cf = ms.find(x => x.k === t('wspl_m_cashflow')); if (cf) k = Object.assign({}, cf, { k: t('wsmse_k_cashflow'), v: String(cf.v).replace(t('wsre_permonth'), ''), sub: t('wsmse_s_monthly'), withName: true }); }
+    // Escenarios: la diferencia entre A y B, no el final de uno solo.
+    if (p.type === 'scenario_compare') k = ms.find(x => x.k === t('wsb2_diff_short')) || k;
+    if (p.type === 'receivables_app') k = ms.find(x => x.k === t('wspl_m_pending')) || k;
+    return k && k.v && k.v !== '—' ? k : null;
+  } catch (_) { return null; }
 }
 // «Mostrar en Dashboard» desde Mi espacio: un documento → ése; varios → elegir cuál. Nunca la
 // plantilla vacía; sin documentos representables no se ofrece.
@@ -29342,10 +29505,13 @@ function _wsCapMenu(anchor, ref) {
   // plantilla vacía). Antes, con todos ya publicados o sin documentos en ese dispositivo, el ⋯ se
   // quedaba en «Abrir / Quitar favorito» sin ninguna acción de Dashboard.
   const repr = _wsCapDocs(cat).filter(d => d.kind === 'goal' || d.dashable);
-  const items = [{ k: 'open', label: t('wsh_proj_open') }];
+  const _all = _wsCapDocs(cat);
+  // 17M · P10 — con un documento la acción dice cuál abre; y crear otro está siempre en el menú.
+  const items = [{ k: 'open', label: _all.length === 1 ? _wsOpenSavedLabel(_all) : t('wsh_proj_open') }];
   if (repr.some(d => !d.onDash)) items.push({ k: 'pub', label: t('wscap_dash_add') });
   if (repr.some(d => d.onDash)) items.push({ k: 'unpub', label: t('wsmse_dash_remove') });
-  if (!repr.length && _WS_CAT_DOCTYPE[cat] && _WSPL_TYPES[_WS_CAT_DOCTYPE[cat]]) items.push({ k: 'new', label: t('wscap_new') });
+  if (_all.length && _WS_CAT_DOCTYPE[cat]) items.push({ k: 'new', label: t('wscap_new_other') });
+  else if (!repr.length && _WS_CAT_DOCTYPE[cat] && _WSPL_TYPES[_WS_CAT_DOCTYPE[cat]]) items.push({ k: 'new', label: t('wscap_new') });
   if (_wsIsToolCapRef(ref)) items.push({ k: 'dash', label: t(dash ? 'wscap_pin_remove' : 'wscap_pin_add') });
   items.push({ k: 'fav', label: t(fav ? 'wscap_fav_remove' : 'wscap_fav_add') });
   _wsPopoverMenu(anchor, 'wsCapMenu', items, act => {
@@ -29610,38 +29776,35 @@ function _renderWorkspaceHome(metrics) {
     const toolList = colItems(_WS_TOOL_RENDER, 'tool');
 
     // El metadato de la CAPACIDAD dice lo demostrable: si está fijada y cuántos documentos tiene.
+    // 17M · P10 — con UN documento la tarjeta ES ese documento: su nombre y su última edición en vez
+    // de «1 documento», y el nombre accesible dice lo que hace el toque («Abrir [nombre]»).
+    // LA TARJETA NO CRECE (decisión de Plataform, 17M): con un documento esta línea es UNA, como
+    // «1 documento» antes, y se corta con puntos suspensivos (CSS); el texto entero va en el nombre
+    // accesible. Objetivos no tenía bloque de cifra y no gana uno: su progreso va en esta línea.
+    // Con contexto, la línea es SÓLO el contexto (antes decía «1 documento», no el nombre): así no se
+    // corta justo el dato. El nombre sigue en el menú («Abrir [nombre]») y en el nombre accesible.
+    const mseOne = it => {
+      const k = mseKpi(it) || {};
+      if (it.cat === 'goals') return k.v ? [k.k === t('wsmse_k_goal_done') ? k.k : '', k.v, k.sub].filter(Boolean).join(' · ') : it.docs[0].name;
+      if (k.sub && !k.withName) return k.sub;
+      if (k.sub) return [k.sub, it.docs[0].name].join(' · ');
+      return [it.docs[0].name, it.docs[0].meta].filter(Boolean).join(' · ');
+    };
     const mseMeta = it => [it.fav ? t('wsmse2_fav') : '',
-      it.docs.length ? String(t(it.docs.length === 1 ? 'wsmse2_docs_one' : 'wsmse2_docs_n')).replace('{n}', String(it.docs.length)) : '']
+      it.docs.length === 1 ? mseOne(it)
+        : it.docs.length ? String(t('wsmse2_docs_n')).replace('{n}', String(it.docs.length)) : '']
       .filter(Boolean).join(' · ');
+    const mseAria = it => it.docs.length === 1
+      ? [String(t('wscap_open_doc')).replace('{name}', it.docs[0].name), it.name, mseMeta(it), (mseKpi(it) || {}).aria].filter(Boolean).join(' · ')
+      : it.name + (mseMeta(it) ? ' · ' + mseMeta(it) : '');
     // LA CIFRA QUE IMPORTA DE UN DOCUMENTO, en la propia tarjeta: con un solo documento la
     // capacidad ES ese documento, así que su lectura principal (lo que queda del presupuesto, lo
     // pendiente de cobro, el flujo de los inmuebles…) sale del MISMO motor que «Tus planes»
     // (`_wsPlanMetrics`), en la divisa del documento y sólo si es cierta. Con varios, ninguna:
     // la tarjeta no puede afirmar la cifra de uno representando a todos.
-    const mseKpi = it => {
-      try {
-        if (it.docs.length !== 1 || it.docs[0].kind !== 'workspace') return null;
-        const p = _ws4Projects().find(x => x && x.id === it.docs[0].id);
-        if (!p) return null;
-        // El Diario: su «Beneficio neto», la MISMA cifra que encabeza la herramienta, y sólo si es
-        // publicable (una divisa) y hay operaciones cerradas; si no, el recuento de siempre.
-        if (p.type === 'trade_journal') {
-          const r = calculateTradeJournal(p.inputs && p.inputs.trades);
-          if (r.totalsPublishable && r.closedCount > 0 && Number.isFinite(r.netProfit)) {
-            const np = r.netProfit;
-            return { k: t('wsjrn_sum_net'), v: (np > 0 ? '+' : np < 0 ? '−' : '') + _wsMoneyIn(Math.abs(np), r.currency), tone: np > 0 ? 'pos' : np < 0 ? 'neg' : '' };
-          }
-        }
-        const ms = _wsPlanMetrics(p);
-        if (!ms.length) return null;
-        // En Cobros manda lo PENDIENTE (lo que aún te deben); lo cobrado es historia.
-        let k = p.type === 'receivables_app' ? (ms.find(x => x.k === t('wspl_m_pending')) || ms[0]) : ms[0];
-        // …y en ámbar si parte de lo pendiente ya está vencido (el mismo aviso que dentro).
-        if (k && p.type === 'receivables_app' && ms.some(x => x.tone === 'warn')) k = Object.assign({}, k, { tone: 'warn' });
-        return k && k.v && k.v !== '—' ? k : null;
-      } catch (_) { return null; }
-    };
+    const mseKpi = it => _wsMseKpi(it.docs);
     const mseKpiHtml = it => {
+      if (it.cat === 'goals') return '';
       const k = mseKpi(it);
       return k ? `<span class="wsh-mse2-kpi${k.tone ? ' is-' + esc(k.tone) : ''}"><i>${esc(k.k)}</i><b>${esc(k.v)}</b></span>` : '';
     };
@@ -29662,7 +29825,7 @@ function _renderWorkspaceHome(metrics) {
       ? ` role="button" tabindex="0" data-wsmse-capopen="${esc(it.model.openKind === 'tool' ? 'tool:' + it.model.openArg : 'scenario')}"`
       : _wsCardAttrs(it.model);
     const card = it => `
-      <div class="wsh-mse2-card is-${it.mtype}${it.fav ? ' is-saved' : ''}" data-wsmse-type="${it.docs.length ? 'cap' : 'fav'}" data-wsmse-cap="${esc(it.cat)}" data-wsmse-docs="${it.docs.length}"${capAttrs(it)} aria-label="${esc(it.name + (mseMeta(it) ? ' · ' + mseMeta(it) : ''))}">
+      <div class="wsh-mse2-card is-${it.mtype}${it.fav ? ' is-saved' : ''}" data-wsmse-type="${it.docs.length ? 'cap' : 'fav'}" data-wsmse-cap="${esc(it.cat)}" data-wsmse-docs="${it.docs.length}"${capAttrs(it)} aria-label="${esc(mseAria(it))}">
         <div class="wsh-mse2-pv" aria-hidden="true">${mseCover(it)}</div>
         <div class="wsh-mse2-body">
           <p class="wsh-mse2-name">${esc(it.name)}</p>
@@ -30252,7 +30415,11 @@ function _wsbCardsHtml(cmp) {
       </div>
     </div>`).join('');
   }
-  return (cmp.rows || []).map(s => `
+  // 17M · P12 — cada «Guardar» dice QUÉ guarda: tres «Guardar escenario» idénticos junto a
+  // «Guardar comparación» no decían el alcance. La letra es la posición (A, B, C) y el nombre accesible
+  // añade el nombre del escenario.
+  const saveLbl = i => String(t('wsb_save_n') || t('wsb_save')).replace('{l}', String.fromCharCode(65 + i));
+  return (cmp.rows || []).map((s, i) => `
     <div class="wsb-card">
       <div class="wsb-card-head">
         <p class="wsb-card-name">${esc(s.name)}</p>
@@ -30264,7 +30431,7 @@ function _wsbCardsHtml(cmp) {
         <div class="wsb-row is-cause"><span>${esc(t('wsb_by_contrib'))}</span><b>${sign(s.byContribution)}${esc(money(s.byContribution))}</b></div>
         <div class="wsb-row is-cause"><span>${esc(t('wsb_by_growth'))}</span><b>${sign(s.byGrowth)}${esc(money(s.byGrowth))}</b></div>
       </div>
-      <button type="button" class="wsh-cta wsb-save${isSaved(s.id) ? ' is-saved' : ''}" data-wsh-save="${esc(s.id)}"${isSaved(s.id) ? ' disabled' : ''}>${esc(isSaved(s.id) ? t('wsb_saved') : t('wsb_save'))}</button>
+      <button type="button" class="wsh-cta wsb-save${isSaved(s.id) ? ' is-saved' : ''}" data-wsh-save="${esc(s.id)}"${isSaved(s.id) ? ' disabled' : ` aria-label="${esc(saveLbl(i) + (s.name ? ' · ' + s.name : ''))}"`}>${esc(isSaved(s.id) ? t('wsb_saved') : saveLbl(i))}</button>
     </div>`).join('');
 }
 // ── EL RANGO DE LA COMPARACIÓN, SIN LLAMAR MEJOR A NINGUNO ──────────────────
@@ -30509,7 +30676,7 @@ function _wsbSaveBarHtml() {
   let _saved = 0;
   try { _saved = _wsSaveCandidates('scenario_compare', null).length; } catch (_) { _saved = 0; }
   const open = _saved > 0
-    ? `<button type="button" class="wsg-menu-item wsb2-open" data-wsb2-open>${esc(t('wstool_open_saved'))}</button>` : '';
+    ? `<button type="button" class="wsg-menu-item wsb2-open" data-wsb2-open>${esc(_saved === 1 ? _wsOpenSavedLabel(_wsSaveCandidates('scenario_compare', null)) : t('wstool_open_saved'))}</button>` : '';
   return `<div class="wsb2-savebar">
     <span class="wsg-savestate is-${v.state}">${esc(v.lbl)}</span>
     ${open}
@@ -31434,7 +31601,10 @@ function calculateGoalProgress(goal, currentWealth) {
   if (target == null || target <= 0) {
     return Object.assign(base, { state: tgt.basis === 'swr_missing' ? 'needs-rate' : 'no-data' });
   }
-  const pct = Math.min(100, Math.max(0, Math.round(cur / target * 100)));
+  // 17M · revisión financiera — «100 %» SÓLO CON LA META ALCANZADA. `Math.round` publicaba 100 %
+  // con 9.960 de 10.000 (99,6 → 100) y la tarjeta decía «meta» a quien aún no había llegado. Por
+  // debajo de la meta el techo es 99; el resto del redondeo no cambia (45,6 sigue siendo 46).
+  const pct = cur >= target ? 100 : Math.min(99, Math.max(0, Math.round(cur / target * 100)));
   if (cur >= target) {
     return Object.assign(base, { state: 'reached', pct: 100, remaining: 0, months: 0,
       etaYear: thisYear, requiredMonthly: 0, target: target,
@@ -33111,9 +33281,8 @@ function _wsToolOpenSaved() {
   const type = _wsToolStateType(_wsToolActive);
   const docs = _wsSaveCandidates(type, null);
   if (!docs.length) { try { _wsToolSaveError(t('wstool_open_none')); } catch (_) {} return; }
-  _wsPickDocModal({
-    title: t('wstool_open_title'), text: t('wstool_open_text'),
-    docs: docs, okLabel: t('wstool_open_saved'),
+  _wsOpenSavedPick(docs, {
+    title: t('wstool_open_title'), text: t('wstool_open_text'), last: _wsToolActive,
     onPick: (d) => {
       if (!d || !d.id) return;
       // Por el owner de apertura de siempre: vuelve a preguntar el gate y carga
@@ -33331,7 +33500,7 @@ function _wsToolSaveBarHtml() {
   // es cuando más natural es querer volver a la lista.
   try { _savedCount = _wsSaveCandidates(_wsToolStateType(_wsToolActive), null).length; } catch (_) { _savedCount = 0; }
   const _openItem = _savedCount > 0
-    ? `<button type="button" class="wsg-menu-item" data-wstool-open>${esc(t('wstool_open_saved'))}</button>` : '';
+    ? `<button type="button" class="wsg-menu-item" data-wstool-open>${esc(_savedCount === 1 ? _wsOpenSavedLabel(_wsSaveCandidates(_wsToolStateType(_wsToolActive), null)) : t('wstool_open_saved'))}</button>` : '';
   const _lifeItems = _wsToolEditId ? `
         <button type="button" class="wsg-menu-item" data-wstool-saveas>${esc(t('wstool_saveas'))}</button>
         <button type="button" class="wsg-menu-item" data-wstool-rename>${esc(t('wsg_act_rename'))}</button>
@@ -35217,7 +35386,12 @@ function calculateRealEstatePortfolio(properties) {
     const mortgage = n0(p.mortgage);
     const payment = n0(p.payment);
     // ── CAPA 1 · OPERATIVO ───────────────────────────────────────────────────
-    const noiMonthly = rent - expenses;
+    // 17M · lote 4 — LA VACANCIA, editable: el porcentaje del año sin inquilino. La renta pactada
+    // sigue siendo la bruta; el flujo y la rentabilidad NETA cuentan con la efectiva. 0 % (lo que
+    // tenían todos los documentos) da exactamente las cifras de siempre.
+    const vacancyRate = Math.min(100, n0(p.vacancyRate));
+    const rentEffective = rent * (1 - vacancyRate / 100);
+    const noiMonthly = rentEffective - expenses;
     const noiAnnual = noiMonthly * 12;
     // ── CAPA 2 · SERVICIO DE LA DEUDA ────────────────────────────────────────
     const debtServiceMonthly = payment;
@@ -35231,6 +35405,9 @@ function calculateRealEstatePortfolio(properties) {
     // movería sola cada vez que el usuario reestimara el valor.
     const grossYield = buy > 0 ? (rent * 12) / buy * 100 : null;
     const netYield = buy > 0 ? noiAnnual / buy * 100 : null;
+    // 17M · lote 4 — y APARTE, la neta sobre el VALOR ACTUAL, con su nombre: sólo si alguien lo declaró
+    // (caer al coste repetiría `netYield` con otra etiqueta). No sustituye a la de coste.
+    const netYieldValue = valueIsDeclared ? noiAnnual / declaredValue * 100 : null;
     const equity = value - mortgage;
     // Cash-on-cash: flujo DESPUÉS de deuda sobre el equity. Es la única de las
     // tres que depende del valor declarado, y por eso se marca.
@@ -35242,9 +35419,10 @@ function calculateRealEstatePortfolio(properties) {
     const status = cashflowMonthly < 0 ? 'red' : (cashflowMonthly > 0 ? 'green' : 'amber');
     return Object.assign({}, p, {
       buy, value, declaredValue, valueIsDeclared, rent, expenses, mortgage, payment,
+      vacancyRate, rentEffective,
       noiMonthly, noiAnnual, debtServiceMonthly,
       cashflowMonthly, cashflowAnnual, appreciation,
-      grossYield, netYield, equity, cashOnCash,
+      grossYield, netYield, netYieldValue, equity, cashOnCash,
       // Se conserva `roi` como alias de `cashOnCash` para los consumidores que ya
       // lo leían, pero deja de ser 0 cuando no es calculable: null no es cero.
       roi: cashOnCash, status,
@@ -35502,6 +35680,7 @@ function _wsReAdd() {
     id: _wsReEditId || ('pr_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6)),
     name: name || t('wsre_n'), ptype: d.ptype || 'flat', city: (d.city || '').trim(), photo: d.photo || '',
     buy: _wsNum(d.buy), value: _wsNum(d.value), rent: _wsNum(d.rent), expenses: _wsNum(d.expenses),
+    vacancyRate: Math.min(100, Math.max(0, _wsNum(d.vacancyRate))),
     mortgage: _wsNum(d.mortgage), payment: _wsNum(d.payment), buyDate: d.buyDate || '', notes: (d.notes || '').trim(),
     timeline: Array.isArray(d.timeline) ? d.timeline : [],
   });
@@ -35713,6 +35892,7 @@ function _wsReFormHtml() {
           ${num('buy', t('wsre_f_buy'), '€')}
           ${num('rent', t('wsre_f_rent'), '€')}
           ${num('expenses', t('wsre_f_expenses'), '€')}
+          ${num('vacancyRate', t('wsre_f_vacancy'), '%')}
         </div>
         ${editing && _wsReLinked(_wsReProps().find(x => x && x.id === _wsReEditId)) ? `<p class="wsre-link-sub">${esc(t('wsre_edit_linked'))}</p>` : ''}
       </div>
@@ -35770,6 +35950,9 @@ function _wsReDetailHtml(p) {
           ${row(t('wsre_kpi_mortgage'), _wsMoney(one.mortgage))}
           ${row(t('wsre_kpi_equity'), _wsMoney(one.equity))}
           ${row(t('wsre_d_gross'), _wsJrnPct(one.grossYield))}
+          ${one.vacancyRate > 0 ? row(String(t('wsre_d_rent_eff')).replace('{v}', _wsJrnPct(one.vacancyRate).replace(/^\+/, '')), _wsMoney(one.rentEffective) + t('wsre_permonth')) : ''}
+          ${row(t('wsre_d_net_cost'), _wsJrnPct(one.netYield))}
+          ${row(t('wsre_d_net_value'), one.netYieldValue == null ? t('wsre_d_net_value_none') : _wsJrnPct(one.netYieldValue))}
           ${row(t('wsre_d_roi'), _wsJrnPct(one.roi))}
         </div>
         ${p.notes ? `<p class="wsre-d-notes">${esc(p.notes)}</p>` : ''}
@@ -79396,6 +79579,15 @@ function _intv14CmpReasonKey(reason) {
   if (r) return 'cmp_nr_data';
   return '';
 }
+// 17M · P11 — LA COMPARACIÓN SÓLO SE ANUNCIA CUANDO EXISTE. Sin referencia, el gráfico decía
+// «Comparación de rentabilidad entre Mi patrimonio y Sin comparación»; con referencia pero sin su
+// serie, anunciaba una comparación que aún no se veía. Ahora dice lo que hay y qué falta.
+function _intv14CmpA11y(bm, hasOther) {
+  const mine = _intv4T('cmp_mine');
+  if (!bm) return _intv4T('cmp_a11y_mine', mine) + ' ' + _intv4T('cmp_pick_prompt') + '.';
+  if (!hasOther) return _intv4T('cmp_a11y_wait', mine, _aurixCmpLabel(bm));
+  return _intv4T('cmp_a11y', mine, _aurixCmpLabel(bm));
+}
 function _intv14CmpWhyHtml(esc, cmp) {
   const k = _intv14CmpReasonKey(cmp && cmp.reason);
   let avail = [];
@@ -79493,8 +79685,7 @@ function _intv14ComparatorHtml(esc, cmp) {
         : _intv4T(cmp.diffPp > 0 ? 'cmp_diff_more' : 'cmp_diff_less',
                   _intv4Num(Math.abs(cmp.diffPp), 2), _bmName))
     : '';
-  const a11y = _intv4T('cmp_a11y', _intv4T('cmp_mine'),
-    bm ? _aurixCmpLabel(bm) : _intv4T('cmp_none'));
+  const a11y = _intv14CmpA11y(bm, hasOther);
   return `
     <section class="intcc-card intv14-cmp"
              data-state="${esc(cmp.state)}" data-range="${esc(st.range)}"
@@ -79566,6 +79757,7 @@ function _intv14ComparatorHtml(esc, cmp) {
         ${hasOther && bm ? `<li class="intv14-cmp-key is-other"><span class="intv14-cmp-swatch" aria-hidden="true"></span>${esc(_aurixCmpLabel(bm))}</li>` : ''}
       </ul>
       ${diffTxt ? `<p class="intv14-cmp-diff">${esc(diffTxt)}</p>` : ''}
+      ${!st.benchmarkId ? `<p class="intv14-cmp-note" data-cmp-pick-prompt="1">${esc(_intv4T('cmp_pick_prompt'))}</p>` : ''}
       ${insufficient ? `<p class="intv14-cmp-note">${esc(cmp.reason === 'too_few_common_points'
         ? _intv4T('cmp_too_few') : _intv4T('cmp_insufficient'))}</p>` : ''}
       ${providerError ? `<p class="intv14-cmp-note is-error">${esc(_intv4T('cmp_provider_error'))}</p>` : ''}
