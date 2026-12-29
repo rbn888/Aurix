@@ -27107,6 +27107,8 @@ html[data-aurix-premium-ui="off"] .settings-body--nav .settings-panes > .setting
   text-align: center; white-space: normal; overflow-wrap: anywhere; color: var(--text-secondary, #9fb0c7);
 }
 #marketList .col-chart[data-mkt-state="loading"] .mkt-spark-state { color: var(--text-tertiary, #7d8ba3); }
+/* Resultado de búsqueda sin cotización propia: el texto sustituye a la línea fina de «vacío declarado». */
+#marketList .col-chart--none[data-mkt-state]::after { content: none; }
 /* Una curva REAL que necesita decir de cuándo es: «Valor diario» o «Cierre anterior · fecha y hora».
    La curva se encoge (JS) lo justo para que curva + rótulo quepan en el alto de siempre. */
 #marketList .col-chart.has-asof { flex-direction: column; align-items: stretch; justify-content: center; gap: 1px; line-height: 1; }

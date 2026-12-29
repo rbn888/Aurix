@@ -72511,7 +72511,9 @@ function renderMarketItem(item, idx) {
   const _sparkKey  = (typeof _aurixMktQuoteKey === 'function') ? _aurixMktQuoteKey(item) : normSym;
   const _chartCls  = _quoteNA ? 'col-chart--none' : (_histHasSeries ? '' : 'col-chart--preview');
   const _chartState = (_quoteNA || _histHasSeries) ? '' : _mktSparkStateOf(_histUsable ? _histEntry : null, item.type, selectedTf, false);
-  const _chartHtml = _quoteNA ? `<span class="intcc-sr-only">${escHtml(t('mkt_quote_na'))}</span>` : (_histHasSeries ? '' : _mktSparkPreviewSvg(normSym, _chartState));
+  // A17M · Lote 1 — sin cotización propia, el texto ya no es sólo para el lector: se ve en lugar de la línea
+  // fina de «vacío declarado», que era otra línea gris de sustitución.
+  const _chartHtml = _quoteNA ? `<span class="mkt-spark-state">${escHtml(t('mkt_quote_na'))}</span>` : (_histHasSeries ? '' : _mktSparkPreviewSvg(normSym, _chartState));
   const idTitle = (name && name !== item.symbol) ? name : item.symbol;
   // MARKET-EXCELLENCE-B3 — ÚNICO delta real que quedaba entre la búsqueda de Market y
   // la de Add Asset. El motor, el retrieval, la dedupe canónica y el ranking ya son los
@@ -72575,7 +72577,7 @@ function renderMarketItem(item, idx) {
                 ? '<span class="col-change-empty">—</span>'
                 : safeChange(chg))}
       </div>
-      <div class="col col-chart ${_chartCls}" ${_quoteNA ? '' : `data-spark-key="${_sparkKey}" `}data-spark-change="${chg ?? ''}" data-spark-tf="${selectedTf}"${item.type ? ` data-spark-type="${escHtml(String(item.type))}"` : ''}${_chartState ? ` data-mkt-state="${_chartState}"` : ''}>${_chartHtml}</div>
+      <div class="col col-chart ${_chartCls}" ${_quoteNA ? '' : `data-spark-key="${_sparkKey}" `}data-spark-change="${chg ?? ''}" data-spark-tf="${selectedTf}"${item.type ? ` data-spark-type="${escHtml(String(item.type))}"` : ''}${_chartState ? ` data-mkt-state="${_chartState}"` : (_quoteNA ? ' data-mkt-state="quote_na"' : '')}>${_chartHtml}</div>
       <div class="col col-action">
         ${_wlForeign ? '' : `<button type="button" class="watchlist-btn ${watched ? 'active' : ''}" data-symbol="${normSym}" data-watch-name="${escHtml(idTitle)}" aria-pressed="${watched ? 'true' : 'false'}" aria-label="${escHtml(_aurixWatchLabel(watched, idTitle))}">${watched ? '★' : '☆'}</button>`}
       </div>

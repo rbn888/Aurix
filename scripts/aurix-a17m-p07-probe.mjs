@@ -39,6 +39,8 @@ async function search(o, q) {
   ok('la búsqueda encuentra resultados', rows.length > 0, JSON.stringify(rows));
   ok(`rotula «${TX.all}»`, heads[0] === TX.all, JSON.stringify(heads));
   ok(`separa «${TX.wl}» de «${TX.other}»`, heads.includes(TX.wl) && heads.includes(TX.other), JSON.stringify(heads));
+  const na = await o.ev(`[].map.call(document.querySelectorAll('#marketList .col-chart--none'), function(c){ return { st: c.getAttribute('data-mkt-state'), txt: (c.querySelector('.mkt-spark-state')||{}).textContent || '', line: getComputedStyle(c, '::after').content }; })`);
+  ok('un resultado sin cotización propia dice «Cotización no disponible» y no pinta la línea fina', na.every(c => c.st === 'quote_na' && c.txt && (c.line === 'none' || c.line === 'normal')), JSON.stringify(na));
   // Los seguidos van todos antes que los demás.
   const firstOther = rows.findIndex(r => !r.endsWith('★'));
   ok('todos los seguidos van primero', firstOther > 0 && rows.slice(firstOther).every(r => !r.endsWith('★')), JSON.stringify(rows));
