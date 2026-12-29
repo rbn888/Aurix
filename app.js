@@ -29347,7 +29347,8 @@ function _wsMseKpi(docs) {
       if (g.mode === 'sync' && (typeof _aurixPrivOn === 'function') && _aurixPrivOn()) return null;
       const r = calculateGoalProgress(g, g.mode === 'sync' ? _ws4Real().wealth : null);
       if (!r || r.state === 'no-data' || r.state === 'needs-rate') return null;
-      const v = Math.round(Number(r.pct) || 0) + ' %';
+      // El 100 % es de la meta alcanzada y de nadie más (revisión financiera, 17M).
+      const v = (r.state === 'reached' ? 100 : Math.min(99, Math.round(Number(r.pct) || 0))) + ' %';
       if (r.state === 'reached') return { k: t('wsmse_k_goal_done'), v, tone: 'pos' };
       const n = Number(r.months);
       const sub = r.state === 'no-solution' ? t('wsmse_s_goal_nopace') : r.state === 'far' ? t('wsmse_s_goal_far')
@@ -31462,7 +31463,10 @@ function calculateGoalProgress(goal, currentWealth) {
   if (target == null || target <= 0) {
     return Object.assign(base, { state: tgt.basis === 'swr_missing' ? 'needs-rate' : 'no-data' });
   }
-  const pct = Math.min(100, Math.max(0, Math.round(cur / target * 100)));
+  // 17M · revisión financiera — «100 %» SÓLO CON LA META ALCANZADA. `Math.round` publicaba 100 %
+  // con 9.960 de 10.000 (99,6 → 100) y la tarjeta decía «meta» a quien aún no había llegado. Por
+  // debajo de la meta el techo es 99; el resto del redondeo no cambia (45,6 sigue siendo 46).
+  const pct = cur >= target ? 100 : Math.min(99, Math.max(0, Math.round(cur / target * 100)));
   if (cur >= target) {
     return Object.assign(base, { state: 'reached', pct: 100, remaining: 0, months: 0,
       etaYear: thisYear, requiredMonthly: 0, target: target,

@@ -168,6 +168,7 @@ function eSandbox(L, docs, opts) {
     calculateRealEstatePortfolio: p => p.__r, calculateTradeJournal: () => ({ totalsPublishable: false, closedCount: 0 }),
     calculateGoalProgress: g => g.__r,
     _wsRecvTodayIso: () => '2027-01-10',
+    _ws4Real: () => opts.real || { wealth: 0, hasReal: false },
   };
   vm.createContext(sb);
   vm.runInContext('const _WSRECV_EPS = 0.005;', sb);
@@ -302,6 +303,24 @@ function lazy(L) {
   // Diario
   ok('N.13 Diario: filtro por activo y por tipo existe sobre el mismo resultado', !!fnSrc('_wsJrnFiltered') && /data-wsjrn-filter="q"/.test(fnSrc('_wsJrnFilterBarHtml') || ''));
 }
+
+// ── F · revisión financiera de Marketing (30-12): la tarjeta de Objetivos ─────
+console.log('\nF · Objetivos: ni un 100 % sin meta alcanzada');
+{
+  const X = lazy('es'), R = e => X.run(e);
+  const g = R(`calculateGoalProgress({ target: 10000, current: 9960, monthly: 100, mode: 'manual' }, null)`);
+  ok('F.1 Motor: 9.960 de 10.000 no es la meta ni el 100 %', g.state !== 'reached' && g.pct < 100 && g.pct === 99, JSON.stringify([g.state, g.pct]));
+  const g2 = R(`calculateGoalProgress({ target: 10000, current: 10000, monthly: 0, mode: 'manual' }, null)`);
+  ok('F.2 Motor: con la meta justa, alcanzada y 100 %', g2.state === 'reached' && g2.pct === 100, JSON.stringify([g2.state, g2.pct]));
+  const g3 = R(`calculateGoalProgress({ target: 1000, current: 456, monthly: 100, mode: 'manual' }, null)`);
+  ok('F.3 Motor: lejos de la meta el redondeo sigue siendo el de siempre (45,6 → 46)', g3.pct === 46, g3.pct);
+}
+['es', 'en'].forEach(L => {
+  let k = eSandbox(L, [{ id: 'g', kind: 'goal', mode: 'manual', __r: { state: 'no-date', pct: 99.6, months: 1 } }]);
+  ok(`F.${L}.4 Tarjeta: 99,6 % se publica 99 %, nunca 100 % ni «meta alcanzada»`, k && k.v === '99 %' && k.k === T[L].wsmse_k_goal, JSON.stringify(k));
+  k = eSandbox(L, [{ id: 'g', kind: 'goal', mode: 'manual', __r: { state: 'no-date', pct: 0, months: 10 } }]);
+  ok(`F.${L}.7 Objetivo manual sin ahorrar aún: un 0 % declarado sí es un dato`, k && k.v === '0 %', JSON.stringify(k));
+});
 
 console.log('\n' + (fail ? 'FAIL' : 'PASS') + ' — ' + pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);
