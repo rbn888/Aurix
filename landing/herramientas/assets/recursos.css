@@ -346,3 +346,26 @@ input[type=number]::-webkit-outer-spin-button, input[type=number]::-webkit-inner
 /* A12.1 · el buscador ocupa su sitio desde el primer pintado (sin salto) y se muestra al cargar su script */
 .find[data-espera] { visibility:hidden; }
 .find + .hub-aurix, .find + nav { margin-top:1.4rem; }
+
+/* A14 · «¿Qué pasaría si esta empresa subiera o bajara?» bajo la exposición indirecta */
+.imp > .small:first-of-type { margin-top:.45rem; }
+.imp-form { display:flex; flex-wrap:wrap; align-items:flex-end; gap:.8rem 1.2rem; margin-top:1rem; }
+.imp-bs { display:flex; flex-wrap:wrap; gap:.5rem; }
+.imp button { font:inherit; font-weight:700; min-height:2.9rem; min-width:4.6rem; padding:.5rem .9rem; border-radius:.55rem; cursor:pointer; color:var(--text); background:#0b1321; border:1px solid #53667c; font-variant-numeric:tabular-nums; }
+.imp button:hover { border-color:#a8d7ff; }
+.imp-b[aria-pressed="true"] { color:#071321; background:#a8d7ff; border-color:#a8d7ff; }
+.imp .imp-ok { color:#071321; background:#a8d7ff; border-color:#a8d7ff; }
+.imp-c { flex:1 1 15rem; max-width:24rem; }
+.imp-fila { display:flex; gap:.5rem; }
+.imp-fila .inp { flex:1 1 auto; min-width:0; }
+.imp-c .small { margin-top:.1rem; }
+.imp-error:not(:empty) { margin-top:.8rem; color:#fecaca; font-weight:600; }
+.imp .res { margin-top:1rem; }
+.imp-frase { font-weight:700; font-size:1.05rem; overflow-wrap:anywhere; }
+.imp dd { overflow-wrap:anywhere; }
+.imp .supuestos { margin-top:1rem; }
+.imp-ir { margin-top:.2rem; }
+.imp-ir + .small { margin-top:.35rem; }
+.imp-sr { position:absolute; width:1px; height:1px; margin:-1px; padding:0; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; border:0; }
+[role="status"].imp-sr:not(:empty) { margin-top:-1px; }
+@media print { .imp-form, .imp-ir, .imp-ir + .small { display:none !important; } }

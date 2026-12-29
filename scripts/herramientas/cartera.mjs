@@ -3,6 +3,7 @@
 import {herramienta as ficha, dinero, tasa} from './modelo.mjs';
 import {MESES, anual, euros} from '../../landing/herramientas/assets/cierre.mjs';
 import {comparar, pct, resumen} from '../../landing/herramientas/assets/solapamiento.mjs';
+import {escenario, filasHtml, frase} from '../../landing/herramientas/assets/impacto.mjs';
 
 const esc = v => String(v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 
@@ -58,6 +59,26 @@ const reparto = ['Investor.gov · Asignación y diversificación','https://www.i
 const fondos = ['Investor.gov · Fondos cotizados (ETF)','https://www.investor.gov/introduction-investing/investing-basics/investment-products/mutual-funds-and-exchange-traded-4'];
 const fecha = (nombre, ejemplo) => [nombre, ejemplo, '2000-01-01', '2100-12-31', 'fecha'];
 
+// A14 · bajo el resultado de la exposición indirecta: el mismo ejemplo con un cambio de la empresa. El bloque solo se
+// muestra con JavaScript (sin él, la continuación a «peso-inversion-cartera» hace la misma pregunta con una inversión).
+function impactoHtml(ctaUrl) {
+  const e = escenario(20000, 500, 8000, 5, 6000, 3, -20);
+  if (Math.round(e.impacto * 100) !== -21600 || Math.round(e.final * 100) !== 1978400) throw Error('El ejemplo del simulador debe dar −216 y 19.784');
+  const boton = r => '<button type="button" class="imp-b" data-r="'+r+'" aria-pressed="'+(r === '-20')+'">'+(r[0] === '-' ? '−'+r.slice(1) : '+'+r)+'\u00a0%</button>';
+  return '<section class="panel imp" id="impacto" aria-labelledby="imp-t" hidden><h2 id="imp-t">¿Qué pasaría si esta empresa subiera o bajara?</h2>'+
+    '<p class="small">Usa los datos de la calculadora de arriba. Elige un cambio o escribe el tuyo.</p>'+
+    '<form class="imp-form" novalidate><div class="imp-bs" role="group" aria-label="Cambios rápidos">'+['-20','-10','10'].map(boton).join('')+'</div>'+
+    '<div class="control imp-c"><label for="imp-r">Otro cambio de la empresa (%)</label><div class="imp-fila"><div class="inp"><input id="imp-r" type="text" autocomplete="off" spellcheck="false" value="-20" aria-describedby="imp-ayuda imp-error"><span class="u">%</span></div><button type="submit" class="imp-ok">Calcular</button></div>'+
+    '<p class="small" id="imp-ayuda">Con signo menos si baja (−15) y con coma o punto para los decimales (5,5). De −100 % a 1.000 %.</p></div></form>'+
+    '<p class="imp-error" id="imp-error" data-imp-error></p>'+
+    '<div class="res" data-imp-res><p class="imp-frase" data-imp-frase>'+esc(frase(e))+'</p><dl>'+filasHtml(e)+'</dl></div>'+
+    '<p class="imp-sr" role="status" data-imp-aviso></p>'+
+    '<p class="small supuestos">Solo cambia esta empresa. El resto de inversiones y los tipos de cambio se mantienen constantes. Es una simulación. Los pesos se introducen a mano, corresponden a la misma fecha y se refieren a fondos sin apalancamiento ni derivados.</p>'+
+    '<p class="imp-ir"><a data-cta="simulador" class="micro" href="'+esc(ctaUrl)+'">Ver el reparto de mi cartera en Aurix <span aria-hidden="true">→</span></a></p>'+
+    '<p class="small">En Aurix podrás añadir tus posiciones. Los datos de este ejemplo se quedan aquí.</p></section>'+
+    '<noscript><section class="panel"><p class="small">Para ver cuánto cambiaría tu cartera si una inversión sube o baja, sin JavaScript: <a href="/herramientas/calculadoras/peso-inversion-cartera/">peso de una inversión en tu cartera</a>.</p></section></noscript>';
+}
+
 export default [
   Object.assign(ficha(['T11'],'cierre-mensual-cartera','Cierre mensual de tu cartera: aportaciones y cambio de valor','Patrimonio',
     'Separa lo que aportaste o retiraste en el mes del cambio de valor de tu cartera, con el mismo perímetro y las mismas fechas.',
@@ -77,7 +98,7 @@ export default [
       if (Math.round((directa+a+b)*100) > Math.round(total*100)) throw new Error('La posición directa y los dos fondos no pueden sumar más que el valor total de tu cartera, que ya los incluye.');
       const indirecta = a*pa/100 + b*pb/100;
       return [['Exposición conjunta (% de tu cartera)',100*(directa+indirecta)/total,'%'],['Posición directa',directa,'dinero'],['A través de los fondos (indirecta)',indirecta,'dinero'],['Exposición conjunta',directa+indirecta,'dinero']];
-    }), {relacionados: ['I24']}),
+    }), {relacionados: ['I24'], tras: impactoHtml, modulos: ['impacto.mjs']}),
   Object.assign(ficha(['I24'],'solapamiento-fondos','Solapamiento entre dos fondos o ETF por peso','Inversión',
     '¿Cuánto se parecen tus dos fondos? Pega sus composiciones completas y mira qué parte de cada 100 € está en las mismas posiciones.',
     'Para cada identificador que aparece en los dos fondos se toma el menor de sus dos pesos y se suman esos mínimos: es la parte de cada 100 € que coincide en los dos. Ejemplo ficticio: el fondo A tiene ALFA 40 %, BETA 35 % y GAMMA 25 %; el fondo B, ALFA 15 %, BETA 30 % y DELTA 55 %. ALFA aporta 15 puntos y BETA 30: coinciden 45 de cada 100 €. Usa composiciones completas de la misma fecha, con el mismo identificador en los dos fondos (mejor el ISIN de cada posición: un símbolo puede corresponder a valores distintos según el mercado). Los pesos publicados suelen venir redondeados; se admite la pequeña diferencia de ese redondeo y se muestra la suma real, sin repartirla. Se rechazan listas parciales, filas como «Otros», pesos negativos y sumas por encima del 100 %. Solo posiciones largas: no detecta empresas relacionadas, coberturas ni la composición de fondos dentro de fondos, y no mide correlación ni riesgo.',

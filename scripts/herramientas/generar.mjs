@@ -487,6 +487,7 @@ for (const p of catalogo) {
     : '<section class="article"><h2>'+titularMetodo+'</h2><p>'+esc(p.metodo)+'</p>'+profundo+'</section>';
   const cuerpo = [
     p.calcular ? calculadora(p, ctaUrl) : p.interactiva ? p.interactiva.html(ctaUrl) : p.tablaFilas ? tablaHtml(p) : p.descarga ? descargar(p) : '',
+    p.tras ? p.tras(ctaUrl) : '',
     util && ctx ? continuacion(ctx, CONTEXTO[p.slug]) : '',
     util ? cta : '',
     util ? articulo : '',
