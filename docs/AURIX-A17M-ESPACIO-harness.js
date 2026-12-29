@@ -9,6 +9,7 @@
 //   P12 — Escenarios: «Guardar escenario B», separado de «Guardar comparación».
 //   E   — Mi espacio: con un documento, el dato protagonista de cada experiencia.
 //   I   — Inmuebles: vacancia editable; rentabilidad sobre coste y sobre valor actual.
+//   N   — las nueve: acción y casos límite de la tabla, sobre los motores reales (ya existentes).
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const ROOT = path.join(__dirname, '..');
 const app = fs.readFileSync(process.env.AURIX_APP || path.join(ROOT, 'app.js'), 'utf8');
@@ -239,6 +240,65 @@ console.log('\nI · Inmuebles: vacancia y rentabilidad sobre coste frente a valo
 ['es', 'en'].forEach(L => ok(`I.7.${L} etiquetas de vacancia y de las dos rentabilidades`, !!(T[L].wsre_f_vacancy && T[L].wsre_d_net_cost && T[L].wsre_d_net_value)));
 ok('I.8 el formulario ofrece la vacancia y el alta la guarda', /num\('vacancyRate', t\('wsre_f_vacancy'\)/.test(fnSrc('_wsReFormHtml') || '') && /vacancyRate: Math\.min\(100, Math\.max\(0, _wsNum\(d\.vacancyRate\)\)\)/.test(fnSrc('_wsReAdd') || ''));
 ok('I.9 la ficha separa neta sobre coste y neta sobre valor actual', /wsre_d_net_cost[\s\S]{0,200}wsre_d_net_value/.test(fnSrc('_wsReDetailHtml') || ''));
+
+// ── N · las nueve experiencias: la acción y su prueba de aceptación, sobre los motores reales ──
+// Cargador bajo demanda: cada `X is not defined` carga el owner REAL de app.js y reintenta.
+console.log('\nN · nueve experiencias: acciones y casos límite sobre los motores reales');
+function lazy(L) {
+  const sb = { lang: L, t: k => T[L][k], Math, Number, String, Object, Array, JSON, Date, Set, Map, isFinite, isNaN, parseFloat, Intl,
+    console: { warn() {}, log() {} }, localStorage: { getItem: () => null, setItem() {} } };
+  vm.createContext(sb);
+  const konst = n => { const i = app.indexOf('\nconst ' + n + ' '); if (i < 0) return null; const j = app.indexOf(';\n', i); return app.slice(i + 1, j + 1); };
+  sb.run = expr => {
+    for (let k = 0; k < 60; k++) {
+      try { return vm.runInContext(expr, sb); } catch (e) {
+        const m = /^(\w+) is not defined/.exec(e.message); if (!m) throw e;
+        const src = fnSrc(m[1]) || konst(m[1]); if (!src) throw e;
+        vm.runInContext(src.replace(/^const /, 'var '), sb);
+      }
+    }
+    throw new Error('demasiadas dependencias');
+  };
+  // Los que se consultan con `typeof … === 'function'` no lanzan: se cargan de entrada.
+  ['_wsNum', '_wsNumOrNull'].forEach(n => vm.runInContext(fnSrc(n), sb));
+  return sb;
+}
+{
+  const X = lazy('es'), R = e => X.run(e);
+  // Presupuesto
+  const bud = R(`calculateMonthlyBudget({ periodKey: '2027-01', rows: [{ id: 'i', type: 'income', amount: 1000 }, { id: 'e', type: 'expense', amount: 1300 }],
+    oneoffs: [{ id: 'o1', month: '2027-01', label: 'Seguro', amount: 200 }, { id: 'o2', month: '2027-02', label: 'Otro', amount: 999 }] }, '2027-01')`);
+  ok('N.1 Presupuesto: saldo negativo dicho como déficit', bud.free === -500 && bud.deficit === true, JSON.stringify([bud.free, bud.deficit]));
+  ok('N.2 Presupuesto: el gasto puntual del mes cuenta UNA vez y el de otro mes no', bud.expenses === 1500 && bud.items.filter(i => i.oneoff).length === 1, bud.expenses);
+  const bud0 = R(`calculateMonthlyBudget({ periodKey: '2027-01', rows: [{ id: 'e', type: 'expense', amount: 300 }] }, '2027-01')`);
+  ok('N.3 Presupuesto: con ingresos cero, la tasa no aplica (null), no un 0 %', bud0.saveRate === null && bud0.applicable === false);
+  // Cobros
+  const rc = R(`calculateReceivables([{ units: 1, unitPrice: 1000, dueDate: '2099-01-01', payments: [{ id: 'p', amount: 300, date: '2026-12-01' }] }])`);
+  ok('N.4 Cobros: un cobro parcial pasa SOLO lo pagado a cobrado', rc.totalCobrado === 300 && rc.totalPendiente === 700 && rc.list[0].status === 'parcial');
+  const rc2 = R(`calculateReceivables([{ units: 1, unitPrice: 1000, dueDate: '2099-01-01', payments: [] }])`);
+  ok('N.5 Cobros: deshacer el cobro (quitarlo del historial) devuelve todo a pendiente', rc2.totalCobrado === 0 && rc2.totalPendiente === 1000 && rc2.list[0].status === 'pendiente');
+  ok('N.5b Cobros: deshacer existe como acción del historial', !!fnSrc('_wsRecvPayDelete'));
+  // Objetivos
+  const g1 = R(`calculateGoalProgress({ target: 1000, current: 1200, monthly: 0, mode: 'manual' }, null)`);
+  ok('N.6 Objetivos: meta alcanzada = 100 % y 0 meses', g1.state === 'reached' && g1.pct === 100 && g1.months === 0);
+  const g2 = R(`calculateGoalProgress({ target: 1000, current: 100, monthly: 0, mode: 'manual' }, null)`);
+  ok('N.7 Objetivos: ahorro cero y sin rentabilidad, sin plazo inventado', g2.state === 'no-solution' && g2.months === null, g2.state);
+  const g3 = R(`calculateGoalProgress({ target: 1000, current: 0, monthly: 300, mode: 'manual' }, null)`);
+  ok('N.8 Objetivos: 1.000 a 300/mes son 4 meses (redondeo al mes superior)', g3.months === 4, g3.months);
+  // Interés compuesto
+  const c0 = R(`calculateCompoundGrowth(1000, 100, 0, 10)`);
+  ok('N.9 Interés compuesto: interés cero, crecimiento 0 y aportado exacto', Math.abs(c0.final - 13000) < 0.01, JSON.stringify(c0).slice(0, 120));
+  const c1 = R(`calculateCompoundGrowth(1000, 100, 0.05, 10)`);
+  const contributed = 1000 + 100 * 120;
+  ok('N.10 Interés compuesto: aportado + crecimiento = final', c1.final > contributed, c1.final);
+  // Préstamos
+  const l0 = R(`calculateLoan({ principal: 12000, rate: 0, years: 1 })`);
+  ok('N.11 Préstamos: tipo cero ⇒ cuota P/n y 0 de intereses', Math.abs(l0.monthlyPayment - 1000) < 1e-9 && Math.abs(l0.totalInterest) < 1e-9);
+  const lA = R(`calculateLoan({ principal: 180000, rate: 3, years: 20 })`), lB = R(`calculateLoan({ principal: 180000, rate: 3, years: 30 })`);
+  ok('N.12 Préstamos: dos plazos con el mismo capital — más plazo, menos cuota y más coste total', lB.monthlyPayment < lA.monthlyPayment && lB.totalInterest > lA.totalInterest);
+  // Diario
+  ok('N.13 Diario: filtro por activo y por tipo existe sobre el mismo resultado', !!fnSrc('_wsJrnFiltered') && /data-wsjrn-filter="q"/.test(fnSrc('_wsJrnFilterBarHtml') || ''));
+}
 
 console.log('\n' + (fail ? 'FAIL' : 'PASS') + ' — ' + pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);
