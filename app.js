@@ -87817,6 +87817,8 @@ assetForm.addEventListener('submit', e => {
     if (existing) {
       // AURIX-CLOSED-POSITIONS-1: reactivate if this ISIN row was closed.
       _reactivatePosition(existing);
+      // A16 · LEDGER — una fila heredada sin lotes los recibe ANTES de la compra, para que su lote no pise lo que tenía.
+      try { migrateLegacyAssetToTransactions(existing); } catch (_) {}
       const manualAddedCost = qty * (price > 0 ? price : existing.price || 0);
       existing.costBasis = (existing.costBasis || existing.qty * (existing.price || 0)) + manualAddedCost;
       existing.qty = +(existing.qty + qty).toFixed(8);
@@ -87825,6 +87827,10 @@ assetForm.addEventListener('submit', e => {
       if (manualPendingSymbol  && !existing.marketSymbol) existing.marketSymbol = manualPendingSymbol;
       if (manualPendingCoinId  && !existing.coinId)       existing.coinId       = manualPendingCoinId;
       if (_newLoc) existing.location = _newLoc;   // WL.2: conserve unless user set one
+      // A16 · LEDGER — la compra es UNA cosa: su lote además de su flujo. Sin lote, el render siguiente
+      // (syncQtyFromTransactions) devolvía la cantidad a la suma de lotes y el flujo quedaba descuadrado.
+      if (!existing.transactions) existing.transactions = [];
+      existing.transactions.push({ type: 'buy', qty, price: _mBuyPx, ts: _mBuyTs, pv: _AURIX_TX_PRICE_CONTRACT, pvPrice: _mBuyPx });
       _ledgerTrade(existing, 'buy', qty, _mBuyPx, _mBuyTs);
     } else {
       manualFlashId = Date.now().toString(36) + Math.random().toString(36).slice(2);
@@ -102152,7 +102158,8 @@ async function _impResolveAll(st, onTick) {
         const sel = Object.assign({}, e, { assetCurrency: q.currency });
         const mine = (Array.isArray(assets) ? assets : []).filter(a => a && !(a.ticker === 'XAU' && a.karat != null) && _aurixSameAssetIdentity(a, sel));
         it.owned = mine.length > 0;
-        it.haveQty = mine.length ? (Number(mine[0].qty) || 0) : 0;   // A16 · sólo vista previa: la MISMA fila que suma el alta
+        const pick = mine.length ? _aurixFindForBuy(a => mine.indexOf(a) >= 0) : null;
+        it.haveQty = pick ? (Number(pick.qty) || 0) : 0;   // A16 · sólo vista previa: la MISMA fila que suma el alta
         if (it.isin && e.isin && String(e.isin).toUpperCase() !== it.isin) it.ambId = true;   // otra clase u otro ISIN
         it.ccyAssumed = !it.ccy && !!it.price && String(q.currency).toUpperCase() !== String(baseCurrency || 'EUR').toUpperCase();
         it.on = !it.owned && !it.warnPx && !it.incomplete && !it.ambQty && !it.dup && !it.snap && !it.ambId && it.qty > 0;
@@ -102381,7 +102388,8 @@ function _impCommit() {
     const tx = { type: 'buy', qty, price: buyPx, ts, pv: _AURIX_TX_PRICE_CONTRACT, pvPrice: buyPx, mkt: live, src: 'import' };
     if (it.date) tx.execDate = it.date;
     const type = e.type, selId = Object.assign({}, e, { assetCurrency: ccy });
-    const existing = assets.find(a => a && !(a.ticker === 'XAU' && a.karat != null) && _aurixSameAssetIdentity(a, selId));
+    // A16 · LEDGER — con [cerrada + abierta] del mismo instrumento, a la abierta (el mismo criterio que el alta manual).
+    const existing = _aurixFindForBuy(a => a && !(a.ticker === 'XAU' && a.karat != null) && _aurixSameAssetIdentity(a, selId));
     if (existing) {
       _reactivatePosition(existing);
       existing.costBasis = (existing.costBasis || assetNativeValue(existing)) + qty * buyPx;

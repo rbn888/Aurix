@@ -12,7 +12,10 @@ const app = fs.readFileSync(APP, 'utf8');
 globalThis.__APP = app;
 const i0 = app.indexOf('const _IMP_MAX_BYTES'), iC = app.indexOf('function _impCommit()');
 function braceSlice(s, i) { let k = s.indexOf('{', i), d = 0; for (; k < s.length; k++) { const c = s[k]; if (c === '{') d++; else if (c === '}') { d--; if (!d) { k++; break; } } } return s.slice(i, k); }
-const block = app.slice(i0, iC) + braceSlice(app, iC);
+// Ciclo de vida REAL de las posiciones (cerrada/abierta y a cuál va una compra), si existe en este app.js:
+// sustituye a los stubs de abajo (la última declaración gana).
+const life = ['isClosedAsset', '_reactivatePosition', '_aurixFindForBuy'].map(n => { const i = app.indexOf('function ' + n + '('); return i < 0 ? '' : braceSlice(app, i); }).join('\n');
+const block = app.slice(i0, iC) + braceSlice(app, iC) + '\n' + life;
 // Textos reales en español (bloque ES: primera aparición de cada clave imp_*).
 const esEnd = app.indexOf("imp_tpl_header", app.indexOf("imp_tpl_header") + 10);
 const dict = {}; app.slice(0, esEnd).split('\n').forEach(l => { const m = /^\s{4}(imp_\w+):\s+(.*),\s*$/.exec(l); if (m && !(m[1] in dict)) dict[m[1]] = m[2]; });
@@ -292,6 +295,24 @@ const it0 = T => T.st() && T.st().items[0];
     ok('R2', 'RS3 · XLSX: las filas vacías no cuentan para el corte; solo avisa si queda una fila CON valor', r1 === '{"n":5001,"cut":false}' && r2 === '{"n":5001,"cut":true}' && /_impTakeRows\(/.test(__APP.slice(__APP.indexOf('async function _impParseXlsx'), __APP.indexOf('async function _impReadFile'))), JSON.stringify([r1, r2]));
     await T.load('cero.csv', H + 'Fondo Mundial Acc;IE00FICT0001;0\nEmpresa Ficticia;US00FICT0003;2');
     ok('R2', 'RS4 · una cantidad 0 se dice como cantidad 0, no como «no es un número»', /cantidad 0 \(fila 2\)/.test(T.html()) && !/no es un número/.test(T.html()), (T.html().match(/imp-note is-warn">[^<]*/g) || []).join(' | ')); }
+
+  console.log('Ledger · [cerrada 0 + abierta 10] del mismo ISIN e importación de 5 (A16, 29-12)');
+  { const T = tab();
+    T.run(`assets.push(
+      { id: 'cerrada', name: 'Fondo Mundial Acc', ticker: 'FMA', type: 'etf', isin: 'IE00FICT0001', marketSymbol: 'FMA.DE', qty: 0, price: 100, assetCurrency: 'EUR', costBasis: 0, lifecycleStatus: 'closed', closedAt: 1, realizedPnL: 40,
+        transactions: [{ type: 'buy', qty: 2, price: 80, ts: 1 }, { type: 'sell', qty: 2, price: 100, ts: 2 }] },
+      { id: 'abierta', name: 'Fondo Mundial Acc', ticker: 'FMA', type: 'etf', isin: 'IE00FICT0001', marketSymbol: 'FMA.DE', qty: 10, price: 100, assetCurrency: 'EUR', costBasis: 900,
+        transactions: [{ type: 'buy', qty: 10, price: 90, ts: 3 }] }); save();`);
+    const rows = () => JSON.parse(T.run('JSON.stringify({ a: assets, f: LEDGER })'));
+    const before = rows(), closed0 = JSON.stringify(before.a[0]);
+    await T.load('extracto.csv', H + 'Fondo Mundial Acc;IE00FICT0001;5');
+    ok('L', 'RL1 · la vista previa cuenta la ABIERTA (10), la misma fila que suma el alta', it0(T).haveQty === 10, String(it0(T).haveQty));
+    T.run('_aurixImp.items[0].on = true'); T.commit();
+    const after = rows(), c = after.a.find(x => x.id === 'cerrada'), o = after.a.find(x => x.id === 'abierta');
+    ok('L', 'RL2 · la cerrada no cambia: historia, lotes, estado y ningún flujo', JSON.stringify(c) === closed0 && !after.f.some(x => x.id === 'cerrada'), JSON.stringify([c && [c.qty, c.lifecycleStatus, c.transactions.length], after.f]));
+    ok('L', 'RL3 · la abierta pasa a 15 con 2 lotes y un flujo; sigue habiendo UNA abierta', o.qty === 15 && o.transactions.length === 2 && after.f.length === 1 && after.f[0].id === 'abierta' && after.a.filter(x => x.lifecycleStatus !== 'closed' && x.qty > 0).length === 1, JSON.stringify([o.qty, o.transactions.length, after.f]));
+    T.commit(); ok('L', 'RL4 · segundo intento: no escribe otra vez', eq(rows(), after));
+    T.reload(); ok('L', 'RL5 · tras recargar, el mismo estado', eq(rows(), after)); }
 
   const byCase = {}; matrix.forEach(m => { byCase[m.caso] = byCase[m.caso] || [0, 0]; byCase[m.caso][m.ok ? 0 : 1]++; });
   console.log('\nMatriz: ' + Object.entries(byCase).map(([c, [p, f]]) => c + ':' + (f ? '✗' : '✓') + p + '/' + (p + f)).join('  '));

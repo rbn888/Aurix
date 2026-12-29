@@ -282,12 +282,8 @@ for (const E of ENGINES) {
     } else { await importar(p, 'cerrada-abierta.csv'); await p.check('[data-imp-on]').catch(() => steps.push('·sin casilla')); await confirmar(p); }
     const r = await p.evaluate(() => { const x = assets.filter(a => a && a.isin === 'US0378331005'); return { filas: x.map(a => [a.id.slice(0, 12), a.qty, a.lifecycleStatus || 'active', (a.transactions || []).length]), cerrada: JSON.stringify(assets.find(a => a.id === 'a16cerrada')), abierta: (assets.find(a => a.id === 'a16abierta') || {}).qty, flows: window.__a16Flows }; });
     const caso = `5 · alta por ${via}: [cerrada 0 + abierta 10] + 5`;
-    const limite = via === 'importacion' ? ' · LÍMITE CONOCIDO: el arreglo exige cambiar _impCommit (fuera de este encargo)' : '';
-    // El alta manual por ISIN sobre una fila YA existente no apunta lote y syncQtyFromTransactions devuelve la cantidad
-    // a la suma de lotes: la compra se pierde y el flujo queda. Ya pasaba antes de este cambio (misma base, 997e7a68).
-    const previo = via === 'isin-manual' ? ' · HALLAZGO PREVIO: sin lote, syncQtyFromTransactions deshace la compra y el flujo queda' : '';
-    ok(E, `${caso} ⇒ la cerrada no cambia (historia, lotes, flujos)${limite}`, r.cerrada === before && !r.flows.includes('a16cerrada'), JSON.stringify({ filas: r.filas, flows: r.flows, steps }));
-    ok(E, `${caso} ⇒ la abierta pasa a 15 y sigue habiendo UNA abierta${limite}${previo}`, r.abierta === 15 && r.filas.filter(f => f[2] !== 'closed' && f[1] > 0).length === 1 && r.flows.length === 1, JSON.stringify({ filas: r.filas, flows: r.flows }));
+    ok(E, `${caso} ⇒ la cerrada no cambia (historia, lotes, flujos)`, r.cerrada === before && !r.flows.includes('a16cerrada'), JSON.stringify({ filas: r.filas, flows: r.flows, steps }));
+    ok(E, `${caso} ⇒ la abierta pasa a 15 y sigue habiendo UNA abierta`, r.abierta === 15 && r.filas.filter(f => f[2] !== 'closed' && f[1] > 0).length === 1 && r.flows.length === 1, JSON.stringify({ filas: r.filas, flows: r.flows }));
     ok(E, `${caso} ⇒ sin errores de JS`, !errs.length, JSON.stringify(errs.slice(0, 2)));
     await c.close();
   }
