@@ -6637,6 +6637,7 @@ const T = {
     intv22_pos_unit: 'posiciones iguales',
     intv22_plot_aria: 'Usa las flechas para recorrer las observaciones.',
     intv22_obs_note: n => `${n} observaciones registradas`,
+    intv17_cov: (a, b, n) => `Del ${a} al ${b} · ${n} observaciones`, intv17_ago_on: d => `el ${d}`,
     intv22_tip_obs: 'observación registrada',
     intv22_note_top: 'El porcentaje es el peso de la inversión que lideraba tu cartera en cada observación.', intv22_note_return: '',
     intv22_note_liquidity: 'Mide el peso de la liquidez dentro de tu cartera. Que suba o baje no es bueno ni malo por sí mismo.',
@@ -10759,6 +10760,7 @@ const T = {
     intv22_pos_unit: 'equal positions',
     intv22_plot_aria: 'Use the arrow keys to move between observations.',
     intv22_obs_note: n => `${n} recorded observations`,
+    intv17_cov: (a, b, n) => `${a} to ${b} · ${n} observations`, intv17_ago_on: d => `on ${d}`,
     intv22_tip_obs: 'recorded observation',
     intv22_note_top: 'The percentage is the weight of the investment that led your portfolio at each observation.', intv22_note_return: '',
     intv22_note_liquidity: 'It measures the weight of cash within your portfolio. Going up or down is neither good nor bad in itself.',
@@ -80960,10 +80962,26 @@ function _intv22Selection(avail) {
   const win = (st.evoWin && wins.indexOf(st.evoWin) !== -1) ? st.evoWin : wins[wins.length - 1];
   return { metric, win, metrics, wins, series: avail[metric].series[win] };
 }
+// 17M · P03 — la ventana ELEGIDA no es el intervalo MEDIDO: «En 30 días» sólo si la serie empieza de
+// verdad hace ~30 días (36 h de margen por la cadencia y el recorte de la historia); si empieza después,
+// se dice desde cuándo. Lo mismo para «hace 30 días» en las respuestas.
+function _intv17Covers(win, startTs) {
+  const span = win === '7d' ? 7 * 864e5 : win === '30d' ? 30 * 864e5 : null;
+  if (!span || !Number.isFinite(startTs)) return false;
+  const now = (typeof _intv21Now === 'function') ? _intv21Now() : Date.now();
+  return startTs <= now - span + 36 * 3600e3;
+}
 function _intv22WinLead(win, startTs) {
-  if (win === '7d') return _intv4T('intv22_in_7d');
-  if (win === '30d') return _intv4T('intv22_in_30d');
+  if ((win === '7d' || win === '30d') && _intv17Covers(win, startTs)) return _intv4T('intv22_in_' + win);
   return _intv4T('intv22_since', _intccDate(startTs));
+}
+function _intv17Ago(win, startTs) {
+  if ((win === '7d' || win === '30d') && _intv17Covers(win, startTs)) return _intv4T('intv22_ago_' + win);
+  return _intv4T('intv17_ago_on', _intccDate(startTs));
+}
+// «Del 4 dic al 29 dic · 4 observaciones»: el intervalo medido y su cobertura, siempre a la vista.
+function _intv17Coverage(aTs, bTs, n) {
+  return _intv4T('intv17_cov', _intccDate(aTs), _intccDate(bTs), n);
 }
 // Inicio · Actual · Cambio, con la unidad de cada métrica (pp para pesos).
 function _intv22Stats(metric, s) {
@@ -81361,7 +81379,8 @@ function _intv22EvoModuleHtml(esc) {
         ${g.svg}
         <div class="intv21-evo-tip" aria-hidden="true"></div>
       </div>
-      <div class="intv21-evo-axis"><span>${esc(_intccDate(st.a.ts))}</span><span>${esc(sparse ? _intv4T('intv22_obs_note', g.pts.length) : '')}</span><span>${esc(_intccDate(st.b.ts))}</span></div>
+      <div class="intv21-evo-axis"><span>${esc(_intccDate(st.a.ts))}</span><span></span><span>${esc(_intccDate(st.b.ts))}</span></div>
+      <p class="intv17-cov" data-cov-points="${g.pts.length}">${esc(_intv17Coverage(st.a.ts, st.b.ts, g.pts.length))}</p>
     </div>`;
   { const id = _intv22Ident(), clean = html.replace(' is-anim', '');
     if (!_intv22EvoMemo || _intv22EvoMemo.id !== id) _intv22EvoMemo = { id, bySel: {}, last: clean };
@@ -81415,7 +81434,7 @@ function _intv22ExploreCandidates(W, esc) {
   try {
     const s = _intv22Series('top', '30d') || _intv22Series('top', '7d');
     if (rows && s) {
-      const ago = _intv4T('intv22_ago_' + s.win);
+      const ago = _intv17Ago(s.win, s.pts[0].ts);
       const a = s.pts[0], b = s.pts[s.pts.length - 1];
       const start = rows.find(r => r.ts === a.ts), end = rows.find(r => r.ts === b.ts);
       const ws = start && _intv21RowWeights(start), we = end && _intv21RowWeights(end);
@@ -81465,7 +81484,7 @@ function _intv22ExploreCandidates(W, esc) {
   try {
     const s = _intv22Series('effective', '30d') || _intv22Series('effective', '7d');
     if (rows && s) {
-      const ago = _intv4T('intv22_ago_' + s.win);
+      const ago = _intv17Ago(s.win, s.pts[0].ts);
       const a = s.pts[0], b = s.pts[s.pts.length - 1];
       const ws = _intv21RowWeights(rows.find(r => r.ts === a.ts)), we = _intv21RowWeights(rows.find(r => r.ts === b.ts));
       if (ws && we && Math.abs(b.v - a.v) >= 0.3) {
@@ -81525,7 +81544,7 @@ function _intv22ExploreCandidates(W, esc) {
   try {
     const s = _intv22Series('liquidity', '7d') || _intv22Series('liquidity', '30d');
     if (rows && s) {
-      const lead = _intv4T('intv22_in_' + s.win);
+      const lead = _intv22WinLead(s.win, s.pts[0].ts);
       const a = s.pts[0], b = s.pts[s.pts.length - 1];
       const ws = _intv21RowWeights(rows.find(r => r.ts === a.ts)), we = _intv21RowWeights(rows.find(r => r.ts === b.ts));
       if (ws && we && Math.abs(b.v - a.v) >= 0.2) {

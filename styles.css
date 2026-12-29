@@ -35521,3 +35521,6 @@ body.aurix-skeleton #totalValue.skeleton::after { display: none; }   /* una sola
 .dar-section-note { margin: 4px 0 0; font-size: 12px; line-height: 1.45; color: var(--text-dim, #7C8393); }
 .dar-section-note.is-warn { color: var(--aurix-warning, #e9a857); }
 .dar-section--stable-out { margin-top: 8px; }
+
+/* 17M · P03 — el intervalo medido y su cobertura, bajo el gráfico de Evolución. */
+.aurix-intcc .intv17-cov { margin: 6px 0 0; font-size: 12px; line-height: 1.4; color: var(--text-dim, #7C8393); font-variant-numeric: tabular-nums; }
