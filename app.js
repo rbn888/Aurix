@@ -5372,6 +5372,7 @@ const T = {
     imp_amb_id:       'El mismo símbolo aparece con otra moneda, clase o ISIN: comprueba que es este activo antes de marcarlo.',
     imp_same_as:      'Otra fila de este archivo es el mismo activo: no se juntan solas. Marca solo la que corresponda.',
     imp_skip_bad:     rows => rows.length === 1 ? `1 fila no se ha podido leer (fila ${rows[0]}): falta el activo o la cantidad no es un número. El resto sí se ha leído.` : `${rows.length} filas no se han podido leer (filas ${rows.slice(0, 12).join(', ')}${rows.length > 12 ? '…' : ''}): falta el activo o la cantidad no es un número. El resto sí se ha leído.`,
+    imp_skip_zero:    rows => rows.length === 1 ? `1 fila tiene cantidad 0 (fila ${rows[0]}): no se importa.` : `${rows.length} filas tienen cantidad 0 (filas ${rows.slice(0, 12).join(', ')}${rows.length > 12 ? '…' : ''}): no se importan.`,
     imp_skip_other:   n => n === 1 ? '1 fila es un dividendo, una comisión u otro movimiento sin cantidad de activo: no se importa.' : `${n} filas son dividendos, comisiones u otros movimientos sin cantidad de activo: no se importan.`,
     imp_two_accounts: 'Tienes un ETF en dos cuentas: en Aurix es una sola posición, no dos inversiones distintas.',
     a16_one:          'Has añadido una posición. Aún faltan precios para calcular su evolución.',
@@ -9639,6 +9640,7 @@ const T = {
     imp_amb_id:       'The same symbol appears with another currency, class or ISIN: check it is this asset before ticking it.',
     imp_same_as:      'Another row in this file is the same asset: they are not merged on their own. Tick only the right one.',
     imp_skip_bad:     rows => rows.length === 1 ? `1 row could not be read (row ${rows[0]}): the asset is missing or the quantity is not a number. The rest was read.` : `${rows.length} rows could not be read (rows ${rows.slice(0, 12).join(', ')}${rows.length > 12 ? '…' : ''}): the asset is missing or the quantity is not a number. The rest was read.`,
+    imp_skip_zero:    rows => rows.length === 1 ? `1 row has quantity 0 (row ${rows[0]}): it is not imported.` : `${rows.length} rows have quantity 0 (rows ${rows.slice(0, 12).join(', ')}${rows.length > 12 ? '…' : ''}): they are not imported.`,
     imp_skip_other:   n => n === 1 ? '1 row is a dividend, a fee or another movement with no asset quantity: it is not imported.' : `${n} rows are dividends, fees or other movements with no asset quantity: they are not imported.`,
     imp_two_accounts: 'You have one ETF in two accounts: in Aurix it is a single position, not two different investments.',
     a16_one:          'You have added one position. Prices are still missing to calculate how it evolves.',
@@ -101776,7 +101778,7 @@ function _impParseCsv(txt) {
       row.push(cell); cell = '';
       if (row.some(c => String(c).trim() !== '')) rows.push(row);
       row = [];
-      if (rows.length > _IMP_MAX_ROWS) { cut = txt.slice(i + 1).trim() !== ''; break; }
+      if (rows.length > _IMP_MAX_ROWS) { cut = txt.slice(i + 1).split(/\r\n|\n|\r/).some(l => l.split(delim).some(c => c.replace(/"/g, '').trim() !== '')); break; }
     } else cell += ch;
   }
   if (cell !== '' || row.length) { row.push(cell); if (row.some(c => String(c).trim() !== '')) rows.push(row); }
@@ -101808,6 +101810,15 @@ async function _impUnzip(buf, want) {
   }
   return files;
 }
+// A16 · toma hasta cabecera + 5.000 filas con algún valor; «cortado» sólo si después queda otra con valor.
+function _impTakeRows(list, toRow) {
+  const rows = [], has = r => r.some(x => String(x == null ? '' : x).trim() !== '');
+  let k = 0;
+  for (; k < list.length && rows.length <= _IMP_MAX_ROWS; k++) { const r = toRow(list[k]); if (has(r)) rows.push(r); }
+  let cut = false;
+  for (; k < list.length && !cut; k++) cut = has(toRow(list[k]));
+  return { rows, cut };
+}
 async function _impParseXlsx(buf) {
   const f = await _impUnzip(buf, n => /^xl\/(workbook\.xml|_rels\/workbook\.xml\.rels|sharedStrings\.xml|worksheets\/sheet\d+\.xml)$/.test(n));
   const xml = s => new DOMParser().parseFromString(s, 'application/xml');
@@ -101828,8 +101839,8 @@ async function _impParseXlsx(buf) {
     [...d.getElementsByTagName('si')].forEach(si => ss.push([...si.getElementsByTagName('t')].map(x => x.textContent).join('')));
   }
   const col = ref => { const m = /^([A-Z]+)/.exec(ref || ''); let n = 0; if (m) for (const ch of m[1]) n = n * 26 + ch.charCodeAt(0) - 64; return n - 1; };
-  const rows = [], xrows = [...xml(f[sheetPath]).getElementsByTagName('row')];
-  xrows.slice(0, _IMP_MAX_ROWS + 1).forEach(r => {   // A16 · cabecera + 5.000, como el CSV
+  const xrows = [...xml(f[sheetPath]).getElementsByTagName('row')];
+  const { rows, cut } = _impTakeRows(xrows, r => {   // A16 · cabecera + 5.000 filas CON valor, como el CSV
     const out = [];
     [...r.getElementsByTagName('c')].forEach(c => {
       const t = c.getAttribute('t'), v = c.getElementsByTagName('v')[0];
@@ -101840,9 +101851,9 @@ async function _impParseXlsx(buf) {
       const i = col(c.getAttribute('r')); if (i >= 0) out[i] = val; else out.push(val);
     });
     for (let i = 0; i < out.length; i++) if (out[i] == null) out[i] = '';
-    if (out.some(x => String(x).trim() !== '')) rows.push(out);
+    return out;
   });
-  return { rows, delim: null, xlsx: true, cutRows: xrows.length > _IMP_MAX_ROWS + 1 };
+  return { rows, delim: null, xlsx: true, cutRows: cut };
 }
 async function _impReadFile(file) {
   if (!file) throw new Error('nofile');
@@ -101972,7 +101983,7 @@ function _impBuildPositions(parsed) {
   const dOrder = map.date != null ? _impDateOrder(colVals(map.date)) : 'dmy';
   const qtyAmb = _impAmbiguousCol(colVals(map.qty));
   // A16 · el número de fila del archivo viaja hasta la vista previa, y lo que se queda fuera se cuenta con su fila.
-  const rowNo = idx => h.headerIdx + idx + 2, skipped = { bad: [], other: 0 };
+  const rowNo = idx => h.headerIdx + idx + 2, skipped = { bad: [], zero: [], other: 0 };
   const recs = [];
   body.forEach((r, idx) => {
     let isin = map.isin != null ? String(r[map.isin] || '').trim().toUpperCase() : '';
@@ -101982,7 +101993,8 @@ function _impBuildPositions(parsed) {
     const name = map.name != null ? String(r[map.name] || '').trim() : '';
     if (!isin && !ticker && !name) { skipped.bad.push(rowNo(idx)); return; }
     let qty = _impNum(r[map.qty], dec.qty);
-    if (!Number.isFinite(qty) || qty === 0) { skipped.bad.push(rowNo(idx)); return; }
+    if (qty === 0) { skipped.zero.push(rowNo(idx)); return; }
+    if (!Number.isFinite(qty)) { skipped.bad.push(rowNo(idx)); return; }
     const sideRaw = map.side != null ? _impSide(r[map.side]) : null;
     if (sideRaw === 'other') { skipped.other++; return; }              // dividendos, comisiones, ingresos…
     const side = sideRaw || (qty < 0 ? 'sell' : 'buy');
@@ -102037,7 +102049,7 @@ function _impBuildPositions(parsed) {
     const sig = r => [r.side, r.qty, r.price, r.date].join('|'), seen = new Map();
     list.filter(r => r.side === 'buy').forEach(r => seen.set(sig(r), (seen.get(sig(r)) || 0) + 1));
     const rep = [...seen.entries()].find(([, n]) => n > 1);
-    const dup = rep ? { n: rep[1], qty: list.find(r => sig(r) === rep[0]).qty, only: seen.size === 1 } : null;
+    const dup = rep ? { n: rep[1], qty: list.find(r => sig(r) === rep[0]).qty, only: seen.size === 1 && list.every(r => r.side === 'buy') } : null;
     // A16 · sin tipo de operación ni precio, el mismo activo en fechas distintas puede ser el SALDO de cada día,
     // no compras: no se acumula solo; se ofrece quedarse con el último.
     const lastRow = list.reduce((a, r) => (r.date > a.date ? r : a), list[0]);
@@ -102270,6 +102282,7 @@ function _impRenderReview() {
     ${rest.length ? `<details class="imp-rest"><summary>${escHtml(t('imp_rest')(rest.length))}</summary><ul>${rest.map(it => `<li><b>${escHtml(it.name || it.ticker || it.isin)}</b><span>${escHtml(reason(it.status))}</span></li>`).join('')}</ul></details>` : ''}
     ${st.closed ? `<p class="imp-note">${escHtml(t('imp_closed')(st.closed))}</p>` : ''}
     ${st.skipped && st.skipped.bad.length ? `<p class="imp-note is-warn">${escHtml(t('imp_skip_bad')(st.skipped.bad))}</p>` : ''}
+    ${st.skipped && st.skipped.zero && st.skipped.zero.length ? `<p class="imp-note">${escHtml(t('imp_skip_zero')(st.skipped.zero))}</p>` : ''}
     ${st.skipped && st.skipped.other ? `<p class="imp-note">${escHtml(t('imp_skip_other')(st.skipped.other))}</p>` : ''}
     ${st.cutRows ? `<p class="imp-note is-warn">${escHtml(t('imp_cut_rows'))}</p>` : ''}
     ${st.cut ? `<p class="imp-note">${escHtml(t('imp_cut'))}</p>` : ''}

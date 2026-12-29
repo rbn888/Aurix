@@ -259,8 +259,10 @@ const it0 = T => T.st() && T.st().items[0];
     const exact = ['Nombre;ISIN;Cantidad'].concat(Array.from({ length: 5000 }, () => 'Fondo Mundial Acc;IE00FICT0001;1')).join('\n');
     await T.load('exacto.csv', exact);
     ok('R', 'RF4a · cabecera + 5.000 filas exactas: sin falso «archivo cortado» y 5.000 leídas', !T.st().cutRows && T.st().items[0].qty === 5000, JSON.stringify([T.st().cutRows, T.st().items[0].qty]));
-    const xl = T.run(`(function(){ var x = (${JSON.stringify(app.slice(app.indexOf('async function _impParseXlsx'), app.indexOf('async function _impReadFile')))}); return /slice\\(0, _IMP_MAX_ROWS \\+ 1\\)/.test(x) && /> _IMP_MAX_ROWS \\+ 1/.test(x); })()`);
-    ok('R', 'RF4b · XLSX corta en el MISMO punto que CSV (cabecera + 5.000)', xl);
+    const xl = T.run(`typeof _impTakeRows === 'function' && (function(){ var row = function () { return ['x', '1']; }, a = Array.from({ length: 5001 }, row), b = Array.from({ length: 5002 }, row);
+      var ra = _impTakeRows(a, function (x) { return x; }), rb = _impTakeRows(b, function (x) { return x; }), c = _impParseCsv(['h;q'].concat(Array.from({ length: 5001 }, function () { return 'x;1'; })).join('\\n'));
+      return ra.rows.length === 5001 && !ra.cut && rb.rows.length === 5001 && rb.cut && c.rows.length === 5001 && c.cutRows; })()`);
+    ok('R', 'RF4b · XLSX corta en el MISMO punto que CSV (cabecera + 5.000; la 5.001.ª de datos avisa)', xl);
     const V = tab();
     await V.load('saldos.csv', 'Fecha;Nombre;ISIN;Cantidad\n01/01/2026;Fondo Mundial Acc;IE00FICT0001;1\n06/01/2026;Fondo Mundial Acc;IE00FICT0001;3');
     V.run('typeof _impUseOnce === "function" && _impUseOnce(_aurixImp.items[0]); _aurixImp.items[0].on = true'); V.commit();
@@ -270,6 +272,26 @@ const it0 = T => T.st() && T.st().items[0];
     W.run(`assets.push({ id: 'x1', name: 'F', ticker: 'FMA', type: 'etf', isin: 'IE00FICT0001', qty: 4, price: 100, assetCurrency: 'EUR', costBasis: 400, transactions: [] }, { id: 'x2', name: 'F', ticker: 'FMA', type: 'etf', isin: 'IE00FICT0001', qty: 6, price: 100, assetCurrency: 'EUR', costBasis: 600, transactions: [] })`);
     await W.load('b.csv', H + 'Fondo Mundial Acc;IE00FICT0001;1');
     ok('R', 'RF6 · con dos filas guardadas del mismo activo, la vista previa cuenta la que el alta suma (la primera): 4, no 10', it0(W).haveQty === 4, String(it0(W).haveQty)); }
+
+  console.log('Revisión financiera · segunda pasada (Marketing, 29-12)');
+  { const T = tab();
+    await T.load('dup-venta.csv', 'Fecha;Tipo;Nombre;ISIN;Cantidad;Precio\n01/02/2026;Compra;Empresa Ficticia;US00FICT0003;5;50\n01/02/2026;Compra;Empresa Ficticia;US00FICT0003;5;50\n02/02/2026;Venta;Empresa Ficticia;US00FICT0003;3;55');
+    let it = it0(T);
+    ok('R2', 'RS1a · filas idénticas con una venta en el grupo: se avisa, sin atajo «Contar una sola vez» (ni 5 ni nada)', it.qty === 7 && !it.on && !/data-imp-once/.test(T.html()) && T.run('typeof _impUseOnce === "function" ? _impUseOnce(_aurixImp.items[0]) : "sin"') === null, JSON.stringify([it.qty, it.on, it.dup]));
+    await T.load('dup-signo.csv', 'Fecha;Nombre;ISIN;Cantidad;Precio\n01/02/2026;Empresa Ficticia;US00FICT0003;5;50\n01/02/2026;Empresa Ficticia;US00FICT0003;5;50\n02/02/2026;Empresa Ficticia;US00FICT0003;-3;55');
+    it = it0(T);
+    ok('R2', 'RS1b · lo mismo con la venta en negativo (sin columna de tipo)', it.qty === 7 && !/data-imp-once/.test(T.html()) && T.run('typeof _impUseOnce === "function" ? _impUseOnce(_aurixImp.items[0]) : "sin"') === null, JSON.stringify([it.qty, it.dup]));
+    const sep = ['Nombre;ISIN;Cantidad'].concat(Array.from({ length: 5000 }, () => 'Fondo Mundial Acc;IE00FICT0001;1'), [';;', ' ; ; ', '"";;']).join('\n');
+    await T.load('separadores.csv', sep);
+    ok('R2', 'RS2 · 5.000 filas + filas de solo separadores: sin falso «archivo cortado»', !T.st().cutRows && T.st().items[0].qty === 5000, String(T.st().cutRows));
+    const take = T.run('typeof _impTakeRows === "function"');
+    const run = (src) => take ? T.run(src) : null;
+    const empty = [[''], ['', ' ']], full = r => Array.from({ length: r }, () => ['x', '1']);
+    const r1 = run(`JSON.stringify((r => ({ n: r.rows.length, cut: r.cut }))(_impTakeRows(${JSON.stringify(empty.concat(full(5001), empty, empty))}, x => x)))`);
+    const r2 = run(`JSON.stringify((r => ({ n: r.rows.length, cut: r.cut }))(_impTakeRows(${JSON.stringify(full(5001).concat(empty, [['x', '1']]))}, x => x)))`);
+    ok('R2', 'RS3 · XLSX: las filas vacías no cuentan para el corte; solo avisa si queda una fila CON valor', r1 === '{"n":5001,"cut":false}' && r2 === '{"n":5001,"cut":true}' && /_impTakeRows\(/.test(__APP.slice(__APP.indexOf('async function _impParseXlsx'), __APP.indexOf('async function _impReadFile'))), JSON.stringify([r1, r2]));
+    await T.load('cero.csv', H + 'Fondo Mundial Acc;IE00FICT0001;0\nEmpresa Ficticia;US00FICT0003;2');
+    ok('R2', 'RS4 · una cantidad 0 se dice como cantidad 0, no como «no es un número»', /cantidad 0 \(fila 2\)/.test(T.html()) && !/no es un número/.test(T.html()), (T.html().match(/imp-note is-warn">[^<]*/g) || []).join(' | ')); }
 
   const byCase = {}; matrix.forEach(m => { byCase[m.caso] = byCase[m.caso] || [0, 0]; byCase[m.caso][m.ok ? 0 : 1]++; });
   console.log('\nMatriz: ' + Object.entries(byCase).map(([c, [p, f]]) => c + ':' + (f ? '✗' : '✓') + p + '/' + (p + f)).join('  '));
