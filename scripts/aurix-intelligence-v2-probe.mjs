@@ -524,7 +524,9 @@ for (const E of ENGINES) {
           out.scTicker=_intv23Stablecoins(W([{type:'crypto',usd:4400,c:'',q:4400,t:'USDC'},{type:'crypto',usd:95600,c:'bitcoin',q:1,t:'BTC'}]));
           return JSON.stringify(out); })()`));
         ok(`${T} F3 días completos: hoy (a medias) no entra`, u.days === 14, JSON.stringify(u.days));
-        ok(`${T} F3 récords: mejor día de la serie flow-neutral; una racha de 2 no es récord`, JSON.stringify(u.rec) === JSON.stringify(lng === 'en' ? ['best_day=+0.60%'] : ['best_day=+0,60\u202f%']), JSON.stringify(u.rec));
+        // RE-DECIDIDO (v951): «Tu peor día» es el espejo del mejor; la mayor caída de esta serie dura UN
+        // día (es el peor día) y por eso no se repite.
+        ok(`${T} F3 récords: mejor y peor día de la serie flow-neutral; una racha de 2 no es récord`, JSON.stringify(u.rec) === JSON.stringify(lng === 'en' ? ['best_day=+0.60%', 'worst_day=−0.50%'] : ['best_day=+0,60\u202f%', 'worst_day=−0,50\u202f%']), JSON.stringify(u.rec));
         ok(`${T} F3 récords: con menos de 7 días no hay franja`, u.recShort === null, JSON.stringify(u.recShort));
         ok(`${T} F3 récords: un escalón en UN intervalo (capital no registrado) no es mejor día`, !(u.step || []).some(x => /^best_day/.test(x)), JSON.stringify(u.step));
         ok(`${T} F3 récords: empate al redondeo → no se afirma un mejor día`, !(u.tie || []).some(x => /^best_day/.test(x)), JSON.stringify(u.tie));

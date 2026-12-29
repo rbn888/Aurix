@@ -6758,6 +6758,9 @@ const T = {
     intv23_rec_30d: 'Últimos 30 días · sin aportaciones ni retiradas',
     intv23_rec_ndays: n => `En ${n} días con datos completos · sin aportaciones ni retiradas`,
     intv23_rec_best: 'Tu mejor día',
+    intv23_rec_worst: 'Tu peor día',
+    intv23_rec_drop: 'Tu mayor caída entre cierres',
+    intv23_rec_drop_when: (a, b) => `del ${a} al ${b}`,
     intv23_rec_run: 'Tu mejor racha',
     intv23_rec_run_v: n => `${n} días al alza`,
     intv10_title: 'Tu cartera, en otras medidas', intv10_lead: v => `Lo que vale hoy tu cartera (${v}), contado de otra forma:`, intv10_gold_u: 'onzas de oro', intv10_gold_s: g => `unos ${g} gramos`, intv10_btc_u: 'bitcoin', intv10_btc_s: v => `1 bitcoin = ${v}`, intv10_spy_u: 'participaciones de un ETF del S&P 500', intv10_px: v => `a ${v} cada una`, intv10_foot: 'Con precios de mercado de hoy: cambia cada día.',
@@ -10836,6 +10839,9 @@ const T = {
     intv23_rec_30d: 'Last 30 days · excluding contributions and withdrawals',
     intv23_rec_ndays: n => `Over ${n} days with complete data · excluding contributions and withdrawals`,
     intv23_rec_best: 'Your best day',
+    intv23_rec_worst: 'Your worst day',
+    intv23_rec_drop: 'Your largest drop between daily closes',
+    intv23_rec_drop_when: (a, b) => `${a} – ${b}`,
     intv23_rec_run: 'Your best streak',
     intv23_rec_run_v: n => `${n} days up`,
     intv10_title: 'Your portfolio, in other measures', intv10_lead: v => `What your portfolio (${v}) is worth today, counted another way:`, intv10_gold_u: 'ounces of gold', intv10_gold_s: g => `about ${g} grams`, intv10_btc_u: 'bitcoin', intv10_btc_s: v => `1 bitcoin = ${v}`, intv10_spy_u: 'shares of an S&P 500 ETF', intv10_px: v => `at ${v} each`, intv10_foot: 'At today’s market prices: it changes every day.',
@@ -81659,7 +81665,8 @@ function _intv23DaysCompute() {
     const lr = Math.log(b.v / a.v);
     days.push({ ts: b.ts, k: b.k, r: (b.v / a.v - 1) * 100, unverified: Math.abs(lr) > 0 && b.step > 0.5 * Math.abs(lr) && Math.abs(lr) > 0.01 });
   }
-  return { days, perf: p };
+  // v951 · los CIERRES de días completos (sin hoy) para «tu mayor caída entre cierres».
+  return { days, perf: p, closes: closes.filter(c => c.k !== today) };
 }
 function _intv23ShortDate(ts) {
   try { return new Date(ts).toLocaleDateString((typeof lang !== 'undefined' && lang === 'en') ? 'en-US' : 'es-ES', { day: 'numeric', month: 'short' }); }
@@ -81693,6 +81700,12 @@ function _intv23Records() {
   if (best && !best.unverified && best.r >= _INTV23_TYPICAL_FLOOR && !(ranked[1] && ranked[1].r.toFixed(2) === best.r.toFixed(2))) {
     out.push({ id: 'best_day', label: _intv4T('intv23_rec_best'), value: _intv21Pct(best.r, 2, true), when: _intv23ShortDate(best.ts), raw: +best.r.toFixed(4) });
   }
+  // v951 · PEOR DÍA: espejo exacto del mejor (revisión financiera PRE 29-12).
+  const rankedDown = days.filter(d => d.r < 0).sort((a, b) => a.r - b.r);
+  const worst = rankedDown[0];
+  if (worst && !worst.unverified && -worst.r >= _INTV23_TYPICAL_FLOOR && !(rankedDown[1] && rankedDown[1].r.toFixed(2) === worst.r.toFixed(2))) {
+    out.push({ id: 'worst_day', label: _intv4T('intv23_rec_worst'), value: _intv21Pct(worst.r, 2, true), when: _intv23ShortDate(worst.ts), raw: +worst.r.toFixed(4) });
+  }
   // Racha: días seguidos al alza. Un día plano (sin cotización) ni suma ni rompe; un hueco,
   // un día a la baja o uno no comprobable, sí rompe.
   let run = 0, bestRun = 0, bestEnd = null, prevK = null;
@@ -81705,13 +81718,57 @@ function _intv23Records() {
     run += 1;
     if (run > bestRun || (run === bestRun && run > 0)) { bestRun = run; bestEnd = d.ts; }
   });
-  if (!out.length) return null;   // sin un «mejor día» comprobable, no hay franja
+  // v951 · la franja existe con al menos UN récord publicable (un mes sólo bajista también la tiene).
   if (bestRun >= 3) out.push({ id: 'best_run', label: _intv4T('intv23_rec_run'), value: _intv4T('intv23_rec_run_v', bestRun), when: _intv23ShortDate(bestEnd), raw: bestRun });
+  const dd = _intv23MaxDrop(D);
+  if (dd) out.push(dd);
   if (!out.length) return null;
   // Un extremo sólo se afirma sobre lo OBSERVADO: «Últimos 30 días» exige tener casi todos sus días
   // completos (≥ 27 de 29); si no, se dice sobre cuántos días con datos se ha medido.
   const period = days.length >= 27 ? _intv4T('intv23_rec_30d') : _intv4T('intv23_rec_ndays', days.length);
   return { items: out, period, days: days.length };
+}
+// v951 · TU MAYOR CAÍDA ENTRE CIERRES (revisión financiera PRE 29-12, COMPUTABLE WITH CONDITIONS):
+// dd = min_j(v_j / max_{i≤j} v_i) − 1 sobre los CIERRES diarios completos. Se calla:
+//  · si hay un HUECO de días en el periodo (sin evidencia de 15 min, una retirada no registrada
+//    pasaría por caída) o CUALQUIER día no comprobable (un escalón falso achataría otro episodio
+//    y «mayor» sería falso);
+//  · si el episodio dura un solo día (valle = pico + 1): eso ya es «tu peor día»;
+//  · con |dd| < 0,05 % o con dos episodios distintos empatados a un decimal;
+//  · si supera la caída máxima que publica Estabilidad (`_aurixPeakRetention('all')`): la pantalla
+//    no puede contradecirse.
+// Nunca «máximo», «drawdown» ni «pérdida»; nunca «sin recuperar aún» (hoy no entra).
+function _intv23MaxDrop(D) {
+  try {
+    if (!D || !Array.isArray(D.closes) || !Array.isArray(D.days) || D.days.length < _INTV23_MIN_RECORD_DAYS) return null;
+    const C = D.closes;
+    if (C.length - 1 !== D.days.length || D.days.some(d => d.unverified)) return null;
+    let best = null;
+    const eps = [];   // el peor punto de cada episodio (pico → valle) para detectar empates entre episodios
+    let curPeak = 0, curLow = null;
+    for (let j = 1; j < C.length; j++) {
+      if (C[j].v >= C[curPeak].v) {
+        if (curLow) { eps.push(curLow); curLow = null; }
+        curPeak = j; continue;
+      }
+      const v = C[j].v / C[curPeak].v - 1;
+      if (!curLow || v < curLow.dd) curLow = { dd: v, pi: curPeak, ti: j };
+    }
+    if (curLow) eps.push(curLow);
+    eps.sort((a, b) => a.dd - b.dd);
+    best = eps[0];
+    if (!best) return null;
+    const pct = best.dd * 100;
+    if (!(-pct >= _INTV23_TYPICAL_FLOOR)) return null;
+    if (best.ti - best.pi < 2) return null;
+    if (eps[1] && (eps[1].dd * 100).toFixed(1) === pct.toFixed(1)) return null;
+    try {
+      const R = (typeof _aurixPeakRetention === 'function') ? _aurixPeakRetention('all') : null;
+      if (R && R.status === _AURIX_FACT_STATUS.AVAILABLE && Number.isFinite(R.maxDrawdownPct) && -pct > R.maxDrawdownPct + 0.05) return null;
+    } catch (_) {}
+    return { id: 'max_drop', label: _intv4T('intv23_rec_drop'), value: _intv21Pct(pct, 1, true),
+      when: _intv4T('intv23_rec_drop_when', _intv23ShortDate(C[best.pi].ts), _intv23ShortDate(C[best.ti].ts)), raw: +pct.toFixed(4) };
+  } catch (_) { return null; }
 }
 function _intv23Sig() {
   try {
