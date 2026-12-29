@@ -13,7 +13,7 @@ const frac = () => ({ num: 0, den: 0 });
 // nulo = desde siempre, hasta nulo = abierto). Registrar una interrupción futura es un insert en esa tabla.
 const isoMs = t => new Date(t).toISOString();
 
-export function growthCohorts({ now, users = [], overrides = [], snapshots = [], events = [], subscriptions = [], payments = [], huecos = [], version = 2 }) {
+export function growthCohorts({ now, users = [], overrides = [], snapshots = [], events = [], subscriptions = [], payments = [], huecos = [], version = 2, recursos = false }) {
   const nowMs = Date.parse(now);
   // UNIVERSO COMERCIAL v1
   const interna = new Set(overrides.filter(o => o.reason === 'founder' || o.reason === 'qa').map(o => o.user_id));
@@ -30,12 +30,16 @@ export function growthCohorts({ now, users = [], overrides = [], snapshots = [],
   const u0 = users.filter(u => u.email_confirmed_at && !interna.has(u.id) && Date.parse(u.created_at) >= nowMs - 26 * 7 * DAY).map(u => {
     const a = u.raw_user_meta_data && u.raw_user_meta_data.acquisition;
     return { u, alta: dnum(madridDate(Date.parse(u.created_at))), cortesia: cortesia.has(u.id),
-      canal: (a && a.channel) || 'desconocido', fuente0: a ? (a.source || 'sin_fuente') : 'desconocido', campana0: (a && a.campaign) || 'sin_campana' };
+      canal: (a && a.channel) || 'desconocido',
+      // AUR-030 · herramienta de entrada; un valor que no tiene forma de identificador del catálogo va a 'otras'.
+      // Herramienta que la app aún no reconoce ⇒ canal 'external' + fuente 'herramientas', sin recurso.
+      porHerramienta: !!a && (a.channel === 'herramientas' || (a.channel === 'external' && a.source === 'herramientas')),
+      recurso: !a || a.resource == null ? 'sin_recurso' : /^[a-z0-9][a-z0-9-]{0,79}$/.test(a.resource) ? a.resource : 'otras', fuente0: a ? (a.source || 'sin_fuente') : 'desconocido', campana0: (a && a.campaign) || 'sin_campana' };
   });
   const nf = new Map(), nc = new Map();
   for (const r of u0) if (!r.cortesia) { nf.set(r.fuente0, (nf.get(r.fuente0) || 0) + 1); const k = r.fuente0 + '\u0000' + r.campana0; nc.set(k, (nc.get(k) || 0) + 1); }
 
-  const groups = new Map();
+  const groups = new Map(), porRecurso = new Map();
   for (const r of u0) {
     const fuente = (nf.get(r.fuente0) || 0) >= MIN ? r.fuente0 : 'otras';
     const semana = monday(dstr(r.alta)), key = [semana, r.canal, fuente].join('|');
@@ -43,10 +47,14 @@ export function growthCohorts({ now, users = [], overrides = [], snapshots = [],
       activacion7d: frac(), ...(version >= 3 ? { activacionComparable: { sinCobertura: 0, ventanaParcial: 0, ventanaParcialActivadas: 0, inmaduras: 0, elegibles: 0, activadas: 0 }, analisis: { disponible: 0, mostrado: 0, abierto: 0 } } : {}), prueba: 0, primerCobro: 0, retornoD1: frac(), retornoD7: frac(), retornoD30: frac(), volvioPrimeros7: frac(), volvioPrimeros30: frac() });
     const g = groups.get(key);
     if (r.cortesia) { g.cortesia++; continue; }
+    if (r.porHerramienta && !porRecurso.has(r.recurso)) porRecurso.set(r.recurso, { recurso: r.recurso, registrosConfirmados: 0, primeraPosicion: 0, analisisVisto: 0, activacionComparable: { elegibles: 0, activadas: 0 }, prueba: 0, primerCobro: 0 });
+    const gr = r.porHerramienta ? porRecurso.get(r.recurso) : null;
+    if (gr) gr.registrosConfirmados++;
     g.registrosConfirmados++;
     const created = Date.parse(r.u.created_at), fp = minT(fpArr, r.u.id), fi = minT(fiArr, r.u.id);
     if (fp != null) g.primeraPosicion++;
     if (fi != null) g.analisisVisto++;
+    if (gr) { if (fp != null) gr.primeraPosicion++; if (fi != null) gr.analisisVisto++; if (trial.has(r.u.id)) gr.prueba++; if (paid.has(r.u.id)) gr.primerCobro++; }
     if (nowMs >= created + H168) { g.activacion7d.den++; if (fp != null && fi != null && fp <= created + H168 && fi <= created + H168) g.activacion7d.num++; }
     if (version >= 3) {
       const hs = huecos.map(h => ({ d: h.desde == null ? null : Date.parse(h.desde), h: h.hasta == null ? null : Date.parse(h.hasta) }));
@@ -59,7 +67,7 @@ export function growthCohorts({ now, users = [], overrides = [], snapshots = [],
       const ac = g.activacionComparable;
       if (!cub) ac.sinCobertura++;
       else if (toca) { ac.ventanaParcial++; if (estricto) ac.ventanaParcialActivadas++; }
-      else if (!madura) ac.inmaduras++; else { ac.elegibles++; if (estricto) ac.activadas++; }
+      else if (!madura) ac.inmaduras++; else { ac.elegibles++; if (estricto) ac.activadas++; if (gr) { gr.activacionComparable.elegibles++; if (estricto) gr.activacionComparable.activadas++; } }
       const has = st => events.some(e => e.user_id === r.u.id && st.includes(e.step));
       if (has(['first_intel_available'])) g.analisis.disponible++;
       if (fi != null) g.analisis.mostrado++;
@@ -90,7 +98,10 @@ export function growthCohorts({ now, users = [], overrides = [], snapshots = [],
     const activacionCoberturaDesde = ini.length ? isoMs(Math.max(...ini)) : null;
     const interrupciones = huecos.filter(h => h.desde != null).sort((a, b) => Date.parse(a.desde) - Date.parse(b.desde))
       .map(h => ({ id: h.id, motivo: h.motivo, desde: isoMs(h.desde), hasta: h.hasta == null ? null : isoMs(h.hasta) }));
-    return { version: 3, activacionCoberturaDesde, interrupciones, zonaHoraria: 'Europe/Madrid', retornoMedidoDesde: desde == null ? null : dstr(desde), umbralMuestra: MIN, cohortes, campanas };
+    const out = { version: 3, activacionCoberturaDesde, interrupciones, zonaHoraria: 'Europe/Madrid', retornoMedidoDesde: desde == null ? null : dstr(desde), umbralMuestra: MIN, cohortes, campanas };
+    // AUR-030 (db/aur030): mismo objeto + `recursos`, ordenado por registros y nombre.
+    if (recursos) out.recursos = [...porRecurso.values()].sort((a, b) => b.registrosConfirmados - a.registrosConfirmados || cmpStr(a.recurso, b.recurso));
+    return out;
   }
   return { version: 2, zonaHoraria: 'Europe/Madrid', retornoMedidoDesde: desde == null ? null : dstr(desde), umbralMuestra: MIN, cohortes, campanas };
 }
