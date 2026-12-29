@@ -16,7 +16,7 @@
 | `cdde66eb` | Pruebas unitarias `scripts/herramientas/a15-simulador.test.mjs` (casos del §2 y bordes). |
 | `518c2ce0` | Corrección visual tras ver las capturas: el «%» ya no se separa de su cifra al saltar de línea y la ayuda del campo va en su propia línea. |
 | `f9bb0c13` | Prueba de navegador `scripts/mkt/a15-simulador.mjs`. |
-| (último commit) | Este informe y las capturas. |
+| `53260fd6` | Este informe y las capturas. |
 
 Cómo funciona, en claro:
 
@@ -88,7 +88,7 @@ node scripts/mkt/a15-simulador.mjs        # PW_CORE=/ruta/a/playwright-core si n
 ## 7. Marcha atrás
 
 ```bash
-git revert <hash-del-commit-del-informe> f9bb0c13 518c2ce0 cdde66eb f380a80d
+git revert 53260fd6 f9bb0c13 518c2ce0 cdde66eb f380a80d
 node scripts/herramientas/generar.mjs   # vuelve a generar la página sin el bloque
 ```
 
