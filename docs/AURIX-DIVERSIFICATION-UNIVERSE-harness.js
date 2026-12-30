@@ -40,7 +40,7 @@ ok('concOnInvestment compara con el peso sobre lo invertido', /Math\.abs\(conc\.
 ok('un solo predicado de liquidez también en el snapshot', /const _liq = \(typeof _aurixIsLiquidityAsset === 'function'\) \? _aurixIsLiquidityAsset\(a\)/.test(app) && /if \(a && !_liq && v > topInvUsd\)/.test(app));
 ok('pregunta y descubrimientos juzgan con el juicio único sobre lo invertido', (app.match(/_aurixTopConcentrated\(\{ topInvPct: c\.topWeightPctRaw \}\) === true/g) || []).length >= 2);
 ok('textos: «inversiones» y la base «de lo invertido / tu dinero invertido», nunca «posiciones» ni «diversificación efectiva»',
-  /intel_d_apparent:\s+\(pos, eff\) => `Tienes \$\{pos\} inversiones, pero tu dinero invertido/.test(app) && /intv5_eff_desc: \(n, eff\) => `Tienes \$\{n\} inversiones;[^`]*iguales\.`/.test(app)
+  /intel_d_apparent:\s+\(pos, eff\) => `Tienes \$\{pos\} inversiones, pero tu dinero invertido/.test(app) && /intv5_eff_desc: \(n, eff\) => `Tienes \$\{n\} inversiones;[^`]*del mismo peso\.`/.test(app)
   && /intel_d_conc_rising:\s+pct => `Tu mayor inversión ha pasado a pesar el \$\{pct\}\\u202f% de lo invertido/.test(app) && !/intv4_(f|w)_eff:[^\n]*diversificación efectiva/.test(app));
 
 // Memoria: el cambio de método no se anuncia como cambio en la cartera.
@@ -75,8 +75,22 @@ ok('el registro guardado sella el universo', /universeV: \(typeof _AURIX_DIV_UNI
 ok('REVIEW · Explora dice «de tu cartera» con la cifra sobre toda la cartera (topContributor.pct) y «tu mayor inversión»',
   /_intv4T\('intv15_qc_concentration', name, pct\(c\.topContributor\.pct\)\)/.test(app) && /_intv4T\('intv16_ans_conc_lead', name, _aurixPctLabel\(c\.topContributor\.pct\)\)/.test(app)
   && /intv16_ans_conc_lead: \(name, pct\) => `\$\{name\} concentra el \$\{pct\} de tu cartera, y es tu mayor inversión\.`/.test(app));
-ok('REVIEW · los descubrimientos que dicen «de lo invertido» exigen la cifra sobre lo invertido (cobertura completa)',
-  (app.match(/c\.coverage === _AURIX_AI_COVERAGE\.SUFFICIENT/g) || []).length >= 2);
+// REVIEW · comportamiento, no recuento: con el respaldo del snapshot (cobertura PARCIAL, cifra sobre el total) los
+// dos descubrimientos que dicen «de lo invertido» NO se publican; con cobertura completa, sí.
+{ const src = fnSrc('_aurixIntelDiscoveries');
+  const c = { Math, Number, Array, Object, _AURIX_AI_AVAIL: { AVAILABLE: 'available' }, _AURIX_AI_COVERAGE: { SUFFICIENT: 'sufficient', PARTIAL: 'partial' },
+    _AURIX_AI_DIM: { CONCENTRATION: 'conc', DIVERSIFICATION: 'div', LIQUIDITY: 'liq', EVOLUTION: 'evo' },
+    _AURIX_AI_LABEL: { DOMINANT_POSITION: 'dominant_position', CONCENTRATED: 'concentrated', BALANCED: 'balanced', SPREAD_LOPSIDED: 'lop', DECREASING: 'dec' },
+    _AURIX_AI_DOMINANT_PCT: 50, _AURIX_FACT_MATERIAL: { concentrationPct: 25 } };
+  vm.createContext(c); vm.runInContext(src + '\nthis.D = _aurixIntelDiscoveries;', c);
+  const model = (cov) => ({ diversification: { availability: 'none' }, evolution: { availability: 'none' }, liquidity: { availability: 'none' },
+    concentration: { availability: 'available', coverage: cov, semanticLabel: 'dominant_position', topWeightPct: 60, topWeightPctRaw: 60, topContributor: { name: 'X', pct: 60 } } });
+  const mem = { changesSinceLastObservation: [{ id: 'ai_concentration_top_position', kind: 'reading_changed', from: 'balanced', to: 'dominant_position' }] };
+  const ctx = { fields: { primary_goal: { value: 'preserve' } } };
+  const codes = (cov) => c.D(model(cov), mem, ctx).map(x => x.code);
+  ok('REVIEW · cobertura PARCIAL (cifra sobre el total): ni «concentración creciente» ni «objetivo frente a estructura»',
+    !codes('partial').includes('concentration_crossed_upward') && !codes('partial').includes('declared_goal_distant_from_observed_structure'), JSON.stringify(codes('partial')));
+  ok('REVIEW · cobertura completa (cifra sobre lo invertido): los dos se publican', codes('sufficient').includes('concentration_crossed_upward') && codes('sufficient').includes('declared_goal_distant_from_observed_structure'), JSON.stringify(codes('sufficient'))); }
 ok('REVIEW · etiqueta y materialidad del modelo con el valor exacto',
   /const w = Number\.isFinite\(out\.topWeightPctRaw\) \? out\.topWeightPctRaw : out\.topWeightPct;/.test(app) && /const material = \(Number\.isFinite\(c\.topWeightPctRaw\)/.test(app));
 

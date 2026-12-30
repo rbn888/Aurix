@@ -7160,7 +7160,7 @@ const T = {
     intv4_gap_position_fx_attribution: 'Aurix no guarda el tipo de cambio del día de la compra, así que no puede separar qué parte del resultado es divisa.',
     intv4_f_top1: (name, pct) => `${name} concentra el ${pct}\u202f% de tu cartera`,
     intv4_f_top3: pct => `Tus tres mayores posiciones suman el ${pct}\u202f%`,
-    intv4_f_eff: (n, eff) => `Tienes ${n} inversiones, pero por cómo está repartido tu dinero invertido equivalen a unas ${eff} iguales`,
+    intv4_f_eff: (n, eff) => `Tienes ${n} inversiones, pero por cómo está repartido tu dinero invertido equivalen a unas ${eff} del mismo peso`,
     // por qué importa (por raíz causal — una sola vez por historia)
     intv4_why_top_position: 'Cuanto más peso tiene una sola posición, más depende tu patrimonio de lo que le pase a ella.',
     intv4_why_effective_holdings: 'Contar posiciones no mide diversificación: lo que importa es cómo se reparte el peso entre ellas.',
@@ -7246,7 +7246,7 @@ const T = {
     // ── SPEC INT.05 · el módulo ESTRUCTURA que ocupa el hueco del radar ────────
     intv5_structure_title: 'Estructura',
     intv5_eff_label: 'Diversificación efectiva',
-    intv5_eff_desc: (n, eff) => `Tienes ${n} inversiones; por cómo está repartido tu dinero invertido equivalen a unas ${eff} iguales.`,
+    intv5_eff_desc: (n, eff) => `Tienes ${n} inversiones; por cómo está repartido tu dinero invertido equivalen a unas ${eff} del mismo peso.`,
     intv5_structure_pending: 'Aurix necesita poder valorar todas tus posiciones para medir tu diversificación efectiva.',
     // Etiquetas SIN artículo: las de `intv4_cat_*` llevan artículo porque se
     // interpolan en frases ("tu exposición a la cripto"), y como rótulo suelto de

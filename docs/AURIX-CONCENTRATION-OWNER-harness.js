@@ -76,7 +76,7 @@ ok('REVIEW · el respaldo del modelo (`_aurixAiConcentration`) usa el valor exac
 ok('REVIEW · la pregunta «¿es deliberada tu posición en X?» y el descubrimiento sólo si ESA inversión pesa ≥ umbral (nunca por una cuenta de efectivo)',
   (app.match(/_aurixTopConcentrated\(\{ topInvPct: c\.topWeightPctRaw \}\) === true/g) || []).length >= 2);   // reparto sobre lo invertido (30-12)
 ok('REVIEW · «concentración creciente» publica la cifra de la mayor inversión, no el máximo con la liquidez dentro',
-  /topWeightPct: c\.topWeightPct \}, evidence: \['top_position_weight'\], materiality: 0\.85/.test(app) && /c\.coverage === _AURIX_AI_COVERAGE\.SUFFICIENT/.test(app));   // 30-12: el modelo mide sobre lo invertido
+  /topWeightPct: c\.topWeightPct \}, evidence: \['top_position_weight'\], materiality: 0\.85/.test(app) && !/topWeightPct: c\.topContributor\.pct \}, evidence/.test(app));   // 30-12: cifra sobre lo invertido (comportamiento en DIVERSIFICATION-UNIVERSE)
 ok('REVIEW · «objetivo frente a estructura» sólo con una INVERSIÓN dominante y con su peso (nunca una cuenta de efectivo)',
   /c\.topWeightPctRaw >= _AURIX_AI_DOMINANT_PCT\) \{\s+add\(\{ id: 'disc_intent_vs_structure'/.test(app) && /values: \{ goal, topWeightPct: c\.topWeightPct \}/.test(app));
 ok('Salud no se llama «Equilibrada» con una posición ≥ umbral (se nombra como la banda media)',
