@@ -6723,7 +6723,7 @@ const T = {
     intv30_today_review: n => `Es un movimiento de precio: tu cantidad de ${n} no ha cambiado.`,
     intv30_drv_why: p => `Si las tres bajaran un 10\u202f% a la vez y lo demás no se moviera, tu cartera bajaría un ${p}.`,
     intv30_drv_review: 'Prueba otros escenarios en ¿Y si…?',
-    intv30_evo_why: (n, x, d, y, ago) => `${n} pesaba el ${x} de toda tu cartera el ${d}, frente al ${y} ${ago}.`,   // fechado: el extremo es la última observación, no «ahora»
+    intv30_evo_why: (n, x, d, y, d0) => `${n} pesaba el ${x} de toda tu cartera el ${d}, frente al ${y} el ${d0}.`,   // Marketing: fecha a los dos lados (nunca «hace N días»)
     intv30_evo_review: 'Mira si el cambio vino de tus operaciones o del precio.',
     intv30_ax_conc: 'Concentración: cuánto pesa tu mayor inversión en toda tu cartera, liquidez incluida.',
     intv30_ax_breadth: 'Amplitud: a cuántas categorías del mismo peso equivale tu reparto.',   // REVIEW: el eje publica categorías EFECTIVAS, no un conteo
@@ -10943,7 +10943,7 @@ const T = {
     intv30_today_review: n => `This is a price move: the amount of ${n} you hold hasn't changed.`,
     intv30_drv_why: p => `If all three fell 10% at once and nothing else moved, your portfolio would fall ${p}.`,
     intv30_drv_review: 'Try other scenarios in What if…?',
-    intv30_evo_why: (n, x, d, y, ago) => `${n} was ${x} of your whole portfolio on ${d}, versus ${y} ${ago}.`,
+    intv30_evo_why: (n, x, d, y, d0) => `${n} was ${x} of your whole portfolio on ${d}, versus ${y} on ${d0}.`,
     intv30_evo_review: 'See whether the change came from your trades or from prices.',
     intv30_ax_conc: 'Concentration: how much your largest investment weighs in your whole portfolio, cash included.',
     intv30_ax_breadth: 'Breadth: how many equally weighted categories your spread amounts to.',
@@ -78677,9 +78677,8 @@ function _intv30EvoTopHtml(win, tsA, tsB) {
     const pa = wa.pos.find(p => p.id === tb.id);
     const x = tb.v / wb.tot * 100, y = pa ? pa.v / wa.tot * 100 : 0;
     if (!Number.isFinite(x) || !Number.isFinite(y)) return '';
-    const ago = (typeof _intv17Ago === 'function') ? _intv17Ago(win, tsA) : '';
-    if (!ago) return '';
-    return _intv30Lines('is-evo', _intv4T('intv30_evo_why', _intv21Name(tb.a), _intv21Pct(x, 1), _intccDate(tsB), _intv21Pct(y, 1), ago), _intv4T('intv30_evo_review'));
+    // Mismo redondeo que las cifras de la tarjeta (un decimal) y fecha a los dos lados.
+    return _intv30Lines('is-evo', _intv4T('intv30_evo_why', _intv21Name(tb.a), _intv21Pct(x, 1), _intccDate(tsB), _intv21Pct(y, 1), _intccDate(tsA)), _intv4T('intv30_evo_review'));
   } catch (_) { return ''; }
 }
 function _intv30TitleTop3(title) {
