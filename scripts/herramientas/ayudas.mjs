@@ -20,6 +20,8 @@ const porPagina = {
     'Peso objetivo de A': 'El peso que tú quieres para la primera posición. Aurix no te dice cuál elegir.',
     'Aportación disponible': 'El dinero nuevo que vas a invertir. Solo se usa en el modo «Solo aportar».'
   },
+  // A23 · herramientas nuevas y pensión 2027.
+  'pension-jubilacion-2026': {'Año en que te jubilas': 'El año en que se reconoce tu pensión. En 2027 hacen falta 37 años cotizados para el 100 % y el límite es de 3.481 € al mes.'},
   // A08-04 · la referencia de tasas de Perú junto al campo, no sólo en las fuentes.
   'interes-deposito-a-plazo': {'TEA o TREA de la oferta': 'La tasa anual que te ofrece la entidad. Puedes consultar y comparar la TREA de cada entidad en «Compara y elige» de la SBS del Perú.'}
 };
