@@ -100494,11 +100494,10 @@ function _aurixRepartoChip(h2) {
     if (!label || t('intel_h_v_' + k) !== label) continue;
     // REVIEW (cierre) · en Aurix «concentración» ya tiene dueño: la mayor posición frente al umbral certificado
     // (`_AURIX_FACT_MATERIAL.concentrationPct`). Las bandas ≥ 60 admiten una posición por encima (38 % + cola
-    // larga ⇒ anillo 60), así que con la mayor inversión en el umbral o por encima —o sin el dato— las bandas
-    // media y altas dicen «Concentración alta», lo mismo que la etiqueta «Concentración elevada» de Salud en
-    // Intelligence (mismo `topInvPct`, mismo umbral, mismo universo). Mapeo de PRESENTACIÓN con el umbral
-    // existente: ninguna banda ni peso cambia. Seguro en esta dirección: el peso sobre lo invertido es ≥ que sobre
-    // el total.
+    // larga ⇒ anillo 60). Con la mayor inversión en el umbral o por encima, la banda media dice «Concentración
+    // alta», como la etiqueta «Concentración elevada» de Salud (mismo `topInvPct`, umbral y universo). Mapeo de
+    // PRESENTACIÓN con el umbral existente: ninguna banda ni peso cambia. Seguro en esta dirección: el peso sobre
+    // lo invertido es ≥ que sobre el total.
     // 5.ª pasada: en las bandas ≥ 60 la Salud de Intelligence dice «repartidas, sin una posición dominante» —ahí
     // «alta» sobreafirmaría—, así que con esa posición se nombra la AMPLITUD («Reparto amplio»), que no contradice
     // ni a Salud ni a una etiqueta «Concentración elevada». Sin el dato nunca se afirma «alta».
