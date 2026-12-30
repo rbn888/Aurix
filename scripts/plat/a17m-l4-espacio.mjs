@@ -165,6 +165,20 @@ for (const eng of ENGINES) for (const L of LANGS) {
         await page.waitForTimeout(300);
         const back = await page.evaluate(() => ((document.querySelector('.wsh-mse2-card[data-wsmse-cap="budget"] .wsh-mse2-kpi') || {}).innerText || '').replace(/\s+/g, ' '));
         ok(tag, 'privacidad · al mostrar de nuevo vuelve la cifra', /830/.test(back), back);
+        // ── Las nueve AL ABRIR (escritorio): lo que no cabe en la tarjeta está en el primer bloque ──
+        if (spec === '1440') {
+          const opened = {};
+          for (const cap of ['budget', 'receivables', 'realestate', 'compound', 'loan', 'goals']) {
+            opened[cap] = await page.evaluate(cap => { try { const d = (_wsCapDocs(cap) || [])[0]; _wsCapOpenDoc(cap, d ? d.id : _WS_NEW_DOC, 'space'); } catch (e) { return 'error: ' + e.message; } return ''; }, cap);
+            await page.waitForTimeout(450);
+            opened[cap] = (opened[cap] || '') + await page.evaluate(() => (document.getElementById('aurixWorkspace') || {}).innerText.replace(/\s+/g, ' ').slice(0, 900));
+            await shot(page, tag, 'al-abrir-' + cap);
+            await page.evaluate(() => { _wsToolActive = null; _wsTab = 'space'; _wshView = 'home'; _wshRepaintHome(); }); await page.waitForTimeout(250);
+          }
+          Object.entries(opened).forEach(([c, x]) => note(tag, 'nueve · al abrir ' + c, x));
+          ok(tag, 'nueve · al abrir Interés compuesto: aportado y crecimiento por separado', /(Aportado|Aportaciones|Contributed|Contributions)/i.test(opened.compound) && /(Crecimiento|Intereses|Rendimiento|Growth|Interest|Returns)/i.test(opened.compound), opened.compound.slice(0, 300));
+          ok(tag, 'nueve · al abrir Préstamos: intereses separados del total pagado', /(Intereses|Interest)/i.test(opened.loan) && /(Total devuelto|Total repaid|Total paid)/i.test(opened.loan), opened.loan.slice(0, 300));
+        }
 
       }
       // ── P10 · menú ⋯ con un documento ────────────────────────────────────
