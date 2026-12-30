@@ -18,8 +18,8 @@ const ok = (n, c, x) => { if (c) { pass++; console.log('  ✓ ' + n); } else { f
 const { s, url } = await serve(); const b = await ENGINE.launch();
 console.log(`A17M · P01 — Escenarios y «Ocultar cantidades» (${ENGINE.name()}, ${LANG})\n`);
 
-async function scenario({ priv, legacySeed = false, w = 390 }) {
-  const { ctx, p, errs, ev } = await page(b, url, { w, lang: LANG, premium: true });
+async function scenario({ priv, legacySeed = false, w = 390, premium = true }) {
+  const { ctx, p, errs, ev } = await page(b, url, { w, lang: LANG, premium });
   // Precios del fixture fijos y valoración completa: así existe un total que se podría filtrar.
   await ev(`(function(){ try{ lastRefreshAt = Date.now(); }catch(_){}
     ${legacySeed ? `try{ localStorage.setItem(_WSB_PARAMS_KEY, JSON.stringify({ currency: String(baseCurrency).toUpperCase(), baseManual: String(Math.round(investableValueBase()*100)/100), baseFrom: 'portfolio', baseFromAt: Date.now() - 86400000 })); }catch(_){}` : `try{ localStorage.removeItem(_WSB_PARAMS_KEY); }catch(_){}`}
@@ -168,6 +168,37 @@ for (const priv of [false, true]) {
   await ev(`(function(){ switchTab('workspace'); _wsOpenTool('compound'); })()`); await p.waitForTimeout(400);
   const chip = await ev(`(function(){ var b = document.querySelector('[data-wsx-mine]'); return b ? b.innerHTML : null; })()`);
   ok('Interés compuesto: el atajo «Usar mi cartera» no lleva la marca ✓ antes de usarse', !!chip && chip.indexOf(CHECK) < 0, String(chip).slice(0, 160));
+  await ctx.close();
+}
+// 9 · Cierre §2 — Free y el paso Premium → Free con el simulador abierto. Con el ojo cerrado se busca la cifra
+// en TODO el documento (el Panel también va enmascarado): texto, valores de campos y atributos.
+const DUMP_DOC = `(function(){ var parts = [document.body.innerText];
+  document.querySelectorAll('input,textarea').forEach(function(i){ parts.push('value=' + i.value); });
+  document.querySelectorAll('*').forEach(function(e){ for (var k = 0; k < e.attributes.length; k++) { var a = e.attributes[k]; if (/^(aria-|title|alt|data-|value)/.test(a.name)) parts.push(a.name + '=' + a.value); } });
+  return parts.join('\\n'); })()`;
+{
+  const { ctx, p, ev, errs, total } = await scenario({ priv: true, premium: false });
+  const doc = await ev(DUMP_DOC);
+  const h = needles(total.v).filter(n => doc.includes(n));
+  ok('Free + ojo cerrado: Escenarios no deja la cifra del Panel en ningún sitio del documento', !h.length, h.join(' | '));
+  ok('Free: sin errores de consola', !errs.length, errs.slice(0, 2).join(' | '));
+  void p;
+  await ctx.close();
+}
+{
+  const { ctx, p, ev, total } = await scenario({ priv: false, premium: true });
+  await ev(`(function(){ var b = document.querySelector('[data-wsb-use-mine]'); if (b) b.click(); })()`); await p.waitForTimeout(250);
+  await ev(`aurixTogglePrivate()`); await p.waitForTimeout(200);
+  await ev(`(function(){ var f = Object.create(null); _AURIX_ENT_CANON.forEach(function(k){ f[k] = false; });
+    _aurixEnt = { loaded: true, loading: false, error: null, plan: 'free', status: 'none', source: 'default', validUntil: null, features: f, sources: Object.create(null), fetchedAt: Date.now() };
+    try { _aurixEntApplyToUi(f); } catch (_) {} try { document.dispatchEvent(new CustomEvent('aurix:entitlements-changed')); } catch (_) {} })()`);
+  await p.waitForTimeout(800);
+  const doc = await ev(DUMP_DOC);
+  const h = needles(total.v).filter(n => doc.includes(n));
+  ok('Premium → Free con Escenarios abierto y el ojo cerrado: la cifra no aparece en el documento', !h.length, h.join(' | '));
+  await ev(`(function(){ try { history.back(); } catch (_) {} })()`); await p.waitForTimeout(600);
+  const doc2 = await ev(DUMP_DOC).catch(() => '');
+  ok('y tras Atrás tampoco', !needles(total.v).some(n => doc2.includes(n)));
   await ctx.close();
 }
 await b.close(); s.close();
