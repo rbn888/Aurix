@@ -22,7 +22,10 @@ function run(params, editId) {
 // A17M · P01 — una comparación nueva ya no nace con el saldo propio: sólo «Usar mi patrimonio» lo pone.
 ok('comparación nueva: nace SIN el saldo propio (A17M P01)', run({ currency: 'EUR' }).baseManual === undefined);
 ok('con «Ocultar cantidades» no se pone al día ni una base tomada del Panel', run({ currency: 'EUR', baseManual: '1234', baseFrom: 'portfolio', baseFromAt: 1796000000000, __priv: true }).baseManual === '1234');
-ok('base TOMADA del Panel hace días: se pone al día', (s => s.baseManual === '27600' && s.baseFromAt === 1800000000000)(run({ currency: 'EUR', baseManual: '1234', baseFrom: 'portfolio', baseFromAt: 1796000000000 })));
+// A17M · revisión financiera 2 — sólo se pone al día una base que el USUARIO tomó con «Usar mi patrimonio»
+// (`baseFromUser`). La que precargó una versión anterior sin ningún acto suyo ya no entra ni se actualiza.
+ok('base TOMADA por el usuario hace días: se pone al día con el total de hoy', (s => s.baseManual === '27600' && s.baseFromAt === 1800000000000 && s.baseFromUser === true)(run({ currency: 'EUR', baseManual: '1234', baseFrom: 'portfolio', baseFromAt: 1796000000000, baseFromUser: true })));
+ok('base PRECARGADA por una versión anterior (sin acto del usuario): no se pone al día', (s => s.baseManual === '1234' && s.baseFromAt === 1796000000000)(run({ currency: 'EUR', baseManual: '1234', baseFrom: 'portfolio', baseFromAt: 1796000000000 })));
 ok('base que escribió el usuario: intacta', run({ currency: 'EUR', baseManual: '5000', baseFrom: null }).baseManual === '5000');
 ok('documento guardado abierto: intacto', run({ currency: 'EUR', baseManual: '1234', baseFrom: 'portfolio', baseFromAt: 1 }, 'doc1').baseManual === '1234');
 ok('base importada: intacta', run({ currency: 'EUR', baseMode: 'imported', baseManual: '1' }).baseManual === '1');

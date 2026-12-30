@@ -49,6 +49,8 @@ function world() {
     constSrc('_AURIX_MKT_DS'), fnSrc('_aurixMktDataState'),
     between('const _MKT_HISTORY_RANGE_MAP', 'function _mktHistoryAdaptersReady'),
     fnSrc('_mktHistoryAdaptersReady'), fnSrc('_mktHistoryFetchOne'), fnSrc('_mktHistoryFetchVisible'),
+    // A17M — la época de cuenta (purga al cambiar de usuario) y la métrica apagada; aquí, una sola cuenta.
+    'let _aurixMktAccountEpoch = 0; function _aurixMktMetricsMark() {}',
     // El pintado real toca el DOM; aquí se registra QUÉ se pintaría y con qué generación.
     'function _mktHistoryApplyToRow(item, range, entry, gen) { if (gen !== _marketHistoryGen) return; __applied.push([item.symbol, gen, entry.series.length]); }',
     'this.api = { visible: _mktHistoryFetchVisible, cache: _marketHistoryCache, queue: _marketHistoryQueue, inflight: (typeof _mktHistoryInflight !== "undefined" ? _mktHistoryInflight : new Set()), gen: () => _marketHistoryGen };',
