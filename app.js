@@ -46093,12 +46093,15 @@ function _aurixAiConcentration(snap, div, top3Pct) {
     semanticLabel: _AURIX_AI_LABEL.INSUFFICIENT_EVIDENCE, dominant: null, topContributor: null };
   const fromDiv = !!(div && div.status === _AURIX_FACT_STATUS.AVAILABLE && Number.isFinite(div.topWeightPct));
   const fromSnap = !!(snap && snap.topInvestedAsset && Number.isFinite(Number(snap.topInvestedAsset.pctTotal)));
+  // Juicio único: el valor EXACTO (el mismo con el que dispara `top_position_weight`); el redondeado, sólo de respaldo.
+  const snapTopPct = (snap && snap.topInvestedAsset)
+    ? (Number.isFinite(snap.topInvestedAsset.pctRaw) ? snap.topInvestedAsset.pctRaw : Number(snap.topInvestedAsset.pctTotal)) : NaN;
   if (!fromDiv && !fromSnap) { out.reason = (div && div.reason) || 'no_positions'; return out; }
   // `_aurixEffectiveDiversification` es la fuente preferente: su denominador es
   // explícito (valor invertible) y falla cerrado si una posición no se puede
   // valorar, así que un top-weight suyo nunca sale de un total parcial.
   out.topWeightPct = fromDiv ? _aurixAiNum(div.topWeightPct)
-                             : _aurixAiNum(Number(snap.topInvestedAsset.pctTotal));
+                             : _aurixAiNum(snapTopPct);
   out.positions = fromDiv ? _aurixAiNum(div.positions) : _aurixAiNum(Number(snap && snap.assetCount));
   out.top3Pct = _aurixAiNum(top3Pct);
   out.availability = _AURIX_AI_AVAIL.AVAILABLE;
@@ -46112,7 +46115,7 @@ function _aurixAiConcentration(snap, div, top3Pct) {
   if (snap && snap.topInvestedAsset) {
     out.topContributor = { name: snap.topInvestedAsset.name || null,
       type: snap.topInvestedAsset.type || null,
-      pct: _aurixAiNum(Number(snap.topInvestedAsset.pctTotal)) };
+      pct: _aurixAiNum(snapTopPct) };
   }
   return out;
 }
@@ -47673,7 +47676,9 @@ function _aurixIntelDiscoveries(model, memory, ctx) {
   const conc = (memory.changesSinceLastObservation || []).find(x => x.id === 'ai_concentration_top_position'
     && x.kind === 'reading_changed');
   if (conc && (conc.to === _AURIX_AI_LABEL.DOMINANT_POSITION || conc.to === _AURIX_AI_LABEL.CONCENTRATED)
-      && conc.from === _AURIX_AI_LABEL.BALANCED) {
+      && conc.from === _AURIX_AI_LABEL.BALANCED
+      // Juicio único · sólo si la mayor INVERSIÓN cruza el umbral (no una cuenta de efectivo).
+      && c.topContributor && Number.isFinite(c.topContributor.pct) && c.topContributor.pct >= _AURIX_FACT_MATERIAL.concentrationPct) {
     add({ id: 'disc_concentration_rising', dimension: _AURIX_AI_DIM.CONCENTRATION,
       code: 'concentration_crossed_upward', values: { from: conc.from, to: conc.to,
         topWeightPct: c.topWeightPct }, evidence: ['top_position_weight'], materiality: 0.85 });
@@ -47782,7 +47787,11 @@ function _aurixIntelQuestions(model, ctx, limit, policy) {
   if (!known.concentration_intent && c.availability === _AURIX_AI_AVAIL.AVAILABLE
       && (c.semanticLabel === _AURIX_AI_LABEL.DOMINANT_POSITION
        || c.semanticLabel === _AURIX_AI_LABEL.CONCENTRATED)
-      && c.topContributor && c.topContributor.name) {
+      && c.topContributor && c.topContributor.name
+      // Juicio único · se pregunta por una INVERSIÓN concreta sólo si ESA pesa ≥ umbral (el hecho que la dispara).
+      // El nivel del modelo puede venir de una cuenta de efectivo (su denominador incluye la liquidez) y entonces
+      // se preguntaba «¿Tu posición en Bitcoin…?» por un Bitcoin del 10 %.
+      && Number.isFinite(c.topContributor.pct) && c.topContributor.pct >= _AURIX_FACT_MATERIAL.concentrationPct) {
     q.push({ id: 'q_concentration_intent', field: 'concentration_intent',
       trigger: 'top_position_weight',
       subject: (c.topContributor && c.topContributor.name) || null,

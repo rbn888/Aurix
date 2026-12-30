@@ -54,6 +54,10 @@ ok('REVIEW · nombre y cifra de toda la cartera se leen de Factores (`_intv6Inve
   /_intv6InvestedDrivers\(\) : null; it = d && d\.items && d\.items\[0\]/.test(fnSrc('_intccHealthReading') || '') && /const pInv = dec \? _intv21Pct\(Number\(score\.topInvPct\), 1\)/.test(fnSrc('_intccHealthReading') || ''));
 ok('REVIEW · con la palabra rebajada el tono la sigue (nunca «Mejorable» en verde)',
   /\(h\.state === 'weight_spread' && _aurixTopConcentrated\(\{ topInvPct: h\.topInvPct \}\) === true\) \? 'amber' : scoreTone\(h\.ring\)/.test(app));
+ok('REVIEW · el respaldo del modelo (`_aurixAiConcentration`) usa el valor exacto en nivel y contribuidor',
+  /out\.topWeightPct = fromDiv \? _aurixAiNum\(div\.topWeightPct\)\s+: _aurixAiNum\(snapTopPct\);/.test(app) && /pct: _aurixAiNum\(snapTopPct\) \};/.test(app));
+ok('REVIEW · la pregunta «¿es deliberada tu posición en X?» y el descubrimiento sólo si ESA inversión pesa ≥ umbral (nunca por una cuenta de efectivo)',
+  (app.match(/c\.topContributor\.pct >= _AURIX_FACT_MATERIAL\.concentrationPct/g) || []).length >= 2);
 ok('Salud no se llama «Equilibrada» con una posición ≥ umbral (se nombra como la banda media)',
   /h\.state === 'weight_spread' && _aurixTopConcentrated\(\{ topInvPct: h\.topInvPct \}\) === true\) \? 'intel_h_v_stable'/.test(app));
 ok('sin umbral nuevo: el owner usa `_AURIX_FACT_MATERIAL.concentrationPct` (respaldo 25, el que ya tenía Salud)', !!own && /_AURIX_FACT_MATERIAL\.concentrationPct/.test(own) && (own.match(/\b\d{2}\b/g) || []).every(n => n === '25'));

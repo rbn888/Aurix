@@ -1087,8 +1087,9 @@ console.log('\n§9 · preguntas contextuales');
     return run('_aurixIntelQuestions(' + JSON.stringify(model) + ',' + JSON.stringify(ctx || { fields: {} })
       + ', 4, ' + JSON.stringify(pol || { now: NOW2 }) + ')', c); };
   const M = (o) => Object.assign({
+    // Juicio único (30-12): la pregunta exige el peso de ESA inversión como evidencia (el modelo real lo trae).
     concentration: { availability: 'available', semanticLabel: 'dominant_position',
-      topContributor: { name: 'Bitcoin' } },
+      topContributor: { name: 'Bitcoin', pct: 60 } },
     liquidity: { availability: 'available', cashPct: 12, changePp: null, semanticLabel: 'stable' },
     diversification: { availability: 'available' },
     structure: { availability: 'available' },
