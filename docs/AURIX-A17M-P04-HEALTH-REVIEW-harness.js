@@ -24,7 +24,7 @@ ok('una sola unidad: el nombre accesible del anillo dice «de 100», como el «/
 
 // Panel: la palabra del reparto, del MISMO owner y la MISMA banda que Intelligence.
 const DICT = { es: { intel_h_v_weak: 'Débil', intel_h_v_watch: 'A vigilar', intel_h_v_stable: 'Mejorable', intel_h_v_balanced: 'Equilibrada', intel_h_v_solid: 'Sólida', intel_h_v_excellent: 'Excelente',
-  rep_v_weak: 'Reparto muy concentrado', rep_v_watch: 'Reparto concentrado', rep_v_stable: 'Reparto mejorable', rep_v_balanced: 'Reparto equilibrado', rep_v_solid: 'Reparto sólido', rep_v_excellent: 'Reparto excelente' } };
+  rep_v_weak: 'Reparto muy concentrado', rep_v_watch: 'Reparto concentrado', rep_v_stable: 'Reparto algo concentrado', rep_v_balanced: 'Reparto poco concentrado', rep_v_solid: 'Reparto muy poco concentrado', rep_v_excellent: 'Reparto muy poco concentrado' } };
 let chip = null;
 try {
   const c = { String, Object, lang: 'es', t: k => DICT.es[k] };
@@ -32,20 +32,34 @@ try {
   vm.runInContext(fnSrc('_aurixRepartoChip') + '\nthis.C = _aurixRepartoChip;', c);
   chip = c.C;
 } catch (e) { chip = null; }
-ok('Panel: «Mejorable» ⇒ «Reparto mejorable» (texto de Marketing)', !!chip && chip({ label: 'Mejorable' }) === 'Reparto mejorable');
+// RE-DECIDIDO (cierre 17M, 30-12, orden de Rubén): el índice mide SÓLO concentración (un eje: dispersión de
+// pesos), así que el Panel la nombra por nivel, de «muy concentrado» a «muy poco concentrado», sin juicios.
+ok('Panel: «Mejorable» (banda 40–60) ⇒ «Reparto algo concentrado»', !!chip && chip({ label: 'Mejorable' }) === 'Reparto algo concentrado');
 ok('Panel: cada palabra del vocabulario canónico tiene su forma «Reparto …», en masculino',
-  !!chip && chip({ label: 'Equilibrada' }) === 'Reparto equilibrado' && chip({ label: 'Sólida' }) === 'Reparto sólido' && chip({ label: 'Débil' }) === 'Reparto muy concentrado');
+  !!chip && chip({ label: 'Equilibrada' }) === 'Reparto poco concentrado' && chip({ label: 'Sólida' }) === 'Reparto muy poco concentrado' && chip({ label: 'Débil' }) === 'Reparto muy concentrado');
 ok('Panel: un hecho que ya es una frase («Dos inversiones», «Todo en liquidez») va solo, sin prefijo', !!chip && chip({ label: 'Dos inversiones' }) === 'Dos inversiones');
 ok('el chip del Panel usa ese owner (y sigue leyendo `_intccHealthScore`)',
   /\? _aurixRepartoChip\(h2\)/.test(app) && /h2 = \(typeof _intccHealthScore === 'function'\) \? _intccHealthScore\(snap\) : null;/.test(app));
 ok('ES y EN declaran las seis formas', ['weak', 'watch', 'stable', 'balanced', 'solid', 'excellent'].every(k => (app.match(new RegExp('rep_v_' + k + ':', 'g')) || []).length === 2)
-  && /rep_v_stable:\s+'Breakdown could improve'/.test(app));
+  && /rep_v_stable:\s+'Somewhat concentrated breakdown'/.test(app));
 // Marketing, 30-12: las dos bandas bajas dicen la CONCENTRACIÓN, no «débil» ni «a vigilar». Sólo cambia el
 // texto: umbrales, puntuación y la palabra de Salud del motor (intel_h_v_*) no se tocan.
 ok('Marketing 30-12 · «Reparto muy concentrado» y «Reparto concentrado» (ES/EN)',
   /rep_v_weak:\s+'Reparto muy concentrado'/.test(app) && /rep_v_watch:\s+'Reparto concentrado'/.test(app)
   && /rep_v_weak:\s+'Very concentrated breakdown'/.test(app) && /rep_v_watch:\s+'Concentrated breakdown'/.test(app)
   && !/'Reparto débil'|'Reparto a vigilar'|'Breakdown is weak'|'Breakdown worth watching'/.test(app));
+
+// Cierre 17M · ninguna forma del Panel juzga («mejorable», «equilibrado», «sólido», «excelente»): todas dicen nivel.
+ok('cierre · las seis formas ES/EN describen concentración, sin juicios',
+  ['weak', 'watch', 'stable', 'balanced', 'solid', 'excellent'].every(k => new RegExp("rep_v_" + k + ":\\s+'Reparto [^']*concentrado'").test(app) && new RegExp("rep_v_" + k + ":\\s+'[^']*[Cc]oncentrated breakdown'").test(app))
+  && !/rep_v_\w+:\s+'Reparto (mejorable|equilibrado|sólido|excelente)'/.test(app));
+// …y el dato que determina el nivel se dice al lado (título y lector): nº de posiciones y a cuántas iguales
+// equivale su peso (las mismas cifras que la card de Salud), o «todo en una sola inversión».
+ok('cierre · el chip explica el dato que lo determina (intv5_eff_desc / rep_why_one), en título y lector',
+  /function _aurixRepartoWhy\(h2\)/.test(app) && /_intv4T\('intv5_eff_desc', n, _intv4Num\(e, 1\)\)/.test(app) && /t\('rep_why_one'\)/.test(app)
+  && /msgEl\.title = why \? state \+ ' · ' \+ why : state;/.test(app) && /id="aurixSignalWhy"/.test(require('fs').readFileSync(require('path').join(root, 'index.html'), 'utf8')));
+ok('cierre · sólo texto: la puntuación expone positions/effectiveN del MISMO run, sin bandas ni pesos nuevos',
+  /positions: Number\.isFinite\(h\.positions\) \? h\.positions : null,/.test(app) && /out\.state = out\.ring < _AURIX_INTEL_HEALTH_BANDS\.few \? 'weight_in_few'/.test(app));
 
 console.log('\n' + (fail ? '✗ FAIL' : '✓ PASS') + '  ' + pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);

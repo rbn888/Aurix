@@ -9428,10 +9428,11 @@ const T = {
     // 17M · P04 — el chip del Panel habla del REPARTO (texto de Marketing: «Reparto mejorable»).
     rep_v_weak:                  'Reparto muy concentrado',   // 17M · Marketing, 30-12
     rep_v_watch:                 'Reparto concentrado',
-    rep_v_stable:                'Reparto mejorable',
-    rep_v_balanced:              'Reparto equilibrado',
-    rep_v_solid:                 'Reparto sólido',
-    rep_v_excellent:             'Reparto excelente',
+    rep_v_stable:                'Reparto algo concentrado',   // 17M · cierre: mide SÓLO concentración ⇒ niveles descriptivos
+    rep_v_balanced:              'Reparto poco concentrado',
+    rep_v_solid:                 'Reparto muy poco concentrado',
+    rep_v_excellent:             'Reparto muy poco concentrado',
+    rep_why_one:                 'Todo tu peso está en una sola inversión.',
     teaserHealthSolid:           'Salud sólida',
     teaserHealthModerate:        'Riesgo moderado',
     teaserHealthElevated:        'Riesgo elevado',
@@ -13182,10 +13183,11 @@ const T = {
     teaserHealthState:           l => `Health: ${l}`,
     rep_v_weak:                  'Very concentrated breakdown',   // 17M · Marketing, 30-12
     rep_v_watch:                 'Concentrated breakdown',
-    rep_v_stable:                'Breakdown could improve',
-    rep_v_balanced:              'Balanced breakdown',
-    rep_v_solid:                 'Solid breakdown',
-    rep_v_excellent:             'Excellent breakdown',
+    rep_v_stable:                'Somewhat concentrated breakdown',   // 17M · cierre
+    rep_v_balanced:              'Slightly concentrated breakdown',
+    rep_v_solid:                 'Very slightly concentrated breakdown',
+    rep_v_excellent:             'Very slightly concentrated breakdown',
+    rep_why_one:                 'All your weight is in a single investment.',
     teaserHealthSolid:           'Solid health',
     teaserHealthModerate:        'Moderate risk',
     teaserHealthElevated:        'Elevated risk',
@@ -73983,6 +73985,8 @@ function _intccHealthScore(snap, drivers, intel) {   // eslint-disable-line no-u
     // SALUD V3 · con un fondo/ETF entre «una» o «pocas» inversiones no hay juicio: tono neutro.
     tone:    (h.ringPublishable && Number.isFinite(h.ring) && TONED_STATES.includes(h.state) && !h.fundLimited) ? scoreTone(h.ring) : 'neutral',
     fundLimited: !!h.fundLimited,
+    positions: Number.isFinite(h.positions) ? h.positions : null,   // 17M · cierre: el dato que explica el nivel del Panel
+    effectiveN: Number.isFinite(h.effectiveN) ? h.effectiveN : null,
     concOnInvestment: h.concOnInvestment !== false,
     topInvPct: Number.isFinite(h.topInvPct) ? h.topInvPct : null,
     liquidityW: Number.isFinite(h.liquidityW) ? h.liquidityW : null,
@@ -100444,15 +100448,26 @@ function _aurixEmptyGuideSync() {
 }
 
 let _aurixSignalWaitArmed = false;
-// 17M · P04 — la palabra de Salud (misma banda, mismo owner que Intelligence) dicha como REPARTO, que es lo
-// que mide: «Mejorable» ⇒ «Reparto mejorable». Un estado que ya es un hecho completo («Dos inversiones»,
-// «Todo en liquidez») va solo, sin prefijo. Sólo cambia el texto: ninguna banda ni umbral.
+// 17M · P04 + cierre (30-12) — la banda de Salud (mismo owner que Intelligence) dicha como lo que MIDE: el
+// índice es UN eje, la dispersión de pesos (log del nº efectivo de posiciones, bandas 40/60), así que el Panel
+// la nombra por NIVEL DE CONCENTRACIÓN, de «muy concentrado» a «muy poco concentrado», sin juicios como
+// «excelente». Un estado que ya es un hecho completo («Dos inversiones», «Todo en liquidez») va solo. Sólo
+// cambia el texto: ninguna banda, peso ni umbral. El dato que lo determina lo da `_aurixRepartoWhy`.
 function _aurixRepartoChip(h2) {
   const label = String((h2 && h2.label) || '');
   for (const k of ['weak', 'watch', 'stable', 'balanced', 'solid', 'excellent']) {
     if (label && t('intel_h_v_' + k) === label) return t('rep_v_' + k);
   }
   return label;
+}
+// El dato que determina el nivel: cuántas posiciones y a cuántas iguales equivale su reparto (las MISMAS
+// cifras que la card de Salud en Intelligence, `intv5_eff_desc`). Vacío si no hay nivel que explicar.
+function _aurixRepartoWhy(h2) {
+  if (!h2 || _aurixRepartoChip(h2) === String(h2.label || '')) return '';
+  if (h2.band === 'single_position') return t('rep_why_one');
+  const n = Number(h2.positions), e = Number(h2.effectiveN);
+  if (!(n >= 3) || !Number.isFinite(e)) return '';
+  try { return _intv4T('intv5_eff_desc', n, _intv4Num(e, 1)); } catch (_) { return ''; }
 }
 function renderAurixSignal() {
   const sec = document.getElementById('aurixSignal');
@@ -100541,7 +100556,10 @@ function renderAurixSignal() {
     }
   } else {
     sec.removeAttribute('aria-busy');
-    if (msgEl) { msgEl.textContent = state; msgEl.title = state; }
+    // 17M · cierre — el nivel y, al lado (título y lector), el dato que lo determina.
+    const why = _aurixRepartoWhy(h2);
+    if (msgEl) { msgEl.textContent = state; msgEl.title = why ? state + ' · ' + why : state; }
+    const whyEl = document.getElementById('aurixSignalWhy'); if (whyEl) whyEl.textContent = why ? ' · ' + why : '';
     // Sólo una Salud REAL (con precios asentados y una banda publicable) se guarda como última publicada.
     const _pricesOk = typeof _aurixPricesReady !== 'boolean' || _aurixPricesReady;
     if (_pricesOk && _lkgUid && h2 && h2.band !== 'empty' && h2.band !== 'no_positions' && h2.label) {
