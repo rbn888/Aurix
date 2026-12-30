@@ -1,6 +1,7 @@
 import {mkdirSync, readFileSync, writeFileSync, existsSync, rmSync} from 'node:fs';
 import {dirname, join} from 'node:path';
 import {fileURLToPath} from 'node:url';
+import {orientaHtml} from './orienta.mjs';   // noche 30-12 · paquete B (Marketing)
 import comunes from './patrimonio.mjs';
 import guias from './guias.mjs';
 import educacion from './educacion.mjs';
@@ -621,7 +622,7 @@ function listado(lista, pais) {
     return '<section id="'+clave+'" data-listado><h2>'+nombre+'</h2>'+tarjetas(recursos, true)+'</section>';
   });
   const franja = pais ? '' : '<aside class="hub-aurix"><p><strong>Estas calculadoras son gratis y funcionan sin cuenta.</strong> Si quieres ver tus números reales, Aurix junta toda tu cartera en un sitio y te dice de qué depende.</p><a class="cta-btn" href="'+irA('hub')+'">Crear cuenta gratis <span aria-hidden="true">→</span></a></aside>';
-  const cuerpo = buscador+franja.replace('<aside ','<aside data-sin-busqueda ')+(pais?'':porTarea().replace('<nav ','<nav data-sin-busqueda '))+'<nav data-sin-busqueda aria-label="Recursos por país"><h2>Explorar por país</h2><div class="filter">'+(pais?enlace(hub,'Todos los países'):'')+navegacion+'</div></nav>'+
+  const cuerpo = buscador+(pais ? '' : orientaHtml({variante: 'a'})) + franja.replace('<aside ','<aside data-sin-busqueda ')+(pais?'':porTarea().replace('<nav ','<nav data-sin-busqueda '))+'<nav data-sin-busqueda aria-label="Recursos por país"><h2>Explorar por país</h2><div class="filter">'+(pais?enlace(hub,'Todos los países'):'')+navegacion+'</div></nav>'+
     '<nav aria-label="Tipos de recurso" class="filter">'+Object.entries(tipos).filter(([clave])=>grupos.has(clave)).map(([clave,nombre])=>enlace('#'+clave,nombre)).join('')+'</nav><div class="space">'+secciones.join('\n')+'</div>';
   const variantes = [['es',hub], ...Object.keys(paises).filter(c=>catalogo.some(p=>p.pais===c)).map(c=>['es-'+c,'/'+c.toLowerCase()+'/']), ['x-default',hub]];
   const alternas = variantes.map(([idioma,path])=>'<link rel="alternate" hreflang="'+idioma+'" href="'+dominio+path+'">').join('\n');
