@@ -100,7 +100,7 @@
     founders: function () { var l = L(), st = S.state || {}, h = headline();
       var n = st.seatNumber, cap = st.capacity || 20;
       var seal = h.key === 'value' ? '<b aria-label="+700 €">+700 €</b><span>' + l.inCourses + '</span>' : '<b>' + l.all + '</b><span>' + l.allCourses + '</span>';
-      var bar = n ? '<div class="seats" data-n="' + n + '" style="--n:' + n + '"><div class="seats-head"><b>' + l.seat(n, cap) + '</b><span>' + l.only(cap) + '</span></div><div class="seats-bar" aria-hidden="true">' +
+      var bar = n ? '<div class="seats" data-n="' + n + '" style="--n:' + n + '"><div class="seats-head"><b>' + l.seat(n, cap) + '</b></div><div class="seats-bar" aria-hidden="true">' +
         Array.apply(null, Array(cap)).map(function (_, i) { return '<i style="--i:' + i + '" class="' + (i < n - 1 ? 'taken' : i === n - 1 ? 'yours' : '') + '"></i>'; }).join('') + '</div></div>' : '';
       var rem = S.cd ? S.cd.current().remaining : (st.inviteMinutes || 900) * 60000;
       // Cartel horizontal (Rubén 30-12, textos de Marketing): a la izquierda el IMPACTO (etiqueta, título,
@@ -280,7 +280,7 @@
   .afo .card.is-founders .afo-impact .center{align-items: flex-start; text-align: left;}
   .afo .card.is-founders .afo-impact .center > *{align-self: flex-start !important; text-align: left;}
   .afo .card.is-founders .afo-impact h1{font-size: 32px;}
-  .afo .card.is-founders .afo-action{padding-left: 36px; border-left: 1px solid rgba(var(--gold), .22);}
+  .afo .card.is-founders .afo-action{padding-left: 36px; border-left: 1px solid rgba(var(--gold), .22); align-self: stretch; justify-content: center;}
 }
 /* Móvil bajo (360×740 y parecidos): mismo contenido, más compacto, para que quepa sin desplazarse. */
 @media (max-width: 440px) and (max-height: 800px){
