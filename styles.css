@@ -35657,3 +35657,7 @@ html body .gs-input-wrap:has(> #globalSearchInput:focus-visible) > #globalSearch
 .modal--sm .type-toggle:has(.liq-btn) { justify-content: flex-start; } .modal--sm .liq-btn { flex: 0 0 auto; min-width: 104px; }
 /* Cierre 17M · P13 — con el teclado abierto el pie fijo de la revisión (.imp-actions, sticky) tapaba el campo enfocado: la hoja reserva su alto al desplazar. */
 .rec-sheet.imp-sheet { scroll-padding-bottom: 96px; }
+
+/* ── Cierre 17M · §5 — pestañas de la barra inferior con 44 px de alto táctil (medían 42). Mismo dibujo:
+   la barra mide 60 px y centra las pestañas, así que crecer 2 px no mueve icono ni texto. ── */
+.bottom-nav .item { min-height: 44px; }
