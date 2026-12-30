@@ -1,0 +1,197 @@
+[
+  {
+    "titulo": "Misma cifra, distinta tasa",
+    "inputs": {
+      "modo": "saldo",
+      "capital": 12000,
+      "mes": 0,
+      "tasa": 12,
+      "plazo": 12,
+      "meta": 0,
+      "tipo": "efectiva"
+    },
+    "lectura": "Compara con la fila siguiente.",
+    "resultado": "13440.00",
+    "unidad": "EUR"
+  },
+  {
+    "titulo": "Misma cifra, capitalización mensual",
+    "inputs": {
+      "modo": "saldo",
+      "capital": 12000,
+      "mes": 0,
+      "tasa": 12,
+      "plazo": 12,
+      "meta": 0,
+      "tipo": "nominal"
+    },
+    "lectura": "La tasa mensual es el 1 %.",
+    "resultado": "13521.90",
+    "unidad": "EUR"
+  },
+  {
+    "titulo": "Una aportación constante",
+    "inputs": {
+      "modo": "saldo",
+      "capital": 5000,
+      "mes": 150,
+      "tasa": 5,
+      "plazo": 120,
+      "meta": 0,
+      "tipo": "efectiva"
+    },
+    "lectura": "Separa capital aportado e intereses.",
+    "resultado": "31298.95",
+    "unidad": "EUR"
+  },
+  {
+    "titulo": "Aumentar el ahorro mensual",
+    "inputs": {
+      "modo": "saldo",
+      "capital": 5000,
+      "mes": 200,
+      "tasa": 5,
+      "plazo": 120,
+      "meta": 0,
+      "tipo": "efectiva"
+    },
+    "lectura": "Compara el efecto de añadir 50 euros al mes.",
+    "resultado": "39017.11",
+    "unidad": "EUR"
+  },
+  {
+    "titulo": "Meta sin rendimiento",
+    "inputs": {
+      "modo": "cuota",
+      "capital": 1000,
+      "mes": 0,
+      "tasa": 0,
+      "plazo": 24,
+      "meta": 7000,
+      "tipo": "efectiva"
+    },
+    "lectura": "Cada euro procede de aportaciones.",
+    "resultado": "250.00",
+    "unidad": "EUR"
+  },
+  {
+    "titulo": "Meta con rendimiento",
+    "inputs": {
+      "modo": "cuota",
+      "capital": 1000,
+      "mes": 0,
+      "tasa": 3,
+      "plazo": 24,
+      "meta": 7000,
+      "tipo": "efectiva"
+    },
+    "lectura": "La tasa es hipotética.",
+    "resultado": "240.52",
+    "unidad": "EUR"
+  },
+  {
+    "titulo": "Primer mes que alcanza la meta",
+    "inputs": {
+      "modo": "tiempo",
+      "capital": 500,
+      "mes": 100,
+      "tasa": 2,
+      "plazo": 12,
+      "meta": 2400,
+      "tipo": "efectiva"
+    },
+    "lectura": "Comprueba también el mes anterior.",
+    "resultado": "19.00",
+    "unidad": "meses"
+  },
+  {
+    "titulo": "Meta ya cubierta",
+    "inputs": {
+      "modo": "tiempo",
+      "capital": 3000,
+      "mes": 100,
+      "tasa": 2,
+      "plazo": 12,
+      "meta": 2400,
+      "tipo": "efectiva"
+    },
+    "lectura": "No hace falta esperar.",
+    "resultado": "0.00",
+    "unidad": "meses"
+  },
+  {
+    "titulo": "Capital inicial mínimo",
+    "inputs": {
+      "modo": "inicio",
+      "capital": 0,
+      "mes": 200,
+      "tasa": 3,
+      "plazo": 60,
+      "meta": 20000,
+      "tipo": "efectiva"
+    },
+    "lectura": "Contabiliza aportaciones al cierre de mes.",
+    "resultado": "6110.56",
+    "unidad": "EUR"
+  },
+  {
+    "titulo": "Tasa necesaria",
+    "inputs": {
+      "modo": "tasa",
+      "capital": 10000,
+      "mes": 0,
+      "tasa": 0,
+      "plazo": 12,
+      "meta": 10500,
+      "tipo": "efectiva"
+    },
+    "lectura": "Una tasa matemática no implica disponibilidad en el mercado.",
+    "resultado": "5.00",
+    "unidad": "%"
+  },
+  {
+    "titulo": "Retirar preservando capital nominal",
+    "inputs": {
+      "modo": "retiro",
+      "capital": 30000,
+      "mes": 0,
+      "tasa": 4,
+      "plazo": 120,
+      "meta": 30000,
+      "tipo": "efectiva"
+    },
+    "lectura": "El poder adquisitivo puede cambiar.",
+    "resultado": "98.21",
+    "unidad": "EUR"
+  },
+  {
+    "titulo": "Retirada con saldo final cero",
+    "inputs": {
+      "modo": "retiro",
+      "capital": 12000,
+      "mes": 0,
+      "tasa": 0,
+      "plazo": 24,
+      "meta": 0,
+      "tipo": "efectiva"
+    },
+    "lectura": "No extrapolar más allá del plazo.",
+    "resultado": "500.00",
+    "unidad": "EUR"
+  },
+  {
+    "titulo": "Escenario adverso",
+    "inputs": {
+      "modo": "saldo",
+      "capital": 10000,
+      "mes": 0,
+      "tasa": -10,
+      "plazo": 12,
+      "meta": 0,
+      "tipo": "efectiva"
+    },
+    "lectura": "También puede caer el saldo.",
+    "resultado": "9000.00",
+    "unidad": "EUR"
+  }
+]
