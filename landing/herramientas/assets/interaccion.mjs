@@ -1,6 +1,30 @@
 import { mostrar, veredicto } from './calculo.mjs';
 import { usoReal, sinUso } from './medicion.mjs';
 
+// AUR-031 · Coma decimal. Chrome descarta en silencio la «,» en un campo numérico («12486,5» pasaba a 124865 y el
+// resultado salía mal, sin error). Se convierte en punto al escribirla o pegarla; un número con separador de miles
+// («12.486,50») se sigue rechazando con su mensaje, nunca se reinterpreta. (A22 · compartido con el simulador.)
+export function comaDecimal(panel) {
+  const numerico = e => e.target instanceof HTMLInputElement && e.target.type === 'number';
+  panel.addEventListener('keydown', e => {
+    if (e.key === ',' && numerico(e) && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); document.execCommand('insertText', false, '.'); }
+  });
+  panel.addEventListener('paste', e => {
+    const texto = (e.clipboardData && e.clipboardData.getData('text')) || '';
+    if (numerico(e) && /^\s*[+-]?\d+,\d+\s*$/.test(texto)) { e.preventDefault(); document.execCommand('insertText', false, texto.trim().replace(',', '.')); }
+  });
+}
+
+// A22 · «12.000» en un campo numérico vale 12 para el navegador, pero quien lo escribe puede querer decir doce mil.
+// Si el campo no admite tres decimales, no se adivina: se pide escribirlo sin ambigüedad. («0.001» o «12.5» no lo son.)
+export function milesAmbiguo(campo) {
+  if (campo.type !== 'number' || !/^[+-]?[1-9]\d{0,2}\.\d{3}$/.test(campo.value)) return null;
+  const paso = String(campo.step || '1'), decimales = paso === 'any' ? 99 : (paso.split('.')[1] || '').length;
+  if (decimales >= 3) return null;
+  const [entero, resto] = campo.value.replace(/^[+-]/, '').split('.');
+  return '«' + campo.value + '» en «' + campo.labels[0].textContent + '» puede ser ' + entero + ' o ' + entero + resto + '. Escribe ' + entero + resto + ' si son ' + entero + ' mil, o ' + entero + ' si no.';
+}
+
 export function activar(calcular, comparador) {
   const panel = document.querySelector('#calculadora');
   // El orden de los argumentos es el de la fórmula (v0, v1…), no el de la pantalla: los ajustes opcionales se pintan aparte.
@@ -62,6 +86,8 @@ export function activar(calcular, comparador) {
     try {
       const invalido = campos.find(campo => !campo.validity.valid);
       if (invalido) throw new Error(mensaje(invalido));
+      const dudoso = campos.map(milesAmbiguo).find(Boolean);
+      if (dudoso) throw new Error(dudoso);
       const filas = calcular(...campos.map(campo => campo.type === 'date' ? Date.parse(campo.value + 'T00:00:00Z') / 864e5 : Number(campo.value)));
       const divisa = moneda?.value || panel.dataset.moneda;
       const idioma = document.documentElement.lang;
@@ -102,17 +128,7 @@ export function activar(calcular, comparador) {
   document.addEventListener('click', e => { if (!e.target.closest('.help')) cerrarAyudas(); });
   document.addEventListener('keydown', e => { if (e.key === 'Escape') cerrarAyudas(); });
 
-  // AUR-031 · Coma decimal. Chrome descarta en silencio la «,» en un campo numérico («12486,5» pasaba a 124865 y el
-  // resultado salía mal, sin error). Se convierte en punto al escribirla o pegarla; un número con separador de miles
-  // («12.486,50») se sigue rechazando con su mensaje, nunca se reinterpreta.
-  const numerico = e => e.target instanceof HTMLInputElement && e.target.type === 'number';
-  panel.addEventListener('keydown', e => {
-    if (e.key === ',' && numerico(e) && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); document.execCommand('insertText', false, '.'); }
-  });
-  panel.addEventListener('paste', e => {
-    const texto = (e.clipboardData && e.clipboardData.getData('text')) || '';
-    if (numerico(e) && /^\s*[+-]?\d+,\d+\s*$/.test(texto)) { e.preventDefault(); document.execCommand('insertText', false, texto.trim().replace(',', '.')); }
-  });
+  comaDecimal(panel);
 
   // Org. 10 · la oferta de la app aparece tras el SEGUNDO cálculo propio con resultado (un «change» es un dato confirmado,
   // no cada tecla). El ejemplo inicial no cuenta. Un cálculo con error tampoco.
