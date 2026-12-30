@@ -30093,9 +30093,11 @@ function _wsbSeedBaseFromPortfolio() {
     _wsbParamsSet({ baseManual: String(Math.round(v * 100) / 100), baseFrom: 'portfolio', baseFromAt: lastRefreshAt });
   } catch (_) {}
 }
-// Los tres de arranque y, en el sitio de cada uno, el GUARDADO si existe. Los de arranque ya NO
-// afirman estabilidad: se distinguen por su APORTACIÓN, que es lo único que los diferencia de verdad.
-// Cierre 17M (P12): antes, con UNO guardado sólo se devolvían los guardados, así que «Guardar
+// Los escenarios GUARDADOS del usuario, o los tres de arranque si no hay ninguno.
+// Los de arranque ya NO afirman estabilidad: se distinguen por su APORTACIÓN, que
+// es lo único que los diferencia de verdad.
+// Cierre 17M (P12): los tres de arranque y, en el sitio de cada uno, el GUARDADO si existe. Antes,
+// con UNO guardado sólo se devolvían los guardados, así que «Guardar
 // escenario B» y reabrir hacía desaparecer A y C de la simulación. Ahora A sigue intacto. Nunca más
 // de tres, y los guardados tienen prioridad sobre los de arranque.
 function _wsbScenarios() {
