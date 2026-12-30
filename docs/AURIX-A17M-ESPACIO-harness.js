@@ -151,6 +151,18 @@ console.log('\nP12 · «Guardar escenario B», separado de «Guardar comparació
   ok(`P12.${L}.3 el ya guardado sigue diciendo «${T[L].wsb_saved}»`, btn.length === 3 && btn[0][1] === T[L].wsb_saved);
   ok(`P12.${L}.4 «Guardar comparación» sigue siendo otro botón, con otro texto`, T[L].wsb2_save && T[L].wsb2_save.indexOf(w) < 0);
 });
+// Cierre 17M (matriz de Rubén): «Guardar B, reabrir y comprobar A intacto». Guardar B no puede
+// hacer desaparecer A y C de la simulación al reabrirla.
+['es', 'en'].forEach(L => {
+  const mk = saved => { const sb = { t: k => T[L][k], String, _WSB_MAX_SCENARIOS: 3, _wsScenarios: () => saved }; vm.createContext(sb); vm.runInContext(fnSrc('_wsbScenarios'), sb); return vm.runInContext('_wsbScenarios()', sb); };
+  let r = mk([{ scenarioId: 'B', name: T[L].wsb_b_name, monthly: 650 }]);
+  ok(`P12.${L}.5 con B guardado, al reabrir siguen A, B y C en su orden`, r.map(x => x.id).join() === 'A,B,C', JSON.stringify(r.map(x => x.id)));
+  ok(`P12.${L}.6 A sigue intacto (sin guardar, su aportación de arranque) y B es el guardado`, r[0].monthly === 200 && !r[0].saved && r[1].saved === true && r[1].monthly === 650, JSON.stringify(r));
+  r = mk([]);
+  ok(`P12.${L}.7 sin nada guardado, los tres de arranque`, r.map(x => x.id).join() === 'A,B,C' && r.every(x => !x.saved));
+  r = mk([{ scenarioId: 'A', monthly: 1 }, { scenarioId: 'B', monthly: 2 }, { scenarioId: 'C', monthly: 3 }, { scenarioId: 'D', monthly: 4 }]);
+  ok(`P12.${L}.8 nunca más de tres, y los guardados primero`, r.length === 3 && r.every(x => x.saved), JSON.stringify(r.map(x => x.id)));
+});
 
 // ── E · el dato protagonista de cada experiencia en Mi espacio ─────────────
 console.log('\nE · Mi espacio: con un documento, la cifra que decide (tabla de 01-Producto)');

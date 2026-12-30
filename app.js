@@ -30093,23 +30093,27 @@ function _wsbSeedBaseFromPortfolio() {
     _wsbParamsSet({ baseManual: String(Math.round(v * 100) / 100), baseFrom: 'portfolio', baseFromAt: lastRefreshAt });
   } catch (_) {}
 }
-// Los escenarios GUARDADOS del usuario, o los tres de arranque si no hay ninguno.
-// Los de arranque ya NO afirman estabilidad: se distinguen por su APORTACIÓN, que
-// es lo único que los diferencia de verdad.
+// Los tres de arranque y, en el sitio de cada uno, el GUARDADO si existe. Los de arranque ya NO
+// afirman estabilidad: se distinguen por su APORTACIÓN, que es lo único que los diferencia de verdad.
+// Cierre 17M (P12): antes, con UNO guardado sólo se devolvían los guardados, así que «Guardar
+// escenario B» y reabrir hacía desaparecer A y C de la simulación. Ahora A sigue intacto. Nunca más
+// de tres, y los guardados tienen prioridad sobre los de arranque.
 function _wsbScenarios() {
   let saved = [];
   try { saved = _wsScenarios().filter(x => x && x.scenarioId); } catch (_) { saved = []; }
-  if (saved.length) {
-    return saved.slice(0, _WSB_MAX_SCENARIOS).map(x => ({
-      id: String(x.scenarioId), name: x.name || '', desc: '',
-      monthly: x.monthly != null ? x.monthly : 0, saved: true,
-    }));
-  }
-  return [
+  const defs = [
     { id: 'A', name: t('wsb_a_name'), desc: t('wsb_a_desc'), monthly: 200 },
     { id: 'B', name: t('wsb_b_name'), desc: t('wsb_b_desc'), monthly: 500 },
     { id: 'C', name: t('wsb_c_name'), desc: t('wsb_c_desc'), monthly: 800 },
   ];
+  if (!saved.length) return defs;
+  const asSaved = x => ({ id: String(x.scenarioId), name: x.name || '', desc: '', monthly: x.monthly != null ? x.monthly : 0, saved: true });
+  const byId = new Map(saved.map(x => [String(x.scenarioId), x]));
+  const out = defs.map(d => byId.has(d.id) ? Object.assign(asSaved(byId.get(d.id)), { name: byId.get(d.id).name || d.name }) : d);
+  saved.forEach(x => { if (!defs.some(d => d.id === String(x.scenarioId))) out.push(asSaved(x)); });
+  // Por encima de tres se quitan primero los de arranque, nunca un guardado.
+  while (out.length > _WSB_MAX_SCENARIOS) { const i = out.map(x => !!x.saved).lastIndexOf(false); out.splice(i >= 0 ? i : out.length - 1, 1); }
+  return out;
 }
 // ── LA COMPARACIÓN, CON SUS DOS CAUSAS SEPARADAS (§C) ───────────────────────
 // «Separar diferencia por aportaciones de diferencia por crecimiento.» Sin esto,
