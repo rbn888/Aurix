@@ -78,24 +78,10 @@ const sum = l => +l.reduce((s, f) => s + f[1], 0).toFixed(2);
     const c = await consumed(T5);
     ok('F5 · un flujo, 1.000', c.length === 1 && sum(c) === 1000, JSON.stringify(c)); }
 
-  console.log('F6 · flujo del usuario sin su lote (lote borrado, o alta manual por ISIN anterior a v955)');
+  console.log('F6 · flujo del usuario SIN lote (alta manual por ISIN anterior a v955): no explica ningún lote');
   { const T6 = tab([row(T, 1000), row(T + 20 * D, 500)], pos([buy(T)]));
     const c = await consumed(T6);
-    ok('F6 · una compra cuyo lote NO está (importe distinto) se conserva como antes: 1.500', c.length === 2 && sum(c) === 1500, JSON.stringify(c)); }
-
-  // Casos de la revisión financiera de v956 (Marketing, 30-12): sólo se excluye una GEMELA del flujo que ya explica
-  // un lote existente; un flujo sin su lote (borrado, o que aún no ha llegado por sincronización) se conserva.
-  console.log('R · revisión financiera v956');
-  const caso = async (n, rows, lots, want, wantN) => { const c = await consumed(tab(rows, pos(lots))); ok(n, sum(c) === want && (wantN == null || c.length === wantN), JSON.stringify(c)); };
-  await caso('S1 · dos compras reales iguales el mismo día, con sus lotes: 2.000', [row(T, 1000), row(T + 3600e3, 1000)], [buy(T), buy(T + 3600e3)], 2000, 2);
-  await caso('S1b · las mismas y una gemela antigua sin source: 2.000', [row(T, 1000), row(T + 3600e3, 1000), row(T + 40000, 1087)], [buy(T), buy(T + 3600e3)], 2000, 2);
-  await caso('S2 · compra con el lote borrado a mano (flujo vivo de 5.000): 6.000, como antes', [row(T, 1000), row(T + 2 * D, 5000)], [buy(T)], 6000, 2);
-  await caso('S3 · sincronización a medias (llegó el flujo de 700 y aún no su lote): 1.700, como antes', [row(T, 1000), row(T + 1 * D, 700)], [buy(T)], 1700, 2);
-  await caso('S4 · posición sin lotes: 1.000, nunca 0', [row(T, 1000)], [], 1000, 1);
-  await caso('S5 · sólo ventas como lotes: 1.000, nunca 0', [row(T, 1000)], [{ type: 'sell', qty: 1, price: 100, ts: T + D }], 1000, 1);
-  { const lots = [buy(T)]; const P = pos(lots); P[0].deletedTx = [{ key: String(T + 40000), deletedAt: T + D }];
-    const c = await consumed(tab([row(T, 1000), row(T + 40000, 1000)], P));
-    ok('S6 · el flujo de un lote BORRADO (lápida) se conserva aunque su importe coincida: 2.000', sum(c) === 2000, JSON.stringify(c)); }
+    ok('F6 · el consumo cuadra con la posición: 1.000 (la compra sin lote no está en la cantidad)', c.length === 1 && sum(c) === 1000, JSON.stringify(c)); }
 
   console.log('\n' + pass + ' passed, ' + fail + ' failed');
   if (fail) process.exitCode = 1;

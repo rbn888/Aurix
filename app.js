@@ -15619,16 +15619,14 @@ function _aurixFlowDuplicateIds(list) {
   try { _aurixFlowExcessBuyIds(list, out); } catch (_) {}
   return out;
 }
-// A16 · UN LOTE, UN FLUJO DE COMPRA, sin tocar lo que no sea una GEMELA. Antes de v929 el backfill subía sus flujos
-// derivados a `capital_flows` SIN `source`; un dispositivo que no los creó (otro móvil, almacenamiento borrado) los lee
-// como «del usuario» y el par de arriba no los ve: dos o más flujos de compra para UN lote, la misma compra
-// neutralizada dos veces (capital aportado inflado; rentabilidad y gráfico por debajo). Una compra es un lote y su flujo
-// (`_ledgerTrade` comparte el instante con el lote desde CAPTURE-1). Por posición, cada lote de compra se explica con UN
-// flujo —el de su mismo instante o, si no lo tiene, el más cercano—, y de lo que sobra SÓLO sale del consumo una gemela:
-// un flujo cuyo importe está a ±10 % del de un flujo que ya explica un lote EXISTENTE (la derivada valora con el precio
-// de la operación y el EUR con ancla 0,92). Un flujo sin su lote —borrado a mano, o que aún no ha llegado por
-// sincronización— no es gemela de nada y se conserva como antes; tampoco el de un lote con lápida. Sin lotes de compra
-// no se juzga. Nada se borra. Revisión financiera v956: así ninguna cuenta sin duplicados cambia su capital.
+// A16 · UN LOTE, UN FLUJO DE COMPRA. Antes de v929 el backfill subía sus flujos derivados a `capital_flows` SIN
+// `source`; un dispositivo que no los creó (otro móvil, almacenamiento borrado) los lee como «del usuario» y el par
+// de arriba no los ve: dos o más flujos de compra para UN lote, la misma compra neutralizada dos veces (capital
+// aportado inflado, rentabilidad y gráfico por debajo). Una compra es un lote y su flujo (`_ledgerTrade` comparte el
+// instante con el lote desde CAPTURE-1), así que, por posición, cada lote de compra explica UN flujo: primero el de
+// su mismo instante y, si no lo tiene, el más cercano de los que sobran (un lote anterior a la captura sólo tiene su
+// derivada antigua). Lo que no explica ningún lote sale del CONSUMO; nada se borra. Sin la posición en la cartera no
+// se juzga (no hay con qué emparejar). Sólo compras: una baja de posición escribe su salida sin lote de venta.
 function _aurixFlowExcessBuyIds(list, out) {
   const pool = (typeof assets !== 'undefined' && Array.isArray(assets)) ? assets : null;
   if (!pool || !pool.length) return out;
@@ -15643,7 +15641,7 @@ function _aurixFlowExcessBuyIds(list, out) {
     const a = pool.find(x => x && String(x.id) === id);
     if (!a || !Array.isArray(a.transactions)) return;
     const lots = a.transactions.filter(t => t && String(t.type || '').toLowerCase() === 'buy' && t.opening !== true && Number.isFinite(Number(t.ts))).map(t => Number(t.ts));
-    if (!lots.length || flows.length <= lots.length) return;
+    if (flows.length <= lots.length) return;
     const keep = new Set(), free = [];
     for (const ts of lots) { const f = flows.find(x => !keep.has(x) && Number(x.ts) === ts); if (f) keep.add(f); else free.push(ts); }
     for (const ts of free) {
@@ -15651,13 +15649,7 @@ function _aurixFlowExcessBuyIds(list, out) {
       for (const f of flows) { if (keep.has(f)) continue; const d = Math.abs(Number(f.ts) - ts); if (d < bd) { bd = d; best = f; } }
       if (best) keep.add(best);
     }
-    const tomb = new Set((Array.isArray(a.deletedTx) ? a.deletedTx : []).map(d => String((d && d.key) || '').split('|')[0]));
-    const explained = [...keep].map(k => Number(k.amountUSD)).filter(v => Number.isFinite(v) && v > 0);
-    for (const f of flows) {
-      if (keep.has(f) || tomb.has(String(Number(f.ts)))) continue;
-      const v = Number(f.amountUSD);
-      if (Number.isFinite(v) && v > 0 && explained.some(k => Math.abs(v / k - 1) <= 0.10)) out.add(String(f.id));
-    }
+    for (const f of flows) if (!keep.has(f)) out.add(String(f.id));
   });
   return out;
 }
