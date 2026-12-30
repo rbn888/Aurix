@@ -118,6 +118,21 @@ export const detalleDe = r => (r.aviso ? r.aviso + ' ' : '') + 'Con un ' + tasaT
 // Un punto por año (y el último mes si el plazo no es de años completos).
 export const anualDe = r => r.serie.filter(x => x.mes % 12 === 0 && x.mes > 0 || x.mes === r.meses && x.mes > 0);
 
+// Barras por año (aportado e interés) y la etiqueta del año de cada una. Con muchos años solo se rotulan algunos
+// (como mucho 10, siempre el último), para que se lean también a 320 px.
+export function graficoDe(r) {
+  const puntos = anualDe(r), maximo = Math.max(...puntos.map(x => Math.max(x.saldo, x.neto)), 1), barras = [];
+  const r2 = v => Math.round(v * 100) / 100;
+  puntos.forEach((x, k) => {
+    const base = Math.max(0, Math.min(x.neto, x.saldo)) / maximo * 100, alto = Math.max(0, x.saldo - Math.max(0, x.neto)) / maximo * 100;
+    barras.push({ x: k * 10 + 1.5, y: r2(100 - base), alto: r2(base), clase: 'sim-aportado' });
+    if (alto > 0) barras.push({ x: k * 10 + 1.5, y: r2(100 - base - alto), alto: r2(alto), clase: 'sim-interes' });
+  });
+  const cada = Math.ceil(puntos.length / 10);
+  const etiquetas = puntos.map((x, k) => (k + 1) % cada === 0 || k === puntos.length - 1 ? new Intl.NumberFormat('es', { maximumFractionDigits: 1 }).format(x.mes / 12) : '');
+  return { ancho: puntos.length * 10, barras, etiquetas };
+}
+
 export function csvDe(r) {
   const num = v => (Math.round(v * 100) / 100).toFixed(decimalesDe(r.moneda)).replace('.', ',');
   const cab = ['# Aurix · proyección de interés compuesto (orientativa, tasa constante)', '# Moneda: ' + r.moneda, '# Tasa: ' + tasaTexto(r).replace(/ /g, ' '), '# Pregunta: ' + MODOS[r.modo], '# Aportación o retirada al final de cada mes; sin impuestos ni comisiones', 'Mes;' + (r.modo === 'retiro' ? 'Capital neto (inicial − retirado)' : 'Capital aportado') + ';Saldo;Interés acumulado'];
@@ -131,7 +146,7 @@ function iniciar() {
   const $ = s => raiz.querySelector(s);
   const campo = k => raiz.querySelector('[data-k="' + k + '"]');
   const estado = $('[data-estado]'), principal = $('[data-veredicto]'), lista = $('[data-filas-res]'), extras = $('[data-extras]');
-  const comparacion = $('[data-comparacion]');
+  const comparacion = $('[data-comparacion]'), fijar = $('[data-fijar]');
   let actual = null, fijado = null, tocado = false;
   const el = (t, clase, texto) => { const n = document.createElement(t); if (clase) n.className = clase; if (texto !== undefined) n.textContent = texto; return n; };
 
@@ -166,37 +181,41 @@ function iniciar() {
     }
     return t;
   }
-  // Barras por año: aportado e interés. Solo ilustra la tabla de al lado; no es un gráfico de precios.
+  // Barras por año: aportado e interés. Solo ilustra la tabla; no es un gráfico de precios. Mismo marcado que el HTML.
   function grafico(r) {
-    const puntos = anualDe(r), maximo = Math.max(...puntos.map(x => Math.max(x.saldo, x.neto)), 1), ns = 'http://www.w3.org/2000/svg';
-    const svg = document.createElementNS(ns, 'svg'); svg.setAttribute('viewBox', '0 0 ' + puntos.length * 10 + ' 100'); svg.setAttribute('preserveAspectRatio', 'none'); svg.setAttribute('aria-hidden', 'true'); svg.classList.add('sim-barras');
-    puntos.forEach((x, k) => {
-      const base = Math.max(0, Math.min(x.neto, x.saldo)) / maximo * 100, alto = Math.max(0, x.saldo - Math.max(0, x.neto)) / maximo * 100;
-      const a = document.createElementNS(ns, 'rect'); a.setAttribute('x', k * 10 + 1.5); a.setAttribute('width', 7); a.setAttribute('y', 100 - base); a.setAttribute('height', base); a.classList.add('sim-aportado'); svg.append(a);
-      if (alto > 0) { const b = document.createElementNS(ns, 'rect'); b.setAttribute('x', k * 10 + 1.5); b.setAttribute('width', 7); b.setAttribute('y', 100 - base - alto); b.setAttribute('height', alto); b.classList.add('sim-interes'); svg.append(b); }
-    });
-    return svg;
+    const g = graficoDe(r), ns = 'http://www.w3.org/2000/svg', svg = document.createElementNS(ns, 'svg');
+    svg.setAttribute('viewBox', '0 0 ' + g.ancho + ' 100'); svg.setAttribute('preserveAspectRatio', 'none'); svg.setAttribute('aria-hidden', 'true'); svg.classList.add('sim-barras');
+    for (const b of g.barras) { const n = document.createElementNS(ns, 'rect'); n.setAttribute('x', b.x); n.setAttribute('width', 7); n.setAttribute('y', b.y); n.setAttribute('height', b.alto); n.classList.add(b.clase); svg.append(n); }
+    const ejes = el('div', 'sim-ejes'); ejes.setAttribute('aria-hidden', 'true'); ejes.style.setProperty('--n', g.etiquetas.length);
+    ejes.append(...g.etiquetas.map(t => el('span', '', t)));
+    const titulo = el('p', 'sim-eje-t small', 'Años'); titulo.setAttribute('aria-hidden', 'true');
+    return [svg, ejes, titulo];
   }
 
   function pintarComparacion() {
     comparacion.replaceChildren();
     comparacion.hidden = !fijado;
-    $('[data-fijar]').textContent = fijado ? 'Fijar el escenario actual' : 'Fijar este escenario para comparar';
-    if (!fijado) return;
-    const h = el('h3', '', 'Escenario fijado frente al actual');
+    $('[data-cmp-intro]').hidden = !!fijado;
+    fijar.textContent = fijado ? 'Fijar el actual' : 'Fijar este escenario';
+    if (!fijado) { $('[data-cmp-intro]').after(fijar); return; }
     const filasSupuestos = r => [MODOS[r.modo], r.moneda, PIDE[r.modo].includes('capital') || r.modo === 'inicio' ? dinero(r.capital, r.moneda) : '—', r.modo === 'retiro' ? '−' + dinero(-r.aporte, r.moneda) + ' al mes' : dinero(r.aporte, r.moneda) + ' al mes', tasaTexto(r), plazoTexto(r.meses), r.meta ? dinero(r.meta, r.moneda) : '—', filasDe(r)[0][1], dinero(r.saldo, r.moneda)];
     const etiquetas = ['Qué se calcula', 'Moneda', 'Capital inicial', 'Aportación o retirada', 'Tasa', 'Plazo', 'Meta o saldo final', 'Resultado', 'Capital final'];
+    // La diferencia, en grande: es lo que se viene a mirar.
+    const dif = el('p', 'sim-dif');
+    if (!actual) dif.append(el('span', '', 'Corrige los datos actuales para compararlos.'));
+    else if (actual.moneda !== fijado.moneda) dif.append(el('span', '', 'Los dos escenarios están en monedas distintas: no se restan importes ni se convierten.'));
+    else {
+      const d = actual.saldo - fijado.saldo;
+      dif.append(el('strong', d > 0.004 ? 'sube' : d < -0.004 ? 'baja' : '', (d > 0.004 ? '+' : d < -0.004 ? '−' : '') + dinero(Math.abs(d), actual.moneda)), el('span', '', ' de capital final con el escenario actual frente al fijado'));
+    }
     const t = el('table'), cab = t.createTHead().insertRow();
     ['', 'Fijado', 'Actual'].forEach(x => { const th = el('th', '', x); th.scope = 'col'; cab.append(th); });
     const cuerpo = t.createTBody(), a = filasSupuestos(fijado), b = actual ? filasSupuestos(actual) : etiquetas.map(() => '—');
     etiquetas.forEach((e, i) => { const tr = cuerpo.insertRow(), th = el('th', '', e); th.scope = 'row'; tr.append(th); [a[i], b[i]].forEach((v, j) => { const td = tr.insertCell(); td.textContent = v; td.dataset.label = j ? 'Actual' : 'Fijado'; if (a[i] !== b[i]) td.classList.add('sim-cambia'); }); });
     const envoltura = el('div', 'scroll'); envoltura.append(t);
-    let nota;
-    if (!actual) nota = 'Corrige los datos actuales para compararlos.';
-    else if (actual.moneda !== fijado.moneda) nota = 'Los dos escenarios están en monedas distintas: no se restan importes ni se convierten.';
-    else { const dif = actual.saldo - fijado.saldo; nota = 'Diferencia de capital final: ' + (dif > 0 ? '+' : dif < 0 ? '−' : '') + dinero(Math.abs(dif), actual.moneda) + ' (actual menos fijado).'; }
-    const quitar = el('button', 'bk-vaciar', 'Quitar la comparación'); quitar.type = 'button'; quitar.dataset.quitarComparacion = '';
-    comparacion.append(h, envoltura, el('p', 'small', nota), quitar);
+    const quitar = el('button', 'sim-btn', 'Quitar la comparación'); quitar.type = 'button'; quitar.dataset.quitarComparacion = '';
+    const botones = el('div', 'sim-cmp-botones'); botones.append(fijar, quitar);   // la diferencia va primero; los botones, al final
+    comparacion.append(dif, envoltura, el('p', 'small', 'Las celdas resaltadas son los datos que cambian.'), botones);
   }
 
   function pintar() {
@@ -208,7 +227,7 @@ function iniciar() {
       lista.replaceChildren(...filasDe(r).slice(1).map(([dt, dd]) => { const d = el('div'); d.append(el('dt', '', dt), el('dd', '', dd)); return d; }));
       principal.hidden = false; extras.hidden = r.meses === 0; estado.textContent = '';
       if (r.meses > 0) {
-        $('[data-grafico]').replaceChildren(grafico(r));
+        $('[data-grafico]').replaceChildren(...grafico(r));
         $('[data-anual]').replaceChildren(tablaAnual(r));
         const mensual = $('[data-mensual]'); if (mensual.open) pintarMensual(); else mensual.querySelector('[data-tabla-mensual]').replaceChildren();
       }
@@ -234,8 +253,8 @@ function iniciar() {
   $('[data-mensual]').addEventListener('toggle', e => { if (e.target.open) pintarMensual(); });
   raiz.addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;
-    if (b.matches('[data-fijar]')) { if (actual) { fijado = actual; pintarComparacion(); comparacion.querySelector('h3')?.setAttribute('tabindex', '-1'); comparacion.querySelector('h3')?.focus(); } }
-    else if (b.matches('[data-quitar-comparacion]')) { fijado = null; pintarComparacion(); $('[data-fijar]').focus(); }
+    if (b.matches('[data-fijar]')) { if (actual) { fijado = actual; pintarComparacion(); const d = comparacion.querySelector('.sim-dif'); d?.setAttribute('tabindex', '-1'); d?.focus(); } }
+    else if (b.matches('[data-quitar-comparacion]')) { fijado = null; pintarComparacion(); fijar.focus(); }
     else if (b.matches('[data-csv]')) {
       if (!actual) return;
       const url = URL.createObjectURL(new Blob(['﻿' + csvDe(actual)], { type: 'text/csv;charset=utf-8' }));
