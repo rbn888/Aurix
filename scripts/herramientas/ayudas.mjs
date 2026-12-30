@@ -23,6 +23,7 @@ const porPagina = {
   // A23 · herramientas nuevas y pensión 2027.
   'liquidacion-laboral-colombia': {
     'Salario mensual en COP': 'Tu salario mensual. Si cambió en los últimos tres meses o es variable, usa el promedio de lo que ganaste en el último año.',
+    'Tipo de salario': 'Integral solo si tu contrato lo dice por escrito y cobras al menos 13 salarios mínimos (25.060.698 COP en 2027): ya incluye prima, cesantías e intereses.',
     'Auxilio de transporte mensual en COP': 'En 2027 son 294.254 COP si ganas hasta dos salarios mínimos (3.855.492 COP). Si ganas más, escribe 0.',
     'Días trabajados en el semestre': 'Los días trabajados en el semestre en curso, hasta 180.',
     'Días del año aún sin cesantías liquidadas': 'Los días desde la última liquidación o consignación de cesantías al fondo, hasta 360.',
