@@ -4569,6 +4569,11 @@ async function initPortfolioData(userId) {
   // (BLOCK-B, con frescura y sello de dueño) en vez de esperar a la red con el contenedor vacío. Sin frame válido
   // (cuenta nueva, caché caducada) sigue el estado de carga de siempre. No calcula nada nuevo.
   try { if (typeof renderWealthCurve === 'function') renderWealthCurve(false); } catch (_) {}
+  // v957 · el historial del servidor se pide YA, en paralelo con la fila de la cuenta. Antes se pedía al montar la
+  // página, cuando la sesión aún no estaba lista, y se reprogramaba con espera exponencial (≥ 2 s) aunque la sesión
+  // llegara milisegundos después: en un dispositivo nuevo la primera curva esperaba ese reintento. La máquina de
+  // estados deduplica (una sola petición en vuelo) y conserva sus guardas de reset y de generación.
+  try { if (typeof _aurixHydrateBackendSnapshots === 'function' && _aurixBackendSnapshotsState !== 'ready') _aurixHydrateBackendSnapshots('auth'); } catch (_) {}
   // 1. Backend (fuente principal)
   const backendData = await loadPortfolioFromBackend(userId);
   // AURIX-PERSISTENCE-REMOTE-HISTORY-WATCHLIST-1: reconcile remote history +

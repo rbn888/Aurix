@@ -48,6 +48,8 @@ function world(endAgoMs, opts) {
   ok('4 · la caducidad por rango sigue mandando (más viejo que su máximo ⇒ no se restaura)', world(3 * 36e5, { expired: true })._aurixChartLkgRestore('24h') === null);
   ok('4b · nunca el frame de OTRA cuenta', world(3 * 36e5, { owner: 'u2' })._aurixChartLkgRestore('24h') === null);
 }
+{ const i = app.indexOf('async function initPortfolioData('), b = app.slice(i, i + 4000);
+  ok('6 · el historial del servidor se pide en paralelo con la fila de la cuenta (no tras el reintento de 2 s)', b.indexOf("_aurixHydrateBackendSnapshots('auth')") > 0 && b.indexOf("_aurixHydrateBackendSnapshots('auth')") < b.indexOf('await loadPortfolioFromBackend')); }
 ok('5 · la cifra visible lleva el aviso (el pintor usa el badge con el sufijo)', /_aurixEmergencyBadgeText\(emg\) \+ \(\(typeof _aurixStaleAgeSuffix === 'function'\) \? _aurixStaleAgeSuffix\(emg\) : ''\) \+ '<\/span>'/.test(app));
 ok('5b · textos en español e inglés', /chartDataAge: a => `datos de hace \$\{a\}`/.test(app) && /chartDataAge: a => `data from \$\{a\} ago`/.test(app));
 console.log(`\n${fail ? '✗ FAIL' : '✓ PASS'}  ${pass} passed, ${fail} failed`);
