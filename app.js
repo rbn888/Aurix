@@ -28675,7 +28675,7 @@ function _wsSavedItemHtml(o) {
     +       '<span aria-hidden="true">&#8943;</span></button>'
     +   '</span>'
     +   '<span class="wssi-chev" aria-hidden="true"></span>'
-    +   (Number.isFinite(o.progress) ? '<span class="wssi-prog' + (o.progress >= 100 ? ' is-done' : '') + '" aria-hidden="true"><i style="width:' + Math.max(0, Math.min(100, o.progress)) + '%"></i></span>' : '')
+    +   (Number.isFinite(o.progress) ? '<span class="wssi-prog' + (o.done ? ' is-done' : '') + '" aria-hidden="true"><i style="width:' + Math.max(0, Math.min(100, o.progress)) + '%"></i></span>' : '')
     + '</summary>'
     + '<div class="wssi-body">' + (o.body || '') + '</div>'
     + '</details>';
@@ -32249,15 +32249,22 @@ function _wsgOverviewHtml(goals, real) {
   if (!goals || goals.length < 2) return '';
   const esc = _intccEsc;
   const rows = goals.map(st => { const g = _wsgWorking[st.id] || st; return { g, p: calculateGoalProgress(g, real && real.wealth) }; });
-  const done = rows.filter(r => r.p.state === 'reached').length;
+  // v958 · revisión financiera de la v957 — un objetivo sin meta medible (sin importe, o FIRE sin tasa)
+  // no es «no conseguido»: no cuenta en «X de N». Sin ninguno medible no hay lectura de conjunto.
+  const measurable = rows.filter(r => r.p.state !== 'no-data' && r.p.state !== 'needs-rate');
+  if (!measurable.length) return '';
+  const done = measurable.filter(r => r.p.state === 'reached').length;
   const ccys = Array.from(new Set(rows.map(r => _wsgCcy(r.g) || '')));
-  const parts = [esc(String(t('wsx_goals_done')).replace('{d}', String(done)).replace('{n}', String(rows.length)))];
+  const parts = [esc(String(t('wsx_goals_done')).replace('{d}', String(done)).replace('{n}', String(measurable.length)))];
   if (ccys.length === 1) {
     const m = rows.filter(r => r.p.state !== 'reached').reduce((a, r) => a + Math.max(0, _wsNum(r.g.monthly)), 0);
     if (m > 0) parts.push(esc(String(t('wsx_goals_monthly')).replace('{v}', _wsgMoney(rows[0].g, m))));
   }
-  const next = rows.filter(r => r.p.state !== 'reached' && r.p.etaYear).sort((a, b) => a.p.etaYear - b.p.etaYear)[0];
-  if (next) parts.push(esc(String(t('wsx_goals_next')).replace('{name}', next.g.name || t('wsg_type_' + (next.g.type || 'free'))).replace('{y}', String(next.p.etaYear))));
+  // El año del siguiente es una ESTIMACIÓN del ritmo actual («~ 2029», como en la tarjeta) y, si dos
+  // objetivos acaban el mismo año, ninguno es «el siguiente».
+  const pend = measurable.filter(r => r.p.state !== 'reached' && r.p.etaYear).sort((a, b) => a.p.etaYear - b.p.etaYear);
+  const next = pend[0] && !(pend[1] && pend[1].p.etaYear === pend[0].p.etaYear) ? pend[0] : null;
+  if (next) parts.push(esc(String(t('wsx_goals_next')).replace('{name}', next.g.name || t('wsg_type_' + (next.g.type || 'free'))).replace('{y}', '~ ' + String(next.p.etaYear))));
   return `<p class="wsx-next wsg-overview"><span class="wsx-next-v">${parts.join(' · ')}</span></p>`;
 }
 function _renderGoals() {
@@ -32360,6 +32367,7 @@ function _renderGoals() {
       meta: _wsSubIfDistinct(g.name, t('wsg_type_' + g.type)),
       kpis: kpis,
       progress: (prog && prog.target > 0) ? prog.pct : null,
+      done: !!(prog && prog.state === 'reached'),   // el verde es de la meta ALCANZADA, no de un 99,6 redondeado
       open: (_wsgAskDash === g.id) || !!_wsgDirty[g.id],
       cls: 'wsg-card',
       body: inner,
@@ -35231,7 +35239,10 @@ function _wsJrnYearHtml(res) {
   if (!res || res.currencyMixed) return '';
   const esc = _intccEsc, y = String(new Date().getFullYear());
   const closed = (res.list || []).filter(x => !x.open);
-  const inYear = closed.filter(x => String(x.sellDate || '').slice(0, 4) === y);
+  // v958 · revisión financiera de la v957 — el año sale de la FECHA REAL de cierre (`_wsJrnDateTs`, que
+  // también lee los documentos antiguos «15/03/2026») y en hora local. Cortar los 4 primeros caracteres
+  // sólo valía para fechas ISO: una operación con fecha antigua desaparecía del resultado del año.
+  const inYear = closed.filter(x => { const ts = _wsJrnDateTs(x); return ts != null && String(new Date(ts).getFullYear()) === y; });
   const open = (res.list || []).filter(x => x.open && Number(x.qty) > 0).length;
   const parts = [];
   if (inYear.length && inYear.length < closed.length) {
