@@ -27109,6 +27109,24 @@ html[data-aurix-premium-ui="off"] .settings-body--nav .settings-panes > .setting
   text-align: center; white-space: normal; overflow-wrap: anywhere; color: var(--text-secondary, #9fb0c7);
 }
 #marketList .col-chart[data-mkt-state="loading"] .mkt-spark-state { color: var(--text-tertiary, #7d8ba3); }
+/* MERCADO · MINIGRÁFICOS — «Cargando histórico» repetido en cada fila era una columna de texto. Mientras
+   carga, el hueco es un bloque suave del mismo esqueleto que la variación (no una línea: nada que se lea
+   como trayectoria) y el texto queda para el lector de pantalla. «No disponible» sigue siendo texto. */
+#marketList .col-chart[data-mkt-state="loading"] { position: relative; }
+#marketList .col-chart[data-mkt-state="loading"] .mkt-spark-state {
+  position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden;
+  clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; border: 0;
+}
+#marketList .col-chart[data-mkt-state="loading"]::before {
+  content: ""; display: block; width: 100%; max-width: 132px; height: 60%; min-height: 14px; max-height: 22px;
+  border-radius: 6px;
+  background: linear-gradient(90deg, rgba(74, 130, 240, 0.05) 0%, rgba(74, 130, 240, 0.12) 50%, rgba(74, 130, 240, 0.05) 100%);
+  background-size: 200% 100%;
+  animation: mktChangeShimmer 1.4s linear infinite;
+}
+/* Curva GUARDADA a la espera de su actualización: la misma curva, un punto más tenue, con «Hace 3 h». */
+#marketList .col-chart[data-mkt-caption="stale"] > :not(.mkt-spark-asof) { opacity: 0.72; }
+#marketList .col-chart[data-mkt-caption="stale"] .mkt-spark-asof { color: var(--text-tertiary, #7d8ba3); }
 /* Resultado de búsqueda sin cotización propia: el texto sustituye a la línea fina de «vacío declarado». */
 #marketList .col-chart--none[data-mkt-state]::after { content: none; }
 /* Una curva REAL que necesita decir de cuándo es: «Valor diario» o «Cierre anterior · fecha y hora».
@@ -27128,7 +27146,8 @@ html[data-aurix-premium-ui="off"] .settings-body--nav .settings-panes > .setting
    esqueleto en estático, no un barrido infinito. */
 @media (prefers-reduced-motion: reduce) {
   .col-change-skeleton,
-  .col-chart.is-loading::after { animation: none; }
+  .col-chart.is-loading::after,
+  #marketList .col-chart[data-mkt-state="loading"]::before { animation: none; }
 }
 
 /* Área táctil de la estrella (SPEC · Touch targets). El botón mide 28×28 visualmente, que
