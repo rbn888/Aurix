@@ -21,6 +21,13 @@ const porPagina = {
     'Aportación disponible': 'El dinero nuevo que vas a invertir. Solo se usa en el modo «Solo aportar».'
   },
   // A23 · herramientas nuevas y pensión 2027.
+  'liquidacion-laboral-colombia': {
+    'Salario mensual en COP': 'Tu salario mensual. Si cambió en los últimos tres meses o es variable, usa el promedio de lo que ganaste en el último año.',
+    'Auxilio de transporte mensual en COP': 'En 2027 son 294.254 COP si ganas hasta dos salarios mínimos (3.855.492 COP). Si ganas más, escribe 0.',
+    'Días trabajados en el semestre': 'Los días trabajados en el semestre en curso, hasta 180.',
+    'Días del año aún sin cesantías liquidadas': 'Los días desde la última liquidación o consignación de cesantías al fondo, hasta 360.',
+    'Días trabajados con vacaciones pendientes': 'Los días trabajados desde el último periodo de vacaciones que disfrutaste o te pagaron.'
+  },
   'pension-jubilacion-2026': {'Año en que te jubilas': 'El año en que se reconoce tu pensión. En 2027 hacen falta 37 años cotizados para el 100 % y el límite es de 3.481 € al mes.'},
   // A08-04 · la referencia de tasas de Perú junto al campo, no sólo en las fuentes.
   'interes-deposito-a-plazo': {'TEA o TREA de la oferta': 'La tasa anual que te ofrece la entidad. Puedes consultar y comparar la TREA de cada entidad en «Compara y elige» de la SBS del Perú.'}

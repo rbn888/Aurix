@@ -444,10 +444,13 @@ const hermanas = [
  // A23 · relaciones con sentido para páginas con demanda y ningún enlace contextual entrante: el sueldo líquido se
  // calcula con la UTM; el coche según sueldo depende del sueldo neto y del préstamo; el crédito de vehículo tiene como
  // tope la usura; la prima suele ir a un CDT o a una cuenta de ahorros.
- ['T4','F14'], ['P4','P1','T1'], ['P8','F11'], ['T8','D11']
+ ['T4','F14'], ['P4','P1','T1'], ['P8','F11'], ['T8','D11'],
+ // A23 · herramientas nuevas: liquidación ↔ prima y cesantías.
+ ['T16','T8']
 ];
 // AUR-032 · enlace contextual desde las páginas de comisiones de brókeres hacia «reunir dos brókeres».
 const CONTEXTO = {
+  'prima-de-servicios-y-cesantias': ['T16', '¿Terminó tu contrato? Calcula la liquidación completa', 'Prima, cesantías, intereses y vacaciones no disfrutadas, con el auxilio de transporte de 2027.'],
   // A23 · el simulador de interés compuesto compara tasa efectiva y nominal: siguiente paso natural desde las páginas de tasas.
   'diferencia-tin-tae': ['A1', 'Comprueba la diferencia en euros con el simulador de interés compuesto', 'Con 12.000 € durante un año, un 12 % efectivo da 13.440 € y un 12 % nominal capitalizado cada mes, 13.521,90 €.'],
   'tin-tae-cuenta-remunerada': ['A1', 'Proyecta tu ahorro con la TIN o la TAE de tu cuenta', 'El simulador acepta tasa nominal (capitalización mensual) o efectiva, y muestra el saldo de cada mes.'],

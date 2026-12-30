@@ -641,3 +641,31 @@ deId('H14').articulo = [
 deId('H14').enlaces = [['/pe/calculadoras/tcea-prestamo-cuotas-fijas/', 'Calcular la TCEA de una oferta']];
 deId('H14').fuentesExtra = [['El Peruano · Código de Protección y Defensa del Consumidor (Ley 29571)','https://diariooficial.elperuano.pe/Normas/obtenerDocumento?idNorma=17']];
 
+// ── A23 · Herramienta nueva 2 · Liquidación laboral en Colombia ──────────────────────────────────────────────────────
+// Normas leídas en su fuente oficial: CST art. 306 (prima, 30 días de salario por año, Ley 1788 de 2016), art. 249
+// (cesantía, un mes por año y proporcional), art. 253 (base: último salario o promedio si varió o es variable), Ley 995
+// de 2005 art. 1 (vacaciones no disfrutadas, proporcionales al tiempo trabajado: 15 días de salario por año) y Ley 52 de
+// 1975 / Decreto 1072 de 2015 art. 2.2.1.3.4 (intereses del 12 % anual sobre las cesantías). Auxilio de transporte 2027:
+// 294.254 COP, solo hasta dos salarios mínimos (2 × 1.927.746 = 3.855.492 COP; decretos 1985 y 1986 de 2026); entra en la
+// base de prima y cesantías, no en la de vacaciones.
+agregar('CO', ['T16'], 'liquidacion-laboral-colombia', 'Calculadora de liquidación laboral en Colombia 2027', 'Ingresos',
+  'Calcula la liquidación al terminar el contrato: prima, cesantías, intereses sobre las cesantías y vacaciones no disfrutadas.',
+  'Prima = (salario + auxilio de transporte) × días del semestre ÷ 360. Cesantías = (salario + auxilio) × días del año aún no liquidados ÷ 360. Intereses = cesantías × esos días × 12 % ÷ 360. Vacaciones = salario sin auxilio × días pendientes ÷ 720, porque son 15 días de salario por cada año. El auxilio de transporte de 2027 (294.254 COP) solo corresponde si ganas hasta dos salarios mínimos: 3.855.492 COP. Si tu salario cambió en los últimos tres meses o es variable, usa el promedio de lo devengado en el último año (art. 253 del Código Sustantivo del Trabajo). No incluye salarios pendientes, horas extra ni la indemnización por despido sin justa causa.',
+  ['Función Pública · Código Sustantivo del Trabajo (Decreto 2663 de 1950), arts. 249, 253 y 306','https://www.funcionpublica.gov.co/eva/gestornormativo/norma_pdf.php?i=199983'],
+  [dinero('Salario mensual en COP', 2000000), dinero('Auxilio de transporte mensual en COP', 294254), ['Días trabajados en el semestre (prima)', 180, 0, 180, 1], ['Días del año aún sin cesantías liquidadas', 360, 0, 360, 1], ['Días trabajados con vacaciones pendientes', 360, 0, 1800, 1]],
+  (salario, auxilio, diasPrima, diasCesantias, diasVacaciones) => {
+    // Dos salarios mínimos de 2027 (Decreto 1985 de 2026): por encima no hay auxilio de transporte.
+    if (auxilio > 0 && salario > 3855492) throw new Error('Con un salario de más de dos mínimos (3.855.492 COP en 2027) no corresponde auxilio de transporte: escribe 0.');
+    const base = salario + auxilio;
+    const prima = base * diasPrima / 360, cesantias = base * diasCesantias / 360, intereses = cesantias * diasCesantias * 0.12 / 360, vacaciones = salario * diasVacaciones / 720;
+    return [['Total de la liquidación', prima + cesantias + intereses + vacaciones, 'dinero'], ['Prima de servicios', prima, 'dinero'], ['Cesantías', cesantias, 'dinero'], ['Intereses sobre las cesantías', intereses, 'dinero'], ['Vacaciones no disfrutadas', vacaciones, 'dinero']];
+  },
+  [['Qué días escribir', 'En la prima, los días trabajados en el semestre en curso (hasta 180). En las cesantías, los días desde la última liquidación o consignación al fondo (hasta 360). En las vacaciones, los días trabajados desde el último periodo que disfrutaste o te pagaron.'],
+   ['Cuándo se paga', 'La liquidación se paga al terminar el contrato. Si el contrato sigue, la prima se paga en dos mitades (a más tardar el 30 de junio y en los primeros veinte días de diciembre), las cesantías se consignan al fondo antes del 15 de febrero y los intereses se te pagan a más tardar el 31 de enero.'],
+   ['Qué no incluye', 'Salarios o recargos pendientes, horas extra, bonificaciones y la indemnización por terminar el contrato sin justa causa, que depende del tipo de contrato y del tiempo trabajado. Contrasta el resultado con la calculadora del Ministerio del Trabajo.']]);
+paginas.at(-1).edicion = '30 de diciembre de 2026';
+paginas.at(-1).fuentesExtra = [
+  ['Función Pública · Ley 995 de 2005 (vacaciones al terminar el contrato)','https://www.funcionpublica.gov.co/eva/gestornormativo/norma.php?i=18192'],
+  ['Función Pública · Decreto 1072 de 2015 (intereses sobre cesantías)','https://www.funcionpublica.gov.co/eva/gestornormativo/norma.php?i=72173'],
+  ['Presidencia de Colombia · Decreto 1986 de 2026, auxilio de transporte de 2027','https://dapre.presidencia.gov.co/normativa/normativa/DECRETO%20No.%201986%20DEL%2023%20DE%20DICIEMBRE%20DE%202026.pdf']];
+paginas.at(-1).relacionados = ['T8'];
