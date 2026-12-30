@@ -6712,7 +6712,7 @@ const T = {
     intv22_h_eff_back: l => `${l}, el reparto de tu dinero terminó como empezó tras cambiar entre medias.`,
     intv22_h_value_back: l => `${l}, el valor de tu cartera terminó como empezó tras cambiar entre medias.`,
     intv22_h_ret_back: l => `${l}, tus inversiones terminaron como empezaron tras moverse entre medias, sin contar aportaciones ni retiradas.`,
-    intv22_note_effective: 'Equivale a tener ese número de posiciones con el mismo peso. Mide cómo se reparte el dinero, no el riesgo.',
+    intv22_note_effective: 'Equivale a tener ese número de inversiones con el mismo peso, sin contar la liquidez. Mide cómo se reparte el dinero invertido, no el riesgo.',
     intv3_xq_split: (a, b) => `¿Qué parte de mi cartera está entre ${a} y ${b}?`,
     intv3_xa_split: (t, a, pa, b, pb) => `${a} y ${b} reúnen hoy el ${t} de tu cartera.`,
     intv9_xa_split_ev: (a, pa, b, pb) => `${a}, ${pa}; ${b}, ${pb}.`,
@@ -10919,7 +10919,7 @@ const T = {
     intv22_h_eff_back: l => `${l}, the spread of your money ended where it started after moving in between.`,
     intv22_h_value_back: l => `${l}, your portfolio value ended where it started after moving in between.`,
     intv22_h_ret_back: l => `${l}, your investments ended where they started after moving in between, excluding contributions and withdrawals.`,
-    intv22_note_effective: 'It is like holding that many positions of equal weight. It measures how your money is spread, not risk.',
+    intv22_note_effective: 'It is like holding that many investments of equal weight, leaving cash aside. It measures how your invested money is spread, not risk.',
     intv3_xq_split: (a, b) => `How much of my portfolio is in ${a} and ${b}?`,
     intv3_xa_split: (t, a, pa, b, pb) => `${a} and ${b} together hold ${t} of your portfolio today.`,
     intv9_xa_split_ev: (a, pa, b, pb) => `${a}, ${pa}; ${b}, ${pb}.`,
@@ -81236,7 +81236,12 @@ function _intv21EvoSeries(metric, win) {
           .reduce((s, p) => s + p.v, 0);
         pts.push({ ts: r.ts, v: (liq / w.tot) * 100 });
       } else if (metric === 'diversification') {
-        const hhi = w.pos.reduce((s, p) => s + Math.pow(p.v / w.tot, 2), 0);
+        // Reparto sobre LO INVERTIDO (30-12), como la Salud y «Tienes N inversiones…»: la liquidez no es una
+        // posición del reparto. Sin inversiones en la observación, no hay punto.
+        const inv = w.pos.filter(p => !(typeof _intv6IsLiquidity === 'function' && _intv6IsLiquidity(p.a)));
+        const invTot = inv.reduce((t, p) => t + p.v, 0);
+        if (!(invTot > 0)) return null;
+        const hhi = inv.reduce((s, p) => s + Math.pow(p.v / invTot, 2), 0);
         if (!(hhi > 0)) return null;
         pts.push({ ts: r.ts, v: 1 / hhi });
       } else return null;
