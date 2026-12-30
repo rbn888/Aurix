@@ -73205,6 +73205,8 @@ function enforceNavOrder() {
 function updateBottomNavActive() {
   document.querySelectorAll('#bottomNav .item[data-tab]').forEach(el => {
     el.classList.toggle('active', el.dataset.tab === currentTab);
+    // v956 · A1 — el lector de pantalla dice cuál es la pestaña actual.
+    if (el.dataset.tab === currentTab) el.setAttribute('aria-current', 'page'); else el.removeAttribute('aria-current');
   });
   document.querySelectorAll('.header-tab[data-tab]').forEach(el => {
     el.classList.toggle('active', el.dataset.tab === currentTab);
@@ -90529,6 +90531,17 @@ document.querySelectorAll('#bottomNav .item[data-tab]').forEach(el => {
     document.querySelectorAll('#bottomNav .item').forEach(i => i.classList.remove('active'));
     el.classList.add('active');
     switchTab(tab);
+  });
+});
+// v956 · A1 — la barra inferior se alcanza con el teclado. Sus pestañas son <div> con clic: se les da el rol de
+// botón, entran en el orden de Tab e Intro/Espacio hacen lo mismo que el toque. Mismo marcado y mismo dibujo.
+document.querySelectorAll('#bottomNav .item[data-tab]').forEach(el => {
+  el.setAttribute('role', 'button');
+  el.tabIndex = 0;
+  el.addEventListener('keydown', e => {
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    e.preventDefault();
+    el.click();
   });
 });
 document.querySelectorAll('.header-tab[data-tab]').forEach(el => {

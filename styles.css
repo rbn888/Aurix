@@ -35695,3 +35695,7 @@ html body .gs-input-wrap:has(> #globalSearchInput:focus-visible) > #globalSearch
    transición de `visibility` conserva el fundido de cierre (.32 s) y al abrir pasa a visible en el acto. ── */
 .modal-overlay:not(.open) { visibility: hidden; transition: opacity .28s var(--ease-out), backdrop-filter .32s var(--ease-out), -webkit-backdrop-filter .32s var(--ease-out), visibility 0s linear .32s; }
 .modal-overlay.open { visibility: visible; transition: opacity .28s var(--ease-out), backdrop-filter .32s var(--ease-out), -webkit-backdrop-filter .32s var(--ease-out), visibility 0s; }
+
+/* ── v956 · A1 — foco de teclado visible en las pestañas de la barra inferior (sólo con :focus-visible; con el
+   dedo o el ratón no cambia nada). Mismo color y grosor que el resto de la app. ── */
+.bottom-nav .item:focus-visible { outline: 2px solid var(--border-focus); outline-offset: 2px; border-radius: 12px; }
