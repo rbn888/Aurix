@@ -669,3 +669,31 @@ paginas.at(-1).fuentesExtra = [
   ['Función Pública · Decreto 1072 de 2015 (intereses sobre cesantías)','https://www.funcionpublica.gov.co/eva/gestornormativo/norma.php?i=72173'],
   ['Presidencia de Colombia · Decreto 1986 de 2026, auxilio de transporte de 2027','https://dapre.presidencia.gov.co/normativa/normativa/DECRETO%20No.%201986%20DEL%2023%20DE%20DICIEMBRE%20DE%202026.pdf']];
 paginas.at(-1).relacionados = ['T8'];
+
+// ── A23 · Herramienta nueva 1 · Boleta de honorarios en Chile ────────────────────────────────────────────────────────
+// Retención de la Ley 21.133 según el año de EMISIÓN de la boleta: 15,25 % en 2026 y 16 % en 2027 (SII, «Boleta de
+// Honorarios 2027: Nueva Retención del 16%»). La retención se redondea al peso; desde el líquido se busca el bruto entero
+// cuyo líquido sea exactamente el pedido (o el primero que lo supera).
+agregar('CL', ['T17'], 'boleta-de-honorarios-chile', 'Calculadora de boleta de honorarios 2027 en Chile: líquido y retención', 'Ingresos',
+  'Calcula el bruto, la retención y el líquido de tu boleta de honorarios con el 16 % de 2027, desde el bruto o desde lo que quieres recibir.',
+  'La retención es un porcentaje del monto bruto que se fija por el año en que se emite la boleta: 15,25 % en 2026 y 16 % en 2027 (Ley 21.133; el 17 % llega en 2028). Líquido = bruto − retención, con la retención redondeada al peso. Para recibir un líquido concreto, bruto = líquido ÷ (1 − retención): con 500.000 pesos líquidos en 2027, la boleta es de 595.238 pesos. Si quien te paga es una empresa, ella retiene y declara; si es una persona sin contabilidad, recibes el bruto y pagas tú la retención.',
+  ['SII · Boleta de Honorarios 2027: nueva retención del 16 %','https://www.sii.cl/destacados/boletas_honorarios/index.html'],
+  [['Qué monto tienes', 0, 0, 1, 1, ['El bruto de la boleta', 'Lo que quiero recibir (líquido)']], dinero('Monto en CLP', 500000), ['Año de emisión de la boleta', 2027, 2026, 2027, 1, ['2026', '2027']]],
+  (desdeLiquido, monto, anio) => {
+    const tasa = {2026: 0.1525, 2027: 0.16}[anio];
+    if (!tasa) throw new Error('Elige 2026 o 2027.');
+    const retencionDe = bruto => Math.round(bruto * tasa);
+    let bruto = Math.round(monto);
+    if (desdeLiquido) {
+      bruto = Math.round(monto / (1 - tasa));
+      while (bruto - retencionDe(bruto) > monto && bruto > 0) bruto--;
+      while (bruto - retencionDe(bruto) < monto) bruto++;
+    }
+    const retencion = retencionDe(bruto);
+    return [[desdeLiquido ? 'Monto bruto de la boleta' : 'Líquido que recibes', desdeLiquido ? bruto : bruto - retencion, 'dinero'], ['Retención (' + String(tasa * 100).replace('.', ',') + ' %)', retencion, 'dinero'], [desdeLiquido ? 'Líquido que recibes' : 'Monto bruto de la boleta', desdeLiquido ? bruto - retencion : bruto, 'dinero']];
+  },
+  [['El año que cuenta es el de emisión', 'Un trabajo de diciembre boleteado el 4 de enero retiene el 16 %; si emites la boleta el 30 de diciembre, el 15,25 %.'],
+   ['La retención no es un gasto perdido', 'Se abona al impuesto anual y a tus cotizaciones de seguridad social en la Operación Renta: en abril puedes recibir devolución o tener que pagar la diferencia.']]);
+paginas.at(-1).edicion = '30 de diciembre de 2026';
+paginas.at(-1).relacionados = ['T4'];
+

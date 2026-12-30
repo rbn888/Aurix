@@ -445,8 +445,8 @@ const hermanas = [
  // calcula con la UTM; el coche según sueldo depende del sueldo neto y del préstamo; el crédito de vehículo tiene como
  // tope la usura; la prima suele ir a un CDT o a una cuenta de ahorros.
  ['T4','F14'], ['P4','P1','T1'], ['P8','F11'], ['T8','D11'],
- // A23 · herramientas nuevas: liquidación ↔ prima y cesantías.
- ['T16','T8']
+ // A23 · herramientas nuevas: liquidación ↔ prima y cesantías; honorarios ↔ sueldo líquido.
+ ['T16','T8'], ['T17','T4']
 ];
 // AUR-032 · enlace contextual desde las páginas de comisiones de brókeres hacia «reunir dos brókeres».
 const CONTEXTO = {
