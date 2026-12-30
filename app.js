@@ -15612,6 +15612,41 @@ function _aurixFlowDuplicateIds(list) {
       if (twins.some(u => Number(u.ts) === origin)) out.add(String(f.id));
     }
   } catch (_) {}
+  try { _aurixFlowExcessBuyIds(list, out); } catch (_) {}
+  return out;
+}
+// A16 · UN LOTE, UN FLUJO DE COMPRA. Antes de v929 el backfill subía sus flujos derivados a `capital_flows` SIN
+// `source`; un dispositivo que no los creó (otro móvil, almacenamiento borrado) los lee como «del usuario» y el par
+// de arriba no los ve: dos o más flujos de compra para UN lote, la misma compra neutralizada dos veces (capital
+// aportado inflado, rentabilidad y gráfico por debajo). Una compra es un lote y su flujo (`_ledgerTrade` comparte el
+// instante con el lote desde CAPTURE-1), así que, por posición, cada lote de compra explica UN flujo: primero el de
+// su mismo instante y, si no lo tiene, el más cercano de los que sobran (un lote anterior a la captura sólo tiene su
+// derivada antigua). Lo que no explica ningún lote sale del CONSUMO; nada se borra. Sin la posición en la cartera no
+// se juzga (no hay con qué emparejar). Sólo compras: una baja de posición escribe su salida sin lote de venta.
+function _aurixFlowExcessBuyIds(list, out) {
+  const pool = (typeof assets !== 'undefined' && Array.isArray(assets)) ? assets : null;
+  if (!pool || !pool.length) return out;
+  const byAsset = new Map();
+  for (const f of (list || [])) {
+    if (!f || out.has(String(f.id)) || _aurixFlowIsDerived(f) || f.kind !== 'asset_add' || !f.assetId) continue;
+    const k = String(f.assetId);
+    if (!byAsset.has(k)) byAsset.set(k, []);
+    byAsset.get(k).push(f);
+  }
+  byAsset.forEach((flows, id) => {
+    const a = pool.find(x => x && String(x.id) === id);
+    if (!a || !Array.isArray(a.transactions)) return;
+    const lots = a.transactions.filter(t => t && String(t.type || '').toLowerCase() === 'buy' && t.opening !== true && Number.isFinite(Number(t.ts))).map(t => Number(t.ts));
+    if (flows.length <= lots.length) return;
+    const keep = new Set(), free = [];
+    for (const ts of lots) { const f = flows.find(x => !keep.has(x) && Number(x.ts) === ts); if (f) keep.add(f); else free.push(ts); }
+    for (const ts of free) {
+      let best = null, bd = Infinity;
+      for (const f of flows) { if (keep.has(f)) continue; const d = Math.abs(Number(f.ts) - ts); if (d < bd) { bd = d; best = f; } }
+      if (best) keep.add(best);
+    }
+    for (const f of flows) if (!keep.has(f)) out.add(String(f.id));
+  });
   return out;
 }
 // Informe de sólo lectura: cuántas filas se excluyen del consumo y por qué. Lo
