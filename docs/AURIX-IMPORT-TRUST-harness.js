@@ -152,7 +152,7 @@ const it0 = T => T.st() && T.st().items[0];
     await T.load('ayer.csv', H + 'Fondo Mundial Acc;IE00FICT0001;12,5'); T.commit(); const before = T.snap();
     await T.load('hoy.csv', H + 'Fondo Mundial Acc;IE00FICT0001;12,5');
     ok(5, '5a · entre archivos: no se acumula (desmarcada)', !it0(T).on);
-    ok(5, '5b · se explica qué revisar (versión más nueva / mismo saldo)', /una versión más nueva/.test(T.html()));
+    ok(5, '5b · se explica qué revisar (saldo más reciente / mismo saldo) y que Aurix no lo sustituye', /un saldo más reciente de la misma cuenta, Aurix no lo sustituye/.test(T.html()));
     T.run('_aurixImpClose()');
     ok(5, '5c · volver sin escribir', eq(T.snap(), before) && !T.st());
     const U = tab();
@@ -342,6 +342,12 @@ const it0 = T => T.st() && T.st().items[0];
     V.run("CATALOG.splice(CATALOG.findIndex(c => c.marketSymbol === 'ETF-1.US'), 1)");
     await V.load('usd.csv', HS + 'ETF-1,Fondo ficticio,5,110,USD,2026-11-30');
     it = it0(V);
+    const Z = tab();
+    await Z.load('A.csv', HS + 'ETF-1,Fondo ficticio,12.50,100,EUR,2026-11-30'); Z.commit();
+    const z0 = Z.run('JSON.stringify({ a: assets, f: LEDGER })');
+    await Z.load('A-traspasada.csv', HS + 'ETF-1,Fondo ficticio,0,100,EUR,2026-11-30');
+    ok('M', 'MZ1 · un archivo con solo saldo 0 dice que la fila tiene cantidad 0 y que la cartera no ha cambiado', /cantidad 0 \(fila 2\): no se importa nada y tu cartera no ha cambiado/.test(Z.html()), Z.html().replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').slice(0, 200));
+    ok('M', 'MZ2 · y no toca nada', Z.run('JSON.stringify({ a: assets, f: LEDGER })') === z0);
     ok('M', 'MC6 · sin nada en EUR, la fila en USD se importa como antes (precio convertido, marcada)', it.status === 'ok' && it.on && it.ccyAsset === 'EUR' && Math.abs(it.buyPx - 100) < 1e-9, JSON.stringify([it.status, it.on, it.ccyAsset, it.buyPx])); }
 
   const byCase = {}; matrix.forEach(m => { byCase[m.caso] = byCase[m.caso] || [0, 0]; byCase[m.caso][m.ok ? 0 : 1]++; });

@@ -5359,6 +5359,7 @@ const T = {
     imp_err_read:     'No hemos podido leer este archivo. Prueba con un CSV o un .xlsx.',
     imp_err_cols:     'No encontramos las columnas de activo y cantidad. Usa la plantilla o revisa que la primera fila tenga los nombres de las columnas.',
     imp_err_empty:    'El archivo no tiene posiciones que importar.',
+    imp_err_zero:     rows => rows.length === 1 ? `La fila del archivo tiene cantidad 0 (fila ${rows[0]}): no se importa nada y tu cartera no ha cambiado. Si ya no tienes ese activo, ciérralo a mano desde la posición.` : `Todas las filas del archivo tienen cantidad 0 (filas ${rows.slice(0, 12).join(', ')}${rows.length > 12 ? '…' : ''}): no se importa nada y tu cartera no ha cambiado. Si ya no tienes esos activos, ciérralos a mano desde cada posición.`,
     imp_review_title: 'Revisa antes de añadir',
     imp_review_lead:  (f, a, b) => `Hemos leído «${f}»: ${a} de ${b} activos listos. Revisa cantidades y precios; solo se añade lo que dejes marcado.`,
     imp_none_ok:      'No hemos podido reconocer ningún activo de este archivo.',
@@ -5366,7 +5367,7 @@ const T = {
     imp_px:           c => `Precio de compra (${c})`,
     imp_since:        d => `Primera compra: ${d}`,
     imp_owned:        'Ya la tienes en tu cartera: márcala solo si es una compra nueva',
-    imp_owned_ask:    (h, same) => `Ya tienes ${h} en tu cartera. Si este archivo es de otra cuenta, márcala para ver el total.${same ? ' Que la cantidad coincida no prueba que sea la misma cuenta.' : ''} Si es el mismo saldo repetido, una versión más nueva o lo que ya añadiste a mano, déjala sin marcar.`,
+    imp_owned_ask:    (h, same) => `Ya tienes ${h} en tu cartera. Si este archivo es de otra cuenta, márcala para ver el total.${same ? ' Que la cantidad coincida no prueba que sea la misma cuenta.' : ''} Si es el mismo saldo repetido o lo que ya añadiste a mano, déjala sin marcar. Si es un saldo más reciente de la misma cuenta, Aurix no lo sustituye: déjala sin marcar y cambia la cantidad a mano en la posición.`,
     imp_owned_sum:    (h, a, s) => `Como otra cuenta: tendrás ${s} (${h} que ya tienes + ${a} de este archivo).`,
     imp_dup:          (n, q, s, rows) => `${n} filas idénticas de ${q} (filas ${rows.join(', ')}): sumadas son ${s}. Si es la misma operación repetida, cuenta solo una.`,
     imp_dup_once:     q => `Contar una sola vez (${q})`,
@@ -9709,6 +9710,7 @@ const T = {
     imp_err_read:     'We could not read this file. Try a CSV or an .xlsx.',
     imp_err_cols:     'We could not find the asset and quantity columns. Use the template or check that the first row has the column names.',
     imp_err_empty:    'The file has no positions to import.',
+    imp_err_zero:     rows => rows.length === 1 ? `The file's row has quantity 0 (row ${rows[0]}): nothing is imported and your portfolio has not changed. If you no longer hold that asset, close it by hand from the position.` : `Every row in the file has quantity 0 (rows ${rows.slice(0, 12).join(', ')}${rows.length > 12 ? '…' : ''}): nothing is imported and your portfolio has not changed. If you no longer hold those assets, close them by hand from each position.`,
     imp_review_title: 'Review before adding',
     imp_review_lead:  (f, a, b) => `We read “${f}”: ${a} of ${b} assets ready. Check quantities and prices; only what you leave ticked is added.`,
     imp_none_ok:      'We could not recognise any asset in this file.',
@@ -9716,7 +9718,7 @@ const T = {
     imp_px:           c => `Purchase price (${c})`,
     imp_since:        d => `First purchase: ${d}`,
     imp_owned:        'Already in your portfolio: tick it only if it is a new purchase',
-    imp_owned_ask:    (h, same) => `You already have ${h} in your portfolio. If this file is from another account, tick it to see the total.${same ? ' A matching quantity does not prove it is the same account.' : ''} If it is the same balance repeated, a newer version or what you already added by hand, leave it unticked.`,
+    imp_owned_ask:    (h, same) => `You already have ${h} in your portfolio. If this file is from another account, tick it to see the total.${same ? ' A matching quantity does not prove it is the same account.' : ''} If it is the same balance repeated or what you already added by hand, leave it unticked. If it is a newer balance for the same account, Aurix does not replace it: leave it unticked and change the quantity by hand in the position.`,
     imp_owned_sum:    (h, a, s) => `As another account: you will have ${s} (${h} you already have + ${a} from this file).`,
     imp_dup:          (n, q, s, rows) => `${n} identical rows of ${q} (rows ${rows.join(', ')}): added up they are ${s}. If it is the same trade repeated, count only one.`,
     imp_dup_once:     q => `Count it once (${q})`,
@@ -103018,7 +103020,8 @@ function _impBuildPositions(parsed) {
     recs.push({ idx, isin, ticker, name, qty, side, ambQty, price: price > 0 ? price : null,
       ccy: /^[A-Z]{3}$/.test(ccy) ? ccy : '', date: map.date != null ? _impDate(r[map.date], dOrder, parsed.xlsx) : null });
   });
-  if (!recs.length) return { error: 'empty' };
+  // A22 · un archivo cuyas filas son TODAS cantidad 0 (p. ej. tras un traspaso) lo dice: no se importa ni se toca nada.
+  if (!recs.length) return (skipped.zero.length && !skipped.bad.length && !skipped.other) ? { error: 'zero', rows: skipped.zero } : { error: 'empty' };
   const key = r => r.isin || _impNorm(r.ticker) || _impNorm(r.name);
   const groups = new Map();
   recs.forEach(r => { const k = key(r); if (!groups.has(k)) groups.set(k, []); groups.get(k).push(r); });
@@ -103275,7 +103278,7 @@ async function _impHandleFile(file) {
   const built = _impBuildPositions(parsed);
   if (built.error) {
     try { _aurixRecordFunnelStep(built.error === 'columns' ? 'import_err_columns' : 'import_err_empty'); } catch (_) {}   // AUR-002
-    return _impRenderPick(t(built.error === 'columns' ? 'imp_err_cols' : 'imp_err_empty'));
+    return _impRenderPick(built.error === 'zero' ? t('imp_err_zero')(built.rows) : t(built.error === 'columns' ? 'imp_err_cols' : 'imp_err_empty'));
   }
   const st = { name: file.name, items: built.items, closed: built.closed, ops: built.ops, cut: built.cut,
     skipped: built.skipped, cutRows: built.cutRows, aborted: false };
