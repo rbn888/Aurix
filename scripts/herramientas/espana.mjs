@@ -363,18 +363,29 @@ ficha(['T1','G16'],'sueldo-bruto-a-neto','Calculadora de sueldo neto desde el br
     return [['Neto anual estimado',neto,'dinero'],['Neto medio por paga',neto/pagas,'dinero'],['Retención anual a cuenta del IRPF',retenido,'dinero']];
   },[['Dónde encontrar las cifras','El bruto anual incluye las pagas extraordinarias. Suma las cotizaciones del trabajador en todas tus nóminas o utiliza el certificado anual. La aportación empresarial corre a cargo de la empresa. Si desconoces el porcentaje de IRPF, el servicio de la AEAT lo estima según tu situación personal.']]);
 
-ficha(['T3'],'pension-jubilacion-2026','Calculadora de pensión de jubilación ordinaria 2026',fiscalidad,
-  'Estima la pensión bruta de una jubilación ordinaria que se cause en 2026 a partir de la base reguladora y los meses cotizados.',
-  'Para el régimen general de 2026, 180 meses dan un 50 % de la base reguladora. Los primeros 49 meses adicionales suman 0,21 puntos por mes y los siguientes 0,19 hasta el 100 %. Se aplica el tope de 3.359,60 € por paga para una sola pensión ordinaria. Quedan fuera complementos a mínimos, concurrencia de pensiones y ajustes por adelanto o demora.',
+// A23 · jubilación 2027. Escala de la LGSS, disposición transitoria novena (BOE-A-2015-11724): desde 2027, 180 meses = 50 %,
+// meses 1–248 adicionales a 0,19 y los 16 siguientes a 0,18 (100 % con 444). Límite de 2027: 3.481,00 € al mes (Real
+// Decreto-ley 46/2026, art. 1). La escala y el máximo de cada año van en UN solo bloque de datos dentro de la fórmula (la
+// fórmula viaja a la página y no puede depender de nada externo).
+ficha(['T3'],'pension-jubilacion-2026','Calculadora de pensión de jubilación ordinaria 2027',fiscalidad,
+  'Estima la pensión bruta de una jubilación ordinaria que se cause en 2027, o en 2026, a partir de la base reguladora y los meses cotizados.',
+  'En el régimen general, 180 meses cotizados dan un 50 % de la base reguladora. Si te jubilas en 2027, cada uno de los 248 meses siguientes suma 0,19 puntos y cada uno de los 16 posteriores, 0,18, hasta el 100 % con 444 meses (37 años); en 2026, los primeros 49 meses adicionales sumaban 0,21 puntos y los siguientes 0,19 (100 % con 438 meses). La pensión no puede superar el límite del año en que empieza: 3.481,00 € al mes para las que se causen en 2027 (Real Decreto-ley 46/2026, convalidado por el Congreso el 22-12-2026) y 3.359,60 € en 2026; quien ya cobraba la pensión máxima no pasa a 3.481 €, sino que la ve subir un 3,5 %. Quedan fuera complementos a mínimos, concurrencia de pensiones y ajustes por adelanto o demora. Las pensiones ya causadas no se recalculan así: se revalorizan (un 3,5 % en 2027). La herramienta no calcula la base reguladora: escríbela tal como figura en tu informe o simulación del INSS.',
   ['Seguridad Social · Cuantía de la pensión de jubilación','https://www.seg-social.es/wps/portal/wss/internet/Trabajadores/PrestacionesPensionesTrabajadores/10963/28393/28396/28475/6159?changeLanguage=es'],
-  [dinero('Base reguladora mensual del INSS (€)',2200,0.01),['Meses cotizados reconocidos en total',420,180,750,1]],
-  (base,meses) => {
-    const adicionales=meses-180, porcentaje=Math.min(100,50+Math.min(49,adicionales)*.21+Math.max(0,adicionales-49)*.19);
-    const pension=Math.min(3359.60,base*porcentaje/100);
+  [dinero('Base reguladora mensual del INSS (€)',2200,0.01),['Meses cotizados reconocidos en total',420,180,750,1],['Año en que te jubilas',2027,2026,2027,1,['2026','2027']]],
+  (base,meses,anio) => {
+    const ESCALA = {2026: {tramos: [[49, 0.21], [209, 0.19]], maxima: 3359.60}, 2027: {tramos: [[248, 0.19], [16, 0.18]], maxima: 3481.00}};
+    const datos = ESCALA[anio];
+    if (!datos) throw new Error('Elige 2026 o 2027.');
+    let restantes = meses - 180, porcentaje = 50;
+    for (const [n, puntos] of datos.tramos) { const usados = Math.max(0, Math.min(n, restantes)); porcentaje += usados * puntos; restantes -= usados; }
+    porcentaje = Math.min(100, Math.round(porcentaje * 100) / 100);
+    const pension = Math.min(datos.maxima, base * porcentaje / 100);
     return [['Pensión bruta estimada por paga',pension,'dinero'],['Pensión bruta anual (14 pagas completas)',pension*14,'dinero'],['Porcentaje sobre la base reguladora',porcentaje,'%']];
   },[['Dónde conseguir la base reguladora','La base reguladora recoge el historial de bases de cotización y las reglas aplicables en la fecha de jubilación. Se obtiene del simulador o expediente del INSS. Sustituirla por el último sueldo produciría un resultado distinto.'],
-    ['Quién puede utilizar esta estimación','La herramienta supone que el INSS reconoce los requisitos de edad y cotización para la jubilación ordinaria española en 2026. Para otra fecha de acceso, periodos en el extranjero o regímenes especiales, utiliza la simulación individual de la Seguridad Social.']]);
-paginas.at(-1).fuentesExtra=[['Seguridad Social · Simulador individual de jubilación','https://prestaciones.seg-social.es/simulador-servicio/simulador-pension-jubilacion.html'],['Seguridad Social · Cuantías máximas 2026','https://www.seg-social.es/wps/portal/wss/internet/Pensionistas/Revalorizacion/36869?changeLanguage=es']];
+    ['Qué cambia en 2027','La escala de 2027 es la definitiva de la reforma de 2011: hacen falta 37 años cotizados para el 100 % (en 2026 bastaban 36 años y medio), y el límite sube a 3.481,00 € al mes. Con la misma base y los mismos meses, el porcentaje de 2027 puede ser algo menor que el de 2026.'],
+    ['Quién puede utilizar esta estimación','La herramienta supone que el INSS reconoce los requisitos de edad y cotización para la jubilación ordinaria española en el año elegido. Para otra fecha de acceso, periodos en el extranjero o regímenes especiales, utiliza la simulación individual de la Seguridad Social.']]);
+paginas.at(-1).edicion='30 de diciembre de 2026';
+paginas.at(-1).fuentesExtra=[['BOE · Real Decreto-ley 46/2026, límite de las pensiones de 2027 (art. 1; convalidado, BOE-A-2026-27038)','https://www.boe.es/buscar/act.php?id=BOE-A-2026-26373'],['BOE · Ley General de la Seguridad Social, disposición transitoria novena (escala)','https://www.boe.es/buscar/act.php?id=BOE-A-2015-11724#dtnovena'],['Seguridad Social · Simulador individual de jubilación','https://prestaciones.seg-social.es/simulador-servicio/simulador-pension-jubilacion.html']];
 
 guia(['F4'],'limites-tae-credito-consumo','Cuándo entra en vigor el límite de TAE del crédito al consumo',deuda,
   'El Real Decreto-ley 44/2026 prevé un límite general transitorio del 22 % con fechas y excepciones distintas según el crédito.',
