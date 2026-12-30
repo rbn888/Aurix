@@ -11,6 +11,7 @@ import plantillas from './plantillas.mjs';
 import interactivas from './interactivas.mjs';
 import cartera from './cartera.mjs';
 import organica10 from './organica10.mjs';
+import {aplicarEjemplos} from './ejemplos-a25.mjs';
 import {ayudaDe, esOpcional, partirEtiqueta, etiquetaDe} from './ayudas.mjs';
 import {mostrar, veredicto} from '../../landing/herramientas/assets/calculo.mjs';
 import {h as ayudasTabla, resultadoHtml, veredictoHtml} from '../../landing/herramientas/assets/tabla.mjs';
@@ -27,6 +28,7 @@ const tipos = {calculadoras:'Calculadoras', comparar:'Comparadores', fiscalidad:
 // inexistente, sigue siendo un error.
 const RETENIDAS = new Set();
 const todas = [...comunes, ...interactivas, ...cartera, ...organica10, ...guias, ...educacion, ...espana, ...regiones, ...plantillas, ...adicionales];
+aplicarEjemplos(todas);   // A25 · ejemplo reproducible y límite en 6 páginas (paquete A)
 const retenidosIds = new Set(todas.filter(p => RETENIDAS.has(p.slug)).flatMap(p => p.ids));
 const catalogo = todas.filter(p => !RETENIDAS.has(p.slug));
 const rutas = new Set();
