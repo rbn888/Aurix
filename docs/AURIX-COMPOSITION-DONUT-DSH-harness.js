@@ -75,8 +75,11 @@ ok('11 micro-donut CSS hidden by default + shown only ≥769px',
    /\.micro-composition-donut \{ display: none; \}/.test(css) && /@media \(min-width: 769px\) \{[\s\S]*?\.micro-composition-donut \{/.test(css));
 // RE-DECIDIDO (17M · P05, 29-12): la ventana también se abre en móvil, desde «Ver reparto» de la distribución.
 ok('12 openCompositionModal también en móvil (sin el corte de escritorio)', !/window\.innerWidth <= 768\) return;/.test(fnSrc('openCompositionModal')) && /id="compositionOpenMobile"/.test(html));
+// RE-DECIDIDO (17M · cierre, 30-12): el clic pasa su propio botón como ORIGEN (`openCompositionModal(btn)`) para
+// devolverle el foco al cerrar (Safari no enfoca un botón al pulsarlo). Sigue protegido lo esencial: el clic se
+// detiene (stopPropagation + preventDefault), sólo abre la ventana y nunca navega a Intelligence.
 ok('12b donut click is INDEPENDENT: stopPropagation + only opens modal (never switchTab/Intelligence)',
-   /btn\.addEventListener\('click', \(e\) => \{ try \{ e\.stopPropagation\(\); e\.preventDefault\(\); \} catch \(_\) \{\} openCompositionModal\(\); \}\)/.test(app) &&
+   /btn\.addEventListener\('click', \(e\) => \{ try \{ e\.stopPropagation\(\); e\.preventDefault\(\); \} catch \(_\) \{\} openCompositionModal\(btn\); \}\)/.test(app) &&
    !/switchTab|intelligence/i.test(fnSrc('openCompositionModal')) && !/switchTab|intelligence/i.test(fnSrc('closeCompositionModal')));
 ok('13 renderMiniCompositionDonut hook runs only on the DESKTOP path of updateDonut (after mobile early-return)',
    fnSrc('updateDonut').indexOf('renderAurixMobileDonutLite') < fnSrc('updateDonut').indexOf('renderMiniCompositionDonut()') &&
