@@ -6495,6 +6495,7 @@ const T = {
     // Textos de Marketing (30-12): una posición o dos (≥ 25 % de lo invertido cada una); paréntesis sólo si la
     // cifra sobre toda la cartera (la de Factores) es distinta.
     intv19_h_read_uneven_top: (n, p, q) => `Tus inversiones dependen mucho de una posición: ${n} pesa el ${p} de lo invertido${q ? ` (el ${q} de toda tu cartera)` : ''}.`,
+    intv19_h_read_uneven_topn: (n, p, q) => `Tus inversiones dependen mucho de pocas posiciones: ${n} pesa el ${p} de lo invertido${q ? ` (el ${q} de toda tu cartera)` : ''}.`,
     intv19_h_read_uneven_top2: (a, x, b, y) => `Tus inversiones dependen mucho de dos posiciones: ${a} pesa el ${x} y ${b} el ${y} de lo invertido.`,
     intv19_h_read_spread:  'Tus inversiones están repartidas, sin una posición dominante.',
     intv19_h_top_fallback: 'tu mayor inversión',
@@ -10727,6 +10728,7 @@ const T = {
     intv19_h_read_few:     'Your investments rely mostly on a few positions.',
     intv19_h_read_uneven:  'Your investments still lean on a few main positions.',
     intv19_h_read_uneven_top: (n, p, q) => `Your investments rely heavily on one holding: ${n} is ${p} of what you've invested${q ? ` (${q} of your whole portfolio)` : ''}.`,
+    intv19_h_read_uneven_topn: (n, p, q) => `Your investments rely heavily on a few holdings: ${n} is ${p} of what you've invested${q ? ` (${q} of your whole portfolio)` : ''}.`,
     intv19_h_read_uneven_top2: (a, x, b, y) => `Your investments rely heavily on two holdings: ${a} is ${x} and ${b} is ${y} of what you've invested.`,
     intv19_h_read_spread:  'Your investments are spread, with no dominant position.',
     intv19_h_top_fallback: 'your largest investment',
@@ -78384,7 +78386,9 @@ function _intccHealthReading(score, intel) {
     if (Number.isFinite(inv2) && _aurixTopConcentrated({ topInvPct: inv2 }) === true && _aurixTopConcentrated({ topInvPct: inv3 }) !== true) {
       return { two: true, args: [name, pInv, it2.name, fmtInv(inv2)] };
     }
-    return { two: false, args: [name, pInv, (pTot && pTot !== pInv) ? pTot : ''] };
+    // Tres o más ≥ umbral (30/30/30, 4 × 25 %): ni «una» ni «dos» — «pocas posiciones», sin contar.
+    const few = _aurixTopConcentrated({ topInvPct: inv2 }) === true && _aurixTopConcentrated({ topInvPct: inv3 }) === true;
+    return { two: false, few, args: [name, pInv, (pTot && pTot !== pInv) ? pTot : ''] };
   })();
   const MAP = {
     // V6 · UNA señal por hecho: la lectura ya dice que el peso depende de pocas
@@ -78394,7 +78398,7 @@ function _intccHealthReading(score, intel) {
     // Con el juicio único afirmando concentración, la lectura dice de dónde sale (la etiqueta del titular
     // lleva a Factores, que mide sobre la cartera con liquidez): el peso y su base, «de lo invertido».
     weight_uneven:   own === true
-      ? { read: topArgs.two ? 'intv19_h_read_uneven_top2' : 'intv19_h_read_uneven_top', readArgs: topArgs.args, tags: ['intv19_h_tag_conc'] }
+      ? { read: topArgs.two ? 'intv19_h_read_uneven_top2' : topArgs.few ? 'intv19_h_read_uneven_topn' : 'intv19_h_read_uneven_top', readArgs: topArgs.args, tags: ['intv19_h_tag_conc'] }
       : { read: 'intv19_h_read_uneven', tags: [concentrated ? 'intv19_h_tag_conc' : 'intv19_h_tag_improve'] },
     // La banda alta admite una posición ≥ 25 % (38 % + cola larga ⇒ anillo 60): entonces NO dice «sin una
     // posición dominante»; dice que está repartida y cuánto pesa la mayor, con la etiqueta de concentración.

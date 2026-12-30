@@ -62,7 +62,7 @@ ok('ES/EN de las lecturas nuevas (Marketing): una posición, dos posiciones, y e
     _intv4T: (k, ...a) => a.length ? k + '(' + a.join('|') + ')' : k,
     _intv6InvestedDrivers: () => ({ liquidityPct: 0, items: [{ name: 'A', pctLabel: '25 %', pctRaw: 25 }, { name: 'B', pctLabel: '25 %', pctRaw: 25 }, { name: 'C', pctLabel: '25 %', pctRaw: 25 }] }) };
   vm.createContext(c3); vm.runInContext(own + '\n' + fnSrc('_intccHealthReading') + '\nthis.R = _intccHealthReading;', c3);
-  ok('REVIEW · 4 × 25 %: nunca «dos posiciones» (variante de una, que es cierta)', c3.R({ band: 'weight_uneven', topInvPct: 25 }).read === 'intv19_h_read_uneven_top(A|25 %|)');
+  ok('REVIEW · 3 o más ≥ 25 % (4 × 25 %): ni «una» ni «dos» — «pocas posiciones»', c3.R({ band: 'weight_uneven', topInvPct: 25 }).read === 'intv19_h_read_uneven_topn(A|25 %|)');
   ok('REVIEW · sin juicio de calidad: «el resto está repartido», nunca «bien repartido»', !/bien repartido|well spread/.test(app)); }
 ok('el hecho «X concentra el N %» dispara sobre el valor exacto (pctRaw), no el redondeado', /if \(top1Raw >= _AURIX_FACT_MATERIAL\.concentrationPct\) \{/.test(app) && /pctRaw:   \(topInvUsd \/ totUSD\) \* 100,/.test(app));
 ok('REVIEW · el aviso «por debajo del coste» calla el peso con el MISMO valor exacto que el hecho de concentración',
