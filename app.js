@@ -15669,9 +15669,9 @@ function _aurixFlowDuplicateIds(list) {
 // A16 · GEMELAS DEMOSTRABLES, Y SÓLO ÉSAS. Antes de v929 el backfill subía sus flujos derivados a `capital_flows` SIN
 // `source`; un dispositivo que no los creó los adopta como «del usuario» y el par de arriba no los ve. Una compra es un
 // lote y UN flujo con su mismo instante (`_ledgerTrade` lo comparte con el lote desde CAPTURE-1), así que, si en el
-// instante EXACTO de un lote de compra hay más flujos de compra que lotes, los que sobran son gemelas de esa compra: se
-// conserva el que lleva `recordedAt` (sólo lo escribe un acto del usuario) y, a igualdad, el de `flow_id` menor; el
-// resto sale del CONSUMO (nada se borra). Lo que no se puede demostrar —otro instante, sin procedencia, un lote que ya
+// instante EXACTO de un lote de compra hay más flujos de compra que lotes, y los que llevan `recordedAt` (sólo lo
+// escribe un acto del usuario) son exactamente tantos como esos lotes, los demás son gemelas de esa compra y salen del
+// CONSUMO (nada se borra). Sin esa marca, o con empate, no hay prueba y se conserva todo. Lo que no se puede demostrar —otro instante, sin procedencia, un lote que ya
 // no está— se conserva como antes. NUNCA por importe: una aportación periódica fija es otra compra del mismo importe.
 function _aurixFlowExactTwinIds(list, out) {
   const pool = (typeof assets !== 'undefined' && Array.isArray(assets)) ? assets : null;
@@ -15690,8 +15690,12 @@ function _aurixFlowExactTwinIds(list, out) {
     const ts = Number(flows[0].ts);
     const lots = a.transactions.filter(t => t && String(t.type || '').toLowerCase() === 'buy' && t.opening !== true && Number(t.ts) === ts).length;
     if (lots < 1 || flows.length <= lots) return;
-    const ranked = flows.slice().sort((x, y) => (Number.isFinite(Number(y.recordedAt)) - Number.isFinite(Number(x.recordedAt))) || (String(x.id) < String(y.id) ? -1 : 1));
-    ranked.slice(lots).forEach(f => out.add(String(f.id)));
+    // Sólo con PRUEBA de cuál es del usuario: exactamente tantos con `recordedAt` como lotes en ese instante. Sin esa
+    // marca (columna remota sin aplicar, filas legacy) o con empate, no se decide nada y se conserva todo, igual en todos
+    // los dispositivos. Nunca por el orden del `flow_id` (lleva el importe como texto: «1087» < «999»).
+    const marked = flows.filter(f => Number.isFinite(Number(f.recordedAt)));
+    if (marked.length !== lots) return;
+    flows.forEach(f => { if (!Number.isFinite(Number(f.recordedAt))) out.add(String(f.id)); });
   });
   return out;
 }

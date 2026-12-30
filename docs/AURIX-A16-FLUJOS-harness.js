@@ -5,7 +5,8 @@
 // CONTRATO (CONSERVADOR): antes de v929 el backfill subía sus flujos DERIVADOS a capital_flows sin `source`; un
 // dispositivo que no los creó los lee como «del usuario» y `_aurixFlowDuplicateIds` no los empareja. Sólo sale del
 // consumo lo que se DEMUESTRA gemelo: más flujos de compra en el INSTANTE EXACTO de un lote que lotes en ese instante
-// (se conserva el que lleva `recordedAt`, que sólo escribe un acto del usuario). Lo que no se puede demostrar —otro
+// y sólo cuando los que se conservan son exactamente los que llevan `recordedAt` (que sólo escribe un acto del usuario):
+// sin esa marca, o con empate, se conserva todo. Lo que no se puede demostrar —otro
 // instante, sin procedencia— se conserva como antes. NUNCA por importe.
 // Ejecuta el pull REAL contra un Supabase simulado y la lectura canónica REAL (`_aurixLoadCapitalFlows`).
 // Nada se borra: el duplicado sigue en el almacén y en capital_flows; sólo sale del consumo.
@@ -55,10 +56,14 @@ const sum = l => +l.reduce((s, f) => s + f[1], 0).toFixed(2);
   const caso = async (n, rows, lots, want, wantN, extra) => { const P = pos(lots); if (extra) Object.assign(P[0], extra); const c = await consumed(tab(rows, P)); ok(n, sum(c) === want && (wantN == null || c.length === wantN), JSON.stringify(c)); };
   const b = (ts, o) => Object.assign(buy(ts), o || {});
 
-  console.log('X · gemelas DEMOSTRABLES: más flujos en el instante exacto de un lote que lotes en ese instante (en rojo sobre e14d8663)');
-  await caso('X1 · lote T con su flujo (1.000) y una gemela antigua en el MISMO instante (1.087): un flujo, 1.000', [row(T, 1000), row(T, 1087, { flow_id: `asset_add:p:${T}:1087` })], [buy(T)], 1000, 1);
+  console.log('X · gemelas DEMOSTRABLES: en el instante exacto de un lote hay más flujos que lotes Y los que se conservan son justo los que llevan recordedAt');
+  await caso('X1 · lote T con su flujo (1.000) y una gemela en el MISMO instante (1.087), SIN recordedAt en ninguno: no hay prueba de cuál es el del usuario ⇒ se conservan los dos (2.087, como la base)', [row(T, 1000), row(T, 1087)], [buy(T)], 2087, 2);
+  await caso('X1m · el caso del revisor: usuario 999 y gemela 1.087, sin recordedAt ⇒ los dos (2.086); nunca se queda la gemela por el orden del texto', [row(T, 999), row(T, 1087)], [buy(T)], 2086, 2);
   await caso('X2 · la que lleva recordedAt (acto del usuario) es la que se conserva: 1.087', [row(T, 1000), row(T, 1087, { recorded_at: new Date(T).toISOString() })], [buy(T)], 1087, 1);
-  await caso('X5 · tres flujos en el instante de un lote (dos generaciones de gemelas): uno, 1.000', [row(T, 1000), row(T, 1087), row(T, 1090)], [buy(T)], 1000, 1);
+  await caso('X3m · el del usuario (999) lleva recordedAt y la gemela (1.087) no ⇒ se queda el 999 en TODOS los dispositivos', [row(T, 999, { recorded_at: new Date(T).toISOString() }), row(T, 1087)], [buy(T)], 999, 1);
+  await caso('X5 · tres flujos en el instante de un lote, sin recordedAt: se conservan los tres (3.177, como la base)', [row(T, 1000), row(T, 1087), row(T, 1090)], [buy(T)], 3177, 3);
+  await caso('X5r · tres flujos y sólo el del usuario con recordedAt: queda ése (1.000)', [row(T, 1000, { recorded_at: new Date(T).toISOString() }), row(T, 1087), row(T, 1090)], [buy(T)], 1000, 1);
+  await caso('X6 · empate: dos con recordedAt para un lote ⇒ no se decide, se conservan todos (2.087)', [row(T, 1000, { recorded_at: new Date(T).toISOString() }), row(T, 1087, { recorded_at: new Date(T + 1).toISOString() })], [buy(T)], 2087, 2);
 
   console.log('G · lo que NO se puede demostrar se conserva como antes (verdes ya sobre e14d8663: guardas)');
   await caso('X3 · dos lotes en el mismo instante y sus dos flujos: se conservan los dos (2.087)', [row(T, 1000), row(T, 1087)], [buy(T), buy(T)], 2087, 2);
