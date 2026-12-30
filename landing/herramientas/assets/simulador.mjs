@@ -1,5 +1,6 @@
 import { mostrar } from './calculo.mjs';
 import { usoReal, sinUso } from './medicion.mjs';
+import { comaDecimal, milesAmbiguo } from './interaccion.mjs';
 // A22 · Simulador de interés compuesto: seis preguntas sobre la misma proyección (capital final, aportación, plazo,
 // tasa, capital inicial y retirada), tasa efectiva o nominal, tabla de cada mes, comparación de dos escenarios, CSV e
 // impresión. Proyección orientativa con tasa constante: no es una cotización ni contabilidad. Todo ocurre en el
@@ -148,6 +149,7 @@ function iniciar() {
       if (c.validity.rangeUnderflow) throw new Error(nombre + ' no puede ser menor que ' + c.min + '.');
       if (c.validity.rangeOverflow) throw new Error(nombre + ' no puede ser mayor que ' + Number(c.max).toLocaleString('es') + '.');
       if (c.validity.stepMismatch) throw new Error(k === 'anos' ? nombre + ' solo admite años completos.' : nombre + ' admite como máximo dos decimales.');
+      const dudoso = milesAmbiguo(c); if (dudoso) throw new Error(dudoso);
       return Number(c.value);
     };
     return { modo, tipo, moneda: campo('moneda').value, capital: num('capital'), aporte: num('aporte'), tasa: num('tasa'), meses: num('anos') * 12, meta: num('meta') };
@@ -244,6 +246,7 @@ function iniciar() {
   });
   // En móvil la tabla anual empieza plegada (el gráfico ya resume); en escritorio, abierta como en el HTML.
   if (matchMedia('(max-width: 46rem)').matches) raiz.querySelectorAll('[data-plegable-movil]').forEach(d => { d.open = false; });
+  comaDecimal(raiz);
   raiz.querySelector('fieldset').disabled = false;
   raiz.querySelectorAll('[data-sin-js]').forEach(n => n.remove());
   raiz.querySelectorAll('button[hidden]').forEach(n => { n.hidden = false; });
