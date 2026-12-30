@@ -56,6 +56,29 @@ ok('textos: «inversiones» y la base «de lo invertido / tu dinero invertido»,
   const b = c.M(ins, null, Object.assign({ universeV: 'invested_1' }, old), 3);
   ok('mismo universo: un cambio REAL de lectura sí se anuncia', b.changeCount === 1 && b.changesSinceLastObservation[0].kind === 'reading_changed', JSON.stringify(b.changesSinceLastObservation)); }
 ok('el registro guardado sella el universo', /universeV: _AURIX_DIV_UNIVERSE_V,/.test(app));
+// REVIEW · ninguna línea base del método anterior sobrevive (degradada o no observada) para volver como «ha cambiado».
+{ const mem = fnSrc('_aurixIntelMemory');
+  const c = { Math, Number, Map, Set, Array, Object, _AURIX_AI_AVAIL: { AVAILABLE: 'available' }, _AURIX_INTEL_STALE_MS: 45 * 864e5, _AURIX_INTEL_MEM_MAX_ENTRIES: 50,
+    _AURIX_AI_DIM: { DIVERSIFICATION: 'div' }, _AURIX_AI_LABEL: {}, _aurixIntelCoverageRank: c => ({ sufficient: 3, partial: 2 })[c] || 0 };
+  vm.createContext(c); vm.runInContext("var _AURIX_DIV_UNIVERSE_V = 'invested_1';\n" + mem + '\nthis.M = _aurixIntelMemory;', c);
+  const old = { seen: [{ id: 'ai_concentration_top_position', label: 'dominant_position', coverage: 'sufficient', firstSeenAt: 1, lastSeenAt: 2, observations: 9 },
+                       { id: 'ai_diversification_spread', label: 'spread_lopsided', coverage: 'sufficient', firstSeenAt: 1, lastSeenAt: 2, observations: 9 }] };
+  // 1.ª visita tras publicar con precios cargando: concentración degradada (partial) y diversificación no observada.
+  const v1 = c.M([{ id: 'ai_concentration_top_position', dimension: 'conc', availability: 'available', semanticLabel: 'concentrated', coverage: 'partial' }], null, old, 3);
+  const stored = { universeV: 'invested_1', seen: v1.seen };
+  ok('REVIEW · 1.ª visita con valoración incompleta: no se guarda la etiqueta del método anterior',
+    v1.changeCount === 0 && v1.seen.every(e => e.label !== 'dominant_position' && e.label !== 'spread_lopsided'), JSON.stringify(v1.seen.map(e => e.id + ':' + e.label)));
+  // 2.ª visita, todo valorado: ningún «ha cambiado» fabricado por el método.
+  const v2 = c.M([{ id: 'ai_concentration_top_position', dimension: 'conc', availability: 'available', semanticLabel: 'concentrated', coverage: 'sufficient' },
+                  { id: 'ai_diversification_spread', dimension: 'div', availability: 'available', semanticLabel: 'spread_even', coverage: 'sufficient' }], null, stored, 4);
+  ok('REVIEW · 2.ª visita con todo valorado: cero cambios anunciados', v2.changeCount === 0, JSON.stringify(v2.changesSinceLastObservation)); }
+ok('REVIEW · Explora dice «de tu cartera» con la cifra sobre toda la cartera (topContributor.pct) y «tu mayor inversión»',
+  /_intv4T\('intv15_qc_concentration', name, pct\(c\.topContributor\.pct\)\)/.test(app) && /_intv4T\('intv16_ans_conc_lead', name, _aurixPctLabel\(c\.topContributor\.pct\)\)/.test(app)
+  && /intv16_ans_conc_lead: \(name, pct\) => `\$\{name\} concentra el \$\{pct\} de tu cartera, y es tu mayor inversión\.`/.test(app));
+ok('REVIEW · los descubrimientos que dicen «de lo invertido» exigen la cifra sobre lo invertido (cobertura completa)',
+  (app.match(/c\.coverage === _AURIX_AI_COVERAGE\.SUFFICIENT/g) || []).length >= 2);
+ok('REVIEW · etiqueta y materialidad del modelo con el valor exacto',
+  /const w = Number\.isFinite\(out\.topWeightPctRaw\) \? out\.topWeightPctRaw : out\.topWeightPct;/.test(app) && /const material = \(Number\.isFinite\(c\.topWeightPctRaw\)/.test(app));
 
 console.log('\n' + (fail ? '✗ FAIL' : '✓ PASS') + '  ' + pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);

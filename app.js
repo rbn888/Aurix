@@ -7219,7 +7219,7 @@ const T = {
     intv16_ans_top3_lead: (n, names, pct) => `Tus ${n} mayores posiciones son ${names}, y juntas concentran el ${pct} de tu cartera.`,
     intv16_ans_top3_mean: 'Eso significa que el valor de tu cartera se mueve sobre todo con ellas. Es una afirmación sobre el PESO, no sobre el rendimiento: Aurix no puede repartir tu resultado entre posiciones, así que esto no dice cuánto aportó cada una.',
     // CONCENTRACIÓN. Misma disciplina: qué implica el peso, sin fingir atribución.
-    intv16_ans_conc_lead: (name, pct) => `${name} concentra el ${pct} de tu cartera, y es tu mayor posición individual.`,
+    intv16_ans_conc_lead: (name, pct) => `${name} concentra el ${pct} de tu cartera, y es tu mayor inversión.`,
     intv16_ans_conc_mean: 'A ese peso, lo que le pase a esa posición se nota en el conjunto más que cualquier otra cosa que tengas. Es una lectura de exposición: no dice si la decisión es buena ni cuánto riesgo asumes.',
     intv16_list_and: 'y',
     // ── CHECKPOINT E · «¿QUÉ PUEDE SABER AURIX DE MÍ?» ERA DEMASIADO VAGA ──
@@ -11273,7 +11273,7 @@ const T = {
     intv16_ans_liq_limit: 'Aurix counts here what you have recorded as cash. It cannot know whether that balance is locked, committed or otherwise restricted, so it does not automatically mean money available today.',
     intv16_ans_top3_lead: (n, names, pct) => `Your ${n} largest positions are ${names}, and together they hold ${pct} of your portfolio.`,
     intv16_ans_top3_mean: 'That means your portfolio value moves mainly with them. It is a statement about WEIGHT, not about return: Aurix cannot split your result across positions, so this does not say how much each one contributed.',
-    intv16_ans_conc_lead: (name, pct) => `${name} holds ${pct} of your portfolio, and it is your largest single position.`,
+    intv16_ans_conc_lead: (name, pct) => `${name} holds ${pct} of your portfolio, and it is your largest investment.`,
     intv16_ans_conc_mean: 'At that weight, whatever happens to that position shows in the whole more than anything else you hold. This is a reading of exposure: it does not say whether the decision is good or how much risk you are taking.',
     intv16_list_and: 'and',
     intv4_q_q_data_quality: 'How much of my wealth can Aurix analyse with the current data?',
@@ -46135,7 +46135,7 @@ function _aurixAiConcentration(snap, div, top3Pct) {
   out.availability = _AURIX_AI_AVAIL.AVAILABLE;
   out.coverage = fromDiv ? _AURIX_AI_COVERAGE.SUFFICIENT : _AURIX_AI_COVERAGE.PARTIAL;
   out.reason = fromDiv ? '' : 'snapshot_fallback';
-  const w = out.topWeightPct;
+  const w = Number.isFinite(out.topWeightPctRaw) ? out.topWeightPctRaw : out.topWeightPct;   // juicio único: exacto
   out.semanticLabel = (w >= _AURIX_AI_DOMINANT_PCT) ? _AURIX_AI_LABEL.DOMINANT_POSITION
     : (w >= _AURIX_FACT_MATERIAL.concentrationPct) ? _AURIX_AI_LABEL.CONCENTRATED
     : _AURIX_AI_LABEL.BALANCED;
@@ -46364,7 +46364,7 @@ function _aurixAiInsights(model, core) {
 
   const c = model.concentration;
   if (c.availability === _AURIX_AI_AVAIL.AVAILABLE && Number.isFinite(c.topWeightPct)) {
-    const material = c.topWeightPct >= _AURIX_FACT_MATERIAL.concentrationPct;
+    const material = (Number.isFinite(c.topWeightPctRaw) ? c.topWeightPctRaw : c.topWeightPct) >= _AURIX_FACT_MATERIAL.concentrationPct;   // exacto
     out.push(_aurixAiInsight({
       id: 'ai_concentration_top_position',
       dimension: _AURIX_AI_DIM.CONCENTRATION,
@@ -47617,7 +47617,11 @@ function _aurixIntelMemory(insights, dispersion, stored, now) {
     // la última lectura bien respaldada y no se emite nada; cuando vuelva a haber
     // evidencia se comparará contra ella, así que un dato que regrese igual seguirá
     // sin anunciar nada y un cambio REAL se anunciará una vez.
-    const degraded = !!p && _aurixIntelCoverageRank(ins.coverage) < _aurixIntelCoverageRank(p.coverage);
+    // Con otro método, ninguna línea base vieja sobrevive para estas lecturas: ni la degradada (que conservaría la
+    // etiqueta del método anterior) ni la no observada (abajo). Se guardan SIN etiqueta y la siguiente observación
+    // completa fija la referencia sin anunciar nada.
+    const resetHere = universeReset && UNIVERSE_IDS.has(ins.id);
+    const degraded = !!p && !resetHere && _aurixIntelCoverageRank(ins.coverage) < _aurixIntelCoverageRank(p.coverage);
     const label = degraded ? p.label : ins.semanticLabel;
     const entry = { id: ins.id, dimension: ins.dimension, label: label,
       coverage: degraded ? p.coverage : (ins.coverage || null),
@@ -47630,7 +47634,7 @@ function _aurixIntelMemory(insights, dispersion, stored, now) {
     if (universeReset && UNIVERSE_IDS.has(ins.id)) continue;       // otro método: se retoma la referencia sin anunciar
     if (!p) changes.push({ kind: 'insight_appeared', id: ins.id, dimension: ins.dimension,
       label: ins.semanticLabel, reasonCode: '' });
-    else if (!degraded && p.label !== ins.semanticLabel) changes.push({ kind: 'reading_changed', id: ins.id,
+    else if (!degraded && p.label != null && p.label !== ins.semanticLabel) changes.push({ kind: 'reading_changed', id: ins.id,
       dimension: ins.dimension, from: p.label, to: ins.semanticLabel, reasonCode: '' });
   }
   const liveIds = new Set(live.map(i => i.id));
@@ -47645,7 +47649,8 @@ function _aurixIntelMemory(insights, dispersion, stored, now) {
     // dato que vuelva se reconoce como el mismo, y no se emite ningún cambio, así
     // que `changeCount` no puede subir por una desaparición. Si la lectura vuelve
     // sin cambiar, nadie se enterará — que es exactamente lo correcto.
-    seen.push(Object.assign({}, p, { state: 'unobserved', resolvedAt: null }));
+    seen.push(Object.assign({}, p, { state: 'unobserved', resolvedAt: null },
+      (universeReset && UNIVERSE_IDS.has(p.id)) ? { label: null, coverage: null } : {}));   // método anterior: sin línea base
   }
   if (Number.isFinite(dispersion && dispersion.value) && stored && Number.isFinite(stored.dispersion)
       && stored.dispersionV === 3 && dispersion.version === 3) {
@@ -47715,7 +47720,9 @@ function _aurixIntelDiscoveries(model, memory, ctx) {
     && x.kind === 'reading_changed');
   if (conc && (conc.to === _AURIX_AI_LABEL.DOMINANT_POSITION || conc.to === _AURIX_AI_LABEL.CONCENTRATED)
       && conc.from === _AURIX_AI_LABEL.BALANCED
-      // Juicio único · sólo si la mayor INVERSIÓN cruza el umbral de lo invertido.
+      // Juicio único · sólo si la mayor INVERSIÓN cruza el umbral de lo invertido, y con la cifra sobre lo invertido
+      // (cobertura completa): el respaldo del snapshot es sobre el total y el texto dice «de lo invertido».
+      && c.coverage === _AURIX_AI_COVERAGE.SUFFICIENT
       && _aurixTopConcentrated({ topInvPct: c.topWeightPctRaw }) === true) {
     add({ id: 'disc_concentration_rising', dimension: _AURIX_AI_DIM.CONCENTRATION,
       // Juicio único · la cifra es la de la mayor INVERSIÓN sobre lo invertido (la misma que la puerta y la Salud);
@@ -47737,6 +47744,7 @@ function _aurixIntelDiscoveries(model, memory, ctx) {
   // justo al revés). Se publica su peso, el mismo que el hecho y Factores.
   if (goal === 'preserve' && c.availability === _AURIX_AI_AVAIL.AVAILABLE
       && c.semanticLabel === _AURIX_AI_LABEL.DOMINANT_POSITION
+      && c.coverage === _AURIX_AI_COVERAGE.SUFFICIENT   // el texto dice «de lo invertido»
       && Number.isFinite(c.topWeightPctRaw) && c.topWeightPctRaw >= _AURIX_AI_DOMINANT_PCT) {
     add({ id: 'disc_intent_vs_structure', dimension: _AURIX_AI_DIM.CONCENTRATION,
       code: 'declared_goal_distant_from_observed_structure',
@@ -76608,11 +76616,13 @@ function _intv15ExploreLabel(q, core, intel) {
   const c = m.concentration, l = m.liquidity, ev = m.evolution;
   const pct = v => _aurixPctLabel(v);
   try {
+    // «de mi cartera» ⇒ la cifra sobre TODA la cartera (`topContributor.pct`, la de Factores y del hecho), no el
+    // peso sobre lo invertido que ya mide el modelo.
     if (q.id === 'q_concentration' && c && c.availability === AV
-        && Number.isFinite(c.topWeightPct)) {
-      const name = (c.topContributor && c.topContributor.name) ? String(c.topContributor.name) : null;
+        && c.topContributor && Number.isFinite(c.topContributor.pct)) {
+      const name = c.topContributor.name ? String(c.topContributor.name) : null;
       // Sin el NOMBRE la pregunta pierde su gracia y el genérico ya la cubre.
-      if (name) return _intv4T('intv15_qc_concentration', name, pct(c.topWeightPct)) || fallback;
+      if (name) return _intv4T('intv15_qc_concentration', name, pct(c.topContributor.pct)) || fallback;
     }
     // ── LA PREGUNTA NO PUEDE CONTESTARSE A SÍ MISMA ────────────────────────
     // Decía «¿Cuánto de mi patrimonio depende de mis tres mayores posiciones
@@ -76872,10 +76882,10 @@ function _intv16AnswerLead(q, core, intel) {
     }
     if (q.id === 'q_concentration') {
       const c = m.concentration;
-      if (!c || c.availability !== AV || !Number.isFinite(c.topWeightPct)) return out;
-      const name = (c.topContributor && c.topContributor.name) ? String(c.topContributor.name) : null;
+      if (!c || c.availability !== AV || !c.topContributor || !Number.isFinite(c.topContributor.pct)) return out;
+      const name = c.topContributor.name ? String(c.topContributor.name) : null;
       if (!name) return out;
-      out.push(_intv4T('intv16_ans_conc_lead', name, _aurixPctLabel(c.topWeightPct)));
+      out.push(_intv4T('intv16_ans_conc_lead', name, _aurixPctLabel(c.topContributor.pct)));   // sobre toda la cartera, como dice
       out.push(_intv4T('intv16_ans_conc_mean'));
       return out.filter(Boolean);
     }
