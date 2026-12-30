@@ -6716,17 +6716,17 @@ const T = {
     // «Qué pasa · por qué importa · qué revisar» (Marketing, 30-12). Nunca un consejo; sin dato, no hay frase.
     intv30_h_why: (n, p) => `Si ${n} bajara un 10\u202f% y lo demás no se moviera, toda tu cartera bajaría un ${p}.`,
     intv30_h_review: 'Comprueba si ese peso es el que quieres.',
-    intv30_t3_why: 'Si todo subiera o bajara el mismo porcentaje, estas tres moverían tu cartera más que todas las demás juntas.',
+    intv30_t3_why: 'Si todo subiera o bajara el mismo porcentaje, estas tres moverían tu cartera más que todas tus otras inversiones juntas.',
     intv30_t3_review: 'Mira Factores principales.',
     intv30_liq_why: 'Una parte mayor de tu cartera no está invertida.',
     intv30_liq_review: 'Comprueba si entró dinero, si vendiste una inversión o si bajó el valor de lo invertido.',
     intv30_today_review: n => `Es un movimiento de precio: tu cantidad de ${n} no ha cambiado.`,
     intv30_drv_why: p => `Si las tres bajaran un 10\u202f% a la vez y lo demás no se moviera, tu cartera bajaría un ${p}.`,
     intv30_drv_review: 'Prueba otros escenarios en ¿Y si…?',
-    intv30_evo_why: (n, x, y, ago) => `${n} pesa ahora el ${x} de toda tu cartera, frente al ${y} ${ago}.`,
+    intv30_evo_why: (n, x, d, y, ago) => `${n} pesaba el ${x} de toda tu cartera el ${d}, frente al ${y} ${ago}.`,   // fechado: el extremo es la última observación, no «ahora»
     intv30_evo_review: 'Mira si el cambio vino de tus operaciones o del precio.',
     intv30_ax_conc: 'Concentración: cuánto pesa tu mayor inversión en toda tu cartera, liquidez incluida.',
-    intv30_ax_breadth: 'Amplitud: en cuántas categorías tienes dinero.',
+    intv30_ax_breadth: 'Amplitud: a cuántas categorías del mismo peso equivale tu reparto.',   // REVIEW: el eje publica categorías EFECTIVAS, no un conteo
     intv3_xq_split: (a, b) => `¿Qué parte de mi cartera está entre ${a} y ${b}?`,
     intv3_xa_split: (t, a, pa, b, pb) => `${a} y ${b} reúnen hoy el ${t} de tu cartera.`,
     intv9_xa_split_ev: (a, pa, b, pb) => `${a}, ${pa}; ${b}, ${pb}.`,
@@ -10936,17 +10936,17 @@ const T = {
     intv22_note_effective: 'It is like holding that many investments of equal weight, leaving cash aside. It measures how your invested money is spread, not risk. If it drops, your invested money depends on fewer investments.',
     intv30_h_why: (n, p) => `If ${n} fell 10% and nothing else moved, your whole portfolio would fall ${p}.`,
     intv30_h_review: "Check whether that's the weight you want.",
-    intv30_t3_why: 'If everything moved by the same percentage, these three would move your portfolio more than all the others combined.',
+    intv30_t3_why: 'If everything moved by the same percentage, these three would move your portfolio more than all your other investments combined.',
     intv30_t3_review: 'See Main factors.',
     intv30_liq_why: "A larger share of your portfolio isn't invested.",
     intv30_liq_review: "Check whether money came in, you sold an investment, or what you've invested lost value.",
     intv30_today_review: n => `This is a price move: the amount of ${n} you hold hasn't changed.`,
     intv30_drv_why: p => `If all three fell 10% at once and nothing else moved, your portfolio would fall ${p}.`,
     intv30_drv_review: 'Try other scenarios in What if…?',
-    intv30_evo_why: (n, x, y, ago) => `${n} is now ${x} of your whole portfolio, versus ${y} ${ago}.`,
+    intv30_evo_why: (n, x, d, y, ago) => `${n} was ${x} of your whole portfolio on ${d}, versus ${y} ${ago}.`,
     intv30_evo_review: 'See whether the change came from your trades or from prices.',
     intv30_ax_conc: 'Concentration: how much your largest investment weighs in your whole portfolio, cash included.',
-    intv30_ax_breadth: 'Breadth: how many categories you have money in.',
+    intv30_ax_breadth: 'Breadth: how many equally weighted categories your spread amounts to.',
     intv3_xq_split: (a, b) => `How much of my portfolio is in ${a} and ${b}?`,
     intv3_xa_split: (t, a, pa, b, pb) => `${a} and ${b} together hold ${t} of your portfolio today.`,
     intv9_xa_split_ev: (a, pa, b, pb) => `${a}, ${pa}; ${b}, ${pb}.`,
@@ -78649,11 +78649,16 @@ function _intv30Lines(cls, why, review) {
 function _intv30HealthHtml(score, intel) {
   try {
     if (typeof _aurixTopConcentrated !== 'function' || _aurixTopConcentrated(score) !== true) return '';
+    if (score && score.fundLimited) return '';                 // un fondo reparte por dentro: la Salud no juzga, aquí tampoco
     const r = _intccHealthReading(score, intel);
     if (!r.single) return '';                                  // con dos o más nombradas, la frase de una dejaría fuera la otra
     const sc = _intv30Scenario('top1');
     if (!sc || !Number.isFinite(sc.impact) || !sc.names || !sc.names[0]) return '';
-    return _intv30Lines('is-health', _intv4T('intv30_h_why', sc.names[0], _intv21Pct(Math.abs(sc.impact), 1)), _intv4T('intv30_h_review'));
+    // REVIEW · si ya contestó «¿es deliberada?», su decisión está registrada: no se le vuelve a pedir que lo compruebe.
+    let answered = false;
+    try { const cx = (typeof _aurixIntelContext === 'function') ? _aurixIntelContext({}) : null; const f = cx && cx.fields && cx.fields.concentration_intent;
+      answered = !!(f && f.value != null && f.value !== ''); } catch (_) { answered = false; }
+    return _intv30Lines('is-health', _intv4T('intv30_h_why', sc.names[0], _intv21Pct(Math.abs(sc.impact), 1)), answered ? '' : _intv4T('intv30_h_review'));
   } catch (_) { return ''; }
 }
 // Tu evolución · mayor inversión que cambió: el peso de la de HOY al inicio y al final, con las MISMAS filas y la
@@ -78674,7 +78679,7 @@ function _intv30EvoTopHtml(win, tsA, tsB) {
     if (!Number.isFinite(x) || !Number.isFinite(y)) return '';
     const ago = (typeof _intv17Ago === 'function') ? _intv17Ago(win, tsA) : '';
     if (!ago) return '';
-    return _intv30Lines('is-evo', _intv4T('intv30_evo_why', _intv21Name(tb.a), _intv21Pct(x, 1), _intv21Pct(y, 1), ago), _intv4T('intv30_evo_review'));
+    return _intv30Lines('is-evo', _intv4T('intv30_evo_why', _intv21Name(tb.a), _intv21Pct(x, 1), _intccDate(tsB), _intv21Pct(y, 1), ago), _intv4T('intv30_evo_review'));
   } catch (_) { return ''; }
 }
 function _intv30TitleTop3(title) {
@@ -81174,7 +81179,7 @@ function _intv21TodayItemHtml(it, esc) {
         ? `<p class="intv4-story-why intv51-weight">${esc(_intv51WeightText(it.weight))}${it.moneyText ? ` <span class="intv944-money"${Number.isFinite(it.moneyUntil) ? ` data-until="${esc(String(it.moneyUntil))}"` : ''}>${esc(it.moneyText)}</span>` : ''}</p>`
           // «Qué revisar»: sólo cuando el importe del día existe — ese importe ya exige que no haya habido ninguna
           // operación reciente en ese activo, que es lo que hace cierta la frase.
-          + ((it.moneyText && it.assetName) ? `<p class="intv30-review">${esc(_intv4T('intv30_today_review', it.assetName))}</p>` : '') : ''}</div>
+          + ((it.moneyText && it.assetName) ? `<p class="intv30-review intv944-money"${Number.isFinite(it.moneyUntil) ? ` data-until="${esc(String(it.moneyUntil))}"` : ''}>${esc(_intv4T('intv30_today_review', it.assetName))}</p>` : '') : ''}</div>
     </article>`;
 }
 // UNA regla para recortar Hoy, la usan el renderer y la card: lo nuevo de
