@@ -335,7 +335,7 @@ const it0 = T => T.st() && T.st().items[0];
     const eur1 = U.run('JSON.stringify({ a: assets, f: LEDGER })');
     await U.load('usd.csv', HS + 'ETF-1,Fondo ficticio,5,110,USD,2026-11-30');
     it = it0(U);
-    ok('M', 'MC4 · sin mercado en USD: no se puede sumar a tu ETF en EUR; sale aparte, sin poder marcarse, con su motivo', it.status === 'ccyother' && /USD/.test(U.html()) && /EUR/.test(U.html()), JSON.stringify([it.status, it.on]));
+    ok('M', 'MC4 · sin mercado en USD: no se puede sumar a tu ETF en EUR; sale aparte, sin poder marcarse, con su motivo', it.status === 'ccyother' && /ETF-1 está en USD, pero solo lo encontramos cotizando en EUR/.test(U.html()), JSON.stringify([it.status, it.on]));
     U.run('_aurixImp.items.forEach(x => x.on = true)'); U.commit();
     ok('M', 'MC5 · y confirmar no escribe nada', U.run('JSON.stringify({ a: assets, f: LEDGER })') === eur1);
     const V = tab();
