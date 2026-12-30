@@ -661,7 +661,7 @@ try { if (typeof window !== 'undefined') _aurixInstallDiagnosticsShare(window); 
 // APPJS_V y que el `app.js?v=` que index solicita. Si se queda atrás, `executedVersion`
 // nunca iguala a `expected`, la coherencia es imposible y el aviso "nueva versión
 // disponible" se queda fijo para siempre por muchas recargas que haga el usuario.
-try { if (typeof window !== 'undefined') window.__AURIX_APPJS_VERSION__ = '914'; } catch (_) {}
+try { if (typeof window !== 'undefined') window.__AURIX_APPJS_VERSION__ = '917'; } catch (_) {}
 
 // ── OWNER ÚNICO DEL AVISO "NUEVA VERSIÓN DISPONIBLE" ────────────────────────────
 // Esta app NO tiene Service Worker: todas las referencias a `navigator.serviceWorker` sólo
@@ -4765,6 +4765,9 @@ const USER_SCOPED_LOCAL_KEYS = [
   // quedándose huérfana en el dispositivo para siempre. La invariante de M.06
   // es que tras un cambio de usuario NO quede ninguna clave del anterior.
   'aurix_cmp_recent_v1',
+  // A17M — la caché persistida de series de Mercado. Las series son públicas, pero el conjunto dice QUÉ
+  // activos consultó la cuenta anterior. La copia en memoria la olvida `_aurixMktForgetAccount`.
+  'aurix.market.snapshots.v1',
   // SPEC ADVANCED INTELLIGENCE · A1 — linaje de clasificación. Es el mapa
   // activo→bucket de UNA cartera y su bitácora de cambios: con el de A vivo, una
   // afirmación de exposición histórica de B podría declararse «clasificación
@@ -5361,6 +5364,7 @@ const T = {
     imp_err_read:     'No hemos podido leer este archivo. Prueba con un CSV o un .xlsx.',
     imp_err_cols:     'No encontramos las columnas de activo y cantidad. Usa la plantilla o revisa que la primera fila tenga los nombres de las columnas.',
     imp_err_empty:    'El archivo no tiene posiciones que importar.',
+    imp_err_zero:     rows => rows.length === 1 ? `La fila del archivo tiene cantidad 0 (fila ${rows[0]}): no se importa nada y tu cartera no ha cambiado. Si ya no tienes ese activo, ciérralo a mano desde la posición.` : `Todas las filas del archivo tienen cantidad 0 (filas ${rows.slice(0, 12).join(', ')}${rows.length > 12 ? '…' : ''}): no se importa nada y tu cartera no ha cambiado. Si ya no tienes esos activos, ciérralos a mano desde cada posición.`,
     imp_review_title: 'Revisa antes de añadir',
     imp_review_lead:  (f, a, b) => `Hemos leído «${f}»: ${a} de ${b} activos listos. Revisa cantidades y precios; solo se añade lo que dejes marcado.`,
     imp_none_ok:      'No hemos podido reconocer ningún activo de este archivo.',
@@ -5368,7 +5372,7 @@ const T = {
     imp_px:           c => `Precio de compra (${c})`,
     imp_since:        d => `Primera compra: ${d}`,
     imp_owned:        'Ya la tienes en tu cartera: márcala solo si es una compra nueva',
-    imp_owned_ask:    (h, same) => `Ya tienes ${h} en tu cartera. Si este archivo es de otra cuenta, márcala para ver el total.${same ? ' Que la cantidad coincida no prueba que sea la misma cuenta.' : ''} Si es el mismo saldo repetido, una versión más nueva o lo que ya añadiste a mano, déjala sin marcar.`,
+    imp_owned_ask:    (h, same) => `Ya tienes ${h} en tu cartera. Si este archivo es de otra cuenta, márcala para ver el total.${same ? ' Que la cantidad coincida no prueba que sea la misma cuenta.' : ''} Si es el mismo saldo repetido o lo que ya añadiste a mano, déjala sin marcar. Si es un saldo más reciente de la misma cuenta, Aurix no lo sustituye: déjala sin marcar y cambia la cantidad a mano en la posición.`,
     imp_owned_sum:    (h, a, s) => `Como otra cuenta: tendrás ${s} (${h} que ya tienes + ${a} de este archivo).`,
     imp_dup:          (n, q, s, rows) => `${n} filas idénticas de ${q} (filas ${rows.join(', ')}): sumadas son ${s}. Si es la misma operación repetida, cuenta solo una.`,
     imp_dup_once:     q => `Contar una sola vez (${q})`,
@@ -5398,6 +5402,7 @@ const T = {
     imp_why_unsupported: 'Oro físico, liquidez e inmuebles se añaden a mano.',
     imp_why_pending:  'No se ha podido comprobar.',
     imp_why_ccy:      'Cotiza en una moneda que Aurix aún no convierte: añádela a mano cuando esté disponible.',
+    imp_ccy_other:    (tk, have, file) => `Ya tienes ${tk} en ${have}; esta fila es ${tk} en ${file}, otro mercado: si la marcas, se añade como otra posición y no se suma.`,
     imp_incomplete:   'El archivo no trae todo su historial (ventas de más, splits o traspasos): revisa la cantidad y el precio antes de marcarla',
     imp_amb_qty:      'Cantidad ambigua («1.250» puede ser mil doscientos o uno coma veinticinco): revísala antes de marcarla',
     imp_ccy_assumed:  (a, b) => `El archivo no dice la moneda: entendemos el precio en ${a}. Si lo escribiste en ${b}, corrígelo`,
@@ -5813,6 +5818,14 @@ const T = {
     mkt_owned_suggest:      'De tu patrimonio',
     mkt_owned_suggest_lead: 'Aún no sigues ningún activo. Estos ya los tienes: toca la estrella para seguirlos.',
     mkt_quote_na:    'Cotización no disponible',
+    mkt_watch_on:    n => `Seguir ${n}`,
+    mkt_watch_off:   n => `Dejar de seguir ${n}`,
+    mkt_close_sheet: 'Cerrar ficha',
+    mkt_hist_loading:     'Cargando histórico',
+    mkt_hist_na:          'Histórico no disponible',
+    mkt_hist_no_intraday: 'Sin serie intradía',
+    mkt_hist_daily:       'Valor diario',
+    mkt_hist_prev:        'Cierre anterior · {d}',
     mkt_quoted_in:   c => `Convertido de ${c}`,
     mkt_native_price: v => `= ${v} en origen`,
     mkt_unit_oz:     'por onza troy',
@@ -5859,6 +5872,9 @@ const T = {
     ariaDisplayName:        'Nombre visible',
     ariaEditDisplayName:    'Editar nombre visible',
     ariaCloseModal:         'Cerrar',
+    // A17M · L2 — Academia, centralizada (las estrellas y «Cerrar ficha» de Mercado son de P09, Lote 1).
+    academyTab:             'Academia',
+    academyNew:             'Nuevo',
     ariaLangGroup:          'Idioma',
     ariaCurrencyGroup:      'Moneda base',
     mkt_not_addable: 'No disponible para cartera',
@@ -5976,6 +5992,7 @@ const T = {
     purchasePriceLabel: 'Precio de compra',
     purchasePriceOptional: ' (opcional)',
     purchasePriceHint: 'Precio medio pagado por unidad.',
+    purchasePriceCcyHint: (base, quote) => `En ${base}, la moneda de tu cartera. Este activo cotiza en ${quote}.`,
     purchasePricePerOz: ' por onza troy (31,1 g)',   // v885 · con gramos elegidos, la etiqueta dice por qué es por onza
     // Bottom nav
     tabHome:     'Inicio',
@@ -5985,6 +6002,9 @@ const T = {
     // Market screen
     market_subtitle:   'Descubre y monitoriza activos globales',
     market_search_ph:  'Buscar BTC, Apple, Oro, S&P 500…',
+    mkt_search_all:    'Resultados en todo Mercado',
+    mkt_search_in_wl:  'En seguimiento',
+    mkt_search_others: 'Otros resultados',
     market_cap:        'Capitalización',
     fear_greed:        'Miedo y Codicia',
     btc_dom:           'Dominancia BTC',
@@ -6074,7 +6094,7 @@ const T = {
     // ARIA labels
     ariaBackHome:      'Volver al inicio',
     ariaPrimaryNav:    'Navegación principal',
-    ariaSearch:        'Buscar',
+    ariaSearch:        'Buscar activos',
     ariaSettings:      'Ajustes y preferencias',
     ariaCurrency:      'Moneda',
     // Shell labels
@@ -6287,7 +6307,7 @@ const T = {
     // «requiere revisión», que es lo que el usuario entiende.
     intel_now_novelty:     'Hay una novedad en tu patrimonio',
     intel_sub_review:      n => `${n} ${n === 1 ? 'cambio merece' : 'cambios merecen'} revisión.`,
-    intel_now_reviewed:    'Todo revisado',
+    intel_now_reviewed:    'Sin cambios pendientes de revisar',   // 17M · P04: avisos, no «hemos revisado tu riesgo»
     intel_sub_reviewed:    'No tienes cambios pendientes. Aurix seguirá observando la evolución de tu patrimonio.',
     // ── CHECKPOINT A · UNA SOLA REFERENCIA, Y QUE SEA VERIFICABLE ─────────
     // El titular decía «desde tu última visita» y el subtítulo «con la última
@@ -6421,7 +6441,7 @@ const T = {
     // nada más: es un indicador de reparto, no un diagnóstico integral.
     intv17_health_metric: 'Reparto del peso entre posiciones',
     intv16_health_scope: 'mide cómo se reparte el peso entre tus posiciones; no es una nota a tus decisiones ni una medida de riesgo',
-    intv16_health_aria: (v, scope) => `Salud ${v}\u202f%. Esta cifra ${scope}.`,
+    intv16_health_aria: (v, scope) => `Salud: ${v} de 100. Esta cifra ${scope}.`,   // 17M · P04: la unidad del «/100» visible
     intcc_health_suffix:  '/ 100',
     intcc_band_excellent: 'Excelente',
     intcc_band_good:      'Buena',
@@ -6643,6 +6663,7 @@ const T = {
     intv22_pos_unit: 'posiciones iguales',
     intv22_plot_aria: 'Usa las flechas para recorrer las observaciones.',
     intv22_obs_note: n => `${n} observaciones registradas`,
+    intv17_cov: (a, b, n) => `Del ${a} al ${b} · ${n} observaciones`, intv17_ago_on: d => `el ${d}`,
     intv22_tip_obs: 'observación registrada',
     intv22_note_top: 'El porcentaje es el peso de la inversión que lideraba tu cartera en cada observación.', intv22_note_return: '',
     intv22_note_liquidity: 'Mide el peso de la liquidez dentro de tu cartera. Que suba o baje no es bueno ni malo por sí mismo.',
@@ -6742,9 +6763,9 @@ const T = {
     intv3_tag_class2: (a, b, p) => `${a} y ${b}: ${p}`,
     intv3_tag_driver: n => `${n}, principal movimiento de tu cartera en 24 h`,
     intv51_tag_quote: (n, p, per) => `${n}: ${p} · ${per}`, intv51_p_24h: '24 h', intv51_p_session: 'última sesión',
-    intv51_today_weight: p => `${p} de tu cartera.`,
+    intv51_today_weight: p => `Peso actual: ${p} de tu cartera.`,   // 17M · P06
     intv944_today_money: m => `Con tu posición actual, equivale a ≈ ${m}.`,
-    intv51_today_weight_tiny: 'Menos del 0,1\u202f% de tu cartera.',
+    intv51_today_weight_tiny: 'Peso actual: menos del 0,1\u202f% de tu cartera.',
     intv3_tag_quote: n => `Cotización de ${n}`,
     intv3_tag_liq_up: w => `Más peso en liquidez ${w}`,
     intv3_tag_liq_down: w => `Menos peso en liquidez ${w}`,
@@ -6773,7 +6794,7 @@ const T = {
     intv21_evo_note_diversification: 'A cuántas posiciones del mismo peso equivale tu reparto en cada fecha registrada.',
     intv21_evo_aria: (m, d0, v0, d1, v1) => `${m}: ${v0} el ${d0} y ${v1} el ${d1}. Usa las flechas para recorrer los puntos.`,
     intv21_mv_title: 'Qué movió tu patrimonio',
-    intv21_mv_period: (w, a, b) => `${w} · ${a} – ${b}`,
+    intv21_mv_period: (w, a, b) => `${w} · ${a} – ${b} · contribución al resultado`,   // 17M · P06
     intv21_mv_up: 'Impulsaron el resultado',
     intv21_mv_down: 'Lo frenaron',
     intv21_mv_foot: 'Contribución al resultado en puntos porcentuales, sin aportaciones ni retiradas. No es la subida del activo.',
@@ -6955,6 +6976,9 @@ const T = {
     cmp_range_24h: '24H', cmp_range_7d: '7D', cmp_range_30d: '30D',
     cmp_range_90d: '3M', cmp_range_1y: '1A', cmp_range_all: 'TOTAL',
     cmp_a11y: (mine, other) => `Comparación de rentabilidad entre ${mine} y ${other}, con base 100 en la primera fecha común.`,
+    cmp_pick_prompt: 'Elige con qué comparar tu cartera',
+    cmp_a11y_mine: mine => `Rentabilidad de ${mine}, con base 100 en la primera fecha.`,
+    cmp_a11y_wait: (mine, other) => `Rentabilidad de ${mine}. La comparación con ${other} aparecerá cuando haya dos series válidas.`,
     cmp_b_sp500: 'S&P 500', cmp_b_ndx100: 'Nasdaq 100', cmp_b_btc: 'Bitcoin', cmp_b_gold: 'Oro',
     // ── CHECKPOINT I.3 · EL SELECTOR ES DE AURIX, NO DEL SISTEMA ─────────
     // El `<select>` nativo abría el menú gris/blanco del sistema operativo en
@@ -7396,6 +7420,8 @@ const T = {
     wsb_params_title:  'Parámetros de la comparación',
     wsb_p_base:        'Patrimonio de partida',
     wsb_base_from_at:  'Total del Panel · {d}',
+    wsb_use_mine:      'Usar mi patrimonio',
+    wsb_use_mine_v:    'Usar mi patrimonio · {v}',
     wsb_p_years:       'Horizonte',
     wsb_p_ret:         'Rentabilidad supuesta',
     wsb_need_inputs:   'Los resultados aparecen cuando declares el patrimonio de partida y el horizonte.',
@@ -7415,6 +7441,7 @@ const T = {
     wsb_proj:   'Patrimonio proyectado',
     wsb_diff:   'Diferencia vs actual',
     wsb_save:   'Guardar escenario',
+    wsb_save_n: 'Guardar escenario {l}',
     wsb_saved:  'Guardado ✓',
     wsb_read_a: 'Una aportación constante suma de forma sólida a largo plazo.',
     wsb_read_b: 'Aportar más acelera notablemente tu patrimonio proyectado.',
@@ -7823,7 +7850,11 @@ const T = {
     wsx_pinned_unpin:     'Quitar del Panel',
     wscap_dash_add:       'Mostrar en Panel',
     wscap_pin_add:        'Fijar acceso en Panel',
-    wscap_has_docs:       'Tienes {n} guardado(s). ¿Qué quieres hacer?',
+    wscap_has_docs:       'Tienes {n} documentos guardados. ¿Qué quieres hacer?',
+    wscap_has_one:        'Ya tienes «{name}». ¿Lo abres o creas otro?',
+    wscap_open_doc:       'Abrir {name}',
+    wscap_new_other:      'Crear otro',
+    wscap_last_used:      'último abierto',
     wscap_open_saved:     'Abrir guardado',
     wscap_see_all:        'Ver todos ({n})',
     wscap_pick_publish:   'Elige qué documento mostrar.',
@@ -8010,6 +8041,30 @@ const T = {
     wsmse2_fav:         'Favorito',
     search_token_label: 'Token derivado',
     wsmse2_docs_one:    '1 documento',
+    wsmse_k_overdue:      'Vencido',
+    wsmse_k_cashflow:     'Flujo neto',
+    wsmse_s_monthly:      'al mes',
+    wsmse_s_overdue_of:   'de {p} pendiente',
+    wsmse_s_next_due:     'próximo {d}',
+    wsmse_s_goal_m:       '{n} meses',
+    wsmse_s_goal_m1:      '1 mes',
+    wsmse_s_goal_far:     'más de 100 años',
+    wsmse_k_goal_done:    'Meta alcanzada',
+    wsmse_s_goal_nopace:  'sin ritmo de ahorro',
+    wsmse_v_goal_nodata:  'sin dato',
+    wsmse_k_next:         'Próximo cobro',
+    wsmse_s_goal_overdue: 'plazo vencido',
+    wsmse_s_goal_thisyear: 'plazo este año',
+    wsmse_s_goal_due:     'plazo en {t}',
+    wsmse_s_years:        '{n} años',
+    wsmse_s_years1:       '1 año',
+    wsmse_s_last_op:      'última {d}',
+    wsmse_s_vacancy:      'vacancia {p} %',
+    wsmse_s_vacancy_mixed: 'vacancia variable',
+    wsmse_s_props:        '{n} inmuebles',
+    wsmse_s_n_due:        '{n} cobros',
+    wsmse_s_from:         'cifra de {name}',
+    wsmse_k_goal:         'Progreso',
     wsmse2_docs_n:      '{n} documentos',
     wsmse2_on_dash:     'En el Panel',
     wscap_pick_text:    'Elige un documento o crea uno nuevo.',
@@ -8041,6 +8096,7 @@ const T = {
     wsrecv_search:      'Buscar cobro…',
     wsrecv_no_results:  'Sin resultados.',
     wsrecv_overdue_badge: n => n === 1 ? '1 vencido' : `${n} vencidos`,
+    wsx_next_recv: 'Próximo cobro', wsx_next_recv_in: 'Próximo cobro {d}', wsx_goal_progress: 'Progreso', wsx_goals_done: '{d} de {n} conseguidos', wsx_goals_monthly: '{v} al mes', wsx_goals_next: 'siguiente: {name} ({y})', wsx_jrn_year: 'En {y}', wsx_jrn_closed_one: '1 cerrada', wsx_jrn_closed_n: '{n} cerradas', wsx_jrn_open_one: '1 abierta', wsx_jrn_open_n: '{n} abiertas', wsx_goals_n: '{n} objetivos', wsx_goal_left: 'faltan {v}', wsx_goal_eta: 'hacia {y}', wsx_goal_reached: 'Objetivo conseguido', wsx_in_years: 'a {n} años', wsx_props_one: '1 inmueble', wsx_props_n: '{n} inmuebles', wsx_updated: 'Actualizado {t}', wsx_due_today: 'hoy', wsx_due_tomorrow: 'mañana', wsx_due_in: 'en {n} días',
     wsrecv_unit:        'registros',
     wsrecv_kpi_pending: 'Pendiente total',
     wsrecv_kpi_collected:'Cobrado',
@@ -8274,6 +8330,11 @@ const T = {
     wsre_f_value:       'Valor actual',
     wsre_f_rent:        'Alquiler mensual',
     wsre_f_expenses:    'Gastos mensuales',
+    wsre_f_vacancy:     'Vacancia anual',
+    wsre_d_rent_eff:    'Renta efectiva (vacancia {v})',
+    wsre_d_net_cost:    'Rentabilidad neta sobre coste',
+    wsre_d_net_value:   'Rentabilidad neta sobre valor actual',
+    wsre_d_net_value_none: 'Sin valor actual declarado',
     wsre_f_mortgage:    'Hipoteca pendiente',
     wsre_f_payment:     'Cuota hipotecaria',
     wsre_f_date:        'Fecha compra',
@@ -8345,7 +8406,8 @@ const T = {
     wssave_update_hint:   'Modifica ese documento y conserva su historial.',
     wssave_new:           'Guardar como nueva',
     wssave_new_hint:      'Crea un documento independiente.',
-    wssave_exists_text:   'Ya tienes {n} documento(s) de este tipo.',
+    wssave_exists_text:   'Ya tienes {n} documentos de este tipo.',
+    wssave_exists_one:    'Ya tienes un documento de este tipo.',
     wssave_replace:       'Reemplazar una existente',
     wssave_replace_hint:  'Elige cuál en el paso siguiente.',
     wssave_pick_title:    '¿Cuál quieres reemplazar?',
@@ -8871,7 +8933,7 @@ const T = {
     settingsEmail:            'Email',
     settingsStatus:           'Estado',
     settingsStatusLocal:      'Local · sin sesión',
-    settingsBuild:            'Build',
+    settingsBuild:            'Versión de la app',
     settingsPlanTitle:        'Membresía',
     settingsPlanCurrent:      'Plan actual',
     settingsAssetsUsed:       'Activos usados',
@@ -9415,11 +9477,35 @@ const T = {
     signalHealthCta:             'Ver análisis',
     compositionTitle:            'Composición de cartera',
     compositionOpen:             'Ver composición de cartera',
+    // 17M · P05 — ventana de reparto (textos de Marketing).
+    compositionView:             'Ver reparto',
+    compositionDenom:            '% de la cartera',
+    compScn2:                    (a, b, x) => `Si ${a} y ${b} bajaran un 10\u202f% y el resto no cambiara, tu cartera bajaría un ${x}.`,
+    compScn1:                    (a, x) => `Si ${a} bajara un 10\u202f% y el resto no cambiara, tu cartera bajaría un ${x}.`,
+    compScnNote:                 'Es una simulación con tus pesos de hoy, no una previsión.',
+    compFreeQ:                   '¿Cuánto bajaría tu cartera si tus dos mayores categorías cayeran un 10\u202f%?',
+    compFreeQ1:                  '¿Cuánto bajaría tu cartera si tu mayor categoría cayera un 10\u202f%?',
+    compFreeCta:                 'Ver Premium',
+    compOutside:                 n => `${n}: fuera del total de la cartera`,
+    compRound:                   'Porcentajes redondeados a un decimal: la suma puede no dar exactamente 100 %.',   // 17M · cierre §4
     compositionClose:            'Cerrar',
     compositionCenterSub:        'Cartera',
     // AURIX-WORKSPACE-TEASER-POLISH-1: natural one-word-ish health states for
     // the dashboard teaser line (display only; Health Score logic unchanged).
     teaserHealthState:           l => `Salud: ${l}`,
+    // 17M · P04 — el chip del Panel habla del REPARTO (texto de Marketing: «Reparto mejorable»).
+    rep_v_weak:                  'Concentración muy alta',   // 17M · Marketing, 30-12
+    rep_v_watch:                 'Concentración alta',
+    rep_v_stable:                'Concentración media',   // 17M · cierre: mide SÓLO concentración ⇒ niveles descriptivos
+    // Cierre 17M · decisión de Marketing (punto 7) sobre §3 de Rubén: el índice es UN eje (HHI de los pesos
+    // invertidos), así que se nombra por NIVEL DE CONCENTRACIÓN de muy alta a muy baja; el «por qué» dice el dato.
+    rep_v_balanced:              'Concentración baja',
+    rep_v_solid:                 'Concentración muy baja',
+    rep_v_excellent:             'Concentración muy baja',
+    rep_v_broad:                 'Reparto amplio',   // banda ≥ 60 con una inversión ≥ 25 %: amplitud, no nivel
+    // REVIEW · el universo del índice es lo INVERTIDO (sin liquidez): la frase lo dice.
+    rep_why_one:                 'Sin contar la liquidez, todo está en una sola inversión.',
+    rep_why_eff:                 (n, e) => `Sin contar la liquidez, tus ${n} inversiones pesan como unas ${e} iguales.`,
     teaserHealthSolid:           'Salud sólida',
     teaserHealthModerate:        'Riesgo moderado',
     teaserHealthElevated:        'Riesgo elevado',
@@ -9630,6 +9716,7 @@ const T = {
     imp_err_read:     'We could not read this file. Try a CSV or an .xlsx.',
     imp_err_cols:     'We could not find the asset and quantity columns. Use the template or check that the first row has the column names.',
     imp_err_empty:    'The file has no positions to import.',
+    imp_err_zero:     rows => rows.length === 1 ? `The file's row has quantity 0 (row ${rows[0]}): nothing is imported and your portfolio has not changed. If you no longer hold that asset, close it by hand from the position.` : `Every row in the file has quantity 0 (rows ${rows.slice(0, 12).join(', ')}${rows.length > 12 ? '…' : ''}): nothing is imported and your portfolio has not changed. If you no longer hold those assets, close them by hand from each position.`,
     imp_review_title: 'Review before adding',
     imp_review_lead:  (f, a, b) => `We read “${f}”: ${a} of ${b} assets ready. Check quantities and prices; only what you leave ticked is added.`,
     imp_none_ok:      'We could not recognise any asset in this file.',
@@ -9637,7 +9724,7 @@ const T = {
     imp_px:           c => `Purchase price (${c})`,
     imp_since:        d => `First purchase: ${d}`,
     imp_owned:        'Already in your portfolio: tick it only if it is a new purchase',
-    imp_owned_ask:    (h, same) => `You already have ${h} in your portfolio. If this file is from another account, tick it to see the total.${same ? ' A matching quantity does not prove it is the same account.' : ''} If it is the same balance repeated, a newer version or what you already added by hand, leave it unticked.`,
+    imp_owned_ask:    (h, same) => `You already have ${h} in your portfolio. If this file is from another account, tick it to see the total.${same ? ' A matching quantity does not prove it is the same account.' : ''} If it is the same balance repeated or what you already added by hand, leave it unticked. If it is a newer balance for the same account, Aurix does not replace it: leave it unticked and change the quantity by hand in the position.`,
     imp_owned_sum:    (h, a, s) => `As another account: you will have ${s} (${h} you already have + ${a} from this file).`,
     imp_dup:          (n, q, s, rows) => `${n} identical rows of ${q} (rows ${rows.join(', ')}): added up they are ${s}. If it is the same trade repeated, count only one.`,
     imp_dup_once:     q => `Count it once (${q})`,
@@ -9667,6 +9754,7 @@ const T = {
     imp_why_unsupported: 'Physical gold, cash and real estate are added by hand.',
     imp_why_pending:  'Could not be checked.',
     imp_why_ccy:      'It trades in a currency Aurix does not convert yet: add it by hand when available.',
+    imp_ccy_other:    (tk, have, file) => `You already have ${tk} in ${have}; this row is ${tk} in ${file}, another market: if you tick it, it is added as another position and not summed.`,
     imp_incomplete:   'The file does not hold its full history (extra sells, splits or transfers): check quantity and price before ticking it',
     imp_amb_qty:      'Ambiguous quantity (“1.250” may be one thousand two hundred fifty or one point twenty-five): check it before ticking it',
     imp_ccy_assumed:  (a, b) => `The file does not state the currency: we read the price in ${a}. If you wrote it in ${b}, correct it`,
@@ -10061,6 +10149,14 @@ const T = {
     mkt_owned_suggest:      'From your wealth',
     mkt_owned_suggest_lead: 'You are not following any asset yet. You already own these: tap the star to follow them.',
     mkt_quote_na:    'Quote not available',
+    mkt_watch_on:    n => `Watch ${n}`,
+    mkt_watch_off:   n => `Unwatch ${n}`,
+    mkt_close_sheet: 'Close details',
+    mkt_hist_loading:     'Loading history',
+    mkt_hist_na:          'History unavailable',
+    mkt_hist_no_intraday: 'No intraday series',
+    mkt_hist_daily:       'Daily value',
+    mkt_hist_prev:        'Previous close · {d}',
     mkt_quoted_in:   c => `Converted from ${c}`,
     mkt_native_price: v => `= ${v} at source`,
     mkt_unit_oz:     'per troy ounce',
@@ -10103,6 +10199,9 @@ const T = {
     ariaDisplayName:        'Display name',
     ariaEditDisplayName:    'Edit display name',
     ariaCloseModal:         'Close',
+    // A17M · L2 — Academy, centralised (Market stars and «Close details» belong to P09, Lote 1).
+    academyTab:             'Academy',
+    academyNew:             'New',
     ariaLangGroup:          'Language',
     ariaCurrencyGroup:      'Base currency',
     mkt_not_addable: 'Not available for portfolio',
@@ -10214,6 +10313,7 @@ const T = {
     purchasePriceLabel: 'Purchase price',
     purchasePriceOptional: ' (optional)',
     purchasePriceHint: 'Average price paid per unit.',
+    purchasePriceCcyHint: (base, quote) => `In ${base}, your portfolio currency. This asset is quoted in ${quote}.`,
     purchasePricePerOz: ' per troy oz (31.1 g)',
     filterAll: 'All', filterCrypto: 'Crypto', filterStock: 'Stocks',
     filterEtf: 'ETF / Funds', filterMetal: 'Metals', filterRE: 'Real Estate',
@@ -10229,6 +10329,9 @@ const T = {
     // Market screen
     market_subtitle:   'Discover and monitor global assets',
     market_search_ph:  'Search BTC, Apple, Gold, S&P 500…',
+    mkt_search_all:    'Results across Market',
+    mkt_search_in_wl:  'In your watchlist',
+    mkt_search_others: 'Other results',
     market_cap:        'Market Cap',
     fear_greed:        'Fear & Greed',
     btc_dom:           'BTC Dominance',
@@ -10317,7 +10420,7 @@ const T = {
     // ARIA labels
     ariaBackHome:      'Back to home',
     ariaPrimaryNav:    'Primary',
-    ariaSearch:        'Search',
+    ariaSearch:        'Search assets',
     ariaSettings:      'Settings & preferences',
     ariaCurrency:      'Currency',
     // Shell labels
@@ -10485,7 +10588,7 @@ const T = {
     intel_see_history:     n => `${n} ${n === 1 ? 'change already reviewed' : 'changes already reviewed'} · See the history ↓`,
     intel_now_novelty:     'There is something new in your wealth',
     intel_sub_review:      n => `${n} ${n === 1 ? 'change deserves a review' : 'changes deserve a review'}.`,
-    intel_now_reviewed:    'All reviewed',
+    intel_now_reviewed:    'Nothing pending review',
     intel_sub_reviewed:    'You have no pending changes. Aurix will keep watching how your wealth evolves.',
     intel_now_no_news:     'No significant news',
     intel_sub_no_news:     'All calm. If anything important changes, you\'ll see it here first.',
@@ -10584,7 +10687,7 @@ const T = {
     intcc_health_help:    'Measures how weight is spread across your positions; it is not a risk rating.',
     intv17_health_metric: 'Weight spread across positions',
     intv16_health_scope: 'measures how weight is spread across your positions; it is not a grade on your decisions nor a measure of risk',
-    intv16_health_aria: (v, scope) => `Health ${v}%. This figure ${scope}.`,
+    intv16_health_aria: (v, scope) => `Health: ${v} out of 100. This figure ${scope}.`,
     intcc_health_suffix:  '/ 100',
     intcc_band_excellent: 'Excellent',
     intcc_band_good:      'Good',
@@ -10759,6 +10862,7 @@ const T = {
     intv22_pos_unit: 'equal positions',
     intv22_plot_aria: 'Use the arrow keys to move between observations.',
     intv22_obs_note: n => `${n} recorded observations`,
+    intv17_cov: (a, b, n) => `${a} to ${b} · ${n} observations`, intv17_ago_on: d => `on ${d}`,
     intv22_tip_obs: 'recorded observation',
     intv22_note_top: 'The percentage is the weight of the investment that led your portfolio at each observation.', intv22_note_return: '',
     intv22_note_liquidity: 'It measures the weight of cash within your portfolio. Going up or down is neither good nor bad in itself.',
@@ -10858,9 +10962,9 @@ const T = {
     intv3_tag_class2: (a, b, p) => `${a} and ${b}: ${p}`,
     intv3_tag_driver: n => `${n}, your portfolio's main move in 24 h`,
     intv51_tag_quote: (n, p, per) => `${n}: ${p} · ${per}`, intv51_p_24h: '24 h', intv51_p_session: 'last session',
-    intv51_today_weight: p => `${p} of your portfolio.`,
+    intv51_today_weight: p => `Current weight: ${p} of your portfolio.`,
     intv944_today_money: m => `On your current holding, that's ≈ ${m}.`,
-    intv51_today_weight_tiny: 'Less than 0.1% of your portfolio.',
+    intv51_today_weight_tiny: 'Current weight: less than 0.1% of your portfolio.',
     intv3_tag_quote: n => `${n} price`,
     intv3_tag_liq_up: w => `More weight in cash ${w}`,
     intv3_tag_liq_down: w => `Less weight in cash ${w}`,
@@ -10889,7 +10993,7 @@ const T = {
     intv21_evo_note_diversification: 'How many equal-weight positions your spread amounts to on each recorded date.',
     intv21_evo_aria: (m, d0, v0, d1, v1) => `${m}: ${v0} on ${d0} and ${v1} on ${d1}. Use the arrow keys to move between points.`,
     intv21_mv_title: 'What moved your wealth',
-    intv21_mv_period: (w, a, b) => `${w} · ${a} – ${b}`,
+    intv21_mv_period: (w, a, b) => `${w} · ${a} – ${b} · contribution to the result`,
     intv21_mv_up: 'Lifted the result',
     intv21_mv_down: 'Held it back',
     intv21_mv_foot: 'Contribution to the result in percentage points, excluding contributions and withdrawals. Not the asset\'s own rise.',
@@ -11043,6 +11147,9 @@ const T = {
     cmp_range_24h: '24H', cmp_range_7d: '7D', cmp_range_30d: '30D',
     cmp_range_90d: '3M', cmp_range_1y: '1Y', cmp_range_all: 'ALL',
     cmp_a11y: (mine, other) => `Performance comparison between ${mine} and ${other}, rebased to 100 at the first common date.`,
+    cmp_pick_prompt: 'Choose what to compare your portfolio with',
+    cmp_a11y_mine: mine => `Performance of ${mine}, rebased to 100 at the first date.`,
+    cmp_a11y_wait: (mine, other) => `Performance of ${mine}. The comparison with ${other} will appear once there are two valid series.`,
     cmp_b_sp500: 'S&P 500', cmp_b_ndx100: 'Nasdaq 100', cmp_b_btc: 'Bitcoin', cmp_b_gold: 'Gold',
     cmp_pick_none: 'Choose comparator',
     cmp_range_off: 'No certified return for this period yet',
@@ -11299,6 +11406,8 @@ const T = {
     wsb_params_title:  'Comparison parameters',
     wsb_p_base:        'Starting wealth',
     wsb_base_from_at:  'Dashboard total · {d}',
+    wsb_use_mine:      'Use my portfolio',
+    wsb_use_mine_v:    'Use my portfolio · {v}',
     wsb_p_years:       'Horizon',
     wsb_p_ret:         'Assumed return',
     wsb_need_inputs:   'Results appear once you declare your starting wealth and the horizon.',
@@ -11318,6 +11427,7 @@ const T = {
     wsb_proj:   'Projected wealth',
     wsb_diff:   'Difference vs current',
     wsb_save:   'Save scenario',
+    wsb_save_n: 'Save scenario {l}',
     wsb_saved:  'Saved ✓',
     wsb_read_a: 'A steady contribution adds up solidly over the long run.',
     wsb_read_b: 'Contributing more notably accelerates your projected wealth.',
@@ -11696,7 +11806,11 @@ const T = {
     wsx_pinned_unpin:     'Remove from Dashboard',
     wscap_dash_add:       'Show on Dashboard',
     wscap_pin_add:        'Pin shortcut to Dashboard',
-    wscap_has_docs:       'You have {n} saved. What would you like to do?',
+    wscap_has_docs:       'You have {n} saved documents. What would you like to do?',
+    wscap_has_one:        'You already have “{name}”. Open it or create another?',
+    wscap_open_doc:       'Open {name}',
+    wscap_new_other:      'Create another',
+    wscap_last_used:      'last opened',
     wscap_open_saved:     'Open saved',
     wscap_see_all:        'See all ({n})',
     wscap_pick_publish:   'Choose which document to show.',
@@ -11868,6 +11982,30 @@ const T = {
     wsmse2_fav:         'Favourite',
     search_token_label: 'Derivative token',
     wsmse2_docs_one:    '1 document',
+    wsmse_k_overdue:      'Overdue',
+    wsmse_k_cashflow:     'Net flow',
+    wsmse_s_monthly:      'per month',
+    wsmse_s_overdue_of:   'of {p} pending',
+    wsmse_s_next_due:     'next {d}',
+    wsmse_s_goal_m:       '{n} mo',
+    wsmse_s_goal_m1:      '1 mo',
+    wsmse_s_goal_far:     'over 100 years',
+    wsmse_k_goal_done:    'Goal reached',
+    wsmse_s_goal_nopace:  'no saving pace',
+    wsmse_v_goal_nodata:  'no data',
+    wsmse_k_next:         'Next due',
+    wsmse_s_goal_overdue: 'deadline passed',
+    wsmse_s_goal_thisyear: 'due this year',
+    wsmse_s_goal_due:     'due in {t}',
+    wsmse_s_years:        '{n} yrs',
+    wsmse_s_years1:       '1 yr',
+    wsmse_s_last_op:      'last {d}',
+    wsmse_s_vacancy:      'vacancy {p} %',
+    wsmse_s_vacancy_mixed: 'mixed vacancy',
+    wsmse_s_props:        '{n} properties',
+    wsmse_s_n_due:        '{n} payments',
+    wsmse_s_from:         'figure from {name}',
+    wsmse_k_goal:         'Progress',
     wsmse2_docs_n:      '{n} documents',
     wsmse2_on_dash:     'On Dashboard',
     wscap_pick_text:    'Pick a document or create a new one.',
@@ -11895,6 +12033,7 @@ const T = {
     wsrecv_search:      'Search receivable…',
     wsrecv_no_results:  'No results.',
     wsrecv_overdue_badge: n => `${n} overdue`,
+    wsx_next_recv: 'Next payment due', wsx_next_recv_in: 'Next payment {d}', wsx_goal_progress: 'Progress', wsx_goals_done: '{d} of {n} reached', wsx_goals_monthly: '{v} a month', wsx_goals_next: 'next: {name} ({y})', wsx_jrn_year: 'In {y}', wsx_jrn_closed_one: '1 closed', wsx_jrn_closed_n: '{n} closed', wsx_jrn_open_one: '1 open', wsx_jrn_open_n: '{n} open', wsx_goals_n: '{n} goals', wsx_goal_left: '{v} to go', wsx_goal_eta: 'by {y}', wsx_goal_reached: 'Goal reached', wsx_in_years: 'over {n} years', wsx_props_one: '1 property', wsx_props_n: '{n} properties', wsx_updated: 'Updated {t}', wsx_due_today: 'today', wsx_due_tomorrow: 'tomorrow', wsx_due_in: 'in {n} days',
     wsrecv_unit:        'records',
     wsrecv_kpi_pending: 'Total pending',
     wsrecv_kpi_collected:'Collected',
@@ -12112,6 +12251,11 @@ const T = {
     wsre_f_value:       'Current value',
     wsre_f_rent:        'Monthly rent',
     wsre_f_expenses:    'Monthly expenses',
+    wsre_f_vacancy:     'Annual vacancy',
+    wsre_d_rent_eff:    'Effective rent ({v} vacancy)',
+    wsre_d_net_cost:    'Net yield on cost',
+    wsre_d_net_value:   'Net yield on current value',
+    wsre_d_net_value_none: 'No current value declared',
     wsre_f_mortgage:    'Mortgage balance',
     wsre_f_payment:     'Mortgage payment',
     wsre_f_date:        'Purchase date',
@@ -12176,7 +12320,8 @@ const T = {
     wssave_update_hint:   'Changes that document and keeps its history.',
     wssave_new:           'Save as new',
     wssave_new_hint:      'Creates an independent document.',
-    wssave_exists_text:   'You already have {n} document(s) of this type.',
+    wssave_exists_text:   'You already have {n} documents of this type.',
+    wssave_exists_one:    'You already have one document of this type.',
     wssave_replace:       'Replace an existing one',
     wssave_replace_hint:  'You will choose which one next.',
     wssave_pick_title:    'Which one do you want to replace?',
@@ -12669,7 +12814,7 @@ const T = {
     settingsEmail:            'Email',
     settingsStatus:           'Status',
     settingsStatusLocal:      'Local · no session',
-    settingsBuild:            'Build',
+    settingsBuild:            'App version',
     settingsPlanTitle:        'Membership',
     settingsPlanCurrent:      'Current plan',
     settingsAssetsUsed:       'Assets used',
@@ -13156,9 +13301,28 @@ const T = {
     signalHealthCta:             'View analysis',
     compositionTitle:            'Portfolio composition',
     compositionOpen:             'View portfolio composition',
+    compositionView:             'View breakdown',
+    compositionDenom:            '% of portfolio',
+    compScn2:                    (a, b, x) => `If ${a} and ${b} fell 10% and the rest stayed the same, your portfolio would fall ${x}.`,
+    compScn1:                    (a, x) => `If ${a} fell 10% and the rest stayed the same, your portfolio would fall ${x}.`,
+    compScnNote:                 'A simulation with today’s weights, not a forecast.',
+    compFreeQ:                   'How much would your portfolio fall if your two largest categories dropped 10%?',
+    compFreeQ1:                  'How much would your portfolio fall if your largest category dropped 10%?',
+    compFreeCta:                 'See Premium',
+    compOutside:                 n => `${n}: outside the portfolio total`,
+    compRound:                   'Rounded to one decimal, so the total may not be exactly 100%.',   // 17M · cierre §4
     compositionClose:            'Close',
     compositionCenterSub:        'Portfolio',
     teaserHealthState:           l => `Health: ${l}`,
+    rep_v_weak:                  'Very high concentration',   // 17M · Marketing, 30-12
+    rep_v_watch:                 'High concentration',
+    rep_v_stable:                'Moderate concentration',   // 17M · cierre
+    rep_v_balanced:              'Low concentration',
+    rep_v_solid:                 'Very low concentration',
+    rep_v_excellent:             'Very low concentration',
+    rep_v_broad:                 'Broad breakdown',
+    rep_why_one:                 'Leaving cash aside, everything is in a single investment.',
+    rep_why_eff:                 (n, e) => `Leaving cash aside, your ${n} investments weigh like about ${e} equal ones.`,
     teaserHealthSolid:           'Solid health',
     teaserHealthModerate:        'Moderate risk',
     teaserHealthElevated:        'Elevated risk',
@@ -13642,6 +13806,7 @@ function _aurixEnforceCacheOwner(userId) {
       // limpiaba este conjunto: las dos rutas eran asimétricas y ésta era la incompleta.
       try { assets = []; } catch (_) {}
       try { portfolioHistory = []; } catch (_) {}
+      try { if (typeof _aurixMktForgetAccount === 'function') _aurixMktForgetAccount(); } catch (_) {}
       try { categoryHistory = []; } catch (_) {}
       try { _aurixCanonicalCatHistory = null; } catch (_) {}
       try { _cardOrder = []; } catch (_) {}
@@ -17323,6 +17488,13 @@ function _aurixNumHint(el, msg, warn) {
     if (!host) return;
     host.appendChild(h);
     el.__aurixNumHint = h;
+    // v956 · A3 — el aviso queda ASOCIADO a su campo: el lector lo lee al volver a él, no sólo cuando aparece.
+    // Se añade a los `aria-describedby` que ya tuviera el campo, sin quitar ninguno.
+    try {
+      if (!h.id) h.id = 'numHint-' + (el.id || ('f' + Math.random().toString(36).slice(2, 8)));
+      const ids = (el.getAttribute('aria-describedby') || '').split(/\s+/).filter(Boolean);
+      if (!ids.includes(h.id)) el.setAttribute('aria-describedby', ids.concat(h.id).join(' '));
+    } catch (_) {}
   }
   h.textContent = msg; h.hidden = false; h.classList.toggle('is-warn', !!warn);
 }
@@ -26137,9 +26309,8 @@ function _wshWireOnce() {
     if (t.hasAttribute('data-wsb2-open')) {
       const docs = _wsSaveCandidates('scenario_compare', null);
       if (!docs.length) return;
-      _wsPickDocModal({
-        title: t('wstool_open_title'), text: t('wstool_open_text'),
-        docs: docs, okLabel: t('wstool_open_saved'),
+      _wsOpenSavedPick(docs, {
+        title: t('wstool_open_title'), text: t('wstool_open_text'), last: 'scenario',
         onPick: d => { if (d && d.id) _wsbOpenDoc(d.id); },
       });
       return;
@@ -26728,7 +26899,7 @@ function _wsSaveDecide(ctx) {
   }
   return _wsChoiceModal({
     title: t('wssave_title'),
-    text: String(t('wssave_exists_text') || '').replace('{n}', String(cands.length)),
+    text: cands.length === 1 ? t('wssave_exists_one') : String(t('wssave_exists_text') || '').replace('{n}', String(cands.length)),
     options: [
       { label: t('wssave_new'), primary: true, hint: t('wssave_new_hint'),
         run: () => askName(t('wsname_save_title'), ctx.suggest(), name => ctx.commit(name, true, null)) },
@@ -27255,6 +27426,7 @@ function _wsOpenSurface(key, opts) {
   // que §4 prohíbe tomar por él.
   if (k === 'scenario' && !(opts && opts.keepDoc)) { _wsbEditId = null; _wsbDirty = true; }
   if (k === 'scenario') _wsbTouched = false;
+  if (k === 'scenario') _wsbBaseRevealed = false;   // A17M · P01 — la revelación de la base vale para esta visita
   _wshView = (k === 'projection') ? 'planning' : k;
   renderWorkspaceHome();
   return true;
@@ -28510,6 +28682,7 @@ function _wsSavedItemHtml(o) {
     +       '<span aria-hidden="true">&#8943;</span></button>'
     +   '</span>'
     +   '<span class="wssi-chev" aria-hidden="true"></span>'
+    +   (Number.isFinite(o.progress) ? '<span class="wssi-prog' + (o.done ? ' is-done' : '') + '" aria-hidden="true"><i style="width:' + Math.max(0, Math.min(100, o.progress)) + '%"></i></span>' : '')
     + '</summary>'
     + '<div class="wssi-body">' + (o.body || '') + '</div>'
     + '</details>';
@@ -29246,15 +29419,188 @@ function _wsLastDocOf(cat) {
 function _wsTplEntry(cat) {
   const docs = _wsCapDocs(cat);
   if (!docs.length || cat === 'goals') { _wsCapOpenDoc(cat, _WS_NEW_DOC, 'templates'); return; }
-  // El modal de ELECCIÓN que ya existe (`_wsChoiceModal`): mismas opciones, Cancelar incluido.
+  // 17M · P10 — CON UNO, LA ELECCIÓN NOMBRA EL DOCUMENTO. «Tienes 1 guardado(s)» y «Abrir guardado»
+  // llevaban a un selector con una sola fila sin marcar y el botón desactivado: dos toques para
+  // llegar al único destino posible. Ahora «Abrir [nombre]» lo abre y «Crear otro» sigue al lado.
+  if (docs.length === 1) {
+    const d = docs[0];
+    _wsChoiceModal({
+      title: _wsTypeLabel(_WS_CAT_DOCTYPE[cat]) || '', text: String(t('wscap_has_one')).replace('{name}', d.name),
+      options: [
+        { label: _wsOpenSavedLabel(docs), primary: true, run: () => _wsCapOpenDoc(cat, d.id, 'templates') },
+        { label: t('wscap_new_other'), run: () => _wsCapOpenDoc(cat, _WS_NEW_DOC, 'templates') },
+      ],
+    });
+    return;
+  }
+  // El modal de ELECCIÓN que ya existe (`_wsChoiceModal`): mismas opciones, Cancelar incluido. Con
+  // documentos guardados crear es «Crear otro», con uno o con varios (cierre 17M: decía «Crear nuevo»).
   _wsChoiceModal({
     title: _wsTypeLabel(_WS_CAT_DOCTYPE[cat]) || '', text: String(t('wscap_has_docs')).replace('{n}', String(docs.length)),
     options: [
-      { label: t('wscap_new'), primary: true, run: () => _wsCapOpenDoc(cat, _WS_NEW_DOC, 'templates') },
-      { label: t('wscap_open_saved'), run: () => _wsPickDocModal({ title: t('wscap_open_saved'), docs: docs, limit: 5, okLabel: t('wstool_open_saved'),
+      { label: t('wscap_new_other'), primary: true, run: () => _wsCapOpenDoc(cat, _WS_NEW_DOC, 'templates') },
+      { label: t('wscap_open_saved'), run: () => _wsOpenSavedPick(docs, { title: t('wscap_open_saved'), limit: 5, last: cat,
           onPick: d => { if (d && d.id) _wsCapOpenDoc(cat, d.id, 'templates'); } }) },
     ],
   });
+}
+// 17M · P10 — abrir UN guardado: con uno, ése, sin selector; con varios, el selector común con su
+// fecha y el último abierto señalado (no preseleccionado: elegir sigue siendo del usuario).
+function _wsOpenSavedLabel(docs) {
+  return docs && docs.length === 1 ? String(t('wscap_open_doc')).replace('{name}', docs[0].name) : t('wstool_open_saved');
+}
+function _wsOpenSavedPick(docs, o) {
+  docs = (docs || []).filter(Boolean);
+  if (!docs.length) return;
+  if (docs.length === 1) { if (typeof o.onPick === 'function') o.onPick(docs[0]); return; }
+  // Sólo el RECORDADO: «el más reciente» ya lo dice la fecha y llamarlo «último abierto» sería falso.
+  let last = null; try { last = o.last ? (JSON.parse(localStorage.getItem(_WSH_LASTDOC_KEY) || '{}') || {})[o.last] || null : null; } catch (_) { last = null; }
+  const marked = docs.map(d => (last && d.id === last)
+    ? Object.assign({}, d, { meta: [t('wscap_last_used'), d.meta].filter(Boolean).join(' · ') }) : d);
+  _wsPickDocModal(Object.assign({ okLabel: t('wstool_open_saved') }, o, { docs: marked }));
+}
+// 17M · lote 4 — EL DATO PROTAGONISTA de cada experiencia en su tarjeta de Mi espacio (tabla de las
+// nueve, decisión de Rubén del 30-12): una cifra principal y un contexto breve, del MISMO motor que
+// «Tus planes» (`_wsPlanMetrics`) o que la herramienta, en la divisa del documento y sólo si es
+// cierta. Con VARIOS documentos la cifra es la del más reciente y la tarjeta dice de cuál sale
+// (`src`): nunca una suma de documentos, que podría mezclar divisas, ni un cero por un dato ausente.
+// Lo que no cabe en la línea (aportado y crecimiento, coste del crédito, coste y valor del
+// inmueble) se lee al abrir, donde la herramienta ya lo separa.
+// LA DISTRIBUCIÓN DE LA TARJETA NO CAMBIA: etiqueta corta y cifra en su línea de siempre; el contexto
+// va en `sub`, la línea pequeña, que es UNA y se corta con puntos suspensivos (CSS).
+function _wsMseKpi(docs) {
+  try {
+    if (!docs || !docs.length) return null;
+    const d = docs[0];
+    const k = _wsMseKpiOf(d);
+    if (!k || docs.length === 1) return k;
+    return Object.assign({}, k, { src: d.name || '', n: docs.length });
+  } catch (_) { return null; }
+}
+function _wsMseKpiOf(d) {
+  try {
+    if (!d) return null;
+    const loc = (typeof lang !== 'undefined' && lang === 'en') ? 'en-GB' : 'es-ES';
+    const dateL = iso => { try { return new Date(iso + 'T12:00:00').toLocaleDateString(loc, { day: 'numeric', month: 'short', year: 'numeric' }); } catch (_) { return iso; } };
+    const monthL = ym => { try { return new Date(ym + '-01T12:00:00').toLocaleDateString(loc, { month: 'short', year: 'numeric' }); } catch (_) { return ym; } };
+    const yearsL = y => (Number(y) === 1 ? t('wsmse_s_years1') : String(t('wsmse_s_years')).replace('{n}', String(y)));
+    if (d.kind === 'goal') {
+      const g = (_wsgGoals() || []).find(x => x && x.id === d.id);
+      if (!g) return null;
+      // Un objetivo ligado al patrimonio deriva su progreso del saldo: con cantidades ocultas, nada.
+      if (g.mode === 'sync' && (typeof _aurixPrivOn === 'function') && _aurixPrivOn()) return null;
+      // Ligado al patrimonio y sin un patrimonio LEÍDO (con la lectura real apagada `_ws4Real` da
+      // 0): el progreso sería un «0 %» inventado. Se dice «sin dato» (revisión financiera, 17M).
+      const real = g.mode === 'sync' ? _ws4Real() : null;
+      if (real && !real.hasReal) return { k: t('wsmse_k_goal'), v: t('wsmse_v_goal_nodata') };
+      const r = calculateGoalProgress(g, real ? real.wealth : null);
+      if (!r || r.state === 'no-data' || r.state === 'needs-rate') return null;
+      // El 100 % es de la meta alcanzada y de nadie más (revisión financiera, 17M).
+      const v = (r.state === 'reached' ? 100 : Math.min(99, Math.round(Number(r.pct) || 0))) + ' %';
+      if (r.state === 'reached') return { k: t('wsmse_k_goal_done'), v, tone: 'pos' };
+      // El contexto es el PLAZO (tabla de Rubén): vencido, el que queda hasta la fecha o, sin fecha,
+      // lo que falta al ritmo de ahorro actual.
+      const ty = Number(g.targetYear) || 0;
+      const nowY = (typeof _wsgThisYear === 'function') ? _wsgThisYear() : new Date().getFullYear();
+      if (ty && ty < nowY) return { k: t('wsmse_k_goal'), v, sub: t('wsmse_s_goal_overdue'), tone: 'warn' };
+      if (r.hasDate && Number.isFinite(Number(r.horizonYears))) {
+        const hy = Number(r.horizonYears);
+        return { k: t('wsmse_k_goal'), v, sub: hy === 0 ? t('wsmse_s_goal_thisyear') : String(t('wsmse_s_goal_due')).replace('{t}', yearsL(hy)) };
+      }
+      const n = Number(r.months);
+      const sub = r.state === 'no-solution' ? t('wsmse_s_goal_nopace') : r.state === 'far' ? t('wsmse_s_goal_far')
+        : !(n > 0) ? '' : n === 1 ? t('wsmse_s_goal_m1') : String(t('wsmse_s_goal_m')).replace('{n}', String(Math.ceil(n)));
+      return { k: t('wsmse_k_goal'), v, sub };
+    }
+    if (d.kind !== 'workspace') return null;
+    const p = _ws4Projects().find(x => x && x.id === d.id);
+    if (!p) return null;
+    const _PCCY = _wsDocCurrencyOf(p);
+    // El Diario: su «Beneficio neto» realizado, la MISMA cifra que encabeza la herramienta, sólo si es
+    // publicable (una divisa) y hay operaciones cerradas, con su periodo y su moneda. Si no, el
+    // recuento y la fecha de la última operación: ninguna posición «por revisar» inventada.
+    if (p.type === 'trade_journal') {
+      const trades = (p.inputs && p.inputs.trades) || [];
+      const r = calculateTradeJournal(trades);
+      const iso = s => (typeof s === 'string' && /^\d{4}-\d{2}-\d{2}/.test(s)) ? s.slice(0, 10) : '';
+      // «Definido y completo» (revisión financiera, pasada 2): el periodo sale de las fechas de venta y
+      // la fecha de cierre es opcional; con UN cierre sin fecha el periodo no cubre el neto, así que no
+      // se publica neto con periodo: va el recuento con la última operación.
+      const closedL = (r.list || []).filter(x => x.status !== 'open');
+      const allDated = closedL.length > 0 && closedL.every(x => !!iso(x.sellDate));
+      if (r.totalsPublishable && r.closedCount > 0 && Number.isFinite(r.netProfit) && allDated) {
+        const np = r.netProfit;
+        const ds = closedL.map(x => iso(x.sellDate)).sort();
+        const a = ds.length ? monthL(ds[0].slice(0, 7)) : '', b = ds.length ? monthL(ds[ds.length - 1].slice(0, 7)) : '';
+        const per = !a ? '' : a === b ? a : a + ' – ' + b;
+        return { k: t('wsjrn_sum_net'), v: (np > 0 ? '+' : np < 0 ? '−' : '') + _wsMoneyIn(Math.abs(np), r.currency), tone: np > 0 ? 'pos' : np < 0 ? 'neg' : '',
+          sub: [per, r.currency].filter(Boolean).join(' · ') };
+      }
+      if (!trades.length) return null;
+      const last = trades.map(x => iso(x.sellDate) || iso(x.buyDate)).filter(Boolean).sort().pop();
+      return { k: t('wspl_m_trades'), v: String(trades.length), sub: last ? String(t('wsmse_s_last_op')).replace('{d}', dateL(last)) : '' };
+    }
+    // Cobros: lo vencido y el próximo cobro con su fecha; sin vencidos, el próximo cobro primero.
+    // La fecha va con su año: «Clientes enero» (el nombre del documento) no dice cuándo se cobra.
+    if (p.type === 'receivables_app') {
+      const r = calculateReceivables(p.inputs && p.inputs.items);
+      if (!r.count) return null;
+      // El próximo cobro es la FECHA más cercana y TODO lo que vence ese día (revisión financiera,
+      // pasada 2: tomaba un solo registro). El documento tiene una sola moneda, así que se suma.
+      const upcoming = r.list.filter(x => x.status !== 'cobrado' && x.status !== 'vencido' && _wsRecvParseDate(x.dueDate));
+      const nextIso = upcoming.map(x => String(_wsRecvParseDate(x.dueDate))).sort()[0] || '';
+      const sameDay = nextIso ? upcoming.filter(x => String(_wsRecvParseDate(x.dueDate)) === nextIso) : [];
+      const next = sameDay.length ? { pendingAmount: sameDay.reduce((a, x) => a + (Number(x.pendingAmount) || 0), 0) } : null;
+      const nextD = nextIso ? dateL(nextIso) : '';
+      if (Number(r.totalVencido) > 0) {
+        return { k: t('wsmse_k_overdue'), v: _wsMoneyIn(r.totalVencido, _PCCY), tone: 'warn',
+          sub: nextD ? String(t('wsmse_s_next_due')).replace('{d}', nextD) : '',
+          aria: String(t('wsmse_s_overdue_of')).replace('{p}', _wsMoneyIn(r.totalPendiente, _PCCY)) };
+      }
+      if (next && Number(next.pendingAmount) > 0) {
+        return { k: t('wsmse_k_next'), v: _wsMoneyIn(next.pendingAmount, _PCCY),
+          sub: [nextD, sameDay.length > 1 ? String(t('wsmse_s_n_due')).replace('{n}', String(sameDay.length)) : ''].filter(Boolean).join(' · '),
+          aria: String(t('wsmse_s_overdue_of')).replace('{p}', _wsMoneyIn(r.totalPendiente, _PCCY)) };
+      }
+      if (Number(r.totalPendiente) > 0) return { k: t('wspl_m_pending'), v: _wsMoneyIn(r.totalPendiente, _PCCY) };
+    }
+    const res = p.results || {};
+    const ms = _wsPlanMetrics(p);
+    if (!ms.length) return null;
+    let k = ms[0];
+    // Presupuesto: el disponible (o lo que falta) con su MES y su año.
+    if (p.type === 'monthly_budget') {
+      let mk = ''; try { mk = calculateMonthlyBudget(p.inputs || {}).month || ''; } catch (_) { mk = ''; }
+      if (/^\d{4}-\d{2}$/.test(mk)) k = Object.assign({}, k, { sub: monthL(mk) });
+    }
+    // Inmuebles: el flujo neto mensual manda sobre el valor, con la vacancia aplicada y el inmueble.
+    if (p.type === 'real_estate_portfolio') {
+      const cf = ms.find(x => x.k === t('wspl_m_cashflow'));
+      if (cf) {
+        const props = (Array.isArray(p.inputs && p.inputs.properties) ? p.inputs.properties : []).filter(Boolean);
+        const vs = props.map(x => Math.min(100, Math.max(0, Number(x.vacancyRate) || 0)));
+        const vac = !vs.length ? '' : vs.every(x => x === vs[0])
+          ? String(t('wsmse_s_vacancy')).replace('{p}', String(vs[0]).replace('.', loc === 'es-ES' ? ',' : '.')) : t('wsmse_s_vacancy_mixed');
+        const who = props.length === 1 ? (props[0].name || '') : props.length ? String(t('wsmse_s_props')).replace('{n}', String(props.length)) : '';
+        k = Object.assign({}, cf, { k: t('wsmse_k_cashflow'), v: String(cf.v).replace(t('wsre_permonth'), ''), sub: [t('wsmse_s_monthly'), vac, who].filter(Boolean).join(' · ') });
+      }
+    }
+    // Interés compuesto: el capital final con su horizonte; aportado y crecimiento, al abrir.
+    // El horizonte: lo guardado si lo tiene; si no, el plazo que el propio documento declaró
+    // (`results` del compuesto no guarda los años).
+    if (p.type === 'compound_growth') {
+      const yrs = Number(res.years) > 0 ? Number(res.years) : Number(p.inputs && p.inputs.years);
+      if (yrs > 0) k = Object.assign({}, k, { sub: yearsL(yrs) });
+    }
+    // Préstamos: la cuota y su frecuencia (el motor es mensual); el coste del crédito, al abrir.
+    if (p.type === 'loan_simulation') k = Object.assign({}, k, { sub: t('wsmse_s_monthly') });
+    // Escenarios: la diferencia B − A con su signo y el horizonte común de las dos.
+    if (p.type === 'scenario_compare') {
+      const df = ms.find(x => x.k === t('wsb2_diff_short'));
+      if (df) k = Object.assign({}, df, { sub: Number(res.years) > 0 ? yearsL(res.years) : '' });
+    }
+    return k && k.v && k.v !== '—' ? k : null;
+  } catch (_) { return null; }
 }
 // «Mostrar en Dashboard» desde Mi espacio: un documento → ése; varios → elegir cuál. Nunca la
 // plantilla vacía; sin documentos representables no se ofrece.
@@ -29276,10 +29622,13 @@ function _wsCapMenu(anchor, ref) {
   // plantilla vacía). Antes, con todos ya publicados o sin documentos en ese dispositivo, el ⋯ se
   // quedaba en «Abrir / Quitar favorito» sin ninguna acción de Dashboard.
   const repr = _wsCapDocs(cat).filter(d => d.kind === 'goal' || d.dashable);
-  const items = [{ k: 'open', label: t('wsh_proj_open') }];
+  const _all = _wsCapDocs(cat);
+  // 17M · P10 — con un documento la acción dice cuál abre; y crear otro está siempre en el menú.
+  const items = [{ k: 'open', label: _all.length === 1 ? _wsOpenSavedLabel(_all) : t('wsh_proj_open') }];
   if (repr.some(d => !d.onDash)) items.push({ k: 'pub', label: t('wscap_dash_add') });
   if (repr.some(d => d.onDash)) items.push({ k: 'unpub', label: t('wsmse_dash_remove') });
-  if (!repr.length && _WS_CAT_DOCTYPE[cat] && _WSPL_TYPES[_WS_CAT_DOCTYPE[cat]]) items.push({ k: 'new', label: t('wscap_new') });
+  if (_all.length && _WS_CAT_DOCTYPE[cat]) items.push({ k: 'new', label: t('wscap_new_other') });
+  else if (!repr.length && _WS_CAT_DOCTYPE[cat] && _WSPL_TYPES[_WS_CAT_DOCTYPE[cat]]) items.push({ k: 'new', label: t('wscap_new') });
   if (_wsIsToolCapRef(ref)) items.push({ k: 'dash', label: t(dash ? 'wscap_pin_remove' : 'wscap_pin_add') });
   items.push({ k: 'fav', label: t(fav ? 'wscap_fav_remove' : 'wscap_fav_add') });
   _wsPopoverMenu(anchor, 'wsCapMenu', items, act => {
@@ -29544,38 +29893,44 @@ function _renderWorkspaceHome(metrics) {
     const toolList = colItems(_WS_TOOL_RENDER, 'tool');
 
     // El metadato de la CAPACIDAD dice lo demostrable: si está fijada y cuántos documentos tiene.
+    // 17M · P10 — con UN documento la tarjeta ES ese documento: su nombre y su última edición en vez
+    // de «1 documento», y el nombre accesible dice lo que hace el toque («Abrir [nombre]»).
+    // LA TARJETA NO CRECE (decisión de Plataform, 17M): con un documento esta línea es UNA, como
+    // «1 documento» antes, y se corta con puntos suspensivos (CSS); el texto entero va en el nombre
+    // accesible. Objetivos no tenía bloque de cifra y no gana uno: su progreso va en esta línea.
+    // Con contexto, la línea es SÓLO el contexto (antes decía «1 documento», no el nombre): así no se
+    // corta justo el dato. El nombre sigue en el menú («Abrir [nombre]») y en el nombre accesible.
+    const mseOne = it => {
+      const k = mseKpi(it) || {};
+      if (it.cat === 'goals') return k.v ? [k.k === t('wsmse_k_goal_done') ? k.k : '', k.v, k.sub].filter(Boolean).join(' · ') : it.docs[0].name;
+      if (k.sub) return k.sub;
+      return [it.docs[0].name, it.docs[0].meta].filter(Boolean).join(' · ');
+    };
+    // Con VARIOS documentos la cifra es la del más reciente y va en ESTA línea, con de cuál sale y
+    // cuántos hay («Disponible 1.200 € · Febrero 2027 · 2 documentos»); sin cifra publicable, el
+    // recuento de siempre. No gana el bloque de cifra: antes no lo tenía y la tarjeta crecería
+    // (medido: 84→89 px a 320, 153→174 a 768, 195→205 a 1440).
+    const mseMany = it => {
+      const k = mseKpi(it), n = String(t('wsmse2_docs_n')).replace('{n}', String(it.docs.length));
+      if (!k || !k.src) return n;
+      return [it.cat === 'goals' ? k.v : k.k + ' ' + k.v, k.src, n].filter(Boolean).join(' · ');
+    };
     const mseMeta = it => [it.fav ? t('wsmse2_fav') : '',
-      it.docs.length ? String(t(it.docs.length === 1 ? 'wsmse2_docs_one' : 'wsmse2_docs_n')).replace('{n}', String(it.docs.length)) : '']
+      it.docs.length === 1 ? mseOne(it) : it.docs.length ? mseMany(it) : '']
       .filter(Boolean).join(' · ');
+    // El nombre accesible lleva la cifra (con «Ocultar importes», enmascarada como en pantalla).
+    const mseKpiAria = it => { const k = mseKpi(it); return k && k.v ? [k.k + ' ' + k.v, k.src ? String(t('wsmse_s_from')).replace('{name}', k.src) : '', k.aria].filter(Boolean).join(' · ') : ''; };
+    const mseAria = it => it.docs.length === 1
+      ? [String(t('wscap_open_doc')).replace('{name}', it.docs[0].name), it.name, mseMeta(it), mseKpiAria(it)].filter(Boolean).join(' · ')
+      : [it.name, mseMeta(it), it.docs.length ? mseKpiAria(it) : ''].filter(Boolean).join(' · ');
     // LA CIFRA QUE IMPORTA DE UN DOCUMENTO, en la propia tarjeta: con un solo documento la
     // capacidad ES ese documento, así que su lectura principal (lo que queda del presupuesto, lo
     // pendiente de cobro, el flujo de los inmuebles…) sale del MISMO motor que «Tus planes»
     // (`_wsPlanMetrics`), en la divisa del documento y sólo si es cierta. Con varios, ninguna:
     // la tarjeta no puede afirmar la cifra de uno representando a todos.
-    const mseKpi = it => {
-      try {
-        if (it.docs.length !== 1 || it.docs[0].kind !== 'workspace') return null;
-        const p = _ws4Projects().find(x => x && x.id === it.docs[0].id);
-        if (!p) return null;
-        // El Diario: su «Beneficio neto», la MISMA cifra que encabeza la herramienta, y sólo si es
-        // publicable (una divisa) y hay operaciones cerradas; si no, el recuento de siempre.
-        if (p.type === 'trade_journal') {
-          const r = calculateTradeJournal(p.inputs && p.inputs.trades);
-          if (r.totalsPublishable && r.closedCount > 0 && Number.isFinite(r.netProfit)) {
-            const np = r.netProfit;
-            return { k: t('wsjrn_sum_net'), v: (np > 0 ? '+' : np < 0 ? '−' : '') + _wsMoneyIn(Math.abs(np), r.currency), tone: np > 0 ? 'pos' : np < 0 ? 'neg' : '' };
-          }
-        }
-        const ms = _wsPlanMetrics(p);
-        if (!ms.length) return null;
-        // En Cobros manda lo PENDIENTE (lo que aún te deben); lo cobrado es historia.
-        let k = p.type === 'receivables_app' ? (ms.find(x => x.k === t('wspl_m_pending')) || ms[0]) : ms[0];
-        // …y en ámbar si parte de lo pendiente ya está vencido (el mismo aviso que dentro).
-        if (k && p.type === 'receivables_app' && ms.some(x => x.tone === 'warn')) k = Object.assign({}, k, { tone: 'warn' });
-        return k && k.v && k.v !== '—' ? k : null;
-      } catch (_) { return null; }
-    };
+    const mseKpi = it => _wsMseKpi(it.docs);
     const mseKpiHtml = it => {
+      if (it.cat === 'goals' || it.docs.length !== 1) return '';
       const k = mseKpi(it);
       return k ? `<span class="wsh-mse2-kpi${k.tone ? ' is-' + esc(k.tone) : ''}"><i>${esc(k.k)}</i><b>${esc(k.v)}</b></span>` : '';
     };
@@ -29596,7 +29951,7 @@ function _renderWorkspaceHome(metrics) {
       ? ` role="button" tabindex="0" data-wsmse-capopen="${esc(it.model.openKind === 'tool' ? 'tool:' + it.model.openArg : 'scenario')}"`
       : _wsCardAttrs(it.model);
     const card = it => `
-      <div class="wsh-mse2-card is-${it.mtype}${it.fav ? ' is-saved' : ''}" data-wsmse-type="${it.docs.length ? 'cap' : 'fav'}" data-wsmse-cap="${esc(it.cat)}" data-wsmse-docs="${it.docs.length}"${capAttrs(it)} aria-label="${esc(it.name + (mseMeta(it) ? ' · ' + mseMeta(it) : ''))}">
+      <div class="wsh-mse2-card is-${it.mtype}${it.fav ? ' is-saved' : ''}" data-wsmse-type="${it.docs.length ? 'cap' : 'fav'}" data-wsmse-cap="${esc(it.cat)}" data-wsmse-docs="${it.docs.length}"${capAttrs(it)} aria-label="${esc(mseAria(it))}">
         <div class="wsh-mse2-pv" aria-hidden="true">${mseCover(it)}</div>
         <div class="wsh-mse2-body">
           <p class="wsh-mse2-name">${esc(it.name)}</p>
@@ -29778,18 +30133,23 @@ function _wsbParams() {
   try { raw = localStorage.getItem(_WSB_PARAMS_KEY); } catch (_) { raw = null; }
   let v = null; try { v = raw ? JSON.parse(raw) : null; } catch (_) { v = null; }
   const o = (v && typeof v === 'object') ? v : {};
-  return {
+  // A17M · P01 — una base del Panel sólo vale si la TOMÓ el usuario (`baseFromUser`: «Usar mi patrimonio»
+  // o un documento que él guardó). La que precargó una versión anterior sin ningún acto suyo no se lee:
+  // la comparación vuelve a pedir la base y el borrador se limpia en el siguiente repintado.
+  const legacySeed = o.baseFrom === 'portfolio' && o.baseFromUser !== true;
+  const out = {
     years: (o.years != null && String(o.years) !== '') ? o.years : _WSB_HORIZON,
     ret:   (o.ret   != null && String(o.ret)   !== '') ? o.ret   : (_WSB_RETURN * 100),
     // La BASE del patrimonio. §C: «base manual o importación EXPLÍCITA de
     // patrimonio con fecha/procedencia. Sin datos certificados, permitir base
     // manual; no inventar cero.»
     baseMode:   o.baseMode || 'manual',       // 'manual' | 'imported'
-    baseManual: o.baseManual != null ? o.baseManual : '',
+    baseManual: (o.baseManual != null && !legacySeed) ? o.baseManual : '',
     baseImportedAt: Number.isFinite(Number(o.baseImportedAt)) ? Number(o.baseImportedAt) : null,
     baseImportedValue: o.baseImportedValue != null ? o.baseImportedValue : null,
-    baseFrom:   o.baseFrom === 'portfolio' ? 'portfolio' : null,
-    baseFromAt: Number.isFinite(Number(o.baseFromAt)) && o.baseFromAt != null ? Number(o.baseFromAt) : null,
+    baseFrom:   (o.baseFrom === 'portfolio' && !legacySeed) ? 'portfolio' : null,
+    baseFromAt: (!legacySeed && Number.isFinite(Number(o.baseFromAt)) && o.baseFromAt != null) ? Number(o.baseFromAt) : null,
+    baseFromUser: (o.baseFrom === 'portfolio' && o.baseFromUser === true) ? true : null,
     convention: o.convention || _WS_PROJ_CONV_DEFAULT,
     // La moneda de la comparación. Sin parámetros guardados nace en la base
     // visible; unos parámetros ANTERIORES sin moneda quedan sin confirmar.
@@ -29806,6 +30166,9 @@ function _wsbParams() {
     // única forma de leer la diferencia sin adivinar a qué se debe.
     altRet: o.altRet != null ? o.altRet : null,
   };
+  // No enumerable: nunca viaja al disco con `_wsbParamsSet` ni a un documento.
+  if (legacySeed) Object.defineProperty(out, '__legacySeed', { value: true, enumerable: false });
+  return out;
 }
 function _wsbParamsSet(patch) {
   const next = Object.assign(_wsbParams(), patch || {});
@@ -29839,41 +30202,115 @@ function _wsbBase() {
 // es lo que se guardó, también una base desconocida.
 function _wsbSeedBaseFromPortfolio() {
   try {
+    // A17M · P01 — el borrador que precargó una versión anterior se guarda ya limpio (sin la cifra).
+    { const p0 = _wsbParams(); if (p0.__legacySeed) { try { localStorage.setItem(_WSB_PARAMS_KEY, JSON.stringify(p0)); } catch (_) {} try { _wsDocsQueue(_WSB_PARAMS_KEY); } catch (_) {} } }
     if (_wsbEditId) return;
+    // A17M · P01 — con «Ocultar cantidades» no se toca la base: ni se pone al día ni se monta.
+    if (typeof _aurixPrivOn === 'function' && _aurixPrivOn()) return;
     const p = _wsbParams();
     // v912 · M9 — una base TOMADA del Panel en una comparación sin guardar se pone al día con el total de
     // HOY (antes se quedaba con «Total del Panel · 8 dic, 10:40» indefinidamente). Una base que escribió el
     // usuario (`baseFrom` se borra al teclear) o un documento guardado no se tocan nunca.
+    // A17M · P01 — y una comparación NUEVA ya no nace con el saldo propio: sólo lo pone «Usar mi
+    // patrimonio» (`_wsbUseMine`). Lo único que se pone al día es una base que el usuario tomó así.
     if (p.baseMode === 'imported') return;
-    if (_wsNumOrNull(p.baseManual) != null && p.baseFrom !== 'portfolio') return;
-    const ccy = _wsCcyCode(p.currency);
-    if (!ccy || typeof baseCurrency === 'undefined' || ccy !== String(baseCurrency).toUpperCase()) return;
-    const val = (typeof _aurixAssessValuationCompleteness === 'function') ? _aurixAssessValuationCompleteness() : null;
-    if (!val || !val.totalActive || !val.complete) return;
-    const v = (typeof investableValueBase === 'function') ? investableValueBase() : null;
-    if (!(Number.isFinite(v) && v > 0)) return;
-    // Sin un refresco fiable no hay fecha cierta para la cifra: no se toma.
-    if (!(typeof lastRefreshAt === 'number' && lastRefreshAt > 0)) return;
-    _wsbParamsSet({ baseManual: String(Math.round(v * 100) / 100), baseFrom: 'portfolio', baseFromAt: lastRefreshAt });
+    if (_wsNumOrNull(p.baseManual) == null || p.baseFrom !== 'portfolio' || p.baseFromUser !== true) return;
+    const v = _wsbMineValue(p);
+    if (v == null) return;
+    _wsbParamsSet({ baseManual: String(v), baseFrom: 'portfolio', baseFromAt: lastRefreshAt, baseFromUser: true });
   } catch (_) {}
+}
+// El total financiero del Panel que puede servir de base, o null. Las mismas puertas de siempre:
+// valoración COMPLETA, cifra positiva, comparación en la moneda visible y un refresco con fecha cierta.
+function _wsbMineValue(params) {
+  try {
+    const p = params || _wsbParams();
+    const ccy = _wsCcyCode(p.currency);
+    if (!ccy || typeof baseCurrency === 'undefined' || ccy !== String(baseCurrency).toUpperCase()) return null;
+    const val = (typeof _aurixAssessValuationCompleteness === 'function') ? _aurixAssessValuationCompleteness() : null;
+    if (!val || !val.totalActive || !val.complete) return null;
+    const v = (typeof investableValueBase === 'function') ? investableValueBase() : null;
+    if (!(Number.isFinite(v) && v > 0)) return null;
+    if (!(typeof lastRefreshAt === 'number' && lastRefreshAt > 0)) return null;
+    return Math.round(v * 100) / 100;
+  } catch (_) { return null; }
+}
+// A17M · P01 — «Usar mi patrimonio» es la ÚNICA puerta por la que el saldo propio entra en Escenarios.
+// Con «Ocultar cantidades» el botón no lleva la cifra (ni en el texto ni en atributos) y una base tomada
+// del Panel —también la que precargaron versiones anteriores— no se pinta en el campo hasta que el
+// usuario pulsa el botón en esta visita (`_wsbBaseRevealed`, que se reinicia al entrar en Escenarios).
+// D4 (decisión de Plataform por encargo de Rubén, 30-12) — la cifra TECLEADA a mano también es un importe:
+// con «Ocultar cantidades» se tapa igual (campo vacío con la máscara). Se sigue guardando y vuelve al mostrar.
+let _wsbBaseRevealed = false;
+function _wsbBaseMasked(params) {
+  const p = params || _wsbParams();
+  return !_wsbBaseRevealed && p.baseManual != null && String(p.baseManual).trim() !== '' && typeof _aurixPrivOn === 'function' && _aurixPrivOn();
+}
+// D4 — teclear con el ojo cerrado: al salir del campo la cifra vuelve a la máscara. Va en un `setTimeout`
+// para actuar DESPUÉS de la canonización del focusout de Workspace, que reescribe el valor formateado.
+if (typeof document !== 'undefined' && document.addEventListener) {
+  document.addEventListener('focusout', e => {
+    const el = e.target;
+    if (!el || !el.matches || !el.matches('[data-wsb-param="baseManual"]')) return;
+    setTimeout(() => {
+      try {
+        if (document.activeElement === el || !_wsbBaseMasked()) return;
+        el.value = '';
+        el.placeholder = _AURIX_PRIV_MASK;
+        el.setAttribute('data-wsb-masked', '');
+      } catch (_) {}
+    }, 0);
+  });
+}
+function _wsbUseMineHtml() {
+  const v = _wsbMineValue();
+  if (v == null) return '';
+  const priv = typeof _aurixPrivOn === 'function' && _aurixPrivOn();
+  const label = priv ? t('wsb_use_mine') : String(t('wsb_use_mine_v') || '').replace('{v}', _wsbMoney(v));
+  // Cierre 17M §2 — la marca ✓ es de una selección EFECTIVA: la base es la que el usuario tomó así y se está
+  // viendo. Antes de pulsar, con una cifra tecleada o con la base oculta, el botón no dice «en uso».
+  const p = _wsbParams();
+  const on = p.baseFrom === 'portfolio' && p.baseFromUser === true && !_wsbBaseMasked(p);
+  return `<button type="button" class="wsx-mine${on ? ' is-on' : ''}" data-wsb-use-mine aria-pressed="${on ? 'true' : 'false'}">${on ? '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3 3 7-7"/></svg>' : ''}${_intccEsc(label)}</button>`;
+}
+function _wsbUseMine() {
+  const v = _wsbMineValue();
+  if (v == null) return;
+  _wsbBaseRevealed = true;
+  _wsbParamsSet({ baseManual: String(v), baseFrom: 'portfolio', baseFromAt: lastRefreshAt, baseFromUser: true });
+  _wsbDirty = true; _wsbTouched = true;
+  _wsbRepaintSurface();
+  try { const i = document.querySelector('[data-wsb-param="baseManual"]'); if (i) i.focus(); } catch (_) {}
+}
+if (typeof document !== 'undefined' && document.addEventListener) {
+  document.addEventListener('click', e => {
+    const b = e.target && e.target.closest ? e.target.closest('[data-wsb-use-mine]') : null;
+    if (b) _wsbUseMine();
+  });
 }
 // Los escenarios GUARDADOS del usuario, o los tres de arranque si no hay ninguno.
 // Los de arranque ya NO afirman estabilidad: se distinguen por su APORTACIÓN, que
 // es lo único que los diferencia de verdad.
+// Cierre 17M (P12): los tres de arranque y, en el sitio de cada uno, el GUARDADO si existe. Antes,
+// con UNO guardado sólo se devolvían los guardados, así que «Guardar
+// escenario B» y reabrir hacía desaparecer A y C de la simulación. Ahora A sigue intacto. Nunca más
+// de tres, y los guardados tienen prioridad sobre los de arranque.
 function _wsbScenarios() {
   let saved = [];
   try { saved = _wsScenarios().filter(x => x && x.scenarioId); } catch (_) { saved = []; }
-  if (saved.length) {
-    return saved.slice(0, _WSB_MAX_SCENARIOS).map(x => ({
-      id: String(x.scenarioId), name: x.name || '', desc: '',
-      monthly: x.monthly != null ? x.monthly : 0, saved: true,
-    }));
-  }
-  return [
+  const defs = [
     { id: 'A', name: t('wsb_a_name'), desc: t('wsb_a_desc'), monthly: 200 },
     { id: 'B', name: t('wsb_b_name'), desc: t('wsb_b_desc'), monthly: 500 },
     { id: 'C', name: t('wsb_c_name'), desc: t('wsb_c_desc'), monthly: 800 },
   ];
+  if (!saved.length) return defs;
+  const asSaved = x => ({ id: String(x.scenarioId), name: x.name || '', desc: '', monthly: x.monthly != null ? x.monthly : 0, saved: true });
+  const byId = new Map(saved.map(x => [String(x.scenarioId), x]));
+  const out = defs.map(d => byId.has(d.id) ? Object.assign(asSaved(byId.get(d.id)), { name: byId.get(d.id).name || d.name }) : d);
+  saved.forEach(x => { if (!defs.some(d => d.id === String(x.scenarioId))) out.push(asSaved(x)); });
+  // Por encima de tres se quitan primero los de arranque, nunca un guardado.
+  while (out.length > _WSB_MAX_SCENARIOS) { const i = out.map(x => !!x.saved).lastIndexOf(false); out.splice(i >= 0 ? i : out.length - 1, 1); }
+  return out;
 }
 // ── LA COMPARACIÓN, CON SUS DOS CAUSAS SEPARADAS (§C) ───────────────────────
 // «Separar diferencia por aportaciones de diferencia por crecimiento.» Sin esto,
@@ -30060,8 +30497,9 @@ function _wsbShortMoney(v) {
   if (!Number.isFinite(n)) return '—';
   try {
     const c = _wsCcyCode(_wsbDocCcy()) || 'EUR';
-    return new Intl.NumberFormat((typeof lang !== 'undefined' && lang === 'en') ? 'en-US' : 'es-ES', { style: 'currency', currency: c, notation: 'compact', maximumFractionDigits: 1 }).format(n);
-  } catch (_) { return _wsMoney(n); }
+    // A17M · P01 — la cifra de cada barra también pasa por «Ocultar cantidades» (no usa un formateador común).
+    return _aurixPrivMask(new Intl.NumberFormat((typeof lang !== 'undefined' && lang === 'en') ? 'en-US' : 'es-ES', { style: 'currency', currency: c, notation: 'compact', maximumFractionDigits: 1 }).format(n));
+  } catch (_) { return _aurixPrivMask(_wsMoney(n)); }
 }
 // Simple pure-SVG comparative bar chart (baseline + 3 scenarios). No libraries.
 function _wsbChartHtml(baselineProj, results, years) {
@@ -30131,7 +30569,11 @@ function _wsbCardsHtml(cmp) {
       </div>
     </div>`).join('');
   }
-  return (cmp.rows || []).map(s => `
+  // 17M · P12 — cada «Guardar» dice QUÉ guarda: tres «Guardar escenario» idénticos junto a
+  // «Guardar comparación» no decían el alcance. La letra es la posición (A, B, C) y el nombre accesible
+  // añade el nombre del escenario.
+  const saveLbl = i => String(t('wsb_save_n') || t('wsb_save')).replace('{l}', String.fromCharCode(65 + i));
+  return (cmp.rows || []).map((s, i) => `
     <div class="wsb-card">
       <div class="wsb-card-head">
         <p class="wsb-card-name">${esc(s.name)}</p>
@@ -30143,7 +30585,7 @@ function _wsbCardsHtml(cmp) {
         <div class="wsb-row is-cause"><span>${esc(t('wsb_by_contrib'))}</span><b>${sign(s.byContribution)}${esc(money(s.byContribution))}</b></div>
         <div class="wsb-row is-cause"><span>${esc(t('wsb_by_growth'))}</span><b>${sign(s.byGrowth)}${esc(money(s.byGrowth))}</b></div>
       </div>
-      <button type="button" class="wsh-cta wsb-save${isSaved(s.id) ? ' is-saved' : ''}" data-wsh-save="${esc(s.id)}"${isSaved(s.id) ? ' disabled' : ''}>${esc(isSaved(s.id) ? t('wsb_saved') : t('wsb_save'))}</button>
+      <button type="button" class="wsh-cta wsb-save${isSaved(s.id) ? ' is-saved' : ''}" data-wsh-save="${esc(s.id)}"${isSaved(s.id) ? ' disabled' : ` aria-label="${esc(saveLbl(i) + (s.name ? ' · ' + s.name : ''))}"`}>${esc(isSaved(s.id) ? t('wsb_saved') : saveLbl(i))}</button>
     </div>`).join('');
 }
 // ── EL RANGO DE LA COMPARACIÓN, SIN LLAMAR MEJOR A NINGUNO ──────────────────
@@ -30193,15 +30635,27 @@ function _wsbParamInput(el) {
   // canónico como `input`, así que guardar y salir del campo marcaba el documento
   // como «cambios pendientes» sin que el usuario hubiera tocado nada — y eso
   // invita a un segundo guardado que no guarda nada nuevo.
+  // A17M · P01 — con la base del Panel enmascarada el campo está vacío a propósito: su reemisión al salir no
+  // es un borrado. Escribir una cifra sí la sustituye (y deja de ser «del Panel»).
+  // D4 — sólo el vacío que pone la propia máscara (campo marcado `data-wsb-masked`) no es un borrado; si el
+  // usuario teclea y luego vacía el campo con el ojo cerrado, el borrado vale.
+  if (k === 'baseManual' && el.value !== '') el.removeAttribute('data-wsb-masked');
+  if (k === 'baseManual' && el.value === '' && _wsbBaseMasked() && el.hasAttribute('data-wsb-masked')) return;
   const changed = String((_wsbParams() || {})[k]) !== String(el.value);
   const patch = {}; patch[k] = el.value;          // crudo: se puede borrar
   // PREMIUM v871 · B — si el usuario cambia la base tomada del Panel, pasa a ser suya. La
   // reemisión del mismo valor al salir del campo no es un cambio. Comparación numérica: el campo
   // reemite la cifra con formato («1.603,07») y el parámetro la guarda cruda («1603.07»).
-  if (k === 'baseManual' && changed && _wsNumOrNull(el.value) !== _wsNumOrNull((_wsbParams() || {}).baseManual)) { patch.baseFrom = null; patch.baseFromAt = null; }
+  if (k === 'baseManual' && changed && _wsNumOrNull(el.value) !== _wsNumOrNull((_wsbParams() || {}).baseManual)) { patch.baseFrom = null; patch.baseFromAt = null; patch.baseFromUser = null; _wsbBaseRevealed = false; /* D4: la revelación era de la base del Panel; una cifra tecleada se tapa al salir con el ojo cerrado */ }
   _wsbParamsSet(patch);
   const root = document.querySelector('.wsh-sb');
   if (!root) return;
+  // Cierre 17M §2 — al teclear, la base pasa a ser MANUAL: fuera la línea «Total del Panel · fecha» y la marca
+  // de «Usar mi patrimonio» (el botón se sustituye; el campo que se edita no se toca).
+  if (k === 'baseManual' && patch.baseFrom === null) {
+    try { const at = root.querySelector('[data-wsb-base-at]'); if (at) at.remove(); } catch (_) {}
+    try { const b = root.querySelector('[data-wsb-use-mine]'); if (b) b.outerHTML = _wsbUseMineHtml(); } catch (_) {}
+  }
   const cmp = _wsbCompare(_wsbScenarios());
   const grid = root.querySelector('[data-wsb-cards]');
   if (grid) grid.innerHTML = _wsbCardsHtml(cmp);
@@ -30385,7 +30839,7 @@ function _wsbSaveBarHtml() {
   let _saved = 0;
   try { _saved = _wsSaveCandidates('scenario_compare', null).length; } catch (_) { _saved = 0; }
   const open = _saved > 0
-    ? `<button type="button" class="wsg-menu-item wsb2-open" data-wsb2-open>${esc(t('wstool_open_saved'))}</button>` : '';
+    ? `<button type="button" class="wsg-menu-item wsb2-open" data-wsb2-open>${esc(_saved === 1 ? _wsOpenSavedLabel(_wsSaveCandidates('scenario_compare', null)) : t('wstool_open_saved'))}</button>` : '';
   return `<div class="wsb2-savebar">
     <span class="wsg-savestate is-${v.state}">${esc(v.lbl)}</span>
     ${open}
@@ -30527,7 +30981,8 @@ function _wsbOpenDoc(id) {
   patch.currency = _wsDocCurrencyOf(p);
   // PREMIUM v871 · B — y la procedencia de la base, la del documento: uno anterior a la siembra no
   // la trae, y heredar la del borrador pondría «tomada del Panel» sobre una cifra que tecleó el usuario.
-  if (!(p.inputs && p.inputs.baseFrom === 'portfolio')) { patch.baseFrom = null; patch.baseFromAt = null; }
+  if (!(p.inputs && p.inputs.baseFrom === 'portfolio')) { patch.baseFrom = null; patch.baseFromAt = null; patch.baseFromUser = null; }
+  else patch.baseFromUser = true;   // A17M · P01 — guardar el documento fue el acto del usuario
   const opened = _wsOpenSurface('scenario', {
     keepDoc: true,
     before: () => { _wsbParamsSet(patch); _wsbEditId = id; _wsbDirty = false; },
@@ -30582,7 +31037,7 @@ function _renderScenarioBuilder() {
     <section class="wsh-card wsb-params">
       <header class="wsh-head"><h3 class="wsh-title">${esc(t('wsb_params_title'))}</h3></header>
       <div class="wsb-params-grid">
-        <label class="ws4-field"><span class="ws4-field-name">${esc(t('wsb_p_base'))}</span><span class="ws4-field-input"><input class="ws4-num" type="text" inputmode="decimal" autocomplete="off" data-wsb-param="baseManual" value="${esc(_wsFormatInputNumber(params.baseManual))}">${_wsFieldUnitHtml('€')}</span>${(params.baseFrom === 'portfolio' && Number.isFinite(Number(params.baseFromAt)) && params.baseFromAt) ? `<span class="ws4-field-sub" data-wsb-base-at>${esc(String(t('wsb_base_from_at') || '').replace('{d}', _intccDateTime(Number(params.baseFromAt))))}</span>` : ''}</label>
+        <div class="wsb-base-wrap"><label class="ws4-field"><span class="ws4-field-name">${esc(t('wsb_p_base'))}</span><span class="ws4-field-input"><input class="ws4-num" type="text" inputmode="decimal" autocomplete="off" data-wsb-param="baseManual" value="${_wsbBaseMasked(params) ? '' : esc(_wsFormatInputNumber(params.baseManual))}"${_wsbBaseMasked(params) ? ` placeholder="${esc(_AURIX_PRIV_MASK)}" data-wsb-masked` : ''}>${_wsFieldUnitHtml('€')}</span>${(params.baseFrom === 'portfolio' && Number.isFinite(Number(params.baseFromAt)) && params.baseFromAt) ? `<span class="ws4-field-sub" data-wsb-base-at>${esc(String(t('wsb_base_from_at') || '').replace('{d}', _intccDateTime(Number(params.baseFromAt))))}</span>` : ''}</label>${_wsbUseMineHtml()}</div>
         <label class="ws4-field"><span class="ws4-field-name">${esc(t('wsb_p_years'))}</span><span class="ws4-field-input"><input class="ws4-num" type="text" inputmode="decimal" autocomplete="off" data-wsb-param="years" value="${esc(_wsFormatInputNumber(params.years))}">${_wsFieldUnitHtml(t('wstool_unit_years'))}</span></label>
         <label class="ws4-field"><span class="ws4-field-name">${esc(t('wsb_p_ret'))}</span><span class="ws4-field-input"><input class="ws4-num" type="text" inputmode="decimal" autocomplete="off" data-wsb-param="ret" value="${esc(_wsFormatInputNumber(params.ret))}">${_wsFieldUnitHtml('%')}</span></label>
       </div>
@@ -31309,7 +31764,10 @@ function calculateGoalProgress(goal, currentWealth) {
   if (target == null || target <= 0) {
     return Object.assign(base, { state: tgt.basis === 'swr_missing' ? 'needs-rate' : 'no-data' });
   }
-  const pct = Math.min(100, Math.max(0, Math.round(cur / target * 100)));
+  // 17M · revisión financiera — «100 %» SÓLO CON LA META ALCANZADA. `Math.round` publicaba 100 %
+  // con 9.960 de 10.000 (99,6 → 100) y la tarjeta decía «meta» a quien aún no había llegado. Por
+  // debajo de la meta el techo es 99; el resto del redondeo no cambia (45,6 sigue siendo 46).
+  const pct = cur >= target ? 100 : Math.min(99, Math.max(0, Math.round(cur / target * 100)));
   if (cur >= target) {
     return Object.assign(base, { state: 'reached', pct: 100, remaining: 0, months: 0,
       etaYear: thisYear, requiredMonthly: 0, target: target,
@@ -31791,6 +32249,35 @@ function _wsFundModal(goalId) {
 }
 
 var _wsgNewOpen = false, _wsgNewCollapse = false;
+// LA LECTURA DE CONJUNTO de los objetivos: cuántos llevas conseguidos, cuánto apartas al mes entre
+// todos y cuál es el siguiente que se cumple. La suma de aportaciones sólo si todos están en la misma
+// moneda (sumar monedas distintas no es una cifra); el siguiente, por el MISMO motor de cada tarjeta.
+function _wsgOverviewHtml(goals, real) {
+  if (!goals || goals.length < 2) return '';
+  const esc = _intccEsc;
+  const rows = goals.map(st => { const g = _wsgWorking[st.id] || st; return { g, p: calculateGoalProgress(g, real && real.wealth) }; });
+  // v958 · revisión financiera de la v957 — un objetivo sin meta medible (sin importe, o FIRE sin tasa)
+  // no es «no conseguido»: no cuenta en «X de N». Sin ninguno medible no hay lectura de conjunto.
+  // Un objetivo LIGADO al patrimonio sin un patrimonio leído (`_ws4Real().hasReal`) no tiene progreso:
+  // el motor lo calcularía con 0 y saldría «no conseguido» o «siguiente» con un año inventado. Es «sin
+  // dato», la misma regla que la tarjeta de Mi espacio (17M).
+  const measurable = rows.filter(r => r.p.state !== 'no-data' && r.p.state !== 'needs-rate'
+    && !(r.g.mode === 'sync' && !(real && real.hasReal)));
+  if (!measurable.length) return '';
+  const done = measurable.filter(r => r.p.state === 'reached').length;
+  const ccys = Array.from(new Set(rows.map(r => _wsgCcy(r.g) || '')));
+  const parts = [esc(String(t('wsx_goals_done')).replace('{d}', String(done)).replace('{n}', String(measurable.length)))];
+  if (ccys.length === 1) {
+    const m = rows.filter(r => r.p.state !== 'reached').reduce((a, r) => a + Math.max(0, _wsNum(r.g.monthly)), 0);
+    if (m > 0) parts.push(esc(String(t('wsx_goals_monthly')).replace('{v}', _wsgMoney(rows[0].g, m))));
+  }
+  // El año del siguiente es una ESTIMACIÓN del ritmo actual («~ 2029», como en la tarjeta) y, si dos
+  // objetivos acaban el mismo año, ninguno es «el siguiente».
+  const pend = measurable.filter(r => r.p.state !== 'reached' && r.p.etaYear).sort((a, b) => a.p.etaYear - b.p.etaYear);
+  const next = pend[0] && !(pend[1] && pend[1].p.etaYear === pend[0].p.etaYear) ? pend[0] : null;
+  if (next) parts.push(esc(String(t('wsx_goals_next')).replace('{name}', next.g.name || t('wsg_type_' + (next.g.type || 'free'))).replace('{y}', '~ ' + String(next.p.etaYear))));
+  return `<p class="wsx-next wsg-overview"><span class="wsx-next-v">${parts.join(' · ')}</span></p>`;
+}
 function _renderGoals() {
   // El estado del desplegable «Nuevo objetivo» sobrevive a un repintado… salvo justo después de crear:
   // un formulario vacío abierto no aporta nada (cierre de utilidad · B7), se vuelve a «+ Nuevo».
@@ -31890,6 +32377,8 @@ function _renderGoals() {
       name: g.name,
       meta: _wsSubIfDistinct(g.name, t('wsg_type_' + g.type)),
       kpis: kpis,
+      progress: (prog && prog.target > 0) ? prog.pct : null,
+      done: !!(prog && prog.state === 'reached'),   // el verde es de la meta ALCANZADA, no de un 99,6 redondeado
       open: (_wsgAskDash === g.id) || !!_wsgDirty[g.id],
       cls: 'wsg-card',
       body: inner,
@@ -31906,6 +32395,7 @@ function _renderGoals() {
   const listCard = goals.length ? `
       <section class="wsh-card wsg-list-card">
         <header class="wsh-head"><h3 class="wsh-title">${esc(t('wsg_list_title'))}</h3></header>
+        ${_wsgOverviewHtml(goals, real)}
         ${/* PILA, no rejilla. Con la primitiva plegada las instancias son FILAS, y en una rejilla
               de tres columnas las plegadas se estiraban a la altura de la abierta: una fila de
               56 px quedaba como una caja de 750 px vacía. Lo destapó la captura. */''}
@@ -32986,9 +33476,8 @@ function _wsToolOpenSaved() {
   const type = _wsToolStateType(_wsToolActive);
   const docs = _wsSaveCandidates(type, null);
   if (!docs.length) { try { _wsToolSaveError(t('wstool_open_none')); } catch (_) {} return; }
-  _wsPickDocModal({
-    title: t('wstool_open_title'), text: t('wstool_open_text'),
-    docs: docs, okLabel: t('wstool_open_saved'),
+  _wsOpenSavedPick(docs, {
+    title: t('wstool_open_title'), text: t('wstool_open_text'), last: _wsToolActive,
     onPick: (d) => {
       if (!d || !d.id) return;
       // Por el owner de apertura de siempre: vuelve a preguntar el gate y carga
@@ -33206,7 +33695,7 @@ function _wsToolSaveBarHtml() {
   // es cuando más natural es querer volver a la lista.
   try { _savedCount = _wsSaveCandidates(_wsToolStateType(_wsToolActive), null).length; } catch (_) { _savedCount = 0; }
   const _openItem = _savedCount > 0
-    ? `<button type="button" class="wsg-menu-item" data-wstool-open>${esc(t('wstool_open_saved'))}</button>` : '';
+    ? `<button type="button" class="wsg-menu-item" data-wstool-open>${esc(_savedCount === 1 ? _wsOpenSavedLabel(_wsSaveCandidates(_wsToolStateType(_wsToolActive), null)) : t('wstool_open_saved'))}</button>` : '';
   const _lifeItems = _wsToolEditId ? `
         <button type="button" class="wsg-menu-item" data-wstool-saveas>${esc(t('wstool_saveas'))}</button>
         <button type="button" class="wsg-menu-item" data-wstool-rename>${esc(t('wsg_act_rename'))}</button>
@@ -33377,7 +33866,7 @@ function _wsMyWealthValue() {
 }
 // `ccy` sólo para formularios que NACEN en la base (crear objetivo): ahí no hay documento abierto
 // y la cartera se compara contra la base, con las mismas condiciones de valoración completa.
-function _wsMyWealthChipHtml(field, ccy) {
+function _wsMyWealthAmount(ccy) {
   let v = null;
   if (ccy) {
     try {
@@ -33386,10 +33875,17 @@ function _wsMyWealthChipHtml(field, ccy) {
       v = (typeof baseCurrency !== 'undefined' && String(ccy).toUpperCase() === String(baseCurrency).toUpperCase() && Number.isFinite(raw) && raw > 0) ? Math.round(raw) : null;
     } catch (_) { v = null; }
   } else v = _wsMyWealthValue();
+  return v;
+}
+function _wsMyWealthChipHtml(field, ccy) {
+  const v = _wsMyWealthAmount(ccy);
   if (v == null) return '';
   const esc = _intccEsc;
-  return `<button type="button" class="wsx-mine" data-wsx-mine="${esc(field)}" data-wsx-mine-v="${v}">`
-    + `<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3 3 7-7"/></svg>${esc(String(t('wsx_mine')).replace('{v}', _wsMoneyIn(v, ccy || _wsDocCcy())))}</button>`;
+  // A17M · P01 — la cifra NO viaja en un atributo: con «Ocultar cantidades» seguía en el DOM. Se vuelve a
+  // calcular al pulsar, con las mismas condiciones (`ccy` en `data-wsx-mine-ccy` cuando el formulario la trae).
+  return `<button type="button" class="wsx-mine" data-wsx-mine="${esc(field)}"${ccy ? ` data-wsx-mine-ccy="${esc(String(ccy))}"` : ''}>`
+    // Cierre 17M §2 — sin marca ✓: es una acción de un solo uso (rellena el campo), nunca un estado «en uso».
+    + `${esc(String(t('wsx_mine')).replace('{v}', _wsMoneyIn(v, ccy || _wsDocCcy())))}</button>`;
 }
 if (typeof document !== 'undefined' && document.addEventListener) {
   document.addEventListener('click', e => {
@@ -33399,7 +33895,9 @@ if (typeof document !== 'undefined' && document.addEventListener) {
       ? document.querySelector('[data-wsg-form="' + f.slice(4) + '"]')
       : document.querySelector('[data-wstool-input="' + f + '"]');
     if (!inp) return;
-    inp.value = String(b.getAttribute('data-wsx-mine-v'));
+    const v = _wsMyWealthAmount(b.getAttribute('data-wsx-mine-ccy') || null);
+    if (v == null) return;
+    inp.value = String(v);
     inp.dispatchEvent(new Event('input', { bubbles: true }));
     try { inp.dispatchEvent(new Event('change', { bubbles: true })); } catch (_) {}
     try { inp.focus(); } catch (_) {}
@@ -34744,6 +35242,29 @@ function _wsJrnChartHtml(res) {
   return `<svg class="wsjrn-chart-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(t('wsjrn_chart_title') + ': ' + words)}"><line class="wsjrn-axis" x1="${padX}" y1="${midY}" x2="${W - padX}" y2="${midY}"/>${bars}</svg>`;
 }
 
+// EL AÑO EN CURSO: el resultado de las operaciones CERRADAS este año (por su fecha de cierre), y
+// cuántas siguen abiertas. Es la lectura recurrente («¿cómo voy este año?») y la que se declara a
+// Hacienda por años. Sólo con una divisa (la suma de monedas distintas no es de ninguna), y sólo si
+// el año dice algo distinto del total: si todo se cerró este año, repetiría la cifra de arriba.
+function _wsJrnYearHtml(res) {
+  if (!res || res.currencyMixed) return '';
+  const esc = _intccEsc, y = String(new Date().getFullYear());
+  const closed = (res.list || []).filter(x => !x.open);
+  // v958 · revisión financiera de la v957 — el año sale de la FECHA REAL de cierre (`_wsJrnDateTs`, que
+  // también lee los documentos antiguos «15/03/2026») y en hora local. Cortar los 4 primeros caracteres
+  // sólo valía para fechas ISO: una operación con fecha antigua desaparecía del resultado del año.
+  const inYear = closed.filter(x => { const ts = _wsJrnDateTs(x); return ts != null && String(new Date(ts).getFullYear()) === y; });
+  const open = (res.list || []).filter(x => x.open && Number(x.qty) > 0).length;
+  const parts = [];
+  if (inYear.length && inYear.length < closed.length) {
+    const pl = inYear.reduce((a, x) => a + (Number(x.pl) || 0), 0);
+    parts.push(`<b class="${pl >= 0 ? 'is-pos' : 'is-neg'}">${esc((pl > 0 ? '+' : pl < 0 ? '−' : '') + _wsJrnMoney(Math.abs(pl), res.currency))}</b>`);
+    parts.push(esc(String(t(inYear.length === 1 ? 'wsx_jrn_closed_one' : 'wsx_jrn_closed_n')).replace('{n}', String(inYear.length))));
+  }
+  if (open) parts.push(esc(String(t(open === 1 ? 'wsx_jrn_open_one' : 'wsx_jrn_open_n')).replace('{n}', String(open))));
+  if (!parts.length) return '';
+  return `<p class="wsx-next wsjrn-year"><span class="wsx-next-k">${esc(String(t('wsx_jrn_year')).replace('{y}', y))}</span><span class="wsx-next-v">${parts.join(' · ')}</span></p>`;
+}
 function _wsJrnSummaryHtml(res) {
   const esc = _intccEsc;
   const hasClosed = res.closedCount > 0;
@@ -34778,6 +35299,7 @@ function _wsJrnSummaryHtml(res) {
               corte a mitad de dato. */''}
         <div class="wstool-res-cell"><span class="wstool-res-v wsjrn-sum-best">${esc(best)}</span><span class="wstool-res-k">${esc(t('wsjrn_sum_best'))}</span></div>
       </div>
+      ${_wsJrnYearHtml(res)}
     </div>`;
 }
 
@@ -35084,7 +35606,12 @@ function calculateRealEstatePortfolio(properties) {
     const mortgage = n0(p.mortgage);
     const payment = n0(p.payment);
     // ── CAPA 1 · OPERATIVO ───────────────────────────────────────────────────
-    const noiMonthly = rent - expenses;
+    // 17M · lote 4 — LA VACANCIA, editable: el porcentaje del año sin inquilino. La renta pactada
+    // sigue siendo la bruta; el flujo y la rentabilidad NETA cuentan con la efectiva. 0 % (lo que
+    // tenían todos los documentos) da exactamente las cifras de siempre.
+    const vacancyRate = Math.min(100, n0(p.vacancyRate));
+    const rentEffective = rent * (1 - vacancyRate / 100);
+    const noiMonthly = rentEffective - expenses;
     const noiAnnual = noiMonthly * 12;
     // ── CAPA 2 · SERVICIO DE LA DEUDA ────────────────────────────────────────
     const debtServiceMonthly = payment;
@@ -35098,6 +35625,9 @@ function calculateRealEstatePortfolio(properties) {
     // movería sola cada vez que el usuario reestimara el valor.
     const grossYield = buy > 0 ? (rent * 12) / buy * 100 : null;
     const netYield = buy > 0 ? noiAnnual / buy * 100 : null;
+    // 17M · lote 4 — y APARTE, la neta sobre el VALOR ACTUAL, con su nombre: sólo si alguien lo declaró
+    // (caer al coste repetiría `netYield` con otra etiqueta). No sustituye a la de coste.
+    const netYieldValue = valueIsDeclared ? noiAnnual / declaredValue * 100 : null;
     const equity = value - mortgage;
     // Cash-on-cash: flujo DESPUÉS de deuda sobre el equity. Es la única de las
     // tres que depende del valor declarado, y por eso se marca.
@@ -35109,9 +35639,10 @@ function calculateRealEstatePortfolio(properties) {
     const status = cashflowMonthly < 0 ? 'red' : (cashflowMonthly > 0 ? 'green' : 'amber');
     return Object.assign({}, p, {
       buy, value, declaredValue, valueIsDeclared, rent, expenses, mortgage, payment,
+      vacancyRate, rentEffective,
       noiMonthly, noiAnnual, debtServiceMonthly,
       cashflowMonthly, cashflowAnnual, appreciation,
-      grossYield, netYield, equity, cashOnCash,
+      grossYield, netYield, netYieldValue, equity, cashOnCash,
       // Se conserva `roi` como alias de `cashOnCash` para los consumidores que ya
       // lo leían, pero deja de ser 0 cuando no es calculable: null no es cero.
       roi: cashOnCash, status,
@@ -35369,6 +35900,7 @@ function _wsReAdd() {
     id: _wsReEditId || ('pr_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6)),
     name: name || t('wsre_n'), ptype: d.ptype || 'flat', city: (d.city || '').trim(), photo: d.photo || '',
     buy: _wsNum(d.buy), value: _wsNum(d.value), rent: _wsNum(d.rent), expenses: _wsNum(d.expenses),
+    vacancyRate: Math.min(100, Math.max(0, _wsNum(d.vacancyRate))),
     mortgage: _wsNum(d.mortgage), payment: _wsNum(d.payment), buyDate: d.buyDate || '', notes: (d.notes || '').trim(),
     timeline: Array.isArray(d.timeline) ? d.timeline : [],
   });
@@ -35580,6 +36112,7 @@ function _wsReFormHtml() {
           ${num('buy', t('wsre_f_buy'), '€')}
           ${num('rent', t('wsre_f_rent'), '€')}
           ${num('expenses', t('wsre_f_expenses'), '€')}
+          ${num('vacancyRate', t('wsre_f_vacancy'), '%')}
         </div>
         ${editing && _wsReLinked(_wsReProps().find(x => x && x.id === _wsReEditId)) ? `<p class="wsre-link-sub">${esc(t('wsre_edit_linked'))}</p>` : ''}
       </div>
@@ -35637,6 +36170,9 @@ function _wsReDetailHtml(p) {
           ${row(t('wsre_kpi_mortgage'), _wsMoney(one.mortgage))}
           ${row(t('wsre_kpi_equity'), _wsMoney(one.equity))}
           ${row(t('wsre_d_gross'), _wsJrnPct(one.grossYield))}
+          ${one.vacancyRate > 0 ? row(String(t('wsre_d_rent_eff')).replace('{v}', _wsJrnPct(one.vacancyRate).replace(/^\+/, '')), _wsMoney(one.rentEffective) + t('wsre_permonth')) : ''}
+          ${row(t('wsre_d_net_cost'), _wsJrnPct(one.netYield))}
+          ${row(t('wsre_d_net_value'), one.netYieldValue == null ? t('wsre_d_net_value_none') : _wsJrnPct(one.netYieldValue))}
           ${row(t('wsre_d_roi'), _wsJrnPct(one.roi))}
         </div>
         ${p.notes ? `<p class="wsre-d-notes">${esc(p.notes)}</p>` : ''}
@@ -35957,6 +36493,41 @@ function _wsRecvAct(act, id) {
 }
 function _wsRecvCancel() { const id = _wsRecvEditId; _wsRecvEditId = null; _wsRecvDraft = _wsRecvNewDraft(); _wsRecvRerender(); if (id) _wsFocusInView('[data-wsrecv-card="' + id + '"]', null); }
 
+// EL PRÓXIMO COBRO: de lo que aún no está cobrado y vence HOY o más adelante, el que vence antes.
+// Lo vencido ya tiene su aviso propio; esto responde «¿qué me toca cobrar ahora?». Sin fechas
+// declaradas no hay próximo cobro (null), no un vencimiento inventado.
+function _wsRecvNextDue(r) {
+  const today = _wsRecvTodayIso();
+  let best = null;
+  ((r && r.list) || []).forEach(x => {
+    if (!x || x.status === 'cobrado' || !(x.pendingAmount > _WSRECV_EPS)) return;
+    const iso = _wsRecvParseDate(x.dueDate);
+    if (!iso || iso < today) return;
+    if (!best || iso < best.iso) best = { item: x, iso };
+  });
+  if (!best) return null;
+  const [y, m, d] = best.iso.split('-').map(Number);
+  const due = new Date(y, m - 1, d), now = new Date();
+  best.days = Math.round((due - new Date(now.getFullYear(), now.getMonth(), now.getDate())) / 86400000);
+  return best;
+}
+function _wsDateShort(iso) {
+  const [y, m, d] = String(iso).split('-').map(Number);
+  try {
+    return new Date(y, m - 1, d).toLocaleDateString((typeof lang !== 'undefined' && lang === 'en') ? 'en-GB' : 'es-ES',
+      { day: 'numeric', month: 'short', year: y === new Date().getFullYear() ? undefined : 'numeric' }).replace('.', '');
+  } catch (_) { return iso; }
+}
+function _wsDueInText(days) {
+  return days <= 0 ? t('wsx_due_today') : days === 1 ? t('wsx_due_tomorrow') : String(t('wsx_due_in')).replace('{n}', String(days));
+}
+function _wsRecvNextDueHtml(r) {
+  const nd = _wsRecvNextDue(r);
+  if (!nd) return '';
+  const esc = _intccEsc, who = nd.item.personOrCompany || nd.item.concept || '';
+  return `<p class="wsx-next${nd.days <= 7 ? ' is-soon' : ''}"><span class="wsx-next-k">${esc(t('wsx_next_recv'))}</span>`
+    + `<span class="wsx-next-v">${who ? `<b>${esc(who)}</b> · ` : ''}${esc(_wsDateShort(nd.iso))} <i>(${esc(_wsDueInText(nd.days))})</i> · <b>${esc(_wsMoney(nd.item.pendingAmount))}</b></span></p>`;
+}
 function _wsRecvSummaryHtml(r) {
   const esc = _intccEsc;
   return `
@@ -35971,6 +36542,7 @@ function _wsRecvSummaryHtml(r) {
             `Math.round(null)` es 0 y publicaba «0% cobrado» sobre facturas sin
             importe. El mismo hunk, dos líneas. */''}
       <div class="wsrecv-sumbar-row"><span class="wsrecv-sumbar-lbl">${esc(r.porcentajeCobrado == null ? t('wstool_bud_na') : Math.round(r.porcentajeCobrado) + ((typeof lang !== 'undefined' && lang === 'en') ? '%' : '\u202f%'))} ${esc(t('wsrecv_kpi_collected').toLowerCase())} · ${r.count} ${esc(t('wsrecv_unit'))}</span>${r.numeroVencidos ? `<span class="wsrecv-overdue-badge">${esc(t('wsrecv_overdue_badge')(r.numeroVencidos))}</span>` : ''}</div>
+      ${_wsRecvNextDueHtml(r)}
     </div>`;
 }
 const _WSRECV_ICON = {
@@ -37934,15 +38506,71 @@ let _aurixCompositionOpener = null, _aurixCompositionInit = false, _aurixMiniDon
 // Real composition entries (incl. real estate), share computed over the displayed total. Carries
 // valueBase (for the tooltip's monetary figure). Always derived from the real portfolio.
 function _aurixCompositionEntries() {
+  // 17M · P05 — los MISMOS % que las tarjetas («Participación») y el resto de la app: denominador = tu cartera
+  // (`getInvestableDistribution`, sin inmuebles, que se nombran aparte). Antes la ventana dividía también por el
+  // inmueble y la misma categoría decía un % distinto aquí que en su tarjeta. Una posición diminuta NO se
+  // descarta (antes `pct > 0.05`): se publica «<0,1 %».
   let dist = null;
-  try { dist = (typeof getInvestableDistribution === 'function') ? getInvestableDistribution({ includeNonInvestable: true }) : null; } catch (_) { dist = null; }
+  try { dist = (typeof getInvestableDistribution === 'function') ? getInvestableDistribution() : null; } catch (_) { dist = null; }
   if (!Array.isArray(dist) || !dist.length) return [];
-  const total = dist.reduce((s, d) => s + (Number(d.valueBase) || 0), 0);
+  const inv = dist.filter(d => !d.nonInvestable);
+  const total = inv.reduce((s, d) => s + (Number(d.valueBase) || 0), 0);
   if (!(total > 0)) return [];
-  return dist.map(d => {
+  return inv.map(d => {
     const meta = (typeof TYPE_META !== 'undefined' && TYPE_META[d.type]) || { label: d.type, color: '#6b7280' };
     return { type: d.type, label: meta.label || d.type, color: meta.color || '#6b7280', valueBase: (Number(d.valueBase) || 0), pct: (Number(d.valueBase) || 0) / total * 100 };
-  }).filter(e => e.pct > 0.05).sort((a, b) => b.pct - a.pct);
+  }).filter(e => e.pct > 0).sort((a, b) => b.pct - a.pct);
+}
+// Lo que tienes y NO cuenta en el total de la cartera (inmuebles): se nombra, sin %.
+function _aurixCompositionOutside() {
+  let dist = null;
+  try { dist = (typeof getInvestableDistribution === 'function') ? getInvestableDistribution({ includeNonInvestable: true }) : null; } catch (_) { dist = null; }
+  return (Array.isArray(dist) ? dist : []).filter(d => d && d.nonInvestable && Number(d.valueBase) > 0).map(d => {
+    const meta = (typeof TYPE_META !== 'undefined' && TYPE_META[d.type]) || { label: d.type };
+    return { type: d.type, label: meta.label || d.type };
+  });
+}
+// Un decimal y cifras tabulares; un peso positivo que redondearía a 0,0 se dice «<0,1 %».
+function _aurixCompPct(p) {
+  const v = Number(p) || 0;
+  if (v > 0 && v < 0.05) return (typeof lang !== 'undefined' && lang === 'en') ? '<0.1%' : '<0,1\u202f%';
+  return (typeof _aurixPct1 === 'function') ? _aurixPct1(v) : v.toFixed(1) + '%';
+}
+// PREMIUM · «Si A y B bajaran un 10 % y el resto no cambiara…»: las dos mayores categorías que se mueven con
+// el mercado (la liquidez no «cae»), pesos originales, efecto = Σ peso × 10 %. Nunca una probabilidad de
+// pérdida. Con dos categorías que son TODA la cartera la frase sería trivial (bajaría un 10 %): se usa la
+// mayor. Sólo con la valoración completa.
+function _aurixCompositionScenario(entries) {
+  try {
+    const val = (typeof _aurixAssessValuationCompleteness === 'function') ? _aurixAssessValuationCompleteness() : null;
+    if (!val || !val.complete) return null;
+    const mk = (entries || []).filter(e => e && e.type !== 'cash' && e.type !== 'liquidity' && e.pct > 0);
+    if (!mk.length) return null;
+    let pick = mk.slice(0, 2);
+    if (pick.length === 2 && pick[0].pct + pick[1].pct >= 99.95) pick = pick.slice(0, 1);
+    const w = pick.reduce((t, e) => t + e.pct, 0);
+    if (!(w > 0) || w >= 99.95) return null;
+    return { names: pick.map(e => e.label), pct: w * 0.10 };
+  } catch (_) { return null; }
+}
+// La lectura de la ventana según el plan, con el control de acceso EXISTENTE (`hasAurixPremiumAccess`):
+// Free no recibe el análisis (ni una cifra en el DOM); plan sin resolver ⇒ nada (ni lectura ni venta).
+function _aurixCompositionReadHtml(entries) {
+  try {
+    if (typeof _aurixEntLoaded === 'function' && !_aurixEntLoaded()) return '';
+    const esc = (typeof escHtml === 'function') ? escHtml : (x => String(x));
+    // REVIEW: Free y Premium salen de la MISMA función — Free sólo ve la pregunta que Premium sabe
+    // contestar, con su mismo número de categorías (el escenario no llega al DOM de Free: sólo cuántas).
+    const sc = _aurixCompositionScenario(entries);
+    if (!sc) return '';
+    if (!(typeof hasAurixPremiumAccess === 'function' && hasAurixPremiumAccess())) {
+      return `<p class="acr-q">${esc(t(sc.names.length >= 2 ? 'compFreeQ' : 'compFreeQ1'))}</p>`
+        + `<button type="button" class="acr-cta" data-comp-premium>${esc(t('compFreeCta'))}</button>`;
+    }
+    const x = _aurixCompPct(sc.pct);
+    const txt = sc.names.length === 2 ? t('compScn2')(sc.names[0], sc.names[1], x) : t('compScn1')(sc.names[0], x);
+    return `<p class="acr-scn" data-comp-scn="${esc(String(+sc.pct.toFixed(4)))}">${esc(txt)}</p><p class="acr-note">${esc(t('compScnNote'))}</p>`;
+  } catch (_) { return ''; }
 }
 // Segmented ring as <circle> strings (pathLength=100 ⇒ dasharray in % units). `gap` (% units)
 // leaves a clean separation between segments. Real % share is preserved (gap is purely visual:
@@ -37984,20 +38612,51 @@ function _aurixDonutRevealSVG(entries, r, cx, cy, w, gap, opts) {
   } else { inner += segs; }
   return inner;
 }
+// 17M · P05 — selección ESTABLE: el cursor previsualiza; clic, toque o Intro fija (y despliega sus activos);
+// repetir la quita. La selección no se pierde porque el cursor caiga en otro sector al cambiar la altura.
+let _aurixCompSel = null;
+function _aurixCompositionCenter(idx) {
+  const c = document.querySelector('#compositionChart .aurix-composition-center'); if (!c) return;
+  const list = _aurixModalEntries || [];
+  const selIdx = list.findIndex(e => e.type === _aurixCompSel);
+  const e = list[(idx != null && idx >= 0) ? idx : (selIdx >= 0 ? selIdx : 0)];
+  if (!e) return;
+  const esc = (typeof escHtml === 'function') ? escHtml : (x => String(x));
+  c.innerHTML = '<span class="aurix-composition-center-val">' + esc(_aurixCompPct(e.pct)) + '</span><span class="aurix-composition-center-sub">' + esc(e.label) + '</span>';
+}
+function _aurixCompositionSelect(type) {
+  _aurixCompSel = (_aurixCompSel === type) ? null : type;
+  const keep = document.activeElement && document.activeElement.getAttribute && document.activeElement.getAttribute('data-type');
+  renderCompositionModalDonut(true);
+  if (keep) { try { const b = document.querySelector('#compositionLegend .acl-row[data-type="' + keep + '"]'); if (b) b.focus(); } catch (_) {} }
+}
+// Activos de la categoría elegida, con su peso sobre la MISMA cartera (sólo %).
+function _aurixCompositionAssets(type) {
+  try {
+    const tot = (typeof investableValueUSD === 'function') ? Number(investableValueUSD()) : NaN;
+    if (!(tot > 0)) return [];
+    return activeAssets().filter(a => _aurixDisplayCategory(a.type, a) === type && (typeof _aurixUsableQuantity !== 'function' || Number.isFinite(_aurixUsableQuantity(a && a.qty))))
+      .map(a => ({ name: (typeof getDisplayName === 'function') ? getDisplayName(a) : (a.name || a.ticker), pct: Number(assetValueUSD(a)) / tot * 100 }))
+      .filter(x => Number.isFinite(x.pct) && x.pct > 0).sort((x, y) => y.pct - x.pct);
+  } catch (_) { return []; }
+}
 // Donut ↔ legend hover sync (brightness only).
 function _aurixCompositionHover(idx, on) {
   const chart = document.getElementById('compositionChart'), legend = document.getElementById('compositionLegend');
   if (!chart || !legend) return;
-  chart.classList.toggle('hot', !!on);
-  chart.querySelectorAll('.mcd-seg').forEach(s => s.classList.toggle('is-hot', !!on && +s.getAttribute('data-idx') === idx));
-  legend.querySelectorAll('li').forEach(li => li.classList.toggle('is-hot', !!on && +li.getAttribute('data-idx') === idx));
+  const selIdx = (_aurixModalEntries || []).findIndex(e => e.type === _aurixCompSel);
+  const hot = on ? idx : selIdx;
+  chart.classList.toggle('hot', hot >= 0);
+  chart.querySelectorAll('.mcd-seg').forEach(s => s.classList.toggle('is-hot', hot >= 0 && +s.getAttribute('data-idx') === hot));
+  legend.querySelectorAll('li').forEach(li => li.classList.toggle('is-hot', hot >= 0 && +li.getAttribute('data-idx') === hot));
+  _aurixCompositionCenter(on ? idx : null);
   // Tooltip: name · % · real monetary value (from the live portfolio).
   const tip = document.getElementById('compositionTip');
   if (tip) {
     const e = (on && _aurixModalEntries && _aurixModalEntries[idx]) ? _aurixModalEntries[idx] : null;
     if (e) {
       const esc = (typeof escHtml === 'function') ? escHtml : (s => String(s));
-      tip.innerHTML = '<span class="act-dot" style="background:' + e.color + '"></span><span class="act-name">' + esc(e.label) + '</span><span class="act-pct">' + ((typeof _aurixPct1 === 'function') ? _aurixPct1(e.pct) : (e.pct).toFixed(1) + '%') + '</span><span class="act-val">' + esc(e.value || '') + '</span>';
+      tip.innerHTML = '<span class="act-dot" style="background:' + e.color + '"></span><span class="act-name">' + esc(e.label) + '</span><span class="act-pct">' + (_aurixCompPct(e.pct) || (e.pct).toFixed(1) + '%') + '</span><span class="act-val">' + esc(e.value || '') + '</span>';
       tip.classList.add('show');
     } else { tip.classList.remove('show'); }
   }
@@ -38037,40 +38696,61 @@ function renderMiniCompositionDonut() {
   btn.style.display = entries.length ? '' : 'none';
   _aurixInitCompositionModalOnce();
 }
-function renderCompositionModalDonut() {
+function renderCompositionModalDonut(keepRing) {
   const chart = document.getElementById('compositionChart');
   const legend = document.getElementById('compositionLegend');
   if (!chart || !legend) return;
   const entries = _aurixCompositionEntries();
-  if (!entries.length) { chart.innerHTML = ''; legend.innerHTML = ''; _aurixModalEntries = []; return; }
+  const readEl = document.getElementById('compositionRead');
+  if (!entries.length) { chart.innerHTML = ''; legend.innerHTML = ''; _aurixModalEntries = []; if (readEl) readEl.innerHTML = ''; return; }
   const esc = (typeof escHtml === 'function') ? escHtml : (s => String(s));
   const fmt = (typeof formatBase === 'function') ? formatBase : (v => String(Math.round(v)));
-  const sub = (typeof t === 'function' && typeof t('compositionCenterSub') === 'string') ? t('compositionCenterSub') : 'Cartera';
   entries.forEach(e => { try { e.value = fmt(e.valueBase); } catch (_) { e.value = ''; } });
   _aurixModalEntries = entries;   // for the hover tooltip
-  const reveal = !_dshReducedMotion();
-  chart.classList.remove('donut-reveal', 'donut-ready');
-  chart.innerHTML =
-    '<svg viewBox="0 0 200 200" width="100%" height="100%" preserveAspectRatio="xMidYMid meet" aria-hidden="true">' +
-      _aurixDonutRevealSVG(entries, 74, 100, 100, 26, 0.9, { reveal: reveal, uid: 'mcdMaskModal', vb: 200, track: 'rgba(255,255,255,.045)' }) +
-    '</svg>' +
-    '<div class="aurix-composition-center"><span class="aurix-composition-center-val">100%</span><span class="aurix-composition-center-sub">' + esc(sub) + '</span></div>';
-  legend.innerHTML = entries.map((e, i) =>
-    '<li data-idx="' + i + '"><span class="acl-dot" style="background:' + e.color + '"></span><span class="acl-label">' + esc(e.label) + '</span><span class="acl-pct">' + ((typeof _aurixPct1 === 'function') ? _aurixPct1(e.pct) : (e.pct).toFixed(1) + '%') + '</span></li>'
-  ).join('');
-  if (reveal) { chart.classList.add('donut-ready'); requestAnimationFrame(() => requestAnimationFrame(() => { try { chart.classList.add('donut-reveal'); } catch (_) {} })); }
+  if (_aurixCompSel && !entries.some(e => e.type === _aurixCompSel)) _aurixCompSel = null;
+  // Una selección NO vuelve a animar el anillo (sólo se repinta la tabla y el centro).
+  if (!keepRing || !chart.querySelector('.aurix-composition-center')) {
+    const reveal = !_dshReducedMotion();
+    chart.classList.remove('donut-reveal', 'donut-ready');
+    chart.innerHTML =
+      '<svg viewBox="0 0 200 200" width="100%" height="100%" preserveAspectRatio="xMidYMid meet" aria-hidden="true">' +
+        _aurixDonutRevealSVG(entries, 74, 100, 100, 26, 0.9, { reveal: reveal, uid: 'mcdMaskModal', vb: 200, track: 'rgba(255,255,255,.045)' }) +
+      '</svg>' +
+      '<div class="aurix-composition-center"></div>';
+    if (reveal) { chart.classList.add('donut-ready'); requestAnimationFrame(() => requestAnimationFrame(() => { try { chart.classList.add('donut-reveal'); } catch (_) {} })); }
+  }
+  // 17M · P05 — la leyenda es la TABLA: ordenada por peso, seleccionable (botón con aria-pressed: toque,
+  // Intro o Espacio) y, al fijar una categoría, despliega sus activos con su peso sobre la misma cartera.
+  legend.innerHTML = entries.map((e, i) => {
+    const on = e.type === _aurixCompSel;
+    const assetsHtml = on ? (() => {
+      const list = _aurixCompositionAssets(e.type);
+      return list.length ? '<ul class="acl-assets">' + list.map(a => '<li><span class="acl-a-name">' + esc(a.name) + '</span><span class="acl-a-pct">' + esc(_aurixCompPct(a.pct)) + '</span></li>').join('') + '</ul>' : '';
+    })() : '';
+    return '<li data-idx="' + i + '"' + (on ? ' class="is-sel"' : '') + '><button type="button" class="acl-row" data-type="' + esc(e.type) + '" aria-pressed="' + (on ? 'true' : 'false') + '">'
+      + '<span class="acl-dot" style="background:' + e.color + '"></span><span class="acl-label">' + esc(e.label) + '</span><span class="acl-pct">' + esc(_aurixCompPct(e.pct)) + '</span></button>' + assetsHtml + '</li>';
+  }).join('') + _aurixCompositionOutside().map(o => '<li class="acl-out">' + esc(t('compOutside')(o.label)) + '</li>').join('')
+    // 17M · cierre §4 — se calcula con los pesos completos; si los visibles (un decimal) no suman 100,0, se dice.
+    + (Math.abs(entries.reduce((s, e) => s + Number(e.pct.toFixed(1)), 0) - 100) > 0.05 ? '<li class="acl-out acl-round">' + esc(t('compRound')) + '</li>' : '');
+  if (readEl) readEl.innerHTML = _aurixCompositionReadHtml(entries);
+  _aurixCompositionCenter(null);
   _aurixCompositionWireHover();   // donut ↔ legend brightness sync + tooltip
+  _aurixCompositionHover(-1, false);
 }
-function openCompositionModal() {
+function openCompositionModal(opener) {
+  // 17M · P05 — también en móvil (antes sólo escritorio): ancho del dispositivo − 24 px, desplazamiento interior.
   try {
-    if (typeof window !== 'undefined' && window.innerWidth <= 768) return;   // desktop only
     const overlay = document.getElementById('compositionOverlay'); if (!overlay) return;
+    _aurixInitCompositionModalOnce();
+    _aurixCompSel = null;
     renderCompositionModalDonut();
-    _aurixCompositionOpener = document.getElementById('microCompositionDonut');
+    // 17M · cierre — el ORIGEN real del clic (Safari no enfoca un botón al pulsarlo: `activeElement` era <body> y
+    // el foco volvía al donut de escritorio, oculto en móvil, o a ninguna parte).
+    _aurixCompositionOpener = (opener && opener.focus) ? opener : (document.activeElement && document.activeElement !== document.body) ? document.activeElement : document.getElementById('microCompositionDonut');
     overlay.classList.add('open');
     overlay.setAttribute('aria-hidden', 'false');
     try { document.body.classList.add('modal-open'); } catch (_) {}
-    const cb = document.getElementById('compositionCloseBtn'); if (cb) { try { cb.focus(); } catch (_) {} }
+    const cb = document.getElementById('compositionClose'); if (cb) { try { cb.focus(); } catch (_) {} }
   } catch (_) {}
 }
 function closeCompositionModal() {
@@ -38078,6 +38758,7 @@ function closeCompositionModal() {
     const overlay = document.getElementById('compositionOverlay'); if (!overlay) return;
     overlay.classList.remove('open');
     overlay.setAttribute('aria-hidden', 'true');
+    _aurixCompSel = null;
     try { document.body.classList.remove('modal-open'); } catch (_) {}
     if (_aurixCompositionOpener) { try { _aurixCompositionOpener.focus(); } catch (_) {} _aurixCompositionOpener = null; }
   } catch (_) {}
@@ -38089,17 +38770,58 @@ function _aurixInitCompositionModalOnce() {
     const btn = document.getElementById('microCompositionDonut');
     // Own handler ONLY: stop the event so it can never reach the pill's delegated
     // #aurixSignal → Intelligence navigation (the donut is now a sibling, but guard anyway).
-    if (btn) btn.addEventListener('click', (e) => { try { e.stopPropagation(); e.preventDefault(); } catch (_) {} openCompositionModal(); });
+    if (btn) btn.addEventListener('click', (e) => { try { e.stopPropagation(); e.preventDefault(); } catch (_) {} openCompositionModal(btn); });
+    const mBtn = document.getElementById('compositionOpenMobile');
+    if (mBtn) mBtn.addEventListener('click', (e) => { try { e.stopPropagation(); e.preventDefault(); } catch (_) {} openCompositionModal(mBtn); });
     const overlay = document.getElementById('compositionOverlay');
-    if (overlay) overlay.addEventListener('click', (e) => { if (e.target === overlay) closeCompositionModal(); });
+    if (overlay) overlay.addEventListener('click', (e) => {
+      if (e.target === overlay) { closeCompositionModal(); return; }
+      const row = e.target && e.target.closest && e.target.closest('#compositionLegend .acl-row');
+      if (row) { _aurixCompositionSelect(row.getAttribute('data-type')); return; }
+      const seg = e.target && e.target.closest && e.target.closest('#compositionChart .mcd-seg');
+      if (seg) { const en = (_aurixModalEntries || [])[+seg.getAttribute('data-idx')]; if (en) _aurixCompositionSelect(en.type); return; }
+      // Free · «Ver Premium» abre la información del plan (el paywall canónico) por encima; al cerrarla se
+      // vuelve a esta misma ventana.
+      if (e.target && e.target.closest && e.target.closest('[data-comp-premium]')) {
+        try { if (typeof openUpgradeIntent === 'function') openUpgradeIntent({ featureKey: '', source: 'composition_reading' }); } catch (_) {}
+      }
+    });
     const x = document.getElementById('compositionClose'); if (x) x.addEventListener('click', closeCompositionModal);
-    const c = document.getElementById('compositionCloseBtn'); if (c) c.addEventListener('click', closeCompositionModal);
+    // 17M · cierre — TRAMPA DE FOCO del diálogo modal: Tab y Mayús+Tab recorren SÓLO la ventana (cierre, filas,
+    // «Ver Premium») en ciclo. Sin ella el foco escapaba a controles de detrás (en WebKit, al campo oculto de
+    // «Resetear cartera»), y WebKit, que por defecto no tabula botones, no llegaba nunca a la tabla.
     document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape') { const ov = document.getElementById('compositionOverlay'); if (ov && ov.classList.contains('open')) closeCompositionModal(); }
+      if (e.key !== 'Tab') return;
+      const ov = document.getElementById('compositionOverlay');
+      if (!ov || !ov.classList.contains('open')) return;
+      if (document.body && document.body.classList.contains('aurix-premium-lock')) return;   // el paywall encima gestiona su foco
+      const f = [].slice.call(ov.querySelectorAll('button:not([disabled]), [href], input:not([disabled]), [tabindex]:not([tabindex="-1"])'))
+        .filter(x => x.offsetParent !== null || x.getClientRects().length);
+      if (!f.length) return;
+      const i = f.indexOf(document.activeElement);
+      const n = (i < 0) ? (e.shiftKey ? f.length - 1 : 0) : (i + (e.shiftKey ? -1 : 1) + f.length) % f.length;
+      e.preventDefault();
+      try { f[n].focus(); } catch (_) {}
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key !== 'Escape') return;
+      const ov = document.getElementById('compositionOverlay');
+      if (!ov || !ov.classList.contains('open')) return;
+      // Con la información del plan abierta encima, Escape es suyo.
+      if (document.body && document.body.classList.contains('aurix-premium-lock')) return;
+      if (_aurixCompSel) { _aurixCompositionSelect(_aurixCompSel); return; }
+      closeCompositionModal();
     });
     try { window.openCompositionModal = openCompositionModal; window.closeCompositionModal = closeCompositionModal; } catch (_) {}
   } catch (_) {}
 }
+// 17M · P05 — los manejadores no pueden depender de que se pinte el mini círculo (en móvil no se pinta).
+try {
+  if (typeof document !== 'undefined') {
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => { try { _aurixInitCompositionModalOnce(); } catch (_) {} }, { once: true });
+    else _aurixInitCompositionModalOnce();
+  }
+} catch (_) {}
 
 // ════════════════════════════════════════════════════════════════════════
 // DSH.09 — PERFORMANCE SNAPSHOT V3 · Wealth Management Standard (desktop ≥769)
@@ -62164,23 +62886,20 @@ function _aurixSparkMountAll(container, _isRetry) {
       // estado que la delatara— hasta el cierre de 7 s. Aquí se repinta el provisional en el MISMO
       // turno síncrono que la destruyó, así que el vaciado no llega a ser observable.
       try {
-        if (!_mktSparkCellHasChart(cell) && !cell.querySelector('.mkt-spark-preview')) {
-          cell.innerHTML = _mktSparkPreviewSvg(key);
-        }
-        cell.classList.remove('is-loading', 'col-chart--none');
-        cell.classList.add('col-chart--preview');
+        if (!_mktSparkCellHasChart(cell)) _mktSparkSetState(cell, _mktSparkStateOf(realEntry, cell.dataset.sparkType, cell.dataset.sparkTf, false));
       } catch (_) {}
       return;
     }
 
     try {
+      const cap = _mktSparkCaptionOf(realEntry, cell.dataset.sparkTf);
       cell.innerHTML = '';
       const ctrl = window.AurixCharts.createSparkline(cell, {
         colorMode: tone,
         // MARKET-1A → MARKET-3: cell height = 32 px in V2, 34 px in V3.
         // Reading clientHeight at mount time keeps the chart filling
         // the cell in either layout with zero CSS coupling.
-        height:    cell.clientHeight || 32,
+        height:    cap ? _mktSparkCaptionHeight(cell) : (cell.clientHeight || 32),
       });
       ctrl.setData(realEntry.series, realEntry.meta || {
         source: 'history', currency: 'USD', granularity: '1d',
@@ -62192,15 +62911,13 @@ function _aurixSparkMountAll(container, _isRetry) {
       // MARKET-CRYPTO-PREVIEW-P0 — el histórico real desaloja al placeholder. `innerHTML = ''`
       // (arriba) y el montaje ocurren en el mismo turno síncrono, así que no hay frame vacío.
       cell.classList.remove('is-loading', 'col-chart--none', 'col-chart--preview');
+      _mktSparkCaptionApply(cell, cap);
       if (key) _aurixMarketSpark.set(key, ctrl);
+      _aurixMktMetricsMark('curve', realEntry, cell.dataset.sparkTf);
     } catch (err) {
       // MARKET-CRYPTO-PREVIEW-P0 — el fallo de montaje NO se maquilla con una serie inventada,
       // pero tampoco deja el hueco: la celda vuelve al placeholder monocromo.
-      try {
-        cell.innerHTML = _mktSparkPreviewSvg(key);
-        cell.classList.remove('is-loading', 'col-chart--none');
-        cell.classList.add('col-chart--preview');
-      } catch (_) {}
+      try { _mktSparkSetState(cell, 'unavailable'); } catch (_) {}
       console.warn('[market-spark-v2] mount fail', key, err && err.message ? err.message : err);
     }
   });
@@ -62242,11 +62959,13 @@ function _mktSparkSettle(container) {
     // resuelto se queda en el placeholder, que es un final legítimo y no un vacío.
     el.querySelectorAll('.col-chart[data-spark-key]').forEach(cell => {
       if (_mktSparkCellHasChart(cell)) return;                      // ya resuelta: gráfico real
-      // Provisional ya en pie (con su SVG dentro): no se toca, así no hay repintado observable.
-      if (cell.classList.contains('col-chart--preview') && cell.firstElementChild) return;
-      cell.classList.remove('is-loading', 'col-chart--none');
-      cell.classList.add('col-chart--preview');
-      cell.innerHTML = _mktSparkPreviewSvg(cell.dataset.sparkKey || '');
+      // A17M · Lote 1 — lo que sigue sin curva dice POR QUÉ: si su petición aún está en la cola o en
+      // vuelo, «Cargando histórico»; si ya no hay nada pendiente, «Histórico no disponible» (nunca un
+      // «cargando» eterno). `_mktSparkSetState` no toca el DOM si el estado no cambia.
+      const entry = _mktHistoryEntryForCell(cell);
+      const tf = cell.dataset.sparkTf || '24H';
+      const k = cell.dataset.sparkKey ? (cell.dataset.sparkKey + '|' + (_MKT_HISTORY_RANGE_MAP[tf] || '24h')) : '';
+      _mktSparkSetState(cell, _mktSparkStateOf(entry, cell.dataset.sparkType, tf, !(k && _mktHistoryInflight.has(k))));
     });
   }, _AURIX_MKT_SPARK_SETTLE_MS);
 }
@@ -62721,7 +63440,10 @@ function _aurixCategoryPerfUpdateHeader(panel, type) {
   changeEl.className = 'category-perf-change is-' + tone + (agg.state === 'partial' ? ' is-partial' : '');
   const absText = (typeof formatBase === 'function') ? formatBase(Math.abs(abs)) : Math.abs(abs).toFixed(2);
   const partialTag = (agg.state === 'partial') ? ' · ' + t('categoryPerfPartial') : '';
-  changeEl.textContent = `${sign}${absText} (${sign}${((typeof _aurixPctDigits === 'function') ? _aurixPctDigits(Math.abs(pct), 2) : (Math.abs(pct)).toFixed(2))}${((typeof lang !== 'undefined' && lang === 'en') ? '%' : '\u202f%')})${partialTag}`;
+  // 17M · REVIEW: mismo convenio que la tarjeta — un % que redondea a 0,00 va sin signo (nunca «−0,00 %»);
+  // el importe conserva su signo, que es real.
+  const pctSign = Number(Math.abs(pct).toFixed(2)) === 0 ? '' : sign;
+  changeEl.textContent = `${sign}${absText} (${pctSign}${((typeof _aurixPctDigits === 'function') ? _aurixPctDigits(Math.abs(pct), 2) : (Math.abs(pct)).toFixed(2))}${((typeof lang !== 'undefined' && lang === 'en') ? '%' : '\u202f%')})${partialTag}`;
 }
 
 function _aurixCategoryPerfApplyRange(range) {
@@ -63373,9 +64095,13 @@ function _aurixMktRenderStats(vm) {
       const v = (typeof _aurixMktToBase === 'function') ? _aurixMktToBase(Number(e.field && e.field.value), ccy) : NaN;
       const lab = t((vm.labels && vm.labels[e.key]) || '');
       if (!Number.isFinite(v) || !lab || typeof lab !== 'string') return '';
-      if (e.key === 'periodHigh' || e.key === 'periodLow') _shown[e.key] = formatBase(v);
-      if ((e.key === 'availableHigh' && _shown.periodHigh === formatBase(v)) || (e.key === 'availableLow' && _shown.periodLow === formatBase(v))) return '';
-      return `<div class="mkt-prv-stat"><dt>${escHtml(lab)}</dt><dd>${escHtml(formatBase(v))}</dd></div>`;
+      // A17M · P08 — máximos y mínimos de MERCADO son cotización pública, como el precio de la ficha:
+      // mismo formateador que él (`fmtMktPrice`, fuera de «Ocultar cantidades»). Antes pasaban por
+      // `formatBase` y se tapaban mientras el precio y la escala del gráfico seguían a la vista.
+      const txt = fmtMktPrice(v, baseCurrency);
+      if (e.key === 'periodHigh' || e.key === 'periodLow') _shown[e.key] = txt;
+      if ((e.key === 'availableHigh' && _shown.periodHigh === txt) || (e.key === 'availableLow' && _shown.periodLow === txt)) return '';
+      return `<div class="mkt-prv-stat"><dt>${escHtml(lab)}</dt><dd>${escHtml(txt)}</dd></div>`;
     }).filter(Boolean);
     dl.innerHTML = cells.join(''); dl.hidden = !cells.length;
   }
@@ -63859,12 +64585,25 @@ async function _aurixMktLoad(item, adapter) {
     _aurixMktRenderHead(_aurixMktCurrentVM());
   }
 }
+// A17M · P09 — el nombre accesible de una estrella, en el idioma activo: «Seguir [activo]» / «Dejar de
+// seguir [activo]» (EN «Watch …» / «Unwatch …»). Antes era «Watch/Unwatch TICKER» también en español, y la
+// estrella de la ficha no tenía nombre: el lector anunciaba el símbolo «★».
+function _aurixWatchLabel(isWatched, name) {
+  const n = String(name || '').trim();
+  try { return t(isWatched ? 'mkt_watch_off' : 'mkt_watch_on')(n); } catch (_) { return n; }
+}
 function _aurixMktUpdateWatchUI(symbol) {
   const btn = document.getElementById('mktPrvWatchBtn');
   if (!btn) return;
   const isWatched = (typeof isInWatchlist === 'function') ? isInWatchlist(symbol) : false;
   btn.textContent = isWatched ? '★' : '☆';
   btn.classList.toggle('is-active', isWatched);
+  const it = (typeof _aurixMktItem !== 'undefined') ? _aurixMktItem : null;
+  // El mismo nombre que la fila: el del proveedor si no es el ticker; si no, el nombre curado de Mercado.
+  const name = (it && it.name && it.name !== it.symbol) ? it.name
+    : ((typeof _MKT_DISPLAY_NAMES !== 'undefined' && _MKT_DISPLAY_NAMES[normalizeSymbol(symbol)]) || (it && it.symbol) || symbol);
+  btn.setAttribute('aria-label', _aurixWatchLabel(isWatched, name));
+  btn.setAttribute('aria-pressed', isWatched ? 'true' : 'false');
 }
 function _aurixMktOpenSymbol(symbol, itemOverride) {
   if (!_aurixMktFlag()) return false;
@@ -64065,6 +64804,8 @@ function _aurixMktOpenSymbol(symbol, itemOverride) {
           const isAdded = (typeof isInWatchlist === 'function') ? isInWatchlist(sym) : false;
           b.textContent = isAdded ? '★' : '☆';
           b.classList.toggle('active', isAdded);
+          b.setAttribute('aria-pressed', isAdded ? 'true' : 'false');
+          if (b.dataset.watchName) b.setAttribute('aria-label', _aurixWatchLabel(isAdded, b.dataset.watchName));
         });
       } catch (_) {}
       return;
@@ -66701,8 +67442,11 @@ function _aurixCatReturnDisplay(type) {
   // v876 · P0-13 — un inmueble sin variación frente a su coste no pinta «+0,00 %»: era ruido junto
   // a la cifra mayor de la pantalla. Cualquier variación real se sigue publicando.
   if (key === 'real_estate' && Math.abs(pct) < 0.005) return null;
-  const tone = pct > 0 ? 'up' : (pct < 0 ? 'down' : 'flat');
-  const sign = pct >= 0 ? '+' : '−';
+  // 17M · lo que se PUBLICA manda: una variación que redondea a 0,00 es «0,00 %», sin signo y en tono
+  // neutro. Antes −0,003 % salía «−0,00 %» en rojo (y +0,004 % «+0,00 %» en verde): un movimiento que no hay.
+  const zero = Number(Math.abs(pct).toFixed(2)) === 0;
+  const tone = zero ? 'flat' : (pct > 0 ? 'up' : 'down');
+  const sign = zero ? '' : (pct > 0 ? '+' : '−');
   // v876 · P2-06 — mismo convenio que el Panel: espacio fino antes de «%» en español.
   const pc = (typeof lang !== 'undefined' && lang === 'en') ? '%' : '\u202f%';
   // v902 · un % calculado sólo con PARTE de las posiciones (las demás sin precio de compra o sin precio)
@@ -69004,6 +69748,7 @@ function renderMarket() {
           <input
             type="text"
             id="marketSearchInput"
+            aria-label="${t('ariaSearch')}"
             placeholder="${t('market_search_ph')}"
             autocomplete="off"
             spellcheck="false"
@@ -69042,6 +69787,7 @@ function renderMarket() {
           b.classList.toggle('active', isAdded);
           // MARKET-FOUNDATION-V1 · BLOQUE D — el estado accesible acompaña al visual.
           b.setAttribute('aria-pressed', isAdded ? 'true' : 'false');
+          if (b.dataset.watchName) b.setAttribute('aria-label', _aurixWatchLabel(isAdded, b.dataset.watchName));
         });
         renderCurrentMarketView();
         return;
@@ -69897,8 +70643,18 @@ function renderCurrentMarketView() {
       const hidden = results.some(_px) ? results.filter(_hide) : [];
       const shown = results.filter(r => hidden.indexOf(r) < 0);
       const showAll = hidden.length && _mktDiscShowUnpriced === _mktDiscQuery;
+      // A17M · P07 — la búsqueda es de TODO Mercado, también con «Seguimiento» seleccionado, y ahora lo
+      // dice. En Seguimiento, lo que ya sigues va primero y aparte. «Seguido» se lee del propio HTML de la
+      // fila (la estrella activa), así que la regla es exactamente la de la estrella, sin duplicarla.
+      const _head = txt => `<div class="mkt-unverified-sep mkt-results-head" role="heading" aria-level="3">${escHtml(txt)}</div>`;
+      const _rows = shown.map((r, i) => renderMarketItem(r, i));
+      const _isW = h => /class="watchlist-btn active"/.test(h);
+      const _grouped = currentMarketTab === 'watchlist' && _rows.some(_isW);
+      const _listHtml = !_grouped ? _rows.join('')
+        : _head(t('mkt_search_in_wl')) + _rows.filter(_isW).join('')
+          + (_rows.some(h => !_isW(h)) ? _head(t('mkt_search_others')) + _rows.filter(h => !_isW(h)).join('') : '');
       html = shown.length || hidden.length
-        ? shown.map(renderMarketItem).join('')
+        ? _head(t('mkt_search_all')) + _listHtml
           + (!hidden.length ? ''
             : showAll ? `<div class="mkt-unverified-sep">${escHtml(t('mkt_unverified_title'))}</div>`
                 + hidden.map(r => renderMarketItem(r).replace('<div class="market-row"', '<div class="market-row is-unverified"')).join('')
@@ -69970,8 +70726,9 @@ function renderCurrentMarketView() {
     const _histData = (currentMarketTab === 'watchlist' && !_marketSearchQuery && _aurixWlExtraShown.length) ? data.concat(_aurixWlExtraShown) : data;
     // Superconjunto, nunca una porción: el universo de la pestaña (la ordenación por periodo lo
     // necesita entero) MÁS las filas pintadas que no están en él (búsqueda, chips). La cola deduplica.
+    // A17M · Lote 1 — lo pintado PRIMERO y al frente de la cola (ver `_mktHistoryPromote`).
     const _painted = _mktRenderedItems; _mktRenderedItems = null;
-    _mktHistoryFetchVisible(_painted && _painted.length ? _histData.concat(_painted) : _histData);
+    _mktHistoryFetchVisible(_painted && _painted.length ? _painted.concat(_histData) : _histData, _painted ? _painted.length : 0);
   } catch (e) { console.warn('[mkt-history] fetch fail:', e && e.message); }
   // MARKET-V2-01: una celda de mini gráfico sólo puede acabar en gráfico real o en vacío
   // honesto. Este cierre acotado garantiza que ningún esqueleto se quede parpadeando.
@@ -70016,9 +70773,11 @@ function _aurixMarketScrollHint(el) {
   }
 }
 
+let _mktPreSearchScroll = null;
 function initMarketSearch() {
   const input = document.getElementById('marketSearchInput');
   if (!input) return;
+  _mktPreSearchScroll = null;
   input.addEventListener('input', e => {
     _marketSearchQuery = e.target.value.trim().toLowerCase();
     // MARKET-INSTITUTIONAL-V1 · §2 — la consulta deja de filtrar sólo la tabla
@@ -70026,10 +70785,20 @@ function initMarketSearch() {
     // como en Add Asset: una sola petición en vuelo, sin duplicados.
     try { if (_mktDiscTimer) clearTimeout(_mktDiscTimer); } catch (_) {}
     const q = _marketSearchQuery;
+    // A17M · P07 — al empezar a buscar se recuerda dónde estaba la lista; al borrar, vuelve ahí.
+    const _list = document.getElementById('marketList');
+    if (q && _mktPreSearchScroll == null) _mktPreSearchScroll = { list: _list ? _list.scrollTop : 0, win: window.scrollY || 0 };
     if (!q) {
       try { if (_mktDiscAbort) _mktDiscAbort.abort(); } catch (_) {}
       _mktDiscQuery = ''; _mktDiscResults = []; _mktDiscState = 'idle';
       renderCurrentMarketView();
+      const back = _mktPreSearchScroll; _mktPreSearchScroll = null;
+      if (back) {
+        const put = () => { try { const l = document.getElementById('marketList'); if (l) l.scrollTop = back.list; if (Math.abs((window.scrollY || 0) - back.win) > 1) window.scrollTo(0, back.win); } catch (_) {} };
+        put();
+        // Los mini gráficos se montan en el frame siguiente: se reafirma la posición tras ellos.
+        try { requestAnimationFrame(() => { put(); requestAnimationFrame(put); }); } catch (_) {}
+      }
       return;
     }
     // Repintado inmediato para que el estado de carga aparezca sin esperar al debounce.
@@ -71864,17 +72633,77 @@ const CRYPTO_FALLBACK = [
 // El precio y la variación 24H de la fila siguen siendo REALES; esto sustituye únicamente al
 // hueco. El único dibujo con valor informativo sigue siendo el histórico real
 // (_mktHistoryFetchVisible → _mktHistoryApplyToRow), que lo reemplaza en cuanto llega.
-function _mktSparkPreviewSvg(sym) {
-  // v910 · M3 — UNA LÍNEA PLANA Y DISCONTINUA a media altura. La versión anterior dibujaba un paseo con
-  // forma propia por símbolo, escalado a toda la caja: aunque fuera gris, se LEÍA como mercado (el
-  // especialista vio «MSFT +3,99 % con la línea hacia abajo» cuando la serie real de MSFT subía) y se
-  // quedaba para siempre en las filas sin histórico. Plana no codifica dirección; discontinua no se
-  // confunde con una celda vacía ni con un gráfico real. Igual para todos los símbolos (determinista).
+function _mktSparkPreviewSvg(sym, state) {
+  // A17M · Lote 1 — SIN LÍNEA GRIS. La línea plana y discontinua (v910 · M3) no distinguía «esperando
+  // red» de «no hay histórico»: en la sesión auditada una fila de Seguimiento la enseñó en dos lecturas
+  // sin que se supiera cuál de las dos era. Ahora el hueco dice lo que pasa, en el mismo sitio y sin
+  // mover la fila: «Cargando histórico», «Histórico no disponible» o, en un fondo de valor liquidativo,
+  // «Sin serie intradía». Nada que se pueda leer como una trayectoria. (El nombre se conserva: es el
+  // único dueño de la celda sin curva y lo llaman siete sitios.)
   void sym;
-  return '<svg class="mkt-spark-preview" viewBox="0 0 100 32" preserveAspectRatio="none"'
-       + ' aria-hidden="true" focusable="false"><polyline points="0,16 100,16"'
-       + ' fill="none" stroke="currentColor" stroke-width="1.25" stroke-dasharray="3 4" stroke-linecap="round"'
-       + ' vector-effect="non-scaling-stroke"/></svg>';
+  const key = _MKT_SPARK_STATE_KEY[state] || _MKT_SPARK_STATE_KEY.loading;
+  return '<span class="mkt-spark-state">' + escHtml(t(key)) + '</span>';
+}
+const _MKT_SPARK_STATE_KEY = Object.freeze({ loading: 'mkt_hist_loading', unavailable: 'mkt_hist_na', no_intraday: 'mkt_hist_no_intraday' });
+// El estado de una celda que NO tiene curva que pintar, a partir de lo que de verdad se sabe:
+//   · sin entrada todavía → cargando (o, si ya no hay nada en vuelo, no disponible);
+//   · con serie pero sin motor de gráficos aún → cargando;
+//   · intento fallido sin lectura válida → no disponible (la cola reintenta tras _MKT_HISTORY_UNAVAIL_TTL);
+//   · respuesta correcta sin puntos: en un fondo, en 24H, «Sin serie intradía»; si no, no disponible.
+function _mktSparkStateOf(entry, type, tf, settled) {
+  if (!entry || !entry.ts) return settled ? 'unavailable' : 'loading';
+  if (Array.isArray(entry.series) && entry.series.length >= 2) return 'loading';
+  if (entry.unavailable) return 'unavailable';
+  if ((tf || '24H') === '24H' && /^funds?$/.test(String(type || '').toLowerCase())) return 'no_intraday';
+  return 'unavailable';
+}
+function _mktSparkSetState(cell, state) {
+  if (!cell) return;
+  const html = _mktSparkPreviewSvg(cell.dataset.sparkKey || '', state);
+  if (cell.getAttribute('data-mkt-state') !== state || cell.innerHTML !== html) cell.innerHTML = html;
+  cell.setAttribute('data-mkt-state', state);
+  cell.removeAttribute('data-mkt-caption');
+  _aurixMktMetricsMark(state === 'unavailable' ? 'error' : 'state');
+  cell.classList.remove('is-loading', 'col-chart--none', 'has-asof');
+  cell.classList.add('col-chart--preview');
+}
+// El rótulo que acompaña a una curva REAL cuando hace falta decir de cuándo es (sólo en 24H, la medida de
+// la fila): una serie de valor liquidativo diario es «Valor diario» —el periodo real, sin rótulo
+// intradía—; una serie cuyo último punto es de otro día es la sesión anterior: «Cierre anterior · fecha y
+// hora», para que la variación de hoy no parezca la de esa curva. Diaria = mediana entre puntos ≥ 20 h.
+function _mktSparkCaptionOf(entry, tf) {
+  try {
+    if ((tf || '24H') !== '24H' || !entry || !Array.isArray(entry.series) || entry.series.length < 2) return null;
+    const ts = entry.series.map(p => Number(p && (p.time ?? p.t))).filter(Number.isFinite);
+    if (ts.length < 2) return null;
+    const gaps = []; for (let i = 1; i < ts.length; i++) gaps.push(ts[i] - ts[i - 1]);
+    gaps.sort((a, b) => a - b);
+    if (gaps[Math.floor(gaps.length / 2)] >= 20 * 3600 * 1000) return { kind: 'daily', parts: [t('mkt_hist_daily')] };
+    const last = ts[ts.length - 1];
+    if (last < Date.now() && new Date(last).toDateString() !== new Date().toDateString()) {
+      const txt = String(t('mkt_hist_prev') || '').replace('{d}', _intccDateTime(last));
+      return { kind: 'previous', parts: txt.split(' · ') };
+    }
+    return null;
+  } catch (_) { return null; }
+}
+// Alto de la curva cuando lleva rótulo: lo justo para que curva + rótulo quepan en el alto de siempre
+// (70×28 en móvil, con el rótulo en dos líneas; 172×34 en escritorio, en una).
+function _mktSparkCaptionHeight(cell) { return (cell && cell.clientWidth < 120) ? 16 : 22; }
+function _mktSparkCaptionApply(cell, cap) {
+  if (!cell) return;
+  const old = cell.querySelector('.mkt-spark-asof'); if (old) old.remove();
+  cell.removeAttribute('data-mkt-state');
+  if (!cap) { cell.removeAttribute('data-mkt-caption'); cell.classList.remove('has-asof'); return; }
+  const el = document.createElement('span');
+  el.className = 'mkt-spark-asof';
+  cap.parts.forEach((txt, i) => {
+    if (i) { const sep = document.createElement('span'); sep.className = 'mkt-spark-asof-sep'; sep.textContent = ' · '; el.appendChild(sep); }
+    const sp = document.createElement('span'); sp.textContent = txt; el.appendChild(sp);
+  });
+  cell.appendChild(el);
+  cell.setAttribute('data-mkt-caption', cap.kind);
+  cell.classList.add('has-asof');
 }
 
 function normalizeMarketData(raw, type, symbol) {
@@ -72354,7 +73183,10 @@ function renderMarketItem(item, idx) {
   if (!_quoteNA && _mktRenderedItems) _mktRenderedItems.push(item);
   const _sparkKey  = (typeof _aurixMktQuoteKey === 'function') ? _aurixMktQuoteKey(item) : normSym;
   const _chartCls  = _quoteNA ? 'col-chart--none' : (_histHasSeries ? '' : 'col-chart--preview');
-  const _chartHtml = _quoteNA ? `<span class="intcc-sr-only">${escHtml(t('mkt_quote_na'))}</span>` : (_histHasSeries ? '' : _mktSparkPreviewSvg(normSym));
+  const _chartState = (_quoteNA || _histHasSeries) ? '' : _mktSparkStateOf(_histUsable ? _histEntry : null, item.type, selectedTf, false);
+  // A17M · Lote 1 — sin cotización propia, el texto ya no es sólo para el lector: se ve en lugar de la línea
+  // fina de «vacío declarado», que era otra línea gris de sustitución.
+  const _chartHtml = _quoteNA ? `<span class="mkt-spark-state">${escHtml(t('mkt_quote_na'))}</span>` : (_histHasSeries ? '' : _mktSparkPreviewSvg(normSym, _chartState));
   const idTitle = (name && name !== item.symbol) ? name : item.symbol;
   // MARKET-EXCELLENCE-B3 — ÚNICO delta real que quedaba entre la búsqueda de Market y
   // la de Add Asset. El motor, el retrieval, la dedupe canónica y el ranking ya son los
@@ -72413,14 +73245,14 @@ function renderMarketItem(item, idx) {
       <div class="col col-price">${(typeof safePriceIn === 'function') ? safePriceIn(price, item.currency, item.type) : safePrice(price)}</div>
       <div class="col col-change ${isLoading ? 'is-loading' : (chg > 0 ? 'is-up' : chg < 0 ? 'is-down' : '')}" data-mkt-tf="${selectedTf}">
         ${isLoading
-            ? '<span class="col-change-skeleton" aria-label="Loading"></span>'
+            ? `<span class="col-change-skeleton" aria-label="${escHtml(t('bootLoading'))}"></span>`
             : (chg == null || !Number.isFinite(chg)
                 ? '<span class="col-change-empty">—</span>'
                 : safeChange(chg))}
       </div>
-      <div class="col col-chart ${_chartCls}" ${_quoteNA ? '' : `data-spark-key="${_sparkKey}" `}data-spark-change="${chg ?? ''}" data-spark-tf="${selectedTf}">${_chartHtml}</div>
+      <div class="col col-chart ${_chartCls}" ${_quoteNA ? '' : `data-spark-key="${_sparkKey}" `}data-spark-change="${chg ?? ''}" data-spark-tf="${selectedTf}"${item.type ? ` data-spark-type="${escHtml(String(item.type))}"` : ''}${_chartState ? ` data-mkt-state="${_chartState}"` : (_quoteNA ? ' data-mkt-state="quote_na"' : '')}>${_chartHtml}</div>
       <div class="col col-action">
-        ${_wlForeign ? '' : `<button type="button" class="watchlist-btn ${watched ? 'active' : ''}" data-symbol="${normSym}" aria-pressed="${watched ? 'true' : 'false'}" aria-label="${watched ? 'Unwatch' : 'Watch'} ${escHtml(item.symbol)}">${watched ? '★' : '☆'}</button>`}
+        ${_wlForeign ? '' : `<button type="button" class="watchlist-btn ${watched ? 'active' : ''}" data-symbol="${normSym}" data-watch-name="${escHtml(idTitle)}" aria-pressed="${watched ? 'true' : 'false'}" aria-label="${escHtml(_aurixWatchLabel(watched, idTitle))}">${watched ? '★' : '☆'}</button>`}
       </div>
     </div>
   `;
@@ -72502,6 +73334,8 @@ function enforceNavOrder() {
 function updateBottomNavActive() {
   document.querySelectorAll('#bottomNav .item[data-tab]').forEach(el => {
     el.classList.toggle('active', el.dataset.tab === currentTab);
+    // v956 · A1 — el lector de pantalla dice cuál es la pestaña actual.
+    if (el.dataset.tab === currentTab) el.setAttribute('aria-current', 'page'); else el.removeAttribute('aria-current');
   });
   document.querySelectorAll('.header-tab[data-tab]').forEach(el => {
     el.classList.toggle('active', el.dataset.tab === currentTab);
@@ -73840,6 +74674,8 @@ function _intccHealthScore(snap, drivers, intel) {   // eslint-disable-line no-u
     // SALUD V3 · con un fondo/ETF entre «una» o «pocas» inversiones no hay juicio: tono neutro.
     tone:    (h.ringPublishable && Number.isFinite(h.ring) && TONED_STATES.includes(h.state) && !h.fundLimited) ? scoreTone(h.ring) : 'neutral',
     fundLimited: !!h.fundLimited,
+    positions: Number.isFinite(h.positions) ? h.positions : null,   // 17M · cierre: el dato que explica el nivel del Panel
+    effectiveN: Number.isFinite(h.effectiveN) ? h.effectiveN : null,
     concOnInvestment: h.concOnInvestment !== false,
     topInvPct: Number.isFinite(h.topInvPct) ? h.topInvPct : null,
     liquidityW: Number.isFinite(h.liquidityW) ? h.liquidityW : null,
@@ -79045,6 +79881,15 @@ function _intv14CmpReasonKey(reason) {
   if (r) return 'cmp_nr_data';
   return '';
 }
+// 17M · P11 — LA COMPARACIÓN SÓLO SE ANUNCIA CUANDO EXISTE. Sin referencia, el gráfico decía
+// «Comparación de rentabilidad entre Mi patrimonio y Sin comparación»; con referencia pero sin su
+// serie, anunciaba una comparación que aún no se veía. Ahora dice lo que hay y qué falta.
+function _intv14CmpA11y(bm, hasOther) {
+  const mine = _intv4T('cmp_mine');
+  if (!bm) return _intv4T('cmp_a11y_mine', mine) + ' ' + _intv4T('cmp_pick_prompt') + '.';
+  if (!hasOther) return _intv4T('cmp_a11y_wait', mine, _aurixCmpLabel(bm));
+  return _intv4T('cmp_a11y', mine, _aurixCmpLabel(bm));
+}
 function _intv14CmpWhyHtml(esc, cmp) {
   const k = _intv14CmpReasonKey(cmp && cmp.reason);
   let avail = [];
@@ -79142,8 +79987,7 @@ function _intv14ComparatorHtml(esc, cmp) {
         : _intv4T(cmp.diffPp > 0 ? 'cmp_diff_more' : 'cmp_diff_less',
                   _intv4Num(Math.abs(cmp.diffPp), 2), _bmName))
     : '';
-  const a11y = _intv4T('cmp_a11y', _intv4T('cmp_mine'),
-    bm ? _aurixCmpLabel(bm) : _intv4T('cmp_none'));
+  const a11y = _intv14CmpA11y(bm, hasOther);
   return `
     <section class="intcc-card intv14-cmp"
              data-state="${esc(cmp.state)}" data-range="${esc(st.range)}"
@@ -79215,6 +80059,7 @@ function _intv14ComparatorHtml(esc, cmp) {
         ${hasOther && bm ? `<li class="intv14-cmp-key is-other"><span class="intv14-cmp-swatch" aria-hidden="true"></span>${esc(_aurixCmpLabel(bm))}</li>` : ''}
       </ul>
       ${diffTxt ? `<p class="intv14-cmp-diff">${esc(diffTxt)}</p>` : ''}
+      ${!st.benchmarkId ? `<p class="intv14-cmp-note" data-cmp-pick-prompt="1">${esc(_intv4T('cmp_pick_prompt'))}</p>` : ''}
       ${insufficient ? `<p class="intv14-cmp-note">${esc(cmp.reason === 'too_few_common_points'
         ? _intv4T('cmp_too_few') : _intv4T('cmp_insufficient'))}</p>` : ''}
       ${providerError ? `<p class="intv14-cmp-note is-error">${esc(_intv4T('cmp_provider_error'))}</p>` : ''}
@@ -80971,10 +81816,26 @@ function _intv22Selection(avail) {
   const win = (st.evoWin && wins.indexOf(st.evoWin) !== -1) ? st.evoWin : wins[wins.length - 1];
   return { metric, win, metrics, wins, series: avail[metric].series[win] };
 }
+// 17M · P03 — la ventana ELEGIDA no es el intervalo MEDIDO: «En 30 días» sólo si la serie empieza de
+// verdad hace ~30 días (un día de margen: el desborde de la ventana); si empieza después,
+// se dice desde cuándo. Lo mismo para «hace 30 días» en las respuestas.
+function _intv17Covers(win, startTs) {
+  const span = win === '7d' ? 7 * 864e5 : win === '30d' ? 30 * 864e5 : null;
+  if (!span || !Number.isFinite(startTs)) return false;
+  const now = (typeof _intv21Now === 'function') ? _intv21Now() : Date.now();
+  return startTs <= now - span + 24 * 3600e3;   // REVIEW: el desborde de la ventana (un día), no 36 h
+}
 function _intv22WinLead(win, startTs) {
-  if (win === '7d') return _intv4T('intv22_in_7d');
-  if (win === '30d') return _intv4T('intv22_in_30d');
+  if ((win === '7d' || win === '30d') && _intv17Covers(win, startTs)) return _intv4T('intv22_in_' + win);
   return _intv4T('intv22_since', _intccDate(startTs));
+}
+function _intv17Ago(win, startTs) {
+  if ((win === '7d' || win === '30d') && _intv17Covers(win, startTs)) return _intv4T('intv22_ago_' + win);
+  return _intv4T('intv17_ago_on', _intccDate(startTs));
+}
+// «Del 4 dic al 29 dic · 4 observaciones»: el intervalo medido y su cobertura, siempre a la vista.
+function _intv17Coverage(aTs, bTs, n) {
+  return _intv4T('intv17_cov', _intccDate(aTs), _intccDate(bTs), n);
 }
 // Inicio · Actual · Cambio, con la unidad de cada métrica (pp para pesos).
 function _intv22Stats(metric, s) {
@@ -81199,7 +82060,9 @@ function _intv22Ident() {
   try { return String((typeof currentUser !== 'undefined' && currentUser && currentUser.id) || '') + '|' + String(typeof lang !== 'undefined' ? lang : '')
     + '|' + String(typeof _aurixResetGeneration !== 'undefined' ? _aurixResetGeneration : 0)
     // La moneda principal también: el contenido guardado lleva importes formateados.
-    + '|' + String(typeof baseCurrency !== 'undefined' ? baseCurrency : ''); }
+    + '|' + String(typeof baseCurrency !== 'undefined' ? baseCurrency : '')
+    // 17M · REVIEW: y el modo privado (el HTML guardado lleva importes con o sin máscara).
+    + '|' + String((typeof _aurixPrivOn === 'function' && _aurixPrivOn()) ? 'p' : ''); }
   catch (_) { return ''; }
 }
 // Primera carga real (sin nada válido aún): esqueleto con la FORMA del contenido
@@ -81372,7 +82235,8 @@ function _intv22EvoModuleHtml(esc) {
         ${g.svg}
         <div class="intv21-evo-tip" aria-hidden="true"></div>
       </div>
-      <div class="intv21-evo-axis"><span>${esc(_intccDate(st.a.ts))}</span><span>${esc(sparse ? _intv4T('intv22_obs_note', g.pts.length) : '')}</span><span>${esc(_intccDate(st.b.ts))}</span></div>
+      <div class="intv21-evo-axis"><span>${esc(_intccDate(st.a.ts))}</span><span></span><span>${esc(_intccDate(st.b.ts))}</span></div>
+      <p class="intv17-cov" data-cov-points="${g.pts.length}">${esc(_intv17Coverage(st.a.ts, st.b.ts, g.pts.length))}</p>
     </div>`;
   { const id = _intv22Ident(), clean = html.replace(' is-anim', '');
     if (!_intv22EvoMemo || _intv22EvoMemo.id !== id) _intv22EvoMemo = { id, bySel: {}, last: clean };
@@ -81426,7 +82290,7 @@ function _intv22ExploreCandidates(W, esc) {
   try {
     const s = _intv22Series('top', '30d') || _intv22Series('top', '7d');
     if (rows && s) {
-      const ago = _intv4T('intv22_ago_' + s.win);
+      const ago = _intv17Ago(s.win, s.pts[0].ts);
       const a = s.pts[0], b = s.pts[s.pts.length - 1];
       const start = rows.find(r => r.ts === a.ts), end = rows.find(r => r.ts === b.ts);
       const ws = start && _intv21RowWeights(start), we = end && _intv21RowWeights(end);
@@ -81476,7 +82340,7 @@ function _intv22ExploreCandidates(W, esc) {
   try {
     const s = _intv22Series('effective', '30d') || _intv22Series('effective', '7d');
     if (rows && s) {
-      const ago = _intv4T('intv22_ago_' + s.win);
+      const ago = _intv17Ago(s.win, s.pts[0].ts);
       const a = s.pts[0], b = s.pts[s.pts.length - 1];
       const ws = _intv21RowWeights(rows.find(r => r.ts === a.ts)), we = _intv21RowWeights(rows.find(r => r.ts === b.ts));
       if (ws && we && Math.abs(b.v - a.v) >= 0.3) {
@@ -81536,7 +82400,7 @@ function _intv22ExploreCandidates(W, esc) {
   try {
     const s = _intv22Series('liquidity', '7d') || _intv22Series('liquidity', '30d');
     if (rows && s) {
-      const lead = _intv4T('intv22_in_' + s.win);
+      const lead = _intv22WinLead(s.win, s.pts[0].ts);
       const a = s.pts[0], b = s.pts[s.pts.length - 1];
       const ws = _intv21RowWeights(rows.find(r => r.ts === a.ts)), we = _intv21RowWeights(rows.find(r => r.ts === b.ts));
       if (ws && we && Math.abs(b.v - a.v) >= 0.2) {
@@ -82299,10 +83163,19 @@ function _intv10UnitsHtml(esc) {
   if (_intv10Px.failed) return '';
   const px = _intv10Px.px;
   const tiles = [];
+  // 17M · P02 (P0 de privacidad): con «Ocultar cantidades», una medida derivada (onzas, gramos, bitcoin,
+  // participaciones) es el importe dividido por un precio PÚBLICO: dejarla visible permite reconstruirlo.
+  // Se enmascara en el origen, así que ninguna cifra llega al DOM ni al lector de pantalla.
+  const priv = (typeof _aurixPrivOn === 'function') && _aurixPrivOn();
+  const M = (typeof _AURIX_PRIV_MASK !== 'undefined') ? _AURIX_PRIV_MASK : '•••••';
+  const num = (v, dec) => priv ? M : _intv10Num(v, dec);
+  // Cierre 17M (P08) — la COTIZACIÓN pública (1 bitcoin, una participación del S&P) no es un dato personal y
+  // sigue visible con «Ocultar importes», con el formateador público de Mercado; sin el modo, como siempre.
+  const pub = (usd) => (priv && typeof safePriceIn === 'function') ? safePriceIn(usd, 'USD') : formatBase(toBase(usd, 'USD'));
   if (px) {
-    if (px.gold) { const oz = tot / px.gold; tiles.push({ id: 'gold', ico: '◆', big: _intv10Num(oz, oz < 10 ? 2 : 1), unit: _intv4T('intv10_gold_u'), sub: _intv4T('intv10_gold_s', _intv10Num(oz * 31.1035, 0)) }); }
-    if (px.btc)  { const b = tot / px.btc;  tiles.push({ id: 'btc', ico: '₿', big: _intv10Num(b, b < 1 ? 3 : 2), unit: _intv4T('intv10_btc_u'), sub: _intv4T('intv10_btc_s', formatBase(toBase(px.btc, 'USD'))) }); }
-    if (px.spy)  { const n = tot / px.spy;  tiles.push({ id: 'spy', ico: '▲', big: _intv10Num(n, n < 1000 ? 1 : 0), unit: _intv4T('intv10_spy_u'), sub: _intv4T('intv10_px', formatBase(toBase(px.spy, 'USD'))) }); }
+    if (px.gold) { const oz = tot / px.gold; tiles.push({ id: 'gold', ico: '◆', big: num(oz, oz < 10 ? 2 : 1), unit: _intv4T('intv10_gold_u'), sub: _intv4T('intv10_gold_s', num(oz * 31.1035, 0)) }); }
+    if (px.btc)  { const b = tot / px.btc;  tiles.push({ id: 'btc', ico: '₿', big: num(b, b < 1 ? 3 : 2), unit: _intv4T('intv10_btc_u'), sub: _intv4T('intv10_btc_s', pub(px.btc)) }); }
+    if (px.spy)  { const n = tot / px.spy;  tiles.push({ id: 'spy', ico: '▲', big: num(n, n < 1000 ? 1 : 0), unit: _intv4T('intv10_spy_u'), sub: _intv4T('intv10_px', pub(px.spy)) }); }
     if (!tiles.length) return '';
   }
   const body = px
@@ -84045,6 +84918,7 @@ function _initIntelligenceCommandCenter() {
 function switchTab(tab) {
   // IA.1 — legacy alias (see _applyTab): old 'metrics'/'profile' → 'intelligence'.
   if (tab === 'metrics' || tab === 'profile') tab = 'intelligence';
+  _aurixMktMetricsMark(tab === 'market' ? 'open' : 'leave');   // A17M §3 — apagada: no hace nada
   // ── «dashboard» ES «home», Y NO DARLO POR SABIDO CUESTA UNA PANTALLA EN
   //    NEGRO ─────────────────────────────────────────────────────────────
   // La pestaña del Resumen se llama `home` en el despachador. Quien la llamara
@@ -86211,6 +87085,7 @@ async function selectAsset(entry) {
   pendingMarketSymbol = null;
   pendingPrice        = null;
   pendingCurrency     = null;
+  try { _addPurchaseCcyHint(); } catch (_) {}
   pendingIsManualNav  = false;
 
   // Show chip, hide search
@@ -86336,7 +87211,8 @@ async function selectAsset(entry) {
 
     if (price) {
       pendingPrice            = price;
-      chipPriceEl.textContent = formatDisplay(price, 'USD');
+      try { _addPurchaseCcyHint(); } catch (_) {}
+      chipPriceEl.textContent = _addQuotePriceText(price, pendingCurrency);
       setLookupStatus('ok', '');
       if (typeof _addV4RenderPreview === 'function') _addV4RenderPreview();
     } else if (entry.type === 'fund') {
@@ -87461,6 +88337,23 @@ document.getElementById('manualCurrToggle')?.addEventListener('click', e => {
 });
 
 // ── Live Preview ───────────────────────────────────────────
+// A17M · P08 — el precio de la COTIZACIÓN en el alta: es público (no pasa por «Ocultar cantidades») y se
+// convierte desde la moneda en que cotiza, con la misma regla que la lista y la ficha de Mercado.
+function _addQuotePriceText(price, ccy) {
+  const c = /^[A-Z]{3}$/.test(String(ccy || '').toUpperCase()) ? String(ccy).toUpperCase() : 'USD';
+  try { if (typeof safePriceIn === 'function') return safePriceIn(Number(price), c); } catch (_) {}
+  return formatDisplay(price, c);
+}
+// A17M · P08 — en qué moneda se escribe el precio de compra, y en cuál cotiza el activo si es otra.
+function _addPurchaseCcyHint() {
+  const el = document.getElementById('purchasePriceCcyHint');
+  if (!el) return;
+  const base = String(baseCurrency || '').toUpperCase();
+  const q = String(pendingCurrency || '').toUpperCase();
+  const show = /^[A-Z]{3}$/.test(q) && q !== base && !(selectedDbAsset && selectedDbAsset.ticker === 'XAU');
+  el.textContent = show ? t('purchasePriceCcyHint')(base, q) : '';
+  el.hidden = !show;
+}
 function updatePreview() {
   const qty = _aurixReadNumberInput(qtyInput) || 0;
   // Real estate: qty IS the value, already in rePendingCurrency
@@ -87503,7 +88396,9 @@ function updatePreview() {
   } else {
     value = qty * price;
   }
-  previewTotal.textContent = valueUnavail ? '—' : formatDisplay(value, 'USD');
+  // A17M · P08 — el precio está en la moneda de SU cotización (`pendingCurrency`; el oro, en USD por onza).
+  // Antes se convertía como si fuera USD: un ETF de Xetra a 209 € salía «209,00 US$».
+  previewTotal.textContent = valueUnavail ? '—' : formatDisplay(value, (selectedDbAsset?.ticker === 'XAU') ? 'USD' : (pendingCurrency || 'USD'));
   // ADD-V4.2: keep the desktop preview value in lockstep with the
   // inline preview text. Mobile ignores this element (display:none).
   if (typeof _addV4RenderPreview === 'function') _addV4RenderPreview();
@@ -89767,6 +90662,18 @@ document.querySelectorAll('#bottomNav .item[data-tab]').forEach(el => {
     switchTab(tab);
   });
 });
+// v956 · A1 — la barra inferior se alcanza con el teclado. Sus pestañas son <div> con clic: se les da el rol de
+// botón, entran en el orden de Tab e Intro/Espacio hacen lo mismo que el toque. Mismo marcado y mismo dibujo.
+document.querySelectorAll('#bottomNav .item[data-tab]').forEach(el => {
+  el.setAttribute('role', 'button');
+  el.tabIndex = 0;
+  if (el.classList.contains('active')) el.setAttribute('aria-current', 'page');   // la actual, ya al arrancar
+  el.addEventListener('keydown', e => {
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    e.preventDefault();
+    el.click();
+  });
+});
 document.querySelectorAll('.header-tab[data-tab]').forEach(el => {
   el.addEventListener('click', () => switchTab(el.dataset.tab));
 });
@@ -90017,7 +90924,7 @@ function _addV4RenderPreview() {
 
   if (priceEl) {
     if (typeof pendingPrice === 'number' && Number.isFinite(pendingPrice)) {
-      priceEl.textContent = formatDisplay(pendingPrice, 'USD');
+      priceEl.textContent = _addQuotePriceText(pendingPrice, pendingCurrency);
     } else {
       priceEl.textContent = '—';
     }
@@ -93351,6 +94258,7 @@ const watchlistStore = (() => {
       .map(a => _aurixWlOwnedKey(a));
   }
 
+  function _wlSameKey(a, b) { const f = x => String(x == null ? '' : x).toUpperCase().replace(/[-\/]/g, '').trim(); return !!a && !!b && f(a) === f(b); }
   function _persist() { localStorage.setItem(KEY, JSON.stringify(_list)); }
   function _notify()  { _subs.forEach(fn => fn()); }
   // AURIX-PERSISTENCE-REMOTE-HISTORY-WATCHLIST-1: stamp the modification time
@@ -93375,9 +94283,12 @@ const watchlistStore = (() => {
 
   return {
     getWatchlist: ()  => [..._list],
-    includes:     key => _list.includes(key),
-    add(key)          { if (!_list.includes(key)) { _list = [..._list, key]; _persist(); _touch(); _notify(); } },
-    remove(key)       { _list = _list.filter(k => k !== key); _persist(); _touch(); _notify(); },
+    // v956 · A4 — una clave guardada sin normalizar («VG-WLD», de una lista antigua o remota) es la MISMA que
+    // la normalizada («VGWLD»): cuenta como seguida y quitarla la quita. Sólo se ignoran guiones y barras —nunca
+    // el sufijo de bolsa: MSFT.TO sigue siendo distinto de MSFT—, y la lista guardada no se reescribe.
+    includes:     key => _list.includes(key) || _list.some(k => _wlSameKey(k, key)),
+    add(key)          { if (!_list.includes(key) && !_list.some(k => _wlSameKey(k, key))) { _list = [..._list, key]; _persist(); _touch(); _notify(); } },
+    remove(key)       { _list = _list.filter(k => k !== key && !_wlSameKey(k, key)); _persist(); _touch(); _notify(); },
     // Bulk-replace from remote without bumping the user-edit timestamp.
     _hydrate(list)    { _list = Array.isArray(list) ? [...list] : []; _persist(); _notify(); },
     // `_list` se carga a nivel de módulo, antes de que exista sesión, así que la purga limpiaba
@@ -94630,6 +95541,18 @@ function _mktHistoryEnqueue(job) {
   _marketHistoryQueue.pending.push(job);
   _mktHistoryDrain();
 }
+// A17M · Lote 1 — LO PINTADO PASA DELANTE. La cola es FIFO entre renders: una fila que se pinta en el
+// segundo render (Seguimiento resuelve sus filas propias después del universo) quedaba detrás de las
+// ~100 series que encoló el primero. `jobs` va al frente en su orden y un trabajo de esas filas que ya
+// esperaba en la cola se adelanta con ellas (nunca se duplica ni se cancela nada en vuelo).
+function _mktHistoryPromote(keys, jobs) {
+  const q = _marketHistoryQueue.pending, want = new Set(keys), moved = [];
+  for (let i = q.length - 1; i >= 0; i--) if (q[i] && want.has(q[i].__mktKey)) moved.unshift(q.splice(i, 1)[0]);
+  const order = new Map(keys.map((k, i) => [k, i]));
+  const front = moved.concat(jobs).sort((a, b) => (order.get(a.__mktKey) ?? 0) - (order.get(b.__mktKey) ?? 0));
+  q.unshift.apply(q, front);
+  _mktHistoryDrain();
+}
 function _mktHistoryDrain() {
   while (_marketHistoryQueue.running < _marketHistoryQueue.max && _marketHistoryQueue.pending.length) {
     const job = _marketHistoryQueue.pending.shift();
@@ -94834,6 +95757,106 @@ function _aurixMktSnapshotStoreWrite() {
     return st.set(_AURIX_MKT_SNAP_KEY, payload);
   } catch (_) { return false; }   // cuota llena / storage caído ⇒ Market sigue funcionando igual
 }
+// A17M — CAMBIO DE USUARIO: Mercado olvida lo que pidió la cuenta anterior. Disco, copia en memoria,
+// series hidratadas, cola y trabajos en vuelo; y una respuesta que llegue después para la cuenta anterior
+// ya no se guarda ni se persiste (`_aurixMktAccountEpoch`). El render siguiente vuelve a pedir lo suyo.
+let _aurixMktAccountEpoch = 0;
+function _aurixMktForgetAccount() {
+  _aurixMktAccountEpoch++;
+  try { if (_aurixMktSnapTimer) clearTimeout(_aurixMktSnapTimer); } catch (_) {}
+  _aurixMktSnapTimer = null; _aurixMktSnapDirty = false; _aurixMktSnapCache = null;
+  try { const st = _aurixMktSnapStorage(); if (st) st.remove(_AURIX_MKT_SNAP_KEY); } catch (_) {}
+  try { _marketHistoryCache.clear(); } catch (_) {}
+  try { _marketHistoryQueue.pending.length = 0; } catch (_) {}
+  try { _mktHistoryInflight.clear(); } catch (_) {}
+}
+// ════════════════════════════════════════════════════════════════════════════
+// A17M · §3 — MÉTRICA DE MERCADO, PREPARADA Y APAGADA
+// ════════════════════════════════════════════════════════════════════════════
+// La primera métrica propuesta para cuando haya autorización: tiempo desde abrir Mercado hasta la PRIMERA
+// curva válida del periodo pedido, con su antigüedad (hoy · sesión anterior · diaria). Aparte: hasta el
+// primer refresco confirmado por la red y hasta completar las filas visibles. Por tramo: Seguimiento/Todo/
+// otra, frío/retorno, caché/red y móvil/escritorio. Cobertura a 1 y 2 s sobre TODAS las sesiones (las lentas
+// y las que no ven ninguna curva cuentan en el denominador), errores, abandonos y sesiones sin histórico.
+// Sólo duraciones y recuentos: ni nombres de activos, ni importes, ni correos, ni identificadores. Vive en
+// memoria y NO se envía a ningún sitio. Apagada: `_aurixMktMetricsMark` vuelve en la primera línea. Para
+// medir en local: `window.__aurixMktMetricsLocal = true` y `aurixMktMetricsReport()`.
+const _AURIX_MKT_METRICS_ENABLED = false;
+const _AURIX_MKT_METRICS_MAX = 500;
+const _aurixMktMetrics = { cur: null, done: [] };
+function _aurixMktMetricsOn() {
+  if (_AURIX_MKT_METRICS_ENABLED) return true;
+  try { return typeof window !== 'undefined' && window.__aurixMktMetricsLocal === true; } catch (_) { return false; }
+}
+function _aurixMktVisibleResolved() {
+  const rows = document.querySelectorAll('#marketList .market-row');
+  let seen = 0;
+  for (let i = 0; i < rows.length; i++) {
+    const r = rows[i].getBoundingClientRect();
+    if (!(r.height > 0 && r.bottom > 0 && r.top < innerHeight)) continue;
+    const c = rows[i].querySelector('.col-chart'); if (!c) continue;
+    seen++;
+    const st = c.getAttribute('data-mkt-state');
+    if (!(c.querySelector('canvas,.aurix-chart-host') || c.classList.contains('col-chart--none') || (st && st !== 'loading'))) return false;
+  }
+  return seen > 0;
+}
+function _aurixMktMetricsClose(left) {
+  const s = _aurixMktMetrics.cur; _aurixMktMetrics.cur = null;
+  if (!s) return;
+  s.abandoned = !!left && s.first == null;
+  _aurixMktMetrics.done.push(s);
+  if (_aurixMktMetrics.done.length > _AURIX_MKT_METRICS_MAX) _aurixMktMetrics.done.shift();
+}
+function _aurixMktMetricsMark(kind, entry, tf) {
+  // Dentro del try también la comprobación: `switchTab` puede llamarse antes de que se evalúe la constante.
+  try {
+    if (!_aurixMktMetricsOn()) return;
+    const now = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
+    if (kind === 'open') {
+      _aurixMktMetricsClose(false);
+      let cached = false;
+      try { cached = _aurixMktSnapshotStoreRead().size > 0 || _marketHistoryCache.size > 0; } catch (_) {}
+      const tab = (typeof currentMarketTab !== 'undefined') ? currentMarketTab : '';
+      _aurixMktMetrics.cur = { t0: now, wall: Date.now(), tab: tab === 'watchlist' ? 'watchlist' : (tab === 'all' ? 'all' : 'other'),
+        start: cached ? 'return' : 'cold', device: (typeof innerWidth === 'number' && innerWidth < 1024) ? 'mobile' : 'desktop',
+        first: null, src: 'none', age: null, refresh: null, complete: null, errors: 0 };
+      return;
+    }
+    const s = _aurixMktMetrics.cur; if (!s) return;
+    if (kind === 'leave') { _aurixMktMetricsClose(true); return; }
+    const dt = Math.round(now - s.t0);
+    if (kind === 'curve' && s.first == null) {
+      s.first = dt;
+      s.src = (entry && entry.ts && entry.ts < s.wall) ? 'cache' : 'network';
+      let cap = null; try { cap = _mktSparkCaptionOf(entry, tf); } catch (_) {}
+      s.age = cap === 'previous' ? 'previous' : (cap === 'daily' ? 'daily' : 'today');
+    }
+    if (kind === 'net' && s.refresh == null) s.refresh = dt;
+    if (kind === 'error') s.errors++;
+    if (s.complete == null && kind !== 'net' && _aurixMktVisibleResolved()) s.complete = dt;
+  } catch (_) {}
+}
+function aurixMktMetricsReport() {
+  if (!_aurixMktMetricsOn()) return { enabled: false };
+  const all = _aurixMktMetrics.done.slice();
+  if (_aurixMktMetrics.cur) all.push(Object.assign({}, _aurixMktMetrics.cur, { open: true }));
+  const pct = (xs, q) => { if (!xs.length) return null; const v = xs.slice().sort((a, b) => a - b); return v[Math.min(v.length - 1, Math.ceil(q * v.length) - 1)]; };
+  const sum = list => {
+    const n = list.length, f = list.filter(x => x.first != null).map(x => x.first);
+    const r = list.filter(x => x.refresh != null).map(x => x.refresh), c = list.filter(x => x.complete != null).map(x => x.complete);
+    const P = xs => ({ p50: pct(xs, 0.5), p75: pct(xs, 0.75), p95: pct(xs, 0.95), n: xs.length });
+    return { sessions: n, firstValidCurve: P(f), refreshConfirmed: P(r), visibleComplete: P(c),
+      coverage1s: n ? f.filter(x => x <= 1000).length / n : null, coverage2s: n ? f.filter(x => x <= 2000).length / n : null,
+      firstAge: { today: list.filter(x => x.age === 'today').length, previous: list.filter(x => x.age === 'previous').length, daily: list.filter(x => x.age === 'daily').length },
+      errors: list.reduce((a, x) => a + x.errors, 0), abandons: list.filter(x => x.abandoned).length, withoutHistory: list.filter(x => x.first == null && !x.open).length };
+  };
+  const seg = {};
+  all.forEach(x => { const k = [x.tab, x.start, x.src, x.device].join('|'); (seg[k] = seg[k] || []).push(x); });
+  const bySegment = {}; Object.keys(seg).sort().forEach(k => { bySegment[k] = sum(seg[k]); });
+  return { enabled: true, segmentKey: 'tab|start|source|device', overall: sum(all), bySegment };
+}
+try { if (typeof window !== 'undefined') window.aurixMktMetricsReport = aurixMktMetricsReport; } catch (_) {}
 function _aurixMktSnapshotStoreSchedule() {
   if (_aurixMktSnapDirty) return;
   _aurixMktSnapDirty = true;
@@ -94948,6 +95971,7 @@ function _aurixMktSnapshotRestore(items) {
 }
 
 async function _mktHistoryFetchOne(item, range, gen) {
+  const acct = _aurixMktAccountEpoch;
   const adapter = _aurixMktPickAdapter(item);
   const key0 = _mktHistoryCacheKey(item, range);
   if (!adapter) {
@@ -94976,6 +96000,7 @@ async function _mktHistoryFetchOne(item, range, gen) {
   let result = null;
   try { result = await fn(args); }
   catch (_) { _marketHistoryErrors++; }
+  if (acct !== _aurixMktAccountEpoch) return;   // A17M — pedido por la cuenta anterior
   // PERF · MARKET-HISTORY-DEDUPE — si hubo otro render mientras se esperaba, el dato SIGUE siendo
   // real para esta clave y este rango: se guarda en caché igual (antes se tiraba y el render
   // siguiente lo volvía a pedir). Sólo se PINTA si la fila sigue en el render vigente, y se pinta
@@ -95027,6 +96052,7 @@ async function _mktHistoryFetchOne(item, range, gen) {
     entry = { ts: Date.now(), series: s, meta: result.meta || null, changePct };
   }
   _marketHistoryCache.set(key, entry);
+  if (ok) _aurixMktMetricsMark('net');
   // MARKET-SNAPSHOT-PERSIST-P1 — único punto de escritura: sólo tras un dato REAL recién llegado.
   try { _aurixMktSnapshotCapture(item, range, entry); } catch (_) {}
   _mktHistoryApplyToRow(item, range, entry, applyGen);
@@ -95094,13 +96120,14 @@ function _mktHistoryApplyToRow(item, range, entry, gen) {
           try { _aurixMarketSpark.get(key).destroy(); } catch (_) {}
           _aurixMarketSpark.delete(key);
         }
+        const cap = _mktSparkCaptionOf(entry, sparkCell.dataset.sparkTf);
         sparkCell.innerHTML = '';
         try {
           // El color sigue al número que la fila MUESTRA (mismo criterio que el primer pintado).
           const v = (shown == null || !Number.isFinite(shown)) ? 0 : shown;
           const ctrl = window.AurixCharts.createSparkline(sparkCell, {
             colorMode: v > 0.005 ? 'positive' : v < -0.005 ? 'negative' : 'neutral',
-            height:    sparkCell.clientHeight || 32,
+            height:    cap ? _mktSparkCaptionHeight(sparkCell) : (sparkCell.clientHeight || 32),
           });
           ctrl.setData(entry.series, entry.meta || {
             source: 'history', currency: 'USD', granularity: '1d',
@@ -95115,14 +96142,12 @@ function _mktHistoryApplyToRow(item, range, entry, gen) {
           // montaje van en el mismo turno síncrono, así que no se puede observar frame vacío, y
           // la celda no cambia de caja, así que no hay reflow.
           sparkCell.classList.remove('col-chart--preview', 'col-chart--none');
+          _mktSparkCaptionApply(sparkCell, cap);
           if (key) _aurixMarketSpark.set(key, ctrl);
+          _aurixMktMetricsMark('curve', entry, sparkCell.dataset.sparkTf);
         } catch (_) {
           // Falló el motor tras vaciar la celda: se restituye el provisional, nunca el hueco.
-          try {
-            sparkCell.innerHTML = _mktSparkPreviewSvg(sparkCell.dataset.sparkKey || '');
-            sparkCell.classList.remove('is-loading', 'col-chart--none');
-            sparkCell.classList.add('col-chart--preview');
-          } catch (_e) {}
+          try { _mktSparkSetState(sparkCell, 'unavailable'); } catch (_e) {}
         }
       }
     } else if (sparkCell) {
@@ -95136,15 +96161,13 @@ function _mktHistoryApplyToRow(item, range, entry, gen) {
       // El esqueleto y el vacío declarado desaparecen los dos de esta ruta.
       sparkCell.classList.remove('is-loading', 'col-chart--none');
       if (!_mktSparkCellHasChart(sparkCell)) {
-        sparkCell.classList.add('col-chart--preview');
-        if (!sparkCell.firstElementChild) {
-          sparkCell.innerHTML = _mktSparkPreviewSvg(sparkCell.dataset.sparkKey || '');
-        }
+        // A17M · Lote 1 — con la respuesta ya en la mano, el estado es el que dice esa respuesta.
+        _mktSparkSetState(sparkCell, _mktSparkStateOf(entry, sparkCell.dataset.sparkType, sparkCell.dataset.sparkTf, true));
       }
     }
   });
 }
-function _mktHistoryFetchVisible(dataset) {
+function _mktHistoryFetchVisible(dataset, priorityCount) {
   if (!_mktHistoryAdaptersReady()) return;
   const range = _mktHistoryAdapterRange();
   // Bump generation so any in-flight responses from a previous render
@@ -95162,13 +96185,18 @@ function _mktHistoryFetchVisible(dataset) {
   // MARKET-EXCELLENCE-B5 — se cuenta el trabajo REALMENTE encolado para saber si el
   // ranking por periodo está publicándose con cobertura incompleta.
   let enqueued = 0;
+  // A17M · Lote 1 — las `priorityCount` primeras son las filas pintadas, en orden de pantalla.
+  const prioKeys = [], prioJobs = [], restJobs = [];
+  let idx = -1;
   // For 24H we only enqueue when the cache is stale AND a sparkline
   // upgrade is desired. To keep 24H rendering instant (using live
   // change24h), we still backfill the sparkline asynchronously.
   for (const item of items) {
+    idx++;
     if (!item || !item.symbol) continue;
     const key = _mktHistoryCacheKey(item, range);
     if (!key) continue;
+    const prio = idx < (priorityCount || 0);
     const cached = _marketHistoryCache.get(key);
     if (_mktHistoryCacheFresh(cached, range)) {
       // Cache fresh — apply now so re-renders with stale DOM rehydrate. No refetch.
@@ -95181,11 +96209,18 @@ function _mktHistoryFetchVisible(dataset) {
     if (_mktHistoryCacheUsable(cached)) _mktHistoryApplyToRow(item, range, cached, gen);
     // PERF · MARKET-HISTORY-DEDUPE — ya pedida: no se pide otra vez. Cuenta como pendiente para el
     // re-ranking (B5) porque su resultado todavía no ha llegado; al llegar se pinta en esta fila.
-    if (_mktHistoryInflight.has(key)) { enqueued++; continue; }
+    if (_mktHistoryInflight.has(key)) { if (prio && prioKeys.indexOf(key) < 0) prioKeys.push(key); enqueued++; continue; }
     _mktHistoryInflight.add(key);
-    _mktHistoryEnqueue(() => _mktHistoryFetchOne(item, range, gen).finally(() => _mktHistoryInflight.delete(key)));
+    const job = () => _mktHistoryFetchOne(item, range, gen).finally(() => _mktHistoryInflight.delete(key));
+    job.__mktKey = key;
+    if (prio) { if (prioKeys.indexOf(key) < 0) prioKeys.push(key); prioJobs.push(job); }
+    else restJobs.push(job);
     enqueued++;
   }
+  // El resto se encola SIN arrancar: si arrancara aquí, sus tres primeros saldrían antes que lo pintado.
+  if (restJobs.length) _marketHistoryQueue.pending.push.apply(_marketHistoryQueue.pending, restJobs);
+  if (prioKeys.length) _mktHistoryPromote(prioKeys, prioJobs);
+  else if (restJobs.length) _mktHistoryDrain();
   // Si la ordenación activa se resuelve con histórico de periodo y ha quedado trabajo
   // por hacer, este orden es PROVISIONAL: se declara pendiente y la cola lo publicará
   // completo al terminar. Con 24H, o sin trabajo pendiente, nada de esto se activa.
@@ -95703,6 +96738,9 @@ function _aurixEntApplyToUi(features) {
   // Y su hermana: al confirmarse Premium la promo Free tiene que IRSE, no
   // quedarse debajo de los documentos que acaban de aparecer.
   try { updateDashboardDiscover(); } catch (_) {}
+  // 17M · cierre — la ventana de reparto ABIERTA también depende del plan: al pasar a Free con ella abierta,
+  // la lectura Premium (impacto y supuesto) se retira en el acto, también del árbol accesible.
+  try { const ov = document.getElementById('compositionOverlay'); if (ov && ov.classList.contains('open')) renderCompositionModalDonut(true); } catch (_) {}
   // Y el distintivo del menú, que es donde el usuario comprueba su plan.
   try { if (typeof _aurixRenderMenuIdentity === 'function') _aurixRenderMenuIdentity(); } catch (_) {}
 }
@@ -97368,7 +98406,7 @@ function exportPortfolioBackup() {
     // v927 · Importar desde Excel o CSV.
     if (e.target.closest && e.target.closest('#settingsImportBtn')) {
       try { closeSettingsPanel(); } catch (_) {}
-      aurixOpenImport();
+      aurixOpenImport('settings');
       return;
     }
     // SPEC PLATFORM-HARDENING.3 — open the user-safe technical diagnostics modal.
@@ -100276,9 +101314,54 @@ function _aurixEmptyGuideSync() {
 }
 
 let _aurixSignalWaitArmed = false;
+// 17M · P04 + cierre (30-12) — la banda de Salud (mismo owner que Intelligence) dicha como lo que MIDE: el
+// índice es UN eje, la dispersión de pesos (log del nº efectivo de posiciones, bandas 40/60), así que el Panel
+// la nombra por NIVEL DE CONCENTRACIÓN, de «muy concentrado» a «muy poco concentrado», sin juicios como
+// «excelente». Un estado que ya es un hecho completo («Dos inversiones», «Todo en liquidez») va solo. Sólo
+// cambia el texto: ninguna banda, peso ni umbral. El dato que lo determina lo da `_aurixRepartoWhy`.
+function _aurixRepartoChip(h2) {
+  const label = String((h2 && h2.label) || '');
+  for (const k of ['weak', 'watch', 'stable', 'balanced', 'solid', 'excellent']) {
+    if (!label || t('intel_h_v_' + k) !== label) continue;
+    // REVIEW (cierre) · en Aurix «concentración» ya tiene dueño: la mayor posición frente al umbral certificado
+    // (`_AURIX_FACT_MATERIAL.concentrationPct`). Las bandas ≥ 60 admiten una posición por encima (38 % + cola
+    // larga ⇒ anillo 60). Con la mayor inversión en el umbral o por encima, la banda media dice «Concentración
+    // alta», como la etiqueta «Concentración elevada» de Salud (mismo `topInvPct`, umbral y universo). Mapeo de
+    // PRESENTACIÓN con el umbral existente: ninguna banda ni peso cambia. Seguro en esta dirección: el peso sobre
+    // lo invertido es ≥ que sobre el total.
+    // 5.ª pasada: en las bandas ≥ 60 la Salud de Intelligence dice «repartidas, sin una posición dominante» —ahí
+    // «alta» sobreafirmaría—, así que con esa posición se nombra la AMPLITUD («Reparto amplio»), que no contradice
+    // ni a Salud ni a una etiqueta «Concentración elevada». Sin el dato nunca se afirma «alta».
+    // 3.ª pasada (Marketing) · UN criterio con el hecho «X concentra el N %»: ése dispara con el peso REDONDEADO
+    // a entero (`snap.topInvestedAsset.pctTotal`, sobre el total) ≥ 25, así que aquí también se redondea (24,7 ⇒
+    // 25 ⇒ no «baja»). El peso sobre lo invertido es ≥ que sobre el total: si el hecho dispara, esto también.
+    // Y `null` no es 0: sin el dato, nunca «baja» ni «alta».
+    const raw = h2 ? h2.topInvPct : null;
+    const top = (raw === null || raw === undefined || raw === '') ? NaN : Math.round(Number(raw));
+    const lim = (typeof _AURIX_FACT_MATERIAL !== 'undefined' && _AURIX_FACT_MATERIAL) ? Number(_AURIX_FACT_MATERIAL.concentrationPct) : NaN;
+    const known = Number.isFinite(top) && Number.isFinite(lim);
+    if (k === 'stable' && known && top >= lim) return t('rep_v_watch');
+    if ((k === 'balanced' || k === 'solid' || k === 'excellent') && (!known || top >= lim)) return t('rep_v_broad');
+    return t('rep_v_' + k);
+  }
+  return label;
+}
+// El dato que determina el nivel: cuántas inversiones y a cuántas iguales equivale su peso, sobre el MISMO
+// universo y la misma llamada que la banda (lo invertido, sin liquidez — y la frase lo dice, porque otras
+// superficies cuentan posiciones con la liquidez dentro). Vacío si no hay nivel que explicar.
+function _aurixRepartoWhy(h2) {
+  if (!h2 || _aurixRepartoChip(h2) === String(h2.label || '')) return '';
+  if (h2.band === 'single_position') return t('rep_why_one');
+  const n = Number(h2.positions), e = Number(h2.effectiveN);
+  if (!(n >= 3) || !Number.isFinite(e)) return '';
+  try { return t('rep_why_eff')(n, _intv4Num(e, 1)); } catch (_) { return ''; }
+}
 function renderAurixSignal() {
   const sec = document.getElementById('aurixSignal');
   if (!sec) return;
+  // REVIEW · el «por qué» se escribe sólo con una banda publicada; cualquier otra rama (espera, última
+  // publicada, vacío, cambio de cuenta) lo deja vacío en vez de arrastrar el de la cuenta o el estado anterior.
+  try { const _w = document.getElementById('aurixSignalWhy'); if (_w) _w.textContent = ''; } catch (_) {}
 
   // Empty portfolio OR drill-down view → no signal, stop rotation.
   // SIGNAL-HOTFIX: visibility decisions are derived live from `assets`
@@ -100323,7 +101406,7 @@ function renderAurixSignal() {
   // v884 · «Todo depende de dos posiciones» ya es una frase completa: con «Salud:» delante parecía
   // que «Salud» formaba parte de ella. Va sola. Las palabras sueltas («Equilibrada»…) conservan el rótulo.
   const state = (h2 && h2.band !== 'empty' && h2.band !== 'no_positions' && h2.label)
-    ? t('teaserHealthState')(h2.label)   // SALUD V3 · «Dos inversiones» ya no es una frase completa
+    ? _aurixRepartoChip(h2)   // 17M · P04: «Reparto mejorable»; un hecho que ya es frase va solo
     : (t('healthScoreEmpty') || '—');
 
   const msgEl = document.getElementById('aurixSignalMsg');
@@ -100363,7 +101446,10 @@ function renderAurixSignal() {
     }
   } else {
     sec.removeAttribute('aria-busy');
-    if (msgEl) { msgEl.textContent = state; msgEl.title = state; }
+    // 17M · cierre — el nivel y, al lado (título y lector), el dato que lo determina.
+    const why = _aurixRepartoWhy(h2);
+    if (msgEl) { msgEl.textContent = state; msgEl.title = why ? state + ' · ' + why : state; }
+    const whyEl = document.getElementById('aurixSignalWhy'); if (whyEl) whyEl.textContent = why ? ' · ' + why : '';
     // Sólo una Salud REAL (con precios asentados y una banda publicable) se guarda como última publicada.
     const _pricesOk = typeof _aurixPricesReady !== 'boolean' || _aurixPricesReady;
     if (_pricesOk && _lkgUid && h2 && h2.band !== 'empty' && h2.band !== 'no_positions' && h2.label) {
@@ -100636,6 +101722,9 @@ function aurixTogglePrivate() {
   const on = !_aurixPrivOn();
   try { window.__aurixPrivate = on; } catch (_) {}
   try { localStorage.setItem(_AURIX_PRIV_KEY, on ? '1' : '0'); } catch (_) {}
+  // A17M · P01 — ocultar anula en el acto la base revelada con «Usar mi patrimonio»: el repintado de
+  // abajo vuelve a pintar el campo, las barras y los textos ya enmascarados.
+  if (on) { try { _wsbBaseRevealed = false; } catch (_) {} }
   _aurixPrivSyncUI();
   _aurixPrivRepaint();
 }
@@ -100882,6 +101971,7 @@ function _aurixRecClose(id) {
   const ov = document.getElementById(id); if (!ov) return;
   ov.classList.remove('open'); ov.setAttribute('aria-hidden', 'true');
   if (!document.querySelector('.manage-overlay.open, .modal-overlay.open')) document.body.classList.remove('modal-open');
+  if (id === 'importOverlay') _aurixImpReturn();   // A17M · L2 · P13 — cancelar (✕, Escape, fondo) vuelve al origen
 }
 // ── Configurar ──
 function aurixRecOpenEditor(assetId) {
@@ -102061,7 +103151,8 @@ function _impBuildPositions(parsed) {
     recs.push({ idx, isin, ticker, name, qty, side, ambQty, price: price > 0 ? price : null,
       ccy: /^[A-Z]{3}$/.test(ccy) ? ccy : '', date: map.date != null ? _impDate(r[map.date], dOrder, parsed.xlsx) : null });
   });
-  if (!recs.length) return { error: 'empty' };
+  // A22 · un archivo cuyas filas son TODAS cantidad 0 (p. ej. tras un traspaso) lo dice: no se importa ni se toca nada.
+  if (!recs.length) return (skipped.zero.length && !skipped.bad.length && !skipped.other) ? { error: 'zero', rows: skipped.zero } : { error: 'empty' };
   const key = r => r.isin || _impNorm(r.ticker) || _impNorm(r.name);
   const groups = new Map();
   recs.forEach(r => { const k = key(r); if (!groups.has(k)) groups.set(k, []); groups.get(k).push(r); });
@@ -102128,9 +103219,12 @@ async function _impMatch(it) {
   if (!list.length && it.isin && (it.ticker || it.name)) { try { list = (await searchAllAssets(it.ticker || it.name, undefined, 'all')) || []; } catch (_) {} }
   if (!list.length && it.ticker && it.name) { try { list = (await searchAllAssets(it.name, undefined, 'all')) || []; } catch (_) {} }
   const tk = _aurixTickerKey(it.ticker || '');
+  const sameTk = r => r && (_aurixTickerKey(r.ticker) === tk || _aurixTickerKey(String(r.marketSymbol || '').split('.')[0]) === tk);
   const pick = (it.isin && list.find(r => r && String(r.isin || '').toUpperCase() === it.isin))
-    || (tk && list.find(r => r && (_aurixTickerKey(r.ticker) === tk || _aurixTickerKey(String(r.marketSymbol || '').split('.')[0]) === tk)))
+    || (tk && list.find(sameTk))
     || (!tk && list[0]) || (it.isin && list[0]) || null;
+  // A22 · los OTROS mercados del mismo símbolo (sin ISIN), por si la moneda del archivo es la de uno de ellos.
+  it._impAlts = (!it.isin && tk) ? list.filter(r => r !== pick && sameTk(r)).map(r => Object.assign({}, r)) : [];
   return pick ? Object.assign({}, pick) : null;
 }
 async function _impQuote(entry) {
@@ -102163,12 +103257,24 @@ async function _impResolveAll(st, onTick) {
     while (i < items.length && !st.aborted) {
       const it = items[i++];
       try {
-        const e = await _impMatch(it);
+        let e = await _impMatch(it);
         if (!e) { it.status = 'nomatch'; continue; }
         const cls = _aurixAssetClass(e.type);
         if (e.ticker === 'XAU' || cls === 'metal' || cls === 'cash' || cls === 'real_estate') { it.status = 'unsupported'; it.entry = e; continue; }
-        const q = await _impQuote(e);
+        let q = await _impQuote(e);
         if (!q) { it.status = 'noprice'; it.entry = e; continue; }
+        // A22 · LA MONEDA DEL ARCHIVO ELIGE EL MERCADO (sólo sin ISIN, que ya identifica el instrumento). El mismo
+        // símbolo puede cotizar en EUR y en USD: si el archivo dice USD y lo reconocido cotiza en EUR, se prueba ese
+        // símbolo en los demás mercados y gana el que cotiza en la moneda del archivo. NUNCA en la cripto: cotiza
+        // siempre en USD y la moneda del archivo (un exchange que exporta en EUR) es la de su precio, no otro mercado.
+        // Sin mercado en esa moneda, todo sigue como antes (ya en cartera, desmarcada, el precio convertido una vez).
+        const fc = (!it.isin && it.ccy && _aurixAssetClass(e.type) !== 'crypto') ? String(it.ccy).toUpperCase() : '';
+        if (fc && String(q.currency || '').toUpperCase() !== fc) {
+          for (const alt of (it._impAlts || [])) {
+            let qa = null; try { qa = await _impQuote(alt); } catch (_) {}
+            if (qa && String(qa.currency || '').toUpperCase() === fc) { e = alt; q = qa; break; }
+          }
+        }
         // Cierre de moneda (el MISMO del alta manual): sin par en el motor ⇒ no se importa; con par pero sin
         // tipo aún ⇒ se espera al confirmar. Si no, la posición quedaría fuera del total sin decirlo.
         const qc = String(q.currency || 'USD').toUpperCase();
@@ -102185,11 +103291,15 @@ async function _impResolveAll(st, onTick) {
         const sel = Object.assign({}, e, { assetCurrency: q.currency });
         const mine = (Array.isArray(assets) ? assets : []).filter(a => a && !(a.ticker === 'XAU' && a.karat != null) && _aurixSameAssetIdentity(a, sel));
         it.owned = mine.length > 0;
+        // A22 · con mercado en su moneda, si ya tienes ese símbolo en OTRA moneda es otra posición: desmarcada y dicho.
+        const _oc = (!it.owned && fc) ? (Array.isArray(assets) ? assets : []).find(a => a && _aurixAssetClass(a.type) === _aurixAssetClass(e.type)
+          && _aurixTickerKey(a.ticker) === _aurixTickerKey(e.ticker) && String(a.assetCurrency || 'USD').toUpperCase() !== fc) : null;
+        it.ccyOtherHeld = _oc ? String(_oc.assetCurrency || 'USD').toUpperCase() : null;
         const pick = mine.length ? _aurixFindForBuy(a => mine.indexOf(a) >= 0) : null;
         it.haveQty = pick ? (Number(pick.qty) || 0) : 0;   // A16 · sólo vista previa: la MISMA fila que suma el alta
         if (it.isin && e.isin && String(e.isin).toUpperCase() !== it.isin) it.ambId = true;   // otra clase u otro ISIN
         it.ccyAssumed = !it.ccy && !!it.price && String(q.currency).toUpperCase() !== String(baseCurrency || 'EUR').toUpperCase();
-        it.on = !it.owned && !it.warnPx && !it.incomplete && !it.ambQty && !it.dup && !it.snap && !it.ambId && it.qty > 0;
+        it.on = !it.owned && !it.warnPx && !it.incomplete && !it.ambQty && !it.dup && !it.snap && !it.ambId && !it.ccyOtherHeld && it.qty > 0;
         it.status = 'ok';
       } catch (_) { it.status = 'nomatch'; }
       finally { try { onTick(); } catch (_) {} }
@@ -102207,9 +103317,26 @@ document.addEventListener('click', e => {
   if (!(e.target && e.target.closest && e.target.closest('#addImportLink'))) return;
   e.preventDefault();
   try { closeModal(); } catch (_) {}
-  aurixOpenImport();
+  aurixOpenImport('add');
 });
-function aurixOpenImport() {
+// A17M · L2 · P13 — de dónde se abrió la importación, para volver allí al CANCELAR (no tras un alta correcta).
+let _aurixImpOrigin = null;
+function _aurixImpReturn() {
+  const o = _aurixImpOrigin; _aurixImpOrigin = null;
+  if (!o) return;
+  try {
+    if (o === 'settings') {
+      openSettingsPanel('data');
+      setTimeout(() => { const b = document.getElementById('settingsImportBtn'); if (b && b.getClientRects().length) b.focus({ preventScroll: true }); }, 60);
+      return;
+    }
+    const el = o === 'add'
+      ? ['btnAdd', 'portfolioFab'].map(id => document.getElementById(id)).find(b => b && b.getClientRects().length)
+      : o;
+    if (el && el.isConnected && el.getClientRects().length) el.focus({ preventScroll: true });
+  } catch (_) {}
+}
+function aurixOpenImport(origin) {
   try { _aurixRecordFunnelStep('import_open'); } catch (_) {}
   if (_aurixImp) _aurixImp.aborted = true;
   _aurixImp = null;
@@ -102221,6 +103348,13 @@ function aurixOpenImport() {
   ov.querySelector('.rec-sheet').classList.add('imp-sheet');
   ov.querySelector('[data-imp-close]').addEventListener('click', _aurixImpClose);
   _impRenderPick();
+  // A17M · L2 · P13 — la hoja se nombra con su título y el foco entra en él (antes se quedaba en el botón del menú).
+  try {
+    const _ae = document.activeElement;
+    _aurixImpOrigin = (origin === 'settings' || origin === 'add') ? origin : ((_ae && _ae !== document.body && !ov.contains(_ae)) ? _ae : null);
+    ov.querySelector('.rec-sheet').setAttribute('aria-labelledby', 'impTitle');
+    const _h = document.getElementById('impTitle'); if (_h) _h.focus({ preventScroll: true });
+  } catch (_) {}
 }
 function _aurixImpClose() {
   if (_aurixImp) _aurixImp.aborted = true;
@@ -102232,7 +103366,7 @@ function _impBody() { return document.getElementById('impBody'); }
 function _impRenderPick(err) {
   const b = _impBody(); if (!b) return;
   b.innerHTML = `
-    <h3 class="imp-title">${escHtml(t('imp_title'))}</h3>
+    <h3 class="imp-title" id="impTitle" tabindex="-1">${escHtml(t('imp_title'))}</h3>
     <p class="imp-lead">${escHtml(t('imp_lead'))}</p>
     <label class="imp-drop" id="impDrop">
       <input type="file" id="impFile" accept=".csv,.tsv,.txt,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden>
@@ -102274,7 +103408,7 @@ async function _impHandleFile(file) {
   const built = _impBuildPositions(parsed);
   if (built.error) {
     try { _aurixRecordFunnelStep(built.error === 'columns' ? 'import_err_columns' : 'import_err_empty'); } catch (_) {}   // AUR-002
-    return _impRenderPick(t(built.error === 'columns' ? 'imp_err_cols' : 'imp_err_empty'));
+    return _impRenderPick(built.error === 'zero' ? t('imp_err_zero')(built.rows) : t(built.error === 'columns' ? 'imp_err_cols' : 'imp_err_empty'));
   }
   const st = { name: file.name, items: built.items, closed: built.closed, ops: built.ops, cut: built.cut,
     skipped: built.skipped, cutRows: built.cutRows, aborted: false };
@@ -102309,6 +103443,7 @@ function _impRenderReview() {
     if (it.dup) notes.push(t('imp_dup')(it.dup.n, dec(it.dup.qty), dec(+(it.dup.n * it.dup.qty).toPrecision(12)), it.rows));
     if (it.snap) notes.push(t('imp_snap')(it.snap.n, dec(+it.qty.toPrecision(12)), dec(it.snap.qty)));
     if (it.ambId) notes.push(t('imp_amb_id'));
+    if (it.ccyOtherHeld) notes.push(t('imp_ccy_other')(e.ticker || it.ticker || '', it.ccyOtherHeld, it.ccyAsset || ''));
     if (it.sameAs) notes.push(t('imp_same_as'));
     if (it.warnPx) notes.push(t('imp_warn_px'));
     if (it.fxPending) notes.push(t('imp_fx_pending') + ' (' + pxStr(it.price) + ' ' + (it.ccy || '') + ')');
@@ -102324,18 +103459,18 @@ function _impRenderReview() {
           <label><span>${escHtml(t('imp_px')(it.ccyAsset || 'USD'))}</span><input type="text" inputmode="decimal" data-imp-px value="${escHtml(pxVal)}" placeholder="${escHtml(pxStr(it.live))}"></label>
         </div>
         ${it.date ? `<div class="imp-note">${escHtml(t('imp_since')(new Date(it.date + 'T12:00:00').toLocaleDateString(lang === 'en' ? 'en-GB' : 'es-ES', { day: 'numeric', month: 'short', year: 'numeric' })))}</div>` : ''}
-        ${notes.length ? `<div class="imp-note${it.warnPx || it.owned || it.incomplete || it.ambQty || it.ccyAssumed || it.dup || it.ambId || it.sameAs ? ' is-warn' : ''}">${escHtml(notes.join(' · '))}</div>` : ''}
+        ${notes.length ? `<div class="imp-note${it.warnPx || it.owned || it.incomplete || it.ambQty || it.ccyAssumed || it.dup || it.ambId || it.sameAs || it.ccyOtherHeld ? ' is-warn' : ''}">${escHtml(notes.join(' · '))}</div>` : ''}
         ${ownedSum ? `<div class="imp-note is-warn" data-imp-sum><span data-imp-sum-off${it.on ? ' hidden' : ''}>${escHtml(t('imp_owned_ask')(dec(+(+it.haveQty).toPrecision(12)), it.haveQty === it.qty))}</span><span data-imp-sum-on${it.on ? '' : ' hidden'}>${escHtml(_impOwnedSumText(it))}</span></div>` : ''}
         ${it.snap ? `<button type="button" class="imp-link" data-imp-once="${escHtml(dec(it.snap.qty))}">${escHtml(t('imp_snap_last')(dec(it.snap.qty)))}</button>` : ''}
         ${it.dup && it.dup.only ? `<button type="button" class="imp-link" data-imp-once="${escHtml(dec(it.dup.qty))}">${escHtml(t('imp_dup_once')(dec(it.dup.qty)))}</button>` : ''}
       </div></li>`;
   };
-  const reason = s => t('imp_why_' + s);
+  const reason = (s, it) => { const v = t('imp_why_' + s); return typeof v === 'function' ? v(it || {}) : v; };
   b.innerHTML = `
-    <h3 class="imp-title">${escHtml(t('imp_review_title'))}</h3>
+    <h3 class="imp-title" id="impTitle" tabindex="-1">${escHtml(t('imp_review_title'))}</h3>
     <p class="imp-lead">${escHtml(t('imp_review_lead')(st.name, ok.length, st.items.length))}</p>
     ${ok.length ? `<ul class="imp-list">${ok.map(it => row(it, st.items.indexOf(it))).join('')}</ul>` : `<p class="imp-err">${escHtml(t('imp_none_ok'))}</p>`}
-    ${rest.length ? `<details class="imp-rest"><summary>${escHtml(t('imp_rest')(rest.length))}</summary><ul>${rest.map(it => `<li><b>${escHtml(it.name || it.ticker || it.isin)}</b><span>${escHtml(reason(it.status))}</span></li>`).join('')}</ul></details>` : ''}
+    ${rest.length ? `<details class="imp-rest"><summary>${escHtml(t('imp_rest')(rest.length))}</summary><ul>${rest.map(it => `<li><b>${escHtml(it.name || it.ticker || it.isin)}</b><span>${escHtml(reason(it.status, it))}</span></li>`).join('')}</ul></details>` : ''}
     ${st.closed ? `<p class="imp-note">${escHtml(t('imp_closed')(st.closed))}</p>` : ''}
     ${st.skipped && st.skipped.bad.length ? `<p class="imp-note is-warn">${escHtml(t('imp_skip_bad')(st.skipped.bad))}</p>` : ''}
     ${st.skipped && st.skipped.zero && st.skipped.zero.length ? `<p class="imp-note">${escHtml(t('imp_skip_zero')(st.skipped.zero))}</p>` : ''}
@@ -102370,6 +103505,8 @@ function _impRenderReview() {
   b.querySelector('[data-imp-again]').addEventListener('click', () => { st.aborted = true; _aurixImp = null; _impRenderPick(); });
   b.querySelector('[data-imp-go]').addEventListener('click', _impCommit);
   sync();
+  // Cierre 17M · P13 — el contenido se acaba de sustituir: sin esto el foco caía en <body>. Entra en el título de la revisión.
+  try { const _ae = document.activeElement; if (!_ae || _ae === document.body || !b.contains(_ae)) { const _h = document.getElementById('impTitle'); if (_h) _h.focus({ preventScroll: true }); } } catch (_) {}
 }
 // A16 · la suma de dos cuentas con la cantidad que se GUARDARÁ (la editada si la hay), igual que _impCommit.
 function _impOwnedSumText(it) {
@@ -102459,6 +103596,7 @@ function _impCommit() {
       }
     }
   } catch (_) {}
+  _aurixImpOrigin = null;   // A17M · L2 · P13 — tras un alta correcta no se reabre el origen
   save();
   render(true);
   _aurixImpClose();

@@ -34,11 +34,17 @@ const s_self = fs.readFileSync(__filename, 'utf8');
 const css = fs.readFileSync(path.join(ROOT, 'styles.css'), 'utf8');
 function blockOf(a,z){ const i=app.indexOf(a); if(i<0) throw new Error('missing '+a);
   const e=app.indexOf(z,i); return app.slice(i,e+z.length); }
-function fnSrc(name){ const s='function '+name+'('; const i=app.indexOf(s); if(i<0) throw new Error('missing '+name);
+// v956 · A5 — fnSrc/konstSrc recorrían los ~5 MB de app.js carácter a carácter en CADA uno de los 121 contextos
+// (89 % del tiempo de este gate, que rozaba el corte de 300 s con la máquina cargada). El texto que devuelven sólo
+// depende de `app` y del nombre: se recuerda (mismo texto, mismas aserciones).
+const _srcMemo = new Map();
+function fnSrc(name){ const _k='f:'+name; if(_srcMemo.has(_k)) return _srcMemo.get(_k); const _v=_fnSrc(name); _srcMemo.set(_k,_v); return _v; }
+function konstSrc(name){ const _k='c:'+name; if(_srcMemo.has(_k)) return _srcMemo.get(_k); const _v=_konstSrc(name); _srcMemo.set(_k,_v); return _v; }
+function _fnSrc(name){ const s='function '+name+'('; const i=app.indexOf(s); if(i<0) throw new Error('missing '+name);
   let p=app.indexOf('(',i), pd=0; for(;p<app.length;p++){ if(app[p]==='(')pd++; else if(app[p]===')'){pd--; if(!pd){p++;break;}}}
   let k=app.indexOf('{',p), d=0; for(;k<app.length;k++){ if(app[k]==='{')d++; else if(app[k]==='}'){d--; if(!d){k++;break;}}}
   return app.slice(i,k); }
-function konstSrc(name){ const s='const '+name+' ='; const i=app.indexOf(s); if(i<0) throw new Error('missing const '+name);
+function _konstSrc(name){ const s='const '+name+' ='; const i=app.indexOf(s); if(i<0) throw new Error('missing const '+name);
   let k=i, depth=0, started=false; for(;k<app.length;k++){ const c=app[k]; if(c==='('||c==='{'||c==='[') {depth++;started=true;} else if(c===')'||c==='}'||c===']') depth--; else if(c===';'&&(!started||depth===0)) { k++; break; } }
   return app.slice(i,k); }
 const PC01_SRC = blockOf('const _AURIX_AI_AVAIL = Object.freeze({',
@@ -833,7 +839,7 @@ console.log('\n§7 · hero · titular, revisiones y orden');
       // bandas son POSITIVAS—; lo que se certifica es la coherencia con Salud positiva.
       return (band === 'weight_spread' || band === 'weight_uneven')
         && !/requiere atención/i.test(t0)
-        && /Hay una novedad|Todo revisado|Sin novedades|equilibrio/i.test(t0); })(),
+        && /Hay una novedad|Todo revisado|Sin cambios pendientes de revisar|Sin novedades|equilibrio/i.test(t0); })(),
     JSON.stringify({ band: num(render(CUENTA_B).html, /data-health-state="([^"]*)"/),
       title: num(render(CUENTA_B).html, /class="intcc-hero-title">([^<]*)</) }));
   ok('7.2d el titular de la bandeja lee el estado COHERENTE, no el crudo del motor',
@@ -2799,7 +2805,7 @@ console.log('\nSC · §6 · comparador de rentabilidad');
   const cmpFns = ['_aurixCmpEnabled','_aurixCmpResolvableUSD','_aurixCmpFromRegistry','_aurixCmpProviderRange','_aurixCmpLabel','_aurixCmpRecent','_aurixCmpPushRecent','_aurixCmpFxFor','_aurixCmpBenchmark','_aurixCmpMedianStep','_aurixCmpBucketize',
                   '_aurixCmpConvert',
                   '_aurixCmpAlign','_aurixComparisonSync','_intv14CmpState','_intv14CmpSetState',
-                  '_intv14CmpAxisHtml','_intv14CmpSvg','_intv14ComparatorHtml','_intv14CmpWhyHtml','_intv14CmpReasonKey','_intv4T','_intv4Num','_intccEsc','_intccDate','_intccDateLong','_intccDateTime',
+                  '_intv14CmpAxisHtml','_intv14CmpSvg','_intv14ComparatorHtml','_intv14CmpWhyHtml','_intv14CmpA11y','_intv14CmpReasonKey','_intv4T','_intv4Num','_intccEsc','_intccDate','_intccDateLong','_intccDateTime',
                   '_aurixIntelReadOwned','_aurixIntelWriteOwned','_aurixIntelStore','_aurixIntelOwner'];
   const cmpAsync = ['_aurixCmpFxSeries','_aurixCmpBenchmarkSeries','_aurixComparison'];
   const cmpConsts = ['_AURIX_CMP_FLAG_KEY','_AURIX_CMP_FLAT_PP','_AURIX_CMP_NOMINAL_MS','_AURIX_CMP_COVERAGE_MIN','_AURIX_CMP_MIN_POINTS','_AURIX_CMP_INTRADAY','_AURIX_CMP_DISCLOSURE','ASSET_DB','_AURIX_CMP_KIND_OF','_AURIX_CMP_US_ETFS','_AURIX_CMP_USD_INDICES','_AURIX_CMP_GROUPS','_AURIX_CMP_RECENT_KEY','_AURIX_CMP_RECENT_MAX','_AURIX_CMP_CATALOG','_AURIX_CMP_FX_PAIR','_AURIX_CMP_STATE','_AURIX_CMP_PROVIDER_REASONS','_AURIX_CMP_PROVIDER_RANGE',

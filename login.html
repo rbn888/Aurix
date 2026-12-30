@@ -37,6 +37,7 @@
     html, body { background:#040507; margin:0; color-scheme:dark; }
   
     /* v895 · P1-3 */
+    .lg-code-hint { margin: 8px 0 2px; text-align: left; font-size: 12.5px; }
     .auth-legal { margin: 10px 0 0; font-size: 12px; line-height: 1.45; color: rgba(220,230,250,0.6); text-align: center; }
     .auth-legal a { color: rgba(170,200,255,0.95); text-decoration: underline; text-underline-offset: 2px; }
 </style>
@@ -344,7 +345,7 @@
            servidor. Así que el DEFECTO correcto es ABIERTO, y `_applyPrivateBetaGate()` lo CIERRA
            sólo si el lanzamiento público no está abierto. Un fallo de presentación ya no puede
            convertirse en denegación de servicio para quien sí tiene derecho a entrar. -->
-      <div class="beta-access-label" data-i18n="lg.publicAccess">Bienvenido a Aurix</div>
+      <div class="beta-access-label" data-i18n="lg.publicAccess">Entra en Aurix</div>
       <p class="beta-hint" data-i18n="lg.publicHint">Todo tu patrimonio, en una sola visión. Entra o crea tu cuenta con tu correo: te enviaremos un código, sin contraseñas.</p>
       <!-- A08-03 · Contexto del recurso de origen: lo rellena `_lgContext()` sólo para recursos de una lista cerrada. -->
       <p class="beta-hint lg-context" id="lgContext" hidden></p>
@@ -366,8 +367,11 @@
         <label class="auth-title auth-field-label" for="email" data-i18n="lg.signin">Tu correo electrónico</label>
         <input id="email" type="email" class="auth-input"
                placeholder="correo electrónico" data-i18n-ph="lg.emailPh"
-               autocomplete="email">
-        <button id="auth-submit" class="auth-btn" data-i18n="lg.sendCode">Enviar código de acceso</button>
+               autocomplete="email" aria-describedby="auth-error">
+        <!-- Cierre 17M · P15 — en el alta (su subtítulo no lo dice) se avisa de cómo se entra; en el acceso recurrente
+             ya lo dice el subtítulo y no se repite. -->
+        <p id="lgCodeHint" class="otp-hint lg-code-hint" data-i18n="lg.codeHint" hidden>Te enviaremos un código por correo</p>
+        <button id="auth-submit" class="auth-btn" data-i18n="lg.sendCode">Enviar código</button>
         <p id="auth-error" class="auth-error"></p>
         <!-- v895 · P1-3 (auditoría 07-12): confianza en el registro — qué se acepta al continuar, con enlace. -->
         <p class="auth-legal"><span data-i18n="lg.legalPre">Al continuar aceptas las</span> <a href="terms.html" target="_blank" rel="noopener noreferrer" data-i18n="lg.legalTerms">Condiciones</a> <span data-i18n="lg.legalAnd">y la</span> <a href="privacy.html" target="_blank" rel="noopener noreferrer" data-i18n="lg.legalPrivacy">Política de privacidad</a>.</p>
@@ -400,8 +404,9 @@
       </div>
 
       <!-- M.06 · el sello `Private Beta • v0.1` era PERMANENTE en la puerta de un producto que
-           cobra: la función que abría el formulario reescribía la etiqueta y el copy pero nunca esto. -->
-      <p class="beta-version">Aurix &bull; v1.0</p>
+           cobra: la función que abría el formulario reescribía la etiqueta y el copy pero nunca esto.
+           A17M · L2 · P14 — su sucesor «Aurix • v1.0» era otra numeración que nadie mantenía (la app va por
+           v954): se retira. La versión real está en la app, en Configuración → Ayuda y soporte. -->
     </div>
 
   </div>
@@ -547,7 +552,7 @@
     // redirect breaker / pending-login state, or corrupt Supabase auth storage. These are read-only
     // diagnostics + narrowly-scoped self-heal. They NEVER touch portfolio / holdings / chart / history
     // data and NEVER log a secret. app.js already exposes aurixClearAuthRedirectState for the app page.
-    var AURIX_LOGIN_BUILD = 511;   // bumped ONLY when login.html changes (see version.json.loginhtml)
+    var AURIX_LOGIN_BUILD = 512;   // bumped ONLY when login.html changes (see version.json.loginhtml)
     function _storageAvailable() {
       try { var k = '__aurix_probe__'; localStorage.setItem(k, '1'); localStorage.removeItem(k); return true; } catch (_) { return false; }
     }
@@ -763,19 +768,23 @@
         'lg.title': 'AURIX — Acceso',
         'lg.access': 'Acceso privado',
         'lg.hint': 'Aurix se encuentra actualmente en beta privada. Introduce tu código de invitación para continuar.',
-        'lg.publicAccess': 'Bienvenido a Aurix',
+        'lg.publicAccess': 'Entra en Aurix',
+        'lg.signupTitle': 'Descubre qué mueve tu cartera',
+        'lg.signupHint': 'Reúne tus inversiones y comprueba cuáles pesan más',
         'lg.publicHint': 'Todo tu patrimonio, en una sola visión. Entra o crea tu cuenta con tu correo: te enviaremos un código, sin contraseñas.',
         'lg.invitePh': 'Código de invitación',
         'lg.signin': 'Tu correo electrónico',
         'lg.otpTitle': 'Introduce tu código',
         'lg.emailPh': 'correo electrónico',
-        'lg.sendCode': 'Enviar código de acceso',
+        'lg.sendCode': 'Enviar código',
         'lg.verify': 'Verificar código',
         'lg.otpHint': 'Te hemos enviado un código de acceso a:',
         'lg.resend': 'Reenviar código',
         'lg.otherEmail': 'Usar otro email',
         'lg.privateBeta': 'Beta privada',
         'lg.err.email': 'Introduce un email válido',
+        'lg.err.emailFormat': 'Revisa el correo: debe tener la forma nombre@dominio.com',
+        'lg.codeHint': 'Te enviaremos un código por correo',
         'lg.err.otpFormat': 'Introduce un código válido (6-8 dígitos).',
         'lg.legalPre': 'Al continuar aceptas las', 'lg.legalTerms': 'Condiciones', 'lg.legalAnd': 'y la', 'lg.legalPrivacy': 'Política de privacidad',
         'lg.err.rate': 'Demasiados intentos. Espera unos segundos.',
@@ -803,19 +812,23 @@
         'lg.title': 'AURIX — Access',
         'lg.access': 'Private access',
         'lg.hint': 'Aurix is currently in private beta. Enter your invitation code to continue.',
-        'lg.publicAccess': 'Welcome to Aurix',
+        'lg.publicAccess': 'Sign in to Aurix',
+        'lg.signupTitle': 'See what moves your portfolio',
+        'lg.signupHint': 'Bring your investments together and see which ones weigh the most',
         'lg.publicHint': 'All your wealth, in one view. Sign in or create your account with your email: we will send you a code, no passwords.',
         'lg.invitePh': 'Invitation code',
         'lg.signin': 'Your email address',
         'lg.otpTitle': 'Enter your code',
         'lg.emailPh': 'email address',
-        'lg.sendCode': 'Send access code',
+        'lg.sendCode': 'Send code',
         'lg.verify': 'Verify code',
         'lg.otpHint': 'We sent an access code to:',
         'lg.resend': 'Resend code',
         'lg.otherEmail': 'Use another email',
         'lg.privateBeta': 'Private Beta',
         'lg.err.email': 'Enter a valid email',
+        'lg.err.emailFormat': 'Check your email: it should look like name@domain.com',
+        'lg.codeHint': "We'll send you a code by email",
         'lg.err.otpFormat': 'Enter a valid code (6–8 digits).',
         'lg.legalPre': 'By continuing you accept the', 'lg.legalTerms': 'Terms', 'lg.legalAnd': 'and the', 'lg.legalPrivacy': 'Privacy policy',
         'lg.err.rate': 'Too many attempts. Please wait a few seconds.',
@@ -888,6 +901,13 @@
         const v = tL(n.getAttribute('data-i18n-ph')); if (v) n.setAttribute('placeholder', v);
       });
     }
+    // A17M · L2 · P15 — TEXTO SEGÚN LA INTENCIÓN EXPLÍCITA DE ENTRADA, nunca según la cuenta. Un botón de registro de
+    // la landing trae `cta` (hero, demo, plans_free, start, tarjeta…); «Log in» trae `cta=login` o nada. Sólo se mira
+    // la URL: no se consulta si el correo existe, y el envío del código es idéntico para todos.
+    function _lgSignupIntent() {
+      try { const q = new URLSearchParams(location.search); const c = q.get('cta'); return !!c && c !== 'login'; } catch (_) { return false; }
+    }
+    if (_lgSignupIntent()) { const _t = document.querySelector('.beta-access-label[data-i18n="lg.publicAccess"]'), _h = document.querySelector('.beta-hint[data-i18n="lg.publicHint"]'); if (_t) _t.setAttribute('data-i18n', 'lg.signupTitle'); if (_h) _h.setAttribute('data-i18n', 'lg.signupHint'); const _c = document.getElementById('lgCodeHint'), _e = document.getElementById('email'); if (_c) { _c.hidden = false; if (_e) _e.setAttribute('aria-describedby', 'lgCodeHint auth-error'); } }
     applyLoginI18n();
     setLoginLang(LOGIN_LANG);
 
@@ -1323,6 +1343,25 @@
     if (savedEmail) emailEl.value = savedEmail;
 
     emailEl.addEventListener('input', updateSubmitState);
+    // A17M · L2 · P15 — al salir del campo con un correo incompleto se explica el formato (el botón está desactivado y
+    // Tab saltaba a «Condiciones» sin decir nada). Sólo presentación: no envía ni valida contra el servidor.
+    function _lgEmailFormatHint() {
+      if (cooldown) return;
+      const v = emailEl.value.trim();
+      if (!v || _isValidEmail(v)) return;
+      errorEl.style.color = 'var(--red)';
+      errorEl.innerText = tL('lg.err.emailFormat');
+      emailEl.setAttribute('aria-invalid', 'true');   // el mensaje ya está asociado al campo (aria-describedby en el marcado)
+    }
+    function _lgEmailFormatClear() {
+      const v = emailEl.value.trim();
+      if (v && !_isValidEmail(v)) return;
+      emailEl.removeAttribute('aria-invalid');
+      const shown = String(errorEl.innerText || '').trim();
+      if (shown && (shown === LOGIN_I18N.es['lg.err.emailFormat'] || shown === LOGIN_I18N.en['lg.err.emailFormat'])) errorEl.innerText = '';
+    }
+    emailEl.addEventListener('blur', _lgEmailFormatHint);
+    emailEl.addEventListener('input', _lgEmailFormatClear);
     emailEl.addEventListener('keydown', (e) => {
       if (e.key === 'Enter') submitBtn.click();
     });

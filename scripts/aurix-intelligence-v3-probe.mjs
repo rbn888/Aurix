@@ -1381,7 +1381,7 @@ for (const E of ENGINES) {
         return JSON.stringify({ movers: rows.map(function(r){ var w=r.querySelector('.intv51-weight'); return { t: r.querySelector('.intv4-story-head').textContent, w: w ? w.textContent : null }; }),
           drivers: [].slice.call(document.querySelectorAll('.intcc-watch .intv4-story[data-kind="driver"] .intv51-weight')).length, tags: tags }); })()`));
       ok(`${T} Hoy: cada cotización lleva su peso como contexto; la contribución certificada no lo repite`, H51.drivers === 0
-        && H51.movers.every(m => /^(La cotización de|.+'s price)/.test(m.t) && (/[1-9][\d.,]*\s?% (de tu cartera|of your portfolio)\.$/.test(m.w || '') || /^(Menos del 0,1 %|Less than 0\.1%)/.test(m.w || ''))), JSON.stringify(H51));
+        && H51.movers.every(m => /^(La cotización de|.+'s price)/.test(m.t) && (/[1-9][\d.,]*\s?% (de tu cartera|of your portfolio)\.$/.test(m.w || '') || /^(?:Peso actual: menos del 0,1|Current weight: less than 0\.1%|Menos del 0,1 %|Less than 0\.1%)/.test(m.w || ''))), JSON.stringify(H51));
       ok(`${T} etiqueta de movimiento: hecho con cifra y periodo, o «principal movimiento» sólo si es contribución certificada`,
         H51.tags.every(t => /^[^:]+: [+−]\d+[.,]\d\s?% · (24[ \u00a0]h|última sesión|last session)$/.test(t) || /principal movimiento de tu cartera|portfolio's main move/.test(t)) && !H51.tags.some(t => /^Cotización de|price$/.test(t)), JSON.stringify(H51.tags));
       if (kind === 'real') ok(`${T} cuenta madura: Explora ofrece 3–4 preguntas`, r.qs.length >= 3 && r.qs.length <= 4, JSON.stringify(r.qs));

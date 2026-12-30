@@ -297,9 +297,10 @@ section('C — la forma de la sparkline SÓLO puede venir de una serie real:');
   ok('C.6 lo VIVO en memoria siempre manda sobre lo restaurado',
      /if \(_marketHistoryCache\.has\(key\)\) continue;/.test(fnSrc('_aurixMktSnapshotRestore')));
   // La geometría NUNCA se deriva del signo del retorno.
-  ok('C.7 sin serie real no se monta gráfico: se pinta un placeholder monocromo',
+  // A17M · Lote 1 — el placeholder monocromo pasa a ser el estado honesto en texto (sin línea gris).
+  ok('C.7 sin serie real no se monta gráfico: se declara el estado de la celda',
      /const hasReal = !!\(realEntry && Array\.isArray\(realEntry\.series\) && realEntry\.series\.length >= 2\);/.test(app) &&
-     /if \(!hasReal\) \{/.test(app) && /_mktSparkPreviewSvg\(key\)/.test(app));
+     /if \(!hasReal\) \{/.test(app) && /_mktSparkSetState\(cell, _mktSparkStateOf\(realEntry/.test(app));
   ok('C.8 el placeholder no afirma dirección (ni color de subida ni de bajada)',
      (() => { const src = fnSrc('_mktSparkPreviewSvg');
        return !/is-up|is-down|positive|negative|--green|--red/.test(src); })(), 'preview con color direccional');

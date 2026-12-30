@@ -27,9 +27,10 @@ ok('1 micro-donut is OUTSIDE the pill (independent), in .aurix-signal-row, with 
 ok('1b pill restored to original (icon + body + Ver análisis CTA, no donut/extra)',
    /id="aurixSignalCta"[\s\S]*?data-i18n="signalHealthCta">Ver análisis/.test(html));
 ok('2 micro-donut SVG ring + track + segs group', /<svg class="mcd-ring"[\s\S]*?<circle class="mcd-track"[\s\S]*?<g class="mcd-segs">/.test(html));
-ok('3 composition modal overlay with title / close / close-btn / chart / legend',
+// RE-DECIDIDO (17M · P05, 29-12): un solo botón de cerrar (01-Producto: «evitar doble botón de cerrar»).
+ok('3 composition modal overlay with title / ONE close / chart / legend',
    /id="compositionOverlay"/.test(html) && /id="compositionTitle"[^>]*>Composición de cartera/.test(html) &&
-   /id="compositionClose"/.test(html) && /id="compositionCloseBtn"/.test(html) &&
+   /id="compositionClose"/.test(html) && !/id="compositionCloseBtn"/.test(html) &&
    /id="compositionChart"/.test(html) && /id="compositionLegend"/.test(html));
 
 console.log('\nFunctions exist (per spec):');
@@ -37,11 +38,14 @@ console.log('\nFunctions exist (per spec):');
   .forEach(n => ok('4 '+n+'() defined', new RegExp('function '+n+'\\(').test(app)));
 
 console.log('\nReal data reuse (no new source, no invented %):');
-ok('5 reuses getInvestableDistribution (incl. real estate), share over total, 0 excluded, sorted',
-   /getInvestableDistribution\(\{ includeNonInvestable: true \}\)/.test(fnSrc('_aurixCompositionEntries')) &&
+// RE-DECIDIDO (17M · P05, 29-12): los % son los de las tarjetas (sin inmuebles, que se nombran
+// aparte) y una posición diminuta ya no se descarta (se publica «<0,1 %»).
+ok('5 reuses getInvestableDistribution (cartera, sin inmuebles), share over total, nothing positive excluded, sorted',
+   /getInvestableDistribution\(\) : null/.test(fnSrc('_aurixCompositionEntries')) && /!d\.nonInvestable/.test(fnSrc('_aurixCompositionEntries')) &&
    /Number\(d\.valueBase\) \|\| 0\) \/ total \* 100/.test(fnSrc('_aurixCompositionEntries')) &&
-   /\.filter\(e => e\.pct > 0\.05\)\.sort\(\(a, b\) => b\.pct - a\.pct\)/.test(fnSrc('_aurixCompositionEntries')));
-ok('6 legend shows percentages with 1 decimal', /_aurixPct1\(e\.pct\) : \(e\.pct\)\.toFixed\(1\) \+ '%'/.test(app) && /function _aurixPct1\(v\) \{[\s\S]{0,160}_aurixPctDigits\(v, 1\)/.test(app) /* v876 · P0-08: 1 decimal con el convenio del idioma */);
+   /\.filter\(e => e\.pct > 0\)\.sort\(\(a, b\) => b\.pct - a\.pct\)/.test(fnSrc('_aurixCompositionEntries')));
+// RE-DECIDIDO (17M · P05, 29-12): un decimal por `_aurixCompPct` (que añade «<0,1 %»).
+ok('6 legend shows percentages with 1 decimal', /esc\(_aurixCompPct\(e\.pct\)\)/.test(fnSrc('renderCompositionModalDonut')) && /return \(typeof _aurixPct1 === 'function'\) \? _aurixPct1\(v\)/.test(fnSrc('_aurixCompPct')) && /function _aurixPct1\(v\) \{[\s\S]{0,160}_aurixPctDigits\(v, 1\)/.test(app) /* v876 · P0-08: 1 decimal con el convenio del idioma */);
 
 // behavioral: entries from a stubbed real distribution
 { const sb = { Math, Number, Array, String, JSON,
@@ -54,8 +58,8 @@ ok('6 legend shows percentages with 1 decimal', /_aurixPct1\(e\.pct\) : \(e\.pct
   vm.runInContext(fnSrc('_aurixCompositionEntries'), sb);
   vm.runInContext(fnSrc('_aurixDonutSegmentsSVG'), sb);
   const e = vm.runInContext('_aurixCompositionEntries()', sb);
-  const total = 5560+1840+1200+600;
-  ok('7 entries computed from REAL values, 0-value excluded, includes real estate', e.length===4 && !e.some(x=>x.type==='other'));
+  const total = 5560+1840+1200;   // 17M · P05: el inmueble (nonInvestable) queda fuera del denominador
+  ok('7 entries computed from REAL values, 0-value excluded, real estate OUT of the ring', e.length===3 && !e.some(x=>x.type==='other' || x.type==='real_estate'));
   ok('8 percentages real (share of total) + sorted desc + sum≈100',
      Math.abs(e[0].pct - 5560/total*100) < 0.01 && e[0].type==='crypto' &&
      Math.abs(e.reduce((s,x)=>s+x.pct,0) - 100) < 0.01 && e.every((x,i)=> i===0 || e[i-1].pct >= x.pct));
@@ -64,14 +68,18 @@ ok('6 legend shows percentages with 1 decimal', /_aurixPct1\(e\.pct\) : \(e\.pct
   const segs = vm.runInContext('_aurixDonutSegmentsSVG(_aurixCompositionEntries(), 72, 100, 100, 26)', sb);
   const cryptoLen = (5560/total*100).toFixed(2), cryptoGap = (100 - 5560/total*100).toFixed(2);
   ok('10 segments: one <circle> per entry, pathLength=100, dasharray = real % share',
-     (segs.match(/<circle /g)||[]).length===4 && /pathLength="100"/.test(segs) && segs.indexOf('stroke-dasharray="'+cryptoLen+' '+cryptoGap+'"') !== -1); }
+     (segs.match(/<circle /g)||[]).length===3 && /pathLength="100"/.test(segs) && segs.indexOf('stroke-dasharray="'+cryptoLen+' '+cryptoGap+'"') !== -1); }
 
 console.log('\nDesktop-only gating + mobile untouched:');
 ok('11 micro-donut CSS hidden by default + shown only ≥769px',
    /\.micro-composition-donut \{ display: none; \}/.test(css) && /@media \(min-width: 769px\) \{[\s\S]*?\.micro-composition-donut \{/.test(css));
-ok('12 openCompositionModal guards desktop (innerWidth<=768 returns)', /window\.innerWidth <= 768\) return;/.test(fnSrc('openCompositionModal')));
+// RE-DECIDIDO (17M · P05, 29-12): la ventana también se abre en móvil, desde «Ver reparto» de la distribución.
+ok('12 openCompositionModal también en móvil (sin el corte de escritorio)', !/window\.innerWidth <= 768\) return;/.test(fnSrc('openCompositionModal')) && /id="compositionOpenMobile"/.test(html));
+// RE-DECIDIDO (17M · cierre, 30-12): el clic pasa su propio botón como ORIGEN (`openCompositionModal(btn)`) para
+// devolverle el foco al cerrar (Safari no enfoca un botón al pulsarlo). Sigue protegido lo esencial: el clic se
+// detiene (stopPropagation + preventDefault), sólo abre la ventana y nunca navega a Intelligence.
 ok('12b donut click is INDEPENDENT: stopPropagation + only opens modal (never switchTab/Intelligence)',
-   /btn\.addEventListener\('click', \(e\) => \{ try \{ e\.stopPropagation\(\); e\.preventDefault\(\); \} catch \(_\) \{\} openCompositionModal\(\); \}\)/.test(app) &&
+   /btn\.addEventListener\('click', \(e\) => \{ try \{ e\.stopPropagation\(\); e\.preventDefault\(\); \} catch \(_\) \{\} openCompositionModal\(btn\); \}\)/.test(app) &&
    !/switchTab|intelligence/i.test(fnSrc('openCompositionModal')) && !/switchTab|intelligence/i.test(fnSrc('closeCompositionModal')));
 ok('13 renderMiniCompositionDonut hook runs only on the DESKTOP path of updateDonut (after mobile early-return)',
    fnSrc('updateDonut').indexOf('renderAurixMobileDonutLite') < fnSrc('updateDonut').indexOf('renderMiniCompositionDonut()') &&
@@ -109,8 +117,8 @@ ok('25 legend TWO narrow columns (name+% close, not at modal edge) + clear colum
    /\.aurix-composition-legend \.acl-label \{ flex: 1 1 auto; min-width: 0; \}/.test(css) &&
    /function _aurixCompositionHover\(/.test(app) && /_aurixCompositionWireHover\(\);/.test(app) &&
    /\.aurix-composition-chart\.hot \.mcd-seg\.is-hot \{ opacity: 1; filter: brightness/.test(css));
-ok('26 close fade+scale via .modal--composition (X / Cerrar / Escape / backdrop all → closeCompositionModal)',
-   /id="compositionClose"/.test(html) && /id="compositionCloseBtn"/.test(html) &&
+ok('26 close fade+scale via .modal--composition (X / Escape / backdrop → closeCompositionModal)',
+   /id="compositionClose"/.test(html) && !/id="compositionCloseBtn"/.test(html) &&
    /getElementById\('compositionClose'\); if \(x\) x\.addEventListener\('click', closeCompositionModal\)/.test(app));
 
 console.log('\nDSH.DONUT.04 — final premium pass:');
@@ -151,11 +159,11 @@ ok('30 per-segment tooltip: name · % · REAL monetary value (from getInvestable
   ok('31 entries expose real valueBase + correct share', e[0].valueBase===5230 && Math.abs(e[0].pct - 52.3) < 0.01 && e.find(x=>x.type==='real_estate').valueBase===4770); }
 
 console.log('\nModal close (3 ways) + scroll lock + focus return:');
-ok('17 close via button(s) + backdrop click + Escape',
+// RE-DECIDIDO (17M · P05, 29-12): Escape cierra primero la selección y después la ventana.
+ok('17 close via button + backdrop click + Escape',
    /getElementById\('compositionClose'\); if \(x\) x\.addEventListener\('click', closeCompositionModal\)/.test(app) &&
-   /getElementById\('compositionCloseBtn'\); if \(c\) c\.addEventListener\('click', closeCompositionModal\)/.test(app) &&
-   /if \(e\.target === overlay\) closeCompositionModal\(\)/.test(app) &&
-   /if \(e\.key === 'Escape'\) \{ const ov = document\.getElementById\('compositionOverlay'\); if \(ov && ov\.classList\.contains\('open'\)\) closeCompositionModal/.test(app));
+   /if \(e\.target === overlay\) \{ closeCompositionModal\(\); return; \}/.test(app) &&
+   /if \(_aurixCompSel\) \{ _aurixCompositionSelect\(_aurixCompSel\); return; \}\s*closeCompositionModal\(\);/.test(app));
 ok('18 scroll lock via body.modal-open (add on open, remove on close) + focus return to micro-donut',
    /classList\.add\('modal-open'\)/.test(fnSrc('openCompositionModal')) && /classList\.remove\('modal-open'\)/.test(fnSrc('closeCompositionModal')) && /_aurixCompositionOpener\.focus\(\)/.test(fnSrc('closeCompositionModal')));
 ok('19 body.modal-open scroll-lock rule exists (reused)', /body\.modal-open \{/.test(css));

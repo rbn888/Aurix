@@ -119,8 +119,9 @@ ok('19 OTP engine reused unchanged (signInWithOtp shouldCreateUser + verifyOtp)'
   /signInWithOtp\(\{[\s\S]{0,80}shouldCreateUser: true/.test(login) && /verifyOtp\(/.test(login));
 // RE-DECIDIDO (ONBOARDING PREMIUM): el acceso público abre con una bienvenida, no con
 // «Accede a Aurix» repetido debajo por «Acceder». El contrato —acceso público en ES y EN— sigue.
-ok('20 public i18n copy present ES + EN (Bienvenido a Aurix / Welcome to Aurix)',
-  /'lg\.publicAccess':\s*'Bienvenido a Aurix'/.test(login) && /'lg\.publicAccess':\s*'Welcome to Aurix'/.test(login));
+// A17M · L2 · P15 — el titular público pasó a los textos decididos por Marketing (acceso recurrente).
+ok('20 public i18n copy present ES + EN (Entra en Aurix / Sign in to Aurix)',
+  /'lg\.publicAccess':\s*'Entra en Aurix'/.test(login) && /'lg\.publicAccess':\s*'Sign in to Aurix'/.test(login));
 
 // ── 6. MODO SÓLO-INVITACIÓN — un único flag, sólo en la app ──────────────────
 ok('21 invite-only mode is a single flag (PUBLIC_LAUNCH_ENABLED) in login.html only',

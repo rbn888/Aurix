@@ -100,10 +100,15 @@ console.log('\nB — herramientas y plantillas arrancan desde la cartera:');
   ctx._wsbParams = () => Object.assign({ baseMode: 'manual', baseManual: '', currency: 'EUR', baseFrom: null, baseFromAt: null }, ctx.P);
   ctx._wsbParamsSet = (patch) => { ctx.P = Object.assign({}, ctx.P, patch); };
   vm.createContext(ctx);
-  vm.runInContext(fnSrc('_wsNum') + fnSrc('_wsNumOrNull') + fnSrc('_wsCcyCode') + fnSrc('_wsbBase') + fnSrc('_wsbSeedBaseFromPortfolio')
-    + '; this.base = _wsbBase; this.seed = _wsbSeedBaseFromPortfolio;', ctx);
-  ctx.seed(); const b = ctx.base();
-  ok('una comparación nueva nace con el total financiero del Panel, fechado', b.known && b.source === 'portfolio' && b.value === 1544.57 && b.at === 1764614400000, JSON.stringify(b));
+  vm.runInContext(fnSrc('_wsNum') + fnSrc('_wsNumOrNull') + fnSrc('_wsCcyCode') + fnSrc('_wsbBase') + fnSrc('_wsbSeedBaseFromPortfolio') + fnSrc('_wsbMineValue')
+    + '; this.base = _wsbBase; this.seed = _wsbSeedBaseFromPortfolio; this.mine = _wsbMineValue;', ctx);
+  // A17M · P01 — una comparación nueva YA NO nace con el saldo propio: sólo «Usar mi patrimonio» lo pone.
+  ctx.seed();
+  ok('A17M P01: una comparación nueva nace SIN el saldo propio (sólo con «Usar mi patrimonio»)', ctx.base().known === false, JSON.stringify(ctx.base()));
+  ok('«Usar mi patrimonio» ofrece el total financiero del Panel, redondeado al céntimo', ctx.mine() === 1544.57);
+  ctx.P = { baseManual: String(ctx.mine()), baseFrom: 'portfolio', baseFromAt: 1764614400000 };
+  const b = ctx.base();
+  ok('la base tomada así queda fechada y con su procedencia', b.known && b.source === 'portfolio' && b.value === 1544.57 && b.at === 1764614400000, JSON.stringify(b));
   ctx.investableValueBase = () => 9999;
   ok('la base tomada es una cifra fija: no se mueve sola con el mercado', ctx.base().value === 1544.57);
   ctx.P = { baseManual: '20000' }; ctx.seed();
@@ -119,7 +124,9 @@ console.log('\nB — herramientas y plantillas arrancan desde la cartera:');
   ctx.lastRefreshAt = 1764614400000; ctx.investableValueBase = () => 0; ctx.seed();
   ok('sin total valorado se sigue pidiendo la base (no inventa un cero)', ctx.base().known === false);
   ok('la procedencia viaja con el documento y se retira si el usuario cambia la cifra',
-     /'baseFrom', 'baseFromAt'/.test(app) && /if \(!\(p\.inputs && p\.inputs\.baseFrom === 'portfolio'\)\) \{ patch\.baseFrom = null; patch\.baseFromAt = null; \}/.test(fnSrc('_wsbOpenDoc')) && /patch\.baseFrom = null; patch\.baseFromAt = null;/.test(fnSrc('_wsbParamInput')) && /_wsbSeedBaseFromPortfolio\(\);/.test(fnSrc('_renderScenarioBuilder')));
+     /'baseFrom', 'baseFromAt'/.test(app) && /if \(!\(p\.inputs && p\.inputs\.baseFrom === 'portfolio'\)\) \{ patch\.baseFrom = null; patch\.baseFromAt = null;( patch\.baseFromUser = null;)? \}/.test(fnSrc('_wsbOpenDoc'))
+     // A17M · P01 — el documento guardado fue el acto del usuario: su base del Panel vale (`baseFromUser`).
+     && /else patch\.baseFromUser = true;/.test(fnSrc('_wsbOpenDoc')) && /patch\.baseFrom = null; patch\.baseFromAt = null;/.test(fnSrc('_wsbParamInput')) && /_wsbSeedBaseFromPortfolio\(\);/.test(fnSrc('_renderScenarioBuilder')));
   ok('el supuesto dice de dónde sale la base y de qué día', /cmp\.base\.source === 'portfolio' \? String\(t\('wsb_asm_base_portfolio'\)/.test(app) && /\{d\}/.test(val('es', 'wsb_asm_base_portfolio')) && !!val('es', 'wsb_asm_base_portfolio') && !!val('en', 'wsb_asm_base_portfolio'));
 
   const cx = { ready: [], rec: null, _AURIX_CMP_STATE_KEY: 'k' };

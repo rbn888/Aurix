@@ -30,6 +30,9 @@ const CATALOG = [
   { name: 'Fondo Mundial Dist (ficticio)', ticker: 'FMD', type: 'etf', isin: 'IE00FICT0002', marketSymbol: 'FMD.DE', px: 90, ccy: 'EUR' },
   { name: 'Empresa Ficticia', ticker: 'EFX', type: 'stock', isin: 'US00FICT0003', marketSymbol: 'EFX', px: 50, ccy: 'USD' },
   { name: 'Empresa Ficticia EU', ticker: 'EFX', type: 'stock', isin: 'DE00FICT0004', marketSymbol: 'EFX.DE', px: 45, ccy: 'EUR' },
+  // A22 · el mismo símbolo en dos mercados (EUR y USD), sin ISIN.
+  { name: 'Fondo ficticio', ticker: 'ETF-1', type: 'etf', marketSymbol: 'ETF-1', px: 100, ccy: 'EUR' },
+  { name: 'Fondo ficticio', ticker: 'ETF-1', type: 'etf', marketSymbol: 'ETF-1.US', px: 110, ccy: 'USD' },
   { name: 'Moneda Ficticia', ticker: 'MFC', type: 'crypto', coinId: 'moneda-ficticia', px: 20000, ccy: 'USD' },
 ];
 function tab() {
@@ -149,7 +152,7 @@ const it0 = T => T.st() && T.st().items[0];
     await T.load('ayer.csv', H + 'Fondo Mundial Acc;IE00FICT0001;12,5'); T.commit(); const before = T.snap();
     await T.load('hoy.csv', H + 'Fondo Mundial Acc;IE00FICT0001;12,5');
     ok(5, '5a · entre archivos: no se acumula (desmarcada)', !it0(T).on);
-    ok(5, '5b · se explica qué revisar (versión más nueva / mismo saldo)', /una versión más nueva/.test(T.html()));
+    ok(5, '5b · se explica qué revisar (saldo más reciente / mismo saldo) y que Aurix no lo sustituye', /un saldo más reciente de la misma cuenta, Aurix no lo sustituye/.test(T.html()));
     T.run('_aurixImpClose()');
     ok(5, '5c · volver sin escribir', eq(T.snap(), before) && !T.st());
     const U = tab();
@@ -313,6 +316,45 @@ const it0 = T => T.st() && T.st().items[0];
     ok('L', 'RL3 · la abierta pasa a 15 con 2 lotes y un flujo; sigue habiendo UNA abierta', o.qty === 15 && o.transactions.length === 2 && after.f.length === 1 && after.f[0].id === 'abierta' && after.a.filter(x => x.lifecycleStatus !== 'closed' && x.qty > 0).length === 1, JSON.stringify([o.qty, o.transactions.length, after.f]));
     T.commit(); ok('L', 'RL4 · segundo intento: no escribe otra vez', eq(rows(), after));
     T.reload(); ok('L', 'RL5 · tras recargar, el mismo estado', eq(rows(), after)); }
+
+  console.log('A22 · el mismo símbolo en otra moneda nunca se suma a la posición de otra moneda (Marketing, 30-12)');
+  { const HS = '\ufeffSímbolo,Nombre,Cantidad,Precio de compra,Moneda,Fecha\n';
+    const T = tab();
+    await T.load('A.csv', HS + 'ETF-1,Fondo ficticio,12.50,100,EUR,2026-11-30'); T.commit();
+    const eur0 = T.run('JSON.stringify(assets[0])');
+    await T.load('usd.csv', HS + 'ETF-1,Fondo ficticio,5,110,USD,2026-11-30');
+    let it = it0(T);
+    ok('M', 'MC1 · fila en USD con mercado en USD: se reconoce el de USD, no el ETF en EUR que ya tienes', it.status === 'ok' && it.ccyAsset === 'USD' && it.entry.marketSymbol === 'ETF-1.US' && !it.owned, JSON.stringify([it.status, it.ccyAsset, it.entry && it.entry.marketSymbol, it.owned]));
+    ok('M', 'MC2 · sale desmarcada, sin «dos cuentas» y diciendo las dos monedas', !it.on && !/dos cuentas/.test(T.html()) && /EUR/.test(T.html()) && /USD/.test(T.html()), (T.html().match(/imp-note[^>]*>[^<]*/g) || []).join(' | '));
+    T.run('_aurixImp.items[0].on = true'); T.commit();
+    const p = JSON.parse(T.run('JSON.stringify(assets.map(a => [a.marketSymbol, a.assetCurrency, a.qty]))'));
+    ok('M', 'MC3 · al marcarla es OTRA posición en USD (5) y la de EUR sigue intacta (12,5)', p.length === 2 && T.run('JSON.stringify(assets[0])') === eur0 && p[1][0] === 'ETF-1.US' && p[1][1] === 'USD' && p[1][2] === 5, JSON.stringify(p));
+    const U = tab();
+    U.run("CATALOG.splice(CATALOG.findIndex(c => c.marketSymbol === 'ETF-1.US'), 1)");
+    await U.load('A.csv', HS + 'ETF-1,Fondo ficticio,12.50,100,EUR,2026-11-30'); U.commit();
+    const eur1 = U.run('JSON.stringify({ a: assets, f: LEDGER })');
+    await U.load('usd.csv', HS + 'ETF-1,Fondo ficticio,5,110,USD,2026-11-30');
+    it = it0(U);
+    ok('M', 'MC4 · sin mercado en USD: como antes (ya en cartera, desmarcada, precio convertido UNA vez)', it.status === 'ok' && it.owned && !it.on && it.ccyAsset === 'EUR' && Math.abs(it.buyPx - 100) < 1e-9, JSON.stringify([it.status, it.owned, it.on, it.ccyAsset, it.buyPx]));
+    ok('M', 'MC5 · y sin el texto de «otra inversión»', !/otra inversión/.test(U.html()));
+    // Revisión financiera v956 · C3: una cripto que ya tienes, desde un exchange que exporta en EUR. La cripto cotiza
+    // siempre en USD: la moneda del archivo es la de su precio, no otro mercado.
+    const C = tab();
+    await C.load('a.csv', 'Ticker;Cantidad;Precio;Moneda\nMFC;1;18000;USD'); C.commit();
+    await C.load('b.csv', 'Ticker;Cantidad;Precio;Moneda\nMFC;0,5;18000;EUR');
+    it = it0(C);
+    ok('M', 'MC7 · cripto en EUR que ya tienes: ya en cartera, desmarcada, se puede sumar, precio convertido una vez', it.status === 'ok' && it.owned && !it.on && it.ccyAsset === 'USD' && Math.abs(it.buyPx - 19800) < 1e-6 && !/otra inversión|otro mercado/.test(C.html()), JSON.stringify([it.status, it.owned, it.on, it.ccyAsset, it.buyPx]));
+    const Z = tab();
+    await Z.load('A.csv', HS + 'ETF-1,Fondo ficticio,12.50,100,EUR,2026-11-30'); Z.commit();
+    const z0 = Z.run('JSON.stringify({ a: assets, f: LEDGER })');
+    await Z.load('A-traspasada.csv', HS + 'ETF-1,Fondo ficticio,0,100,EUR,2026-11-30');
+    ok('M', 'MZ1 · un archivo con solo saldo 0 dice que la fila tiene cantidad 0 y que la cartera no ha cambiado', /cantidad 0 \(fila 2\): no se importa nada y tu cartera no ha cambiado/.test(Z.html()), Z.html().replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').slice(0, 200));
+    ok('M', 'MZ2 · y no toca nada', Z.run('JSON.stringify({ a: assets, f: LEDGER })') === z0);
+    const V = tab();
+    V.run("CATALOG.splice(CATALOG.findIndex(c => c.marketSymbol === 'ETF-1.US'), 1)");
+    await V.load('usd.csv', HS + 'ETF-1,Fondo ficticio,5,110,USD,2026-11-30');
+    it = it0(V);
+    ok('M', 'MC6 · sin nada en EUR, la fila en USD se importa como antes (precio convertido, marcada)', it.status === 'ok' && it.on && it.ccyAsset === 'EUR' && Math.abs(it.buyPx - 100) < 1e-9, JSON.stringify([it.status, it.on, it.ccyAsset, it.buyPx])); }
 
   const byCase = {}; matrix.forEach(m => { byCase[m.caso] = byCase[m.caso] || [0, 0]; byCase[m.caso][m.ok ? 0 : 1]++; });
   console.log('\nMatriz: ' + Object.entries(byCase).map(([c, [p, f]]) => c + ':' + (f ? '✗' : '✓') + p + '/' + (p + f)).join('  '));

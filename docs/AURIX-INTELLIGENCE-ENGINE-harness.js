@@ -831,16 +831,25 @@ ok('N.8b la superficie nueva declara `order` en móvil y tablet',
   // fija es que DECLARE un `order` en el rango del contenedor, no el número
   // concreto: sin declararlo valdría 0 y se pintaría antes del hero.
   /@media \(max-width: 1023px\)[\s\S]{0,1200}\.intv9-disc\s*\{ order: (?:[1-9]|1[0-2]); \}/.test(newCss));
+// 17M · cada `@media (max-width: 1023px)` se corta por llaves equilibradas (antes hasta el siguiente «\n}»,
+// que saltaba las reglas de una línea y dependía de lo que viniera DETRÁS: aviso del Lote 2, 29-12).
+function _mq1023Blocks(s) {
+  const out = []; const re = /@media \(max-width: 1023px\)\s*\{/g; let m;
+  while ((m = re.exec(s))) { let d = 0, k = m.index + m[0].length - 1;
+    for (; k < s.length; k++) { if (s[k] === '{') d++; else if (s[k] === '}') { d--; if (!d) break; } }
+    out.push(s.slice(m.index, k + 1)); }
+  return out;
+}
 ok('N.8c y ningún `order` de la columna de Intelligence se repite (un empate lo decide el DOM, no la composición)',
   (() => { // el bloque compartido vive en la hoja PRINCIPAL, no en el corte de la
     // superficie nueva; se recogen TODAS las declaraciones de orden de la columna
     // de Intelligence en los tramos `≤1023px` y se exige que no haya empates.
-    const blocks = css.match(/@media \(max-width: 1023px\)[\s\S]*?\n\}/g) || [];
+    const blocks = _mq1023Blocks(css);
     const orders = [];
     blocks.forEach(b => (b.match(/\.(?:intcc|intv)[\w-]*\s*\{ order: (\d+); \}/g) || [])
       .forEach(x => orders.push(Number((x.match(/order: (\d+)/) || [, -1])[1]))));
     return orders.length >= 8 && new Set(orders).size === orders.length; })(),
-  (() => { const blocks = css.match(/@media \(max-width: 1023px\)[\s\S]*?\n\}/g) || [];
+  (() => { const blocks = _mq1023Blocks(css);
     const o = []; blocks.forEach(b => (b.match(/\.(?:intcc|intv)[\w-]*\s*\{ order: (\d+); \}/g) || [])
       .forEach(x => o.push(x.trim())));
     return JSON.stringify(o); })());

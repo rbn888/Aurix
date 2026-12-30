@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import patrimonio from './patrimonio.mjs';
 import {cuota, futuro, mostrar} from '../../landing/herramientas/assets/calculo.mjs';
+import {proyectar} from '../../landing/herramientas/assets/simulador.mjs';
 
 const resolver = (id, ...datos) => patrimonio.find(p => p.ids.includes(id)).calcular(...datos);
 const moneda = (importe, divisa) => new Intl.NumberFormat('es', {
@@ -15,7 +16,7 @@ function cerca(real, esperado) {
 const imposibles = {'peso-inversion-cartera': /no puede valer más que la cartera completa/, 'coste-total-dos-prestamos': /no te dan el mismo importe/,
   // A08-05 · «Solo aportar» rechaza a propósito un objetivo extremo inalcanzable y una cartera vacía sin aportación.
   'rebalanceo-dos-activos': /No se puede alcanzar solo aportando|Escribe el valor/};
-for (const ficha of patrimonio) {
+for (const ficha of patrimonio.filter(f => f.calcular)) {   // A22 · el interés compuesto es un simulador propio (simulador.test.mjs)
   test(ficha.slug+' admite el ejemplo y las combinaciones de extremos declarados', () => {
     const probar = datos => {
       let filas;
@@ -67,7 +68,7 @@ test('la proyección coincide con una capitalización mensual paso a paso', () =
     let saldo=inicial;
     for (let mes=0; mes<meses; mes++) saldo=saldo*(1+mensual)+aporte;
     cerca(futuro(inicial,aporte,anual,meses),saldo);
-    cerca(resolver('A1',inicial,aporte,anual*100,4)[0][1],saldo);
+    cerca(proyectar({capital: inicial, aporte, tasa: anual*100, meses}).saldo,saldo);
   }
   assert.ok(futuro(1e12,0,-.95,180)>0);
   assert.equal(resolver('I1',1e12,1e12,5,0,100)[0][1],0);

@@ -1,5 +1,6 @@
 import {herramienta as ficha, dinero, plazo, tasa, fuentes} from './modelo.mjs';
 import {futuro} from '../../landing/herramientas/assets/calculo.mjs';
+import {simuladorHtml} from './simulador.mjs';
 
 const inflacion = ['Banco de España · Tipos nominales y reales','https://www.bde.es/wbe/es/areas-actuacion/politica-monetaria/preguntas-frecuentes/papel-tipos-interes/tipos-de-interes-nominales-y-reales.html'];
 const reserva = ['Finanzas para Todos · Fondo de emergencia','https://www.finanzasparatodos.es/la-importancia-de-contar-con-un-fondo-de-emergencia'];
@@ -14,15 +15,12 @@ export default [
     'Suma los activos a su valor actual y resta el capital que queda por devolver. Para una vivienda hipotecada, incluye el valor completo de tu parte de la casa y tu parte de la deuda pendiente. Usa la misma fecha y moneda en ambos campos.',
     fuentes.patrimonio,[dinero('Activos totales',180000),dinero('Deudas pendientes',95000)],
     (activos,deudas)=>[['Patrimonio neto',activos-deudas,'dinero']]),
-  ficha(['A1'],'interes-compuesto','Calculadora de interés compuesto con aportaciones mensuales',ahorro,
+  // A22 · simulador propio (seis preguntas, tasa efectiva o nominal, cada mes, comparación, CSV): ver simulador.mjs.
+  Object.assign(ficha(['A1'],'interes-compuesto','Calculadora de interés compuesto con aportaciones mensuales',ahorro,
     'Compara el dinero que aportas con los intereses acumulados al reinvertir cada mes durante el plazo que elijas.',
-    'La tasa anual efectiva se convierte a mensual mediante (1 + tasa anual) elevado a 1/12 menos 1. Cada aportación entra al final del mes. El interés simple se aplica solo al principal original; en la capitalización compuesta también participa el interés acumulado. El escenario mantiene la tasa constante y excluye impuestos y comisiones.',
-    fuentes.ahorro,[dinero('Capital inicial',5000),dinero('Aportación al final del mes',150),tasa('Tasa efectiva anual (%)',4,-95),plazo('Años',10)],
-    (capital,aporte,tipo,anos)=>{
-      const total=futuro(capital,aporte,tipo/100,anos*12);
-      const aportado=capital+aporte*12*anos;
-      return [['Capital final',total,'dinero'],['Capital aportado',aportado,'dinero'],['Interés acumulado',total-aportado,'dinero']];
-    }),
+    'Una tasa efectiva anual se convierte a mensual mediante (1 + tasa anual) elevado a 1/12 menos 1. Una tasa nominal anual se divide entre 12 y se capitaliza cada mes, así que rinde algo más: con 12.000 durante un año, un 12 % efectivo da 13.440 y un 12 % nominal da 13.521,90. Comprueba qué tipo de tasa usa cada simulador antes de comparar sus cifras. Cada aportación o retirada entra al final del mes, salvo que elijas el principio: entonces cada una rinde un mes más (saldo de las aportaciones × (1 + tasa mensual)). El interés simple se aplica solo al principal original; en la capitalización compuesta también participa el interés acumulado. Para la aportación, el plazo, la tasa o el capital inicial necesarios se busca el valor que alcanza la meta: las aportaciones y el capital se redondean hacia arriba y las retiradas hacia abajo, a la unidad mínima de la moneda. El escenario mantiene la tasa constante y excluye impuestos, comisiones e inflación.',
+    fuentes.ahorro,[],null),
+    {tipo: 'calculadoras', interactiva: {html: simuladorHtml, modulo: 'simulador.mjs'}}),
   ficha(['A11'],'ahorro-mensual-para-una-meta','Cuánto ahorrar al mes para alcanzar una meta',ahorro,
     'Calcula la aportación mensual necesaria para alcanzar un importe concreto desde el ahorro que ya tienes.',
     'Proyectamos el ahorro actual hasta la fecha objetivo y dividimos lo que falta entre el valor futuro de aportar una unidad al final de cada mes. La aportación se redondea hacia arriba a la unidad mínima de tu moneda. Si el capital proyectado ya cubre la meta, la aportación es cero. Ejemplo: con 1.000 ahorrados y una meta de 7.000 en 24 meses, sin intereses (tasa 0) necesitas 250 al mes; con un 3 % efectivo anual, 240,52 al mes.',

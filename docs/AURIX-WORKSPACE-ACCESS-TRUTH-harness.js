@@ -127,7 +127,7 @@ function ctx(persona, langCode) {
    '_wsIsPinned','_wshReadStore','_wsGlyph','_wsTplViz','_wsAssetImg','_wsCatPreviewBaseHtml',
    '_wsCatPreviewHtml','_wsMseToolPreview','_wshAllProjects','_wsToolKeyForProjectType',
    '_wsGlyphTile','_wsSceneHtml','_wsReceivablesPreview','_wsAssetsPreview','_wsToolPreviewHtml',
-   '_wsLabel','_wsTypeLabel','_renderWorkspaceHome','_renderWorkspaceFreeCover','_wsSpaceIsHidden','_wsSpaceHidden','_wsPlanOnDash','_wsIsDashTool','_wsDashTools',
+   '_wsLabel','_wsTypeLabel','_renderWorkspaceHome','_wsMseKpi', '_wsMseKpiOf','_renderWorkspaceFreeCover','_wsSpaceIsHidden','_wsSpaceHidden','_wsPlanOnDash','_wsIsDashTool','_wsDashTools',
    '_wsfcPublishedCaps','_wsEntryNameKey','_wsCapIconHtml','_wsSurfaceIcon','_wsBudgetCurrentPeriod',
    // La portada ilustrada de las tres herramientas: se ejecuta la REAL, no un
    // stub, porque es la que decide qué pinta cada tarjeta del catálogo.
