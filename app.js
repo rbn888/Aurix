@@ -101042,7 +101042,17 @@ let _aurixSignalWaitArmed = false;
 function _aurixRepartoChip(h2) {
   const label = String((h2 && h2.label) || '');
   for (const k of ['weak', 'watch', 'stable', 'balanced', 'solid', 'excellent']) {
-    if (label && t('intel_h_v_' + k) === label) return t('rep_v_' + k);
+    if (!label || t('intel_h_v_' + k) !== label) continue;
+    // REVIEW (cierre) · en Aurix «concentración» ya tiene dueño: la mayor posición frente al umbral certificado
+    // (`_AURIX_FACT_MATERIAL.concentrationPct`). Las bandas ≥ 60 admiten una posición por encima (38 % + cola
+    // larga ⇒ anillo 60), así que «baja / muy baja» sólo se publica si la mayor inversión queda por debajo; si no,
+    // «media». Mapeo de PRESENTACIÓN con el umbral existente: ninguna banda ni peso cambia. Seguro en esta
+    // dirección: el peso sobre lo invertido es ≥ que sobre el total.
+    if ((k === 'balanced' || k === 'solid' || k === 'excellent')) {
+      const top = Number(h2 && h2.topInvPct), lim = (typeof _AURIX_FACT_MATERIAL !== 'undefined' && _AURIX_FACT_MATERIAL) ? Number(_AURIX_FACT_MATERIAL.concentrationPct) : NaN;
+      if (!Number.isFinite(top) || !Number.isFinite(lim) || top >= lim) return t('rep_v_stable');
+    }
+    return t('rep_v_' + k);
   }
   return label;
 }
