@@ -5,7 +5,7 @@ import {proyectar, filasDe, detalleDe, anualDe, plazoTexto, dinero, graficoDe, o
 
 const esc = v => String(v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 const MONEDAS = ['EUR','MXN','COP','CLP','ARS','PEN','USD'];
-export const EJEMPLO = {modo: 'saldo', capital: 5000, aporte: 150, tasa: 4, tipo: 'efectiva', meses: 120, meta: 30000, moneda: 'EUR'};
+export const EJEMPLO = {modo: 'saldo', capital: 5000, aporte: 150, tasa: 4, tipo: 'efectiva', meses: 120, meta: 30000, moneda: 'EUR', momento: 'final'};
 
 const ayuda = (texto, que) => '<details class="help"><summary aria-label="Qué significa: '+esc(texto)+'"><span aria-hidden="true">?</span></summary><p>'+esc(que)+'</p></details>';
 function numero(k, id, texto, valor, {min = 0, max = 1e10, step = '0.01', u = '', que = '', label = ''} = {}) {
@@ -36,10 +36,11 @@ export function simuladorHtml(ctaUrl) {
 <div class="control sim-modo"><label for="sim-modo">Qué quieres calcular</label><select data-k="modo" id="sim-modo">${modos}</select></div>
 ${numero('meta', 'sim-meta', 'Meta que quieres alcanzar', EJEMPLO.meta, {label: '<span data-meta-label>Meta que quieres alcanzar</span>', que: 'El importe que quieres tener al final. Si calculas una retirada, el saldo que quieres conservar (0 si no quieres conservar nada).'})}
 ${numero('capital', 'sim-capital', 'Capital inicial', EJEMPLO.capital, {que: 'La cantidad con la que empiezas.'})}
-${numero('aporte', 'sim-aporte', 'Aportación al final del mes', EJEMPLO.aporte, {que: 'Lo que añades cada mes.'})}
+${numero('aporte', 'sim-aporte', 'Aportación mensual', EJEMPLO.aporte, {que: 'Lo que añades cada mes. Elige abajo si lo aportas al principio o al final del mes.'})}
 ${numero('tasa', 'sim-tasa', 'Tasa anual', EJEMPLO.tasa, {min: -95, max: 100, u: '%', que: 'Lo que esperas que crezca tu dinero cada año. Es un supuesto: prueba con varios valores.'})}
 ${numero('anos', 'sim-anos', 'Años', EJEMPLO.meses / 12, {min: 1, max: 100, step: '1', que: 'Cuántos años vas a mantener el dinero.'})}
 <div class="control" data-campo-de="tasa"><label for="sim-tipo">Tipo de tasa</label><select data-k="tipo" id="sim-tipo"><option value="efectiva" selected>Efectiva anual</option><option value="nominal">Nominal anual, capitalización mensual</option></select><p class="small sim-nota" data-tipo-nota>Tasa efectiva: lo que crece el dinero en un año completo.</p></div>
+<div class="control"><label for="sim-momento">Cuándo aportas o retiras</label><select data-k="momento" id="sim-momento"><option value="final" selected>Al final de cada mes</option><option value="inicio">Al principio de cada mes</option></select></div>
 <div class="control"><label for="sim-moneda">Moneda de los importes</label><select data-k="moneda" id="sim-moneda">${MONEDAS.map(m=>'<option>'+m+'</option>').join('')}</select></div>
 </div></fieldset></div>
 <div class="salida" aria-live="polite" aria-atomic="true"><p class="paso"><span>2</span>Tu resultado</p>
@@ -54,7 +55,7 @@ ${numero('anos', 'sim-anos', 'Años', EJEMPLO.meses / 12, {min: 1, max: 100, ste
 <button type="button" class="sim-btn sim-btn-p" data-fijar hidden>Fijar este escenario</button>
 <div data-comparacion hidden aria-live="polite"></div></section>
 <div class="sim-acciones"><button type="button" class="sim-btn" data-csv hidden>Descargar CSV</button><button type="button" class="sim-btn" data-imprimir hidden>Imprimir</button></div>
-<p class="small sim-sup">Supuestos: tasa constante, aportación o retirada al final de cada mes, sin impuestos, comisiones ni inflación. Los datos se procesan en este dispositivo y no se envían a Aurix ni se guardan en la dirección.</p>
+<p class="small sim-sup">Supuestos: tasa constante, aportación o retirada al final o al principio de cada mes según elijas, sin impuestos, comisiones ni inflación. Los datos se procesan en este dispositivo y no se envían a Aurix ni se guardan en la dirección.</p>
 <p class="small" data-sin-js>Activa JavaScript para cambiar la pregunta, ver cada mes, comparar o descargar.</p>
 </div>
 <noscript>El resultado corresponde a los datos del ejemplo. Activa JavaScript para modificarlos.</noscript></section>`;
