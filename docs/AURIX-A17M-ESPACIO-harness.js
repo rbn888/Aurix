@@ -246,9 +246,10 @@ function eSandbox(L, docs, opts) {
 // ── T · objetivos táctiles del modal común de Espacio ───────────────────────
 console.log('\nT · el modal común de Espacio: botones de 44 px en pantallas táctiles');
 const css = fs.readFileSync(path.join(ROOT, 'styles.css'), 'utf8');
-ok('T.2 con uno o varios documentos la línea de contexto es una sola (la tarjeta no crece)',
+ok('T.2 la línea de contexto es una sola y, con varios documentos, la cifra va en ella sin bloque nuevo (la tarjeta no crece)',
   /\.wsh-mse2-card\[data-wsmse-type="cap"\] \.wsh-mse2-meta \{ white-space: nowrap; overflow: hidden; text-overflow: ellipsis; \}/.test(css)
-  && /if \(it\.cat === 'goals'\) return '';/.test(app));
+  && /if \(it\.cat === 'goals' \|\| it\.docs\.length !== 1\) return '';/.test(app)
+  && /it\.cat === 'goals' \? k\.v : k\.k \+ ' ' \+ k\.v, k\.src, n\]/.test(app));
 ok('T.1 «Cancelar» y el resto de .ws-modal-btn miden 44 px con puntero grueso',
   /@media \(pointer: coarse\) \{\s*\.ws-modal-btn \{ min-height: 44px; \}/.test(css));
 

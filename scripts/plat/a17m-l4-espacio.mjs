@@ -34,6 +34,8 @@ await new Promise(r => server.listen(0, '127.0.0.1', r));
 const ORIGIN = `http://127.0.0.1:${server.address().port}`;
 const RES = [];
 const HEIGHTS = {};
+// Altura de la tarjeta con VARIOS documentos en la base (sin cifra), medida aparte: `antes-varios.json`.
+const BASE_MANY = (() => { try { const j = JSON.parse(fs.readFileSync(path.join(SHOTS, 'antes-varios.json'), 'utf8')); return Object.fromEntries(Object.entries(j).map(([k, v]) => [k, parseInt(v, 10)])); } catch (_) { return null; } })();
 const BASE_H = (() => { try { return JSON.parse(fs.readFileSync(path.join(SHOTS, 'antes-alturas.json'), 'utf8')); } catch (_) { return null; } })();
 const ok = (tag, n, c, x = '') => { RES.push(`${c ? 'PASS' : 'FAIL'} [${tag}] ${n}${x ? ' · ' + String(x).replace(/\s+/g, ' ').slice(0, 220) : ''}`); };
 const note = (tag, n, x) => RES.push(`NOTA [${tag}] ${n} · ${String(x).replace(/\s+/g, ' ').slice(0, 260)}`);
@@ -235,7 +237,7 @@ for (const eng of ENGINES) for (const L of LANGS) {
         await page.keyboard.press('Escape'); await page.waitForTimeout(200);
         await page.evaluate(() => { _wsToolActive = null; _wsTab = 'space'; _wshView = 'home'; _wshRepaintHome(); }); await page.waitForTimeout(350);
         const many = await page.evaluate(() => { const c = document.querySelector('.wsh-mse2-card[data-wsmse-cap="budget"]'); return c ? { kpi: (c.querySelector('.wsh-mse2-kpi') || {}).innerText || '', meta: (c.querySelector('.wsh-mse2-meta') || {}).innerText || '', aria: c.getAttribute('aria-label') || '', h: Math.round(c.getBoundingClientRect().height) } : null; });
-        ok(tag, 'Mi espacio con varios: la cifra del más reciente, de cuál sale y cuántos hay; misma altura', many && /1[.,]?200/.test(many.kpi) && /Febrero 2027/.test(many.meta) && /2 (documentos|documents)/.test(many.meta) && /(cifra de|figure from) Febrero 2027/.test(many.aria) && Math.abs(many.h - HEIGHTS[tag].budget) <= 1, many && JSON.stringify(many).slice(0, 300) + ' vs ' + HEIGHTS[tag].budget);
+        ok(tag, 'Mi espacio con varios: la cifra del más reciente en su línea, de cuál sale y cuántos hay; sin crecer frente a la base', many && !many.kpi && /1[.,]?200/.test(many.meta) && /Febrero 2027/.test(many.meta) && /2 (documentos|documents)/.test(many.meta) && /(cifra de|figure from) Febrero 2027/.test(many.aria) && (!BASE_MANY || !BASE_MANY[tag] || many.h <= BASE_MANY[tag] + 1), many && JSON.stringify(many).slice(0, 300) + ' vs ' + (BASE_MANY && BASE_MANY[tag]));
         await shot(page, tag, 'mi-espacio-varios');
         await page.evaluate(() => { const raw = JSON.parse(localStorage.getItem('aurix_ws_projects_v1') || '[]'); _wshWriteStore('aurix_ws_projects_v1', raw.filter(p => p && p.type !== 'monthly_budget'));
           _wsToolActive = null; _wsTab = 'templates'; _wshView = 'home'; renderWorkspaceHome(); _wsTplEntry('budget'); }); await page.waitForTimeout(350);
