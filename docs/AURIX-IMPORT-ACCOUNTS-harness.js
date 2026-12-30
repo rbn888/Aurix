@@ -336,7 +336,7 @@ function caso(nombre, esperado, T, extra) {
   { const T = tab(); await impOps(T, B5, 'A'); await new Promise(r => setTimeout(r, 5));
     await T.load('ops.csv', HO + 'Compra,ETF-1,Fondo ficticio,10.5,80,EUR,2026-10-01\nCompra,ETF-1,Fondo ficticio,2.5,100,EUR,2026-11-01');
     T.run('_aurixImp.acct = "A"; _impApplyAcct(_aurixImp); _impRenderReview()');
-    const aviso = /imp-note is-warn">Este historial no coincide con lo que Aurix ya tiene de «A»[^<]*importa un archivo de saldos\./.test(T.html());
+    const aviso = /imp-note is-warn">Este historial no coincide con lo que Aurix ya tiene de «A»[^<]*importa un extracto con las posiciones y el saldo de hoy\./.test(T.html());
     await new Promise(r => setTimeout(r, 5)); await T.load('ops.csv', HO + B5 + '\nCompra,ETF-1,Fondo ficticio,1,200,EUR,2026-12-01');
     T.run('_aurixImp.acct = "A"; _impApplyAcct(_aurixImp); _impRenderReview()'); const sin = !/no coincide con lo que Aurix/.test(T.html());
     ok('C', 'QC · en la revisión, un historial sin regla exacta lo DICE con el estilo de aviso (y qué hacer); uno exacto, no', aviso && sin, JSON.stringify({ aviso, sin })); }
