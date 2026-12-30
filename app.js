@@ -16113,7 +16113,13 @@ async function _aurixCapitalFlowsPull() {
       // Autoridad por REVISIÓN, no por reloj: una edición posterior siempre gana,
       // y un cliente atrasado no puede resucitar el importe antiguo.
       if (!cur) { local.push(remote); byId.set(remote.id, remote); changed++; }
-      else if ((Number(remote.revision) || 1) > (Number(cur.revision) || 1)) { Object.assign(cur, remote); changed++; }
+      else if ((Number(remote.revision) || 1) > (Number(cur.revision) || 1)) {
+        Object.assign(cur, remote);
+        // Una revisión MAYOR sin lápida en el servidor es una restauración (p. ej. la reversión de un saneo): la lápida
+        // local también se quita. Sin esto, `Object.assign` no la borraba y el móvil se quedaba con el flujo retirado.
+        if (!r.deleted_at && cur.deletedAt != null) delete cur.deletedAt;
+        changed++;
+      }
     }
     if (changed) _aurixSaveCapitalFlows(local);
     // Empujar lo que sólo existe aquí (dispositivo que operó sin red, o backfill).

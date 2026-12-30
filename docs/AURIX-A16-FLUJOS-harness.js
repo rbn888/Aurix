@@ -94,6 +94,22 @@ const sum = l => +l.reduce((s, f) => s + f[1], 0).toFixed(2);
   await caso('N6 · gemela a +40 s sin procedencia: no demostrable sin mirar el importe, 2.087 como la base', [row(T, 1000), row(T + 40000, 1087)], [b(T)], 2087, 2);
   await caso('N7 · gemela a +12 %: no demostrable, 2.120 como la base', [row(T, 1000), row(T + 40000, 1120)], [b(T)], 2120, 2);
 
+  // SANEO de datos (propuesta duplicados-saneo-aplicar.sql): la gemela con lápida (deleted_at, revision + 1) en el
+  // servidor; y su reversión. Con la lectura REAL de la app, en un móvil nuevo y en uno que ya la había adoptado.
+  console.log('SA · saneo de datos y su reversión, vistos por la app');
+  { const user = row(T, 1000, { recorded_at: new Date(T).toISOString() }), gem = row(T + 40000, 1087);
+    const tomb = Object.assign({}, gem, { deleted_at: new Date(T + 9 * D).toISOString(), revision: 2 });
+    const adop = [{ id: user.flow_id, ts: T, kind: 'asset_add', amountUSD: 1000, assetId: 'p', revision: 1, source: 'user', recordedAt: T },
+                  { id: gem.flow_id, ts: T + 40000, kind: 'asset_add', amountUSD: 1087, assetId: 'p', revision: 1, source: 'user' }];
+    const conLapida = [adop[0], Object.assign({}, adop[1], { deletedAt: T + 9 * D, revision: 2 })];
+    const ver = async (rows, local) => sum(await consumed(tab(rows, pos([buy(T)]), local)));
+    ok('SA1 · tras el saneo, móvil nuevo: 1.000', await ver([user, tomb]) === 1000);
+    ok('SA2 · tras el saneo, móvil que YA había adoptado la gemela: 1.000 (la lápida llega por revisión)', await ver([user, tomb], adop) === 1000);
+    ok('SA3 · reversión B (revision 3, sin lápida) en un móvil que ya bajó la lápida: vuelve a 2.087', await ver([user, Object.assign({}, gem, { revision: 3 })], conLapida) === 2087);
+    ok('SA4 · reversión B en un móvil nuevo: 2.087', await ver([user, Object.assign({}, gem, { revision: 3 })]) === 2087);
+    ok('SA5 · reversión A (exacta en el servidor, revisión 1) en un móvil que ya bajó la lápida: no le llega (declarado)', await ver([user, gem], conLapida) === 1000);
+    ok('SA6 · una lápida local más NUEVA que el servidor no se pierde (revisión local mayor)', await ver([user, Object.assign({}, gem, { revision: 2 })], [adop[0], Object.assign({}, adop[1], { deletedAt: T + 9 * D, revision: 3 })]) === 1000); }
+
   console.log('\n' + pass + ' passed, ' + fail + ' failed');
   if (fail) process.exitCode = 1;
 })().catch(e => { console.error(e); process.exit(2); });
