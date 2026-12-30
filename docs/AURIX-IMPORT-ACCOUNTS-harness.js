@@ -112,6 +112,7 @@ const F = q => HS + 'ETF-1,Fondo ficticio,' + q + ',100,EUR,2026-11-30';
 const HAS = typeof (function () { try { return vm; } catch (_) { return null; } })() !== 'undefined' && __APP.indexOf('function _impApplyAcct(') >= 0;
 // Carga un archivo, indica la cuenta y (si se pide) el modo; confirma.
 async function imp(T, q, acct, mode) {
+  await new Promise(r => setTimeout(r, 5));   // una persona no importa dos archivos en el mismo milisegundo: cada alta, su instante
   await T.load('f.csv', F(q));
   if (acct != null) T.run(`_aurixImp.acct = ${JSON.stringify(acct)}; typeof _impApplyAcct === 'function' && _impApplyAcct(_aurixImp)`);
   if (mode) T.run(`_aurixImp.items[0].mode = ${JSON.stringify(mode)}; _aurixImp.items[0].on = true`);
@@ -161,9 +162,9 @@ function caso(nombre, esperado, T, extra) {
     const i = await imp(T, '20.25', 'B', 'traspaso');
     const f1 = JSON.parse(T.run('JSON.stringify(LEDGER.filter(f => !f.deletedAt).length)'));
     caso('Traspaso terminado (B recibe los 12,5 de A): 20,25 y SIN mover capital', 20.25, T, { ok: i && (i.modes || []).includes('traspaso') && f0 === f1 && JSON.stringify(balances(T)) === '[["B",20.25]]', why: JSON.stringify({ i, f0, f1, bal: balances(T) }) }); }
-  { const T = tab(); await imp(T, '12.50', 'A'); await T.load('f.csv', F('7.75')); T.run('_aurixImp.acct = "B"; _impApplyAcct(_aurixImp); _aurixImpClose()'); T.commit();
+  { const T = tab(); await imp(T, '12.50', 'A'); await new Promise(r => setTimeout(r, 5)); await T.load('f.csv', F('7.75')); T.run('_aurixImp.acct = "B"; _impApplyAcct(_aurixImp); _aurixImpClose()'); T.commit();
     caso('Cancelar B', 12.5, T); }
-  { const T = tab(); await imp(T, '12.50', 'A'); await T.load('f.csv', F('13.50')); T.run('_aurixImp.acct = "A"; _impApplyAcct(_aurixImp)'); T.commit(); T.commit();
+  { const T = tab(); await imp(T, '12.50', 'A'); await new Promise(r => setTimeout(r, 5)); await T.load('f.csv', F('13.50')); T.run('_aurixImp.acct = "A"; _impApplyAcct(_aurixImp)'); T.commit(); T.commit();
     caso('Doble pulsación al confirmar la actualización: una sola escritura', 13.5, T); }
 
   console.log('Más casos: bajada de saldo, lo que no tenía cuenta, sin cuenta, otra moneda');

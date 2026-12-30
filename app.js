@@ -103966,7 +103966,7 @@ function _impCommit() {
   if (newWarn) { try { _aurixShowToast(t('imp_fix'), { variant: 'error' }); } catch (_) {} _impRenderReview(); return; }
   if (waitFx) { try { _aurixFxRefresh(); } catch (_) {} try { _aurixShowToast(t('imp_fx_wait'), { variant: 'info' }); } catch (_) {} return; }
   const t0 = Date.now(); let added = 0, lastId = null, lastType = null;
-  const acct = _aurixAcctKey(st.acct), impId = 'imp:' + t0;
+  const acct = _aurixAcctKey(st.acct), impId = 'imp:' + t0 + ':' + Math.random().toString(36).slice(2, 8);   // único aunque dos importaciones caigan en el mismo milisegundo
   sel.forEach((it, i) => {
     const e = it.entry;
     let qty = it.qtyEdit != null ? it.qtyEdit : it.qty;
