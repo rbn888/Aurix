@@ -30222,10 +30222,28 @@ function _wsbMineValue(params) {
 // Con «Ocultar cantidades» el botón no lleva la cifra (ni en el texto ni en atributos) y una base tomada
 // del Panel —también la que precargaron versiones anteriores— no se pinta en el campo hasta que el
 // usuario pulsa el botón en esta visita (`_wsbBaseRevealed`, que se reinicia al entrar en Escenarios).
+// D4 (decisión de Plataform por encargo de Rubén, 30-12) — la cifra TECLEADA a mano también es un importe:
+// con «Ocultar cantidades» se tapa igual (campo vacío con la máscara). Se sigue guardando y vuelve al mostrar.
 let _wsbBaseRevealed = false;
 function _wsbBaseMasked(params) {
   const p = params || _wsbParams();
-  return !_wsbBaseRevealed && p.baseFrom === 'portfolio' && typeof _aurixPrivOn === 'function' && _aurixPrivOn();
+  return !_wsbBaseRevealed && p.baseManual != null && String(p.baseManual).trim() !== '' && typeof _aurixPrivOn === 'function' && _aurixPrivOn();
+}
+// D4 — teclear con el ojo cerrado: al salir del campo la cifra vuelve a la máscara. Va en un `setTimeout`
+// para actuar DESPUÉS de la canonización del focusout de Workspace, que reescribe el valor formateado.
+if (typeof document !== 'undefined' && document.addEventListener) {
+  document.addEventListener('focusout', e => {
+    const el = e.target;
+    if (!el || !el.matches || !el.matches('[data-wsb-param="baseManual"]')) return;
+    setTimeout(() => {
+      try {
+        if (document.activeElement === el || !_wsbBaseMasked()) return;
+        el.value = '';
+        el.placeholder = _AURIX_PRIV_MASK;
+        el.setAttribute('data-wsb-masked', '');
+      } catch (_) {}
+    }, 0);
+  });
 }
 function _wsbUseMineHtml() {
   const v = _wsbMineValue();
@@ -30602,13 +30620,16 @@ function _wsbParamInput(el) {
   // invita a un segundo guardado que no guarda nada nuevo.
   // A17M · P01 — con la base del Panel enmascarada el campo está vacío a propósito: su reemisión al salir no
   // es un borrado. Escribir una cifra sí la sustituye (y deja de ser «del Panel»).
-  if (k === 'baseManual' && el.value === '' && _wsbBaseMasked()) return;
+  // D4 — sólo el vacío que pone la propia máscara (campo marcado `data-wsb-masked`) no es un borrado; si el
+  // usuario teclea y luego vacía el campo con el ojo cerrado, el borrado vale.
+  if (k === 'baseManual' && el.value !== '') el.removeAttribute('data-wsb-masked');
+  if (k === 'baseManual' && el.value === '' && _wsbBaseMasked() && el.hasAttribute('data-wsb-masked')) return;
   const changed = String((_wsbParams() || {})[k]) !== String(el.value);
   const patch = {}; patch[k] = el.value;          // crudo: se puede borrar
   // PREMIUM v871 · B — si el usuario cambia la base tomada del Panel, pasa a ser suya. La
   // reemisión del mismo valor al salir del campo no es un cambio. Comparación numérica: el campo
   // reemite la cifra con formato («1.603,07») y el parámetro la guarda cruda («1603.07»).
-  if (k === 'baseManual' && changed && _wsNumOrNull(el.value) !== _wsNumOrNull((_wsbParams() || {}).baseManual)) { patch.baseFrom = null; patch.baseFromAt = null; patch.baseFromUser = null; }
+  if (k === 'baseManual' && changed && _wsNumOrNull(el.value) !== _wsNumOrNull((_wsbParams() || {}).baseManual)) { patch.baseFrom = null; patch.baseFromAt = null; patch.baseFromUser = null; _wsbBaseRevealed = false; /* D4: la revelación era de la base del Panel; una cifra tecleada se tapa al salir con el ojo cerrado */ }
   _wsbParamsSet(patch);
   const root = document.querySelector('.wsh-sb');
   if (!root) return;
@@ -30999,7 +31020,7 @@ function _renderScenarioBuilder() {
     <section class="wsh-card wsb-params">
       <header class="wsh-head"><h3 class="wsh-title">${esc(t('wsb_params_title'))}</h3></header>
       <div class="wsb-params-grid">
-        <div class="wsb-base-wrap"><label class="ws4-field"><span class="ws4-field-name">${esc(t('wsb_p_base'))}</span><span class="ws4-field-input"><input class="ws4-num" type="text" inputmode="decimal" autocomplete="off" data-wsb-param="baseManual" value="${_wsbBaseMasked(params) ? '' : esc(_wsFormatInputNumber(params.baseManual))}"${_wsbBaseMasked(params) ? ` placeholder="${esc(_AURIX_PRIV_MASK)}"` : ''}>${_wsFieldUnitHtml('€')}</span>${(params.baseFrom === 'portfolio' && Number.isFinite(Number(params.baseFromAt)) && params.baseFromAt) ? `<span class="ws4-field-sub" data-wsb-base-at>${esc(String(t('wsb_base_from_at') || '').replace('{d}', _intccDateTime(Number(params.baseFromAt))))}</span>` : ''}</label>${_wsbUseMineHtml()}</div>
+        <div class="wsb-base-wrap"><label class="ws4-field"><span class="ws4-field-name">${esc(t('wsb_p_base'))}</span><span class="ws4-field-input"><input class="ws4-num" type="text" inputmode="decimal" autocomplete="off" data-wsb-param="baseManual" value="${_wsbBaseMasked(params) ? '' : esc(_wsFormatInputNumber(params.baseManual))}"${_wsbBaseMasked(params) ? ` placeholder="${esc(_AURIX_PRIV_MASK)}" data-wsb-masked` : ''}>${_wsFieldUnitHtml('€')}</span>${(params.baseFrom === 'portfolio' && Number.isFinite(Number(params.baseFromAt)) && params.baseFromAt) ? `<span class="ws4-field-sub" data-wsb-base-at>${esc(String(t('wsb_base_from_at') || '').replace('{d}', _intccDateTime(Number(params.baseFromAt))))}</span>` : ''}</label>${_wsbUseMineHtml()}</div>
         <label class="ws4-field"><span class="ws4-field-name">${esc(t('wsb_p_years'))}</span><span class="ws4-field-input"><input class="ws4-num" type="text" inputmode="decimal" autocomplete="off" data-wsb-param="years" value="${esc(_wsFormatInputNumber(params.years))}">${_wsFieldUnitHtml(t('wstool_unit_years'))}</span></label>
         <label class="ws4-field"><span class="ws4-field-name">${esc(t('wsb_p_ret'))}</span><span class="ws4-field-input"><input class="ws4-num" type="text" inputmode="decimal" autocomplete="off" data-wsb-param="ret" value="${esc(_wsFormatInputNumber(params.ret))}">${_wsFieldUnitHtml('%')}</span></label>
       </div>
