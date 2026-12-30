@@ -35665,6 +35665,15 @@ body.aurix-skeleton #totalValue.skeleton::after { display: none; }   /* una sola
   .aurix-composition-read { padding: 4px 20px 14px; }
 }
 
+/* ══ INTELLIGENCE · «POR QUÉ IMPORTA · QUÉ REVISAR» (30-12) ══════════════════════════════════════════════════
+   Una línea de consecuencia y otra de comprobación bajo el dato, en el tono de los textos secundarios existentes
+   (`.intv4-story-why`). La comprobación, un punto más tenue: es una invitación, no un aviso. */
+.intv30-why { margin: 6px 0 0; }
+.intv30-why-txt, .intv30-review { margin: 3px 0 0; font-size: 12.5px; line-height: 1.5; color: rgba(198,214,246,0.80); }
+.intv30-review { color: rgba(198,214,246,0.62); }
+.intcc-hero-score .intv30-why { max-width: 200px; text-align: center; }
+.intcc-hero-score .intv30-why-txt, .intcc-hero-score .intv30-review { font-size: 12px; line-height: 1.4; text-wrap: balance; }
+
 /* ══ 17M · PULSO EN REPOSO ══════════════════════════════════════════════════════════════════════════════
    Auditoría 17: «el pulso animado compite con los avisos cuando no hay nada pendiente». Con nada pendiente el
    latido se oculta y el halo queda quieto (los anillos siguen girando despacio: el orbe no parece apagado);

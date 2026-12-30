@@ -6712,7 +6712,21 @@ const T = {
     intv22_h_eff_back: l => `${l}, el reparto de tu dinero terminó como empezó tras cambiar entre medias.`,
     intv22_h_value_back: l => `${l}, el valor de tu cartera terminó como empezó tras cambiar entre medias.`,
     intv22_h_ret_back: l => `${l}, tus inversiones terminaron como empezaron tras moverse entre medias, sin contar aportaciones ni retiradas.`,
-    intv22_note_effective: 'Equivale a tener ese número de posiciones con el mismo peso. Mide cómo se reparte el dinero, no el riesgo.',
+    intv22_note_effective: 'Equivale a tener ese número de inversiones con el mismo peso, sin contar la liquidez. Mide cómo se reparte el dinero invertido, no el riesgo. Si baja, tu dinero invertido depende de menos inversiones.',
+    // «Qué pasa · por qué importa · qué revisar» (Marketing, 30-12). Nunca un consejo; sin dato, no hay frase.
+    intv30_h_why: (n, p) => `Si ${n} bajara un 10\u202f% y lo demás no se moviera, toda tu cartera bajaría un ${p}.`,
+    intv30_h_review: 'Comprueba si ese peso es el que quieres.',
+    intv30_t3_why: 'Si todo subiera o bajara el mismo porcentaje, estas tres moverían tu cartera más que todas tus otras inversiones juntas.',
+    intv30_t3_review: 'Mira Factores principales.',
+    intv30_liq_why: 'Una parte mayor de tu cartera no está invertida.',
+    intv30_liq_review: 'Comprueba si entró dinero, si vendiste una inversión o si bajó el valor de lo invertido.',
+    intv30_today_review: n => `Es un movimiento de precio: tu cantidad de ${n} no ha cambiado.`,
+    intv30_drv_why: p => `Si las tres bajaran un 10\u202f% a la vez y lo demás no se moviera, tu cartera bajaría un ${p}.`,
+    intv30_drv_review: 'Prueba otros escenarios en ¿Y si…?',
+    intv30_evo_why: (n, x, d, y, ago) => `${n} pesaba el ${x} de toda tu cartera el ${d}, frente al ${y} ${ago}.`,   // fechado: el extremo es la última observación, no «ahora»
+    intv30_evo_review: 'Mira si el cambio vino de tus operaciones o del precio.',
+    intv30_ax_conc: 'Concentración: cuánto pesa tu mayor inversión en toda tu cartera, liquidez incluida.',
+    intv30_ax_breadth: 'Amplitud: a cuántas categorías del mismo peso equivale tu reparto.',   // REVIEW: el eje publica categorías EFECTIVAS, no un conteo
     intv3_xq_split: (a, b) => `¿Qué parte de mi cartera está entre ${a} y ${b}?`,
     intv3_xa_split: (t, a, pa, b, pb) => `${a} y ${b} reúnen hoy el ${t} de tu cartera.`,
     intv9_xa_split_ev: (a, pa, b, pb) => `${a}, ${pa}; ${b}, ${pb}.`,
@@ -10919,7 +10933,20 @@ const T = {
     intv22_h_eff_back: l => `${l}, the spread of your money ended where it started after moving in between.`,
     intv22_h_value_back: l => `${l}, your portfolio value ended where it started after moving in between.`,
     intv22_h_ret_back: l => `${l}, your investments ended where they started after moving in between, excluding contributions and withdrawals.`,
-    intv22_note_effective: 'It is like holding that many positions of equal weight. It measures how your money is spread, not risk.',
+    intv22_note_effective: 'It is like holding that many investments of equal weight, leaving cash aside. It measures how your invested money is spread, not risk. If it drops, your invested money depends on fewer investments.',
+    intv30_h_why: (n, p) => `If ${n} fell 10% and nothing else moved, your whole portfolio would fall ${p}.`,
+    intv30_h_review: "Check whether that's the weight you want.",
+    intv30_t3_why: 'If everything moved by the same percentage, these three would move your portfolio more than all your other investments combined.',
+    intv30_t3_review: 'See Main factors.',
+    intv30_liq_why: "A larger share of your portfolio isn't invested.",
+    intv30_liq_review: "Check whether money came in, you sold an investment, or what you've invested lost value.",
+    intv30_today_review: n => `This is a price move: the amount of ${n} you hold hasn't changed.`,
+    intv30_drv_why: p => `If all three fell 10% at once and nothing else moved, your portfolio would fall ${p}.`,
+    intv30_drv_review: 'Try other scenarios in What if…?',
+    intv30_evo_why: (n, x, d, y, ago) => `${n} was ${x} of your whole portfolio on ${d}, versus ${y} ${ago}.`,
+    intv30_evo_review: 'See whether the change came from your trades or from prices.',
+    intv30_ax_conc: 'Concentration: how much your largest investment weighs in your whole portfolio, cash included.',
+    intv30_ax_breadth: 'Breadth: how many equally weighted categories your spread amounts to.',
     intv3_xq_split: (a, b) => `How much of my portfolio is in ${a} and ${b}?`,
     intv3_xa_split: (t, a, pa, b, pb) => `${a} and ${b} together hold ${t} of your portfolio today.`,
     intv9_xa_split_ev: (a, pa, b, pb) => `${a}, ${pa}; ${b}, ${pb}.`,
@@ -75593,10 +75620,15 @@ function _intccRadarSvg(radar, dimsOverride) {
     }
     const pos = `left:${fx(vx)}%;top:${fy(vy)}%`
       + (an === 'top' ? '' : `;--rl-k:${k.toFixed(3)};--rl-c:${c.toFixed(3)}`);
+    // Marketing (30-12) · qué mide el eje, con su base; nunca un valor (un eje sin datos sigue sin cifra).
+    const hint = ({ concentration: 'intv30_ax_conc', breadth: 'intv30_ax_breadth', diversification: 'intv30_ax_breadth' })[d.key];
+    const hintTxt = hint ? _intv4T(hint) : '';
     return `<span class="intcc-radar-vlabel" data-axis="${_intccEsc(d.key)}"`
       + ` data-measured="${isMeasured ? '1' : '0'}" data-anchor="${an}"`
+      + (hintTxt ? ` title="${_intccEsc(hintTxt)}"` : '')
       + ` style="${pos}">`
       + `<b class="intcc-radar-label">${_intccEsc(d.label)}</b>`
+      + (hintTxt ? `<span class="intcc-sr-only">. ${_intccEsc(hintTxt)}</span>` : '')
       + '</span>';
   }).join('');
   return `<div class="intcc-radar-stage">
@@ -78599,14 +78631,72 @@ function _intccHealthReading(score, intel) {
   // SALUD V3 · fondos: un fondo reparte por dentro; ni «Concentración elevada» ni juicio.
   if (score && score.fundLimited) m = { read: 'intv943_h_read_fund', tags: [] };
   const tags = m.tags.filter(Boolean).map(k => _intv4T(k)).filter(Boolean).slice(0, 2);
-  return { code: MAP[band] ? band : 'insufficient', read: (m.readArgs ? _intv4T(m.read, ...m.readArgs) : _intv4T(m.read)) || '', tags: tags };
+  return { code: MAP[band] ? band : 'insufficient', read: (m.readArgs ? _intv4T(m.read, ...m.readArgs) : _intv4T(m.read)) || '', tags: tags,
+    single: !!(topArgs && !topArgs.two && !topArgs.few) };   // «por qué importa» sólo con UNA inversión nombrada
+}
+// ── «POR QUÉ IMPORTA · QUÉ REVISAR» (Marketing, 30-12) ────────────────────────────────────────────────────
+// Reglas: ninguna cifra nueva (el −10 % sale de «¿Y si…?», `_intv21Scenarios`, con su redondeo), nunca un
+// consejo («qué revisar» es una comprobación) y, sin dato, no hay frase.
+function _intv30Scenario(id) {
+  try { const W = (typeof _intv21Weights === 'function') ? _intv21Weights() : null; return (_intv21Scenarios(W) || []).find(x => x.id === id) || null; }
+  catch (_) { return null; }
+}
+function _intv30Lines(cls, why, review) {
+  const e = _intccEsc;
+  if (!why && !review) return '';
+  return `<div class="intv30-why ${cls}">${why ? `<p class="intv30-why-txt">${e(why)}</p>` : ''}${review ? `<p class="intv30-review">${e(review)}</p>` : ''}</div>`;
+}
+function _intv30HealthHtml(score, intel) {
+  try {
+    if (typeof _aurixTopConcentrated !== 'function' || _aurixTopConcentrated(score) !== true) return '';
+    if (score && score.fundLimited) return '';                 // un fondo reparte por dentro: la Salud no juzga, aquí tampoco
+    const r = _intccHealthReading(score, intel);
+    if (!r.single) return '';                                  // con dos o más nombradas, la frase de una dejaría fuera la otra
+    const sc = _intv30Scenario('top1');
+    if (!sc || !Number.isFinite(sc.impact) || !sc.names || !sc.names[0]) return '';
+    // REVIEW · si ya contestó «¿es deliberada?», su decisión está registrada: no se le vuelve a pedir que lo compruebe.
+    let answered = false;
+    try { const cx = (typeof _aurixIntelContext === 'function') ? _aurixIntelContext({}) : null; const f = cx && cx.fields && cx.fields.concentration_intent;
+      answered = !!(f && f.value != null && f.value !== ''); } catch (_) { answered = false; }
+    return _intv30Lines('is-health', _intv4T('intv30_h_why', sc.names[0], _intv21Pct(Math.abs(sc.impact), 1)), answered ? '' : _intv4T('intv30_h_review'));
+  } catch (_) { return ''; }
+}
+// Tu evolución · mayor inversión que cambió: el peso de la de HOY al inicio y al final, con las MISMAS filas y la
+// misma base que la serie (toda la cartera). Sólo si la mayor cambió y ambos pesos existen.
+function _intv30EvoTopHtml(win, tsA, tsB) {
+  try {
+    const rows = _intv21MemRows(); if (!rows) return '';
+    const ra = rows.find(r => r.ts === tsA), rb = rows.find(r => r.ts === tsB);
+    if (!ra || !rb) return '';
+    const wa = _intv21RowWeights(ra), wb = _intv21RowWeights(rb);
+    if (!wa || !wb) return '';
+    const isInv = p => !(typeof _intv6IsLiquidity === 'function' && _intv6IsLiquidity(p.a));
+    const topOf = w => w.pos.filter(isInv).sort((x, y) => y.v - x.v)[0];
+    const tb = topOf(wb), ta = topOf(wa);
+    if (!tb || !ta || tb.id === ta.id) return '';              // la mayor no cambió: las cifras de arriba ya lo dicen
+    const pa = wa.pos.find(p => p.id === tb.id);
+    const x = tb.v / wb.tot * 100, y = pa ? pa.v / wa.tot * 100 : 0;
+    if (!Number.isFinite(x) || !Number.isFinite(y)) return '';
+    const ago = (typeof _intv17Ago === 'function') ? _intv17Ago(win, tsA) : '';
+    if (!ago) return '';
+    return _intv30Lines('is-evo', _intv4T('intv30_evo_why', _intv21Name(tb.a), _intv21Pct(x, 1), _intccDate(tsB), _intv21Pct(y, 1), ago), _intv4T('intv30_evo_review'));
+  } catch (_) { return ''; }
+}
+function _intv30TitleTop3(title) {
+  try {
+    const U = _intv6Universe(), inv = U.invested;
+    if (inv.length < 4) return false;
+    // El titular se publica sin el punto final: se compara sin él (como `_np` en las etiquetas del hero).
+    const np = x => String(x || '').trim().replace(/[.\s]+$/, '');
+    return np(title) === np(_intv4T('intel_h_apparent_top3', inv.length, inv.slice(0, 3).map(r => r.name), inv.length - 3));
+  } catch (_) { return false; }
 }
 function _intccHealthReadHtml(score, intel, esc) {
   const e = esc || _intccEsc;
   const r = _intccHealthReading(score, intel);
   if (!r.read) return '';
   return `<div class="intcc-m-health-read" data-health-read="${e(r.code)}">
-          <p class="intcc-m-health-read-txt">${e(r.read)}</p>
+          <p class="intcc-m-health-read-txt">${e(r.read)}</p>${_intv30HealthHtml(score, intel)}
           ${r.tags.length ? `<div class="intcc-m-health-tags">${r.tags.map(x =>
             `<span class="intcc-m-health-tag">${e(x)}</span>`).join('')}</div>` : ''}
         </div>`;
@@ -78818,7 +78908,15 @@ function _intv5DriversHtml(snap, esc, limitLine, hero) {
           ${[liqLine ? `<li class="intv15-drv-factor intv6-drv-liq" data-factor="liquidity" data-liq-w="${esc(String(liqPct))}">${esc(liqLine)}</li>` : '',
              depLine ? `<li class="intv15-drv-factor" data-factor="dependency">${esc(depLine)}</li>` : '',
              catLine ? `<li class="intv15-drv-factor" data-factor="category">${esc(catLine)}</li>` : ''].filter(Boolean).slice(0, 2).join('')}
-        </ul>` : ''}`
+        </ul>` : ''}
+        ${/* «Por qué importa» (Marketing, 30-12): la fila «Tres mayores» de «¿Y si…?», con su cifra y redondeo, y sólo si
+              son LAS MISMAS tres que esta lista. */ (() => {
+          if (items.length < 3) return '';
+          const sc = _intv30Scenario('top3');
+          if (!sc || !Number.isFinite(sc.impact) || !sc.names || sc.names.length !== 3
+              || sc.names.join('|') !== items.slice(0, 3).map(x => x.name).join('|')) return '';
+          return _intv30Lines('is-drivers', _intv4T('intv30_drv_why', _intv21Pct(Math.abs(sc.impact), 1)), _intv4T('intv30_drv_review'));
+        })()}`
         : `${liqLine ? `<p class="intv6-drv-liq">${esc(liqLine)}</p>` : ''}<p class="intcc-empty-body">${esc(_intv4T('intcc_drv_none'))}</p>`}
       ${limitLine ? `<p class="intcc-drv-limit">${esc(limitLine)}</p>` : ''}
     </section>`;
@@ -81024,6 +81122,9 @@ function _intv944MoveMoney(row, chg, now, hasDriver, ignoreFresh) {
     const win = row.type === 'crypto' ? 864e5 : 5 * 864e5;   // 5 días: cubre un puente largo (jueves → martes)
     const txs = Array.isArray(row.a.transactions) ? row.a.transactions : [];
     if (txs.some(t => t && !t.opening && Number(t.ts) > now - win)) return '';
+    // Y tampoco si el activo (cantidad, coste…) o una de sus operaciones se EDITÓ en la ventana: el importe del día
+    // y la frase «tu cantidad de X no ha cambiado» comparten esta condición (falla cerrado; sin umbral nuevo).
+    if (Number(row.a.updatedAt) > now - win || txs.some(t => t && Number(t.editedAt) > now - win)) return '';
     const usd = Number(row.usd);
     if (!Number.isFinite(usd) || !(usd > 0)) return '';
     const e = (typeof toBase === 'function') ? toBase(usd * r / (1 + r), 'USD') : NaN;
@@ -81078,7 +81179,10 @@ function _intv21TodayItemHtml(it, esc) {
       ${/* V5.1 · por qué importa ESTA cotización a esta cartera: su peso actual. Es
             contexto, no impacto (peso × variación nunca se publica como contribución). */''}
       ${icon}<div class="intv3-today-txt"><p class="intv4-story-head">${esc(it.text)}</p>${it.kind === 'mover' && Number.isFinite(it.weight) && it.weight > 0
-        ? `<p class="intv4-story-why intv51-weight">${esc(_intv51WeightText(it.weight))}${it.moneyText ? ` <span class="intv944-money"${Number.isFinite(it.moneyUntil) ? ` data-until="${esc(String(it.moneyUntil))}"` : ''}>${esc(it.moneyText)}</span>` : ''}</p>` : ''}</div>
+        ? `<p class="intv4-story-why intv51-weight">${esc(_intv51WeightText(it.weight))}${it.moneyText ? ` <span class="intv944-money"${Number.isFinite(it.moneyUntil) ? ` data-until="${esc(String(it.moneyUntil))}"` : ''}>${esc(it.moneyText)}</span>` : ''}</p>`
+          // «Qué revisar»: sólo cuando el importe del día existe — ese importe ya exige que no haya habido ninguna
+          // operación reciente en ese activo, que es lo que hace cierta la frase.
+          + ((it.moneyText && it.assetName) ? `<p class="intv30-review intv944-money"${Number.isFinite(it.moneyUntil) ? ` data-until="${esc(String(it.moneyUntil))}"` : ''}>${esc(_intv4T('intv30_today_review', it.assetName))}</p>` : '') : ''}</div>
     </article>`;
 }
 // UNA regla para recortar Hoy, la usan el renderer y la card: lo nuevo de
@@ -81124,7 +81228,8 @@ function _intv21HeroTags(ctx) {
     else if (stab) lq = 'stable';
     if (lq) cand.push({ id: 'tag_liq', dim: 'liquidity', sig: lq, critical: false,
       target: (ctx.todayKeys || []).some(k => /^cash_/.test(String(k))) ? 'today' : 'evolution',
-      tone: 'calm', label: _intv4T('intv21_tag_liq_' + lq) });
+      tone: 'calm', label: _intv4T('intv21_tag_liq_' + lq),
+      hint: lq === 'up' ? _intv4T('intv30_liq_why') + ' ' + _intv4T('intv30_liq_review') : '' });
   } catch (_) {}
   // Reserva: la clase dominante sólo entra si faltan lecturas de las otras tres dimensiones.
   try {
@@ -81147,7 +81252,7 @@ function _intv21TagsHtml(tags, esc) {
   if (!tags || !tags.length) return '';
   return `<div class="intv21-tags" role="list" aria-label="${esc(_intv4T('intv21_tags_aria'))}">${tags.map(t2 => `
     <span class="intv21-tag is-${esc(t2.tone)}${t2.target ? '' : ' is-info'}" role="listitem" data-tag="${esc(t2.id)}" data-dim="${esc(t2.dim)}">
-      ${t2.target ? `<button type="button" class="intv21-tag-go" data-intv21-go="${esc(t2.target)}">${esc(t2.label)}</button>` : `<span class="intv21-tag-info">${esc(t2.label)}</span>`}
+      ${t2.target ? `<button type="button" class="intv21-tag-go" data-intv21-go="${esc(t2.target)}"${t2.hint ? ` title="${esc(t2.hint)}"` : ''}>${esc(t2.label)}${t2.hint ? `<span class="intcc-sr-only">. ${esc(t2.hint)}</span>` : ''}</button>` : `<span class="intv21-tag-info"${t2.hint ? ` title="${esc(t2.hint)}"` : ''}>${esc(t2.label)}${t2.hint ? `<span class="intcc-sr-only">. ${esc(t2.hint)}</span>` : ''}</span>`}
     </span>`).join('')}</div>`;
 }
 
@@ -81236,7 +81341,12 @@ function _intv21EvoSeries(metric, win) {
           .reduce((s, p) => s + p.v, 0);
         pts.push({ ts: r.ts, v: (liq / w.tot) * 100 });
       } else if (metric === 'diversification') {
-        const hhi = w.pos.reduce((s, p) => s + Math.pow(p.v / w.tot, 2), 0);
+        // Reparto sobre LO INVERTIDO (30-12), como la Salud y «Tienes N inversiones…»: la liquidez no es una
+        // posición del reparto. Sin inversiones en la observación, no hay punto.
+        const inv = w.pos.filter(p => !(typeof _intv6IsLiquidity === 'function' && _intv6IsLiquidity(p.a)));
+        const invTot = inv.reduce((t, p) => t + p.v, 0);
+        if (!(invTot > 0)) return null;
+        const hhi = inv.reduce((s, p) => s + Math.pow(p.v / invTot, 2), 0);
         if (!(hhi > 0)) return null;
         pts.push({ ts: r.ts, v: 1 / hhi });
       } else return null;
@@ -82491,6 +82601,7 @@ function _intv22EvoModuleHtml(esc) {
       </div>
       <div class="intv21-evo-axis"><span>${esc(_intccDate(st.a.ts))}</span><span></span><span>${esc(_intccDate(st.b.ts))}</span></div>
       <p class="intv17-cov" data-cov-points="${g.pts.length}">${esc(_intv17Coverage(st.a.ts, st.b.ts, g.pts.length))}</p>
+      ${sel.metric === 'top' ? _intv30EvoTopHtml(sel.win, st.a.ts, st.b.ts) : ''}
     </div>`;
   { const id = _intv22Ident(), clean = html.replace(' is-anim', '');
     if (!_intv22EvoMemo || _intv22EvoMemo.id !== id) _intv22EvoMemo = { id, bySel: {}, last: clean };
@@ -82816,7 +82927,8 @@ function _intv22HeroTags(ctx) {
         if (dir === 'flat' && st.moved) dir = 'back';   // V7 · «estable» no se deduce de los extremos
         if (dir === 'slight' && st.moved) dir = 'nearback';
         tags.push({ id: 'tag_liq', dim: 'liquidity', sig: win + ':' + dir, target: 'evolution:liquidity:' + win, tone: 'calm',
-          label: _intv4T('intv3_tag_liq_' + dir, _intv4T('intv3_win_' + win)) });
+          label: _intv4T('intv3_tag_liq_' + dir, _intv4T('intv3_win_' + win)),
+          hint: dir === 'up' ? _intv4T('intv30_liq_why') + ' ' + _intv4T('intv30_liq_review') : '' });
       }
     } catch (_) {}
     return tags.slice(0, 3);
@@ -83834,7 +83946,7 @@ function _renderIntelligenceCommandCenter() {
               cifra, sin umbrales nuevos)—; sin etiquetas y nunca sobre una cifra provisional. */''}
         ${/* F3 · mientras Salud espera los precios, el hueco del motivo se RESERVA: al llegar, la
               cabecera ya no crece (empujaba 65 px toda la página). */''}
-        ${(!_healthWait && score && (score.score != null || score.band === 'no_investments')) ? (() => { const r = _intccHealthReading(score, intel); return r.read ? `<p class="intcc-hero-health-why" data-health-read="${esc(r.code)}">${esc(r.read)}</p>` : ''; })() : (_healthWait ? '<p class="intcc-hero-health-why is-reserve" aria-hidden="true"></p>' : '')}
+        ${(!_healthWait && score && (score.score != null || score.band === 'no_investments')) ? (() => { const r = _intccHealthReading(score, intel); return r.read ? `<p class="intcc-hero-health-why" data-health-read="${esc(r.code)}">${esc(r.read)}</p>` + _intv30HealthHtml(score, intel) : ''; })() : (_healthWait ? '<p class="intcc-hero-health-why is-reserve" aria-hidden="true"></p>' : '')}
         ${/* ── §6 · NADA DEBAJO DEL ESTADO ──────────────────────────────────
               Se pintaban hasta DOS textos más: el detalle de disponibilidad y la
               nota de contexto («Marcaste esta concentración como deliberada»).
@@ -83855,6 +83967,7 @@ function _renderIntelligenceCommandCenter() {
           <h3 class="intcc-card-title intcc-hero-health-label intcc-hero-intel-label">${esc(t('intcc_eyebrow'))}</h3>
           <h2 class="intcc-hero-title">${esc(reading.title)}</h2>
           ${reading.sub ? `<p class="intcc-hero-sub">${esc(reading.sub)}</p>` : ''}
+          ${_intv30TitleTop3(reading.title) ? _intv30Lines('is-title', _intv4T('intv30_t3_why'), _intv4T('intv30_t3_review')) : ''}
           ${seeChangesHtml}
           ${tagsHtml}
           ${(typeof _intv872AsOfHtml === 'function') ? _intv872AsOfHtml(esc) : ''}

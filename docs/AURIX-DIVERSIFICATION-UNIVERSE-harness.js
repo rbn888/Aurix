@@ -49,6 +49,10 @@ ok('textos: «inversiones» y la base «de lo invertido / tu dinero invertido»,
   ok('número equivalente: 7 inversiones y 2,34 ⇒ «unas 2» (entero)', c.E('intel_d_apparent', { positions: 7, effectiveN: 2.34 }) === 'intel_d_apparent(7|2)');
   ok('sin contraste no sale: 5 inversiones y 4,6 (≈ 5) ⇒ nada', c.E('intel_d_apparent', { positions: 5, effectiveN: 4.6 }) === '' && c.E('intv4_f_eff', { positions: 1, effectiveN: 1 }) === ''); }
 ok('las cuatro superficies usan el mismo owner', (app.match(/_aurixEffText\('(intv4_f_eff|intv4_w_eff|intel_d_apparent|intv5_eff_desc)'/g) || []).length === 4);
+// «Tu evolución» · el Reparto histórico también sobre lo invertido (30-12).
+ok('Tu evolución: el Reparto excluye la liquidez de cada observación (mismo universo que hoy)',
+  /const inv = w\.pos\.filter\(p => !\(typeof _intv6IsLiquidity === 'function' && _intv6IsLiquidity\(p\.a\)\)\);\s+const invTot = inv\.reduce/.test(fnSrc('_intv21EvoSeries'))
+  && /intv22_note_effective: 'Equivale a tener ese número de inversiones con el mismo peso, sin contar la liquidez\./.test(app));
 // Memoria: el cambio de método no se anuncia como cambio en la cartera.
 { const mem = fnSrc('_aurixIntelMemory');
   const c = { Math, Number, Map, Set, Array, Object, _AURIX_AI_AVAIL: { AVAILABLE: 'available' }, _AURIX_INTEL_STALE_MS: 45 * 864e5, _AURIX_INTEL_MEM_MAX_ENTRIES: 50,
