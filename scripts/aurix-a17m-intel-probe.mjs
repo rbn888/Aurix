@@ -266,8 +266,8 @@ for (const eng of ENGINES) {
     ok(`${eng} · P04 · reparto concentrado y CERO avisos: el chip dice sólo la concentración y nada afirma «todo revisado»`,
       /Concentración/.test(a.chip || '') && a.pending === '0' && !/revisad|pendiente/i.test(a.heroAll || '') && !/cambio|aviso|revis/i.test(a.chip + (a.why || '')), JSON.stringify(a));
     ok(`${eng} · P04 · el chip explica su dato (posiciones y a cuántas iguales equivale), en título y lector`, /inversiones/.test(a.why || '') && /Sin contar la liquidez/.test(a.why || '') && (a.title || '').indexOf(a.chip) === 0, JSON.stringify(a));
-    ok(`${eng} · P04 · caso inverso (concentración baja CON avisos): el chip cambia solo y los avisos siguen en su sitio`,
-      b.chip === 'Concentración baja' && Number(b.pending) > 0 && !/concentr/i.test(b.sub || ''), JSON.stringify(b));
+    ok(`${eng} · P04 · caso inverso (banda alta con una inversión ≥ 25 %, CON avisos): el chip cambia solo y los avisos siguen en su sitio`,
+      b.chip === 'Concentración media' && Number(b.pending) > 0 && !/concentr/i.test(b.sub || ''), JSON.stringify(b));
 
     // ── P06 · peso, contribución y variación separados; liquidez sin cambio fechado ──
     await page.evaluate(REPAINT); await page.waitForTimeout(700);

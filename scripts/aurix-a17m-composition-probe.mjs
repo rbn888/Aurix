@@ -145,6 +145,7 @@ const SHOTS = process.env.SHOTDIR || join(ROOT, 'docs', 'a17m-composition');
 mkdirSync(SHOTS, { recursive: true });
 const SIZES = (process.env.SIZES || '320x568,360x740,390x844,430x932,768x1024,1024x768,1440x900,844x390,667x375').split(',').map(s => s.split('x').map(Number));
 const ENGINES = (process.env.ENGINES || 'chromium,webkit').split(',');
+const DPR = Number(process.env.DPR || 1);
 const MEASURE = `(function(){
   var ov=document.getElementById('compositionOverlay'), md=ov.querySelector('.modal'), r=md.getBoundingClientRect();
   var q=function(s){ var e=md.querySelector(s); return e ? e.getBoundingClientRect() : null; };
@@ -186,7 +187,7 @@ for (const eng of ENGINES) {
   const browser = await PWm[eng].launch({ headless: true });
   const open = async (W, H, opts) => {
     opts = opts || {};
-    const ctx = await browser.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: 1, reducedMotion: 'reduce' });
+    const ctx = await browser.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: (opts && opts.dpr) || 1, reducedMotion: 'reduce' });
     await ctx.route(/coingecko|finnhub|yahoo|stooq|frankfurter|exchangerate|binance|alphavantage|twelvedata/i, r => r.abort());
     const page = await ctx.newPage(); const errs = []; page.on('pageerror', e => errs.push(String(e)));
     const P = persona('real');
@@ -206,7 +207,13 @@ for (const eng of ENGINES) {
   };
   for (const [W, H] of SIZES) {
     const tag = `${eng} ${W}×${H}`;
-    const { ctx, page, errs } = await open(W, H, { lang: W === 390 || W === 1440 ? 'en' : 'es' });
+    const { ctx, page, errs } = await open(W, H, { lang: W === 390 || W === 1440 ? 'en' : 'es', dpr: DPR });
+    // SIX=1 · universo de seis categorías (la versión conjunta lo usa): la tabla más larga que admite el modelo.
+    if (process.env.SIX) { await page.evaluate(`(function(){ var B={}; assets.forEach(function(a){ if (!B[a.type]) B[a.type]={ a: JSON.parse(JSON.stringify(a)), v: assetValueUSD(a) }; });
+      var mk=function(type,name,v){ var b=B[type]||B.stock; var a=JSON.parse(JSON.stringify(b.a)); a.type=type; a.id='s6-'+type+'-'+name.length; a.name=name; var k=v/b.v;
+        ['qty','amount','balance','value','grams','units'].forEach(function(f){ if (typeof a[f]==='number') a[f]=a[f]*k; }); if (typeof a.costBasis==='number') a.costBasis*=k; a.transactions=[]; return a; };
+      assets=[mk('crypto','Bitcoin',38000),mk('etf','Vanguard FTSE All-World UCITS ETF',27000),mk('stock','Compañía Internacional de Infraestructuras',21000),mk('other','Reloj',8000),mk('metal','Oro físico',5990),mk('cash','Cuenta',10)];
+      assets.forEach(function(a){ _aurixQuoteFreshAt[String(a.id)] = Date.now(); }); try { render(false); } catch(_){} window.scrollTo(0,0); return true; })()`); await page.waitForTimeout(800); }
     const sel = await openModal(page, W);
     const isOpen = await page.evaluate(`document.getElementById('compositionOverlay').classList.contains('open')`);
     ok(`${tag} · se abre desde ${sel === '#compositionOpenMobile' ? '«Ver reparto»' : 'el donut'}`, isOpen);

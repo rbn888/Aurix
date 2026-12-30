@@ -27,18 +27,20 @@ const DICT = { es: { intel_h_v_weak: 'Débil', intel_h_v_watch: 'A vigilar', int
   rep_v_weak: 'Concentración muy alta', rep_v_watch: 'Concentración alta', rep_v_stable: 'Concentración media', rep_v_balanced: 'Concentración baja', rep_v_solid: 'Concentración muy baja', rep_v_excellent: 'Concentración muy baja' } };
 let chip = null;
 try {
-  const c = { String, Object, lang: 'es', t: k => DICT.es[k] };
+  const c = { String, Object, Number, lang: 'es', t: k => DICT.es[k], _AURIX_FACT_MATERIAL: { concentrationPct: 25 } };
   vm.createContext(c);
   vm.runInContext(fnSrc('_aurixRepartoChip') + '\nthis.C = _aurixRepartoChip;', c);
   chip = c.C;
 } catch (e) { chip = null; }
-// RE-DECIDIDO (cierre 17M, 30-12, orden de Rubén): el índice mide SÓLO concentración (un eje: dispersión de
-// pesos), así que el Panel la nombra por nivel, de «muy concentrado» a «muy amplio», sin juicios. REVIEW: arriba,
-// amplitud y no «poco concentrado» (una posición del 38 % con cola larga puntúa ≥ 60).
-// Marketing, punto 7 (30-12): niveles de concentración de muy alta a muy baja.
+// RE-DECIDIDO (cierre 17M, 30-12, orden de Rubén + Marketing punto 7): el índice es UN eje (HHI de los pesos
+// invertidos), así que el Panel lo nombra por nivel de concentración, de muy alta a muy baja, sin juicios.
 ok('Panel: «Mejorable» (banda 40–60) ⇒ «Concentración media»', !!chip && chip({ label: 'Mejorable' }) === 'Concentración media');
-ok('Panel: cada palabra del vocabulario canónico tiene su forma «Reparto …», en masculino',
-  !!chip && chip({ label: 'Equilibrada' }) === 'Concentración baja' && chip({ label: 'Sólida' }) === 'Concentración muy baja' && chip({ label: 'Débil' }) === 'Concentración muy alta');
+ok('Panel: cada palabra del vocabulario canónico tiene su nivel (sin posición por encima del 25 %)',
+  !!chip && chip({ label: 'Equilibrada', topInvPct: 12 }) === 'Concentración baja' && chip({ label: 'Sólida', topInvPct: 9 }) === 'Concentración muy baja' && chip({ label: 'Débil' }) === 'Concentración muy alta' && chip({ label: 'A vigilar' }) === 'Concentración alta');
+// REVIEW (cierre) · 38 % + 19 × 3,26 % ⇒ anillo 60 (banda alta), pero la mayor inversión supera el umbral
+// certificado: nunca «baja» junto a un «X concentra el 38 %» de Intelligence.
+ok('REVIEW · banda alta con una inversión ≥ 25 % ⇒ «Concentración media», nunca «baja»',
+  !!chip && chip({ label: 'Equilibrada', topInvPct: 38 }) === 'Concentración media' && chip({ label: 'Sólida', topInvPct: 25 }) === 'Concentración media' && chip({ label: 'Equilibrada' }) === 'Concentración media');
 ok('Panel: un hecho que ya es una frase («Dos inversiones», «Todo en liquidez») va solo, sin prefijo', !!chip && chip({ label: 'Dos inversiones' }) === 'Dos inversiones');
 ok('el chip del Panel usa ese owner (y sigue leyendo `_intccHealthScore`)',
   /\? _aurixRepartoChip\(h2\)/.test(app) && /h2 = \(typeof _intccHealthScore === 'function'\) \? _intccHealthScore\(snap\) : null;/.test(app));
