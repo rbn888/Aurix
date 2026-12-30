@@ -396,6 +396,13 @@ function caso(nombre, esperado, T, extra) {
   { const T = tab(); await imp(T, '12.50', 'A'); await imp(T, '12.50', 'B', 'traspaso'); await imp(T, '12.50', 'C', 'traspaso');
     T.run(`{ const a = assets[0], k = a.transactions.findIndex(x => x.acct === "A"); const e = Object.assign({}, a.transactions[k], { qty: 4, editedAt: _aurixImpStamp(a.transactions[k]) }); a.transactions[k] = e; syncQtyFromTransactions(a); syncCostBasisFromTransactions(a); save(); }`);
     ok('C', 'traspasos ENCADENADOS (A→B→C) con A bajado a 4: en orden de fecha, B recibe 4 y pasa 4 a C; nadie en negativo', JSON.stringify(balances(T)) === '[["C",4]]', JSON.stringify(balances(T))); }
+  console.log('Auditoría de Marketing, 8.ª pasada (31-12): el tope del traspaso es lo que el origen tenía EN SU FECHA');
+  { const T = tab(); await imp(T, '12.50', 'A'); await imp(T, '12.50', 'B', 'traspaso');
+    // Se corrige el lote de A a 1 (A 0, B 1); después A compra: su extracto dice 5.
+    T.run(`{ const a = assets[0], k = a.transactions.findIndex(x => x.acct === "A"); const e = Object.assign({}, a.transactions[k], { qty: 1, editedAt: _aurixImpStamp(a.transactions[k]) }); a.transactions[k] = e; syncQtyFromTransactions(a); syncCostBasisFromTransactions(a); save(); }`);
+    const b1 = balances(T); const i1 = await imp(T, '5', 'A'); const b2 = balances(T); const f0 = flowsN(T); const i2 = await imp(T, '5', 'A');
+    caso('P8 · A traspasa 12,5 a B, el lote de A se corrige a 1 y A compra hasta 5: B se queda en 1 (lo comprado después es de A) y reimportar A = 5 no ofrece sumar ni escribe', 6, T,
+      { ok: JSON.stringify(b1) === '[["B",1]]' && JSON.stringify(b2) === '[["A",5],["B",1]]' && i2 && i2.mode === 'saldo' && !i2.on && !(i2.modes || []).includes('traspaso') && flowsN(T) === f0, why: JSON.stringify({ b1, i1, b2, i2 }) }); }
   console.log('\n' + pass + ' passed, ' + fail + ' failed');
   if (fail) process.exitCode = 1;
 })().catch(e => { console.error(e); process.exit(2); });

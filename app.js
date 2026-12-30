@@ -103856,18 +103856,22 @@ function _aurixImpReadNum(s) { const x = String(s || '').trim(); return _impNum(
 function _aurixAcctKey(s) { return String(s == null ? '' : s).trim().replace(/\s+/g, ' ').slice(0, 60); }
 function _aurixAcctBalances(asset) {
   const m = new Map(), add = (k, v) => m.set(k, +((m.get(k) || 0) + v).toFixed(8));
-  const outs = [];
+  const ev = [];
   (asset && Array.isArray(asset.transactions) ? asset.transactions : []).forEach(tx => {
     if (!tx) return;
-    const k = _aurixAcctKey(tx.acct), q = Number(tx.qty) || 0;
-    if (tx.type === 'buy') add(k, q); else if (tx.type === 'sell') add(k, -q);
+    const k = _aurixAcctKey(tx.acct), q = Number(tx.qty) || 0, ts = Number(tx.ts) || 0;
+    if (tx.type === 'buy') ev.push({ ts, o: 0, k, v: q }); else if (tx.type === 'sell') ev.push({ ts, o: 0, k, v: -q });
     // Un traspaso apuntado en este lote: sale de su cuenta de origen (`from`; si no la lleva, la del lote).
-    (Array.isArray(tx.acctOut) ? tx.acctOut : []).forEach(o => { if (o && Number(o.qty) > 0) outs.push({ from: o.from != null ? _aurixAcctKey(o.from) : k, to: _aurixAcctKey(o.to), qty: Number(o.qty), ts: Number(o.ts) || 0 }); });
+    (Array.isArray(tx.acctOut) ? tx.acctOut : []).forEach(o => { if (o && Number(o.qty) > 0) ev.push({ ts: Number(o.ts) || 0, o: 1, from: o.from != null ? _aurixAcctKey(o.from) : k, to: _aurixAcctKey(o.to), qty: Number(o.qty) }); });
   });
-  // Cada traspaso cuenta lo que su origen TIENE cuando se aplica (en orden de fecha, para los encadenados), nunca más:
-  // editar o borrar un lote de esa cuenta no la deja en negativo, y el traspaso registrado no se toca (si el lote
-  // vuelve a su cantidad, el traspaso vuelve entero, y la huella de la importación no cambia).
-  outs.sort((a, b) => a.ts - b.ts).forEach(o => { const v = Math.min(o.qty, Math.max(0, m.get(o.from) || 0)); if (v > 0) { add(o.from, -v); add(o.to, v); } });
+  // EN ORDEN DE FECHA (a igual instante, los lotes antes que los traspasos): cada traspaso cuenta lo que su origen
+  // TENÍA en ese momento, nunca más. Editar o borrar un lote de esa cuenta no la deja en negativo; lo que la cuenta
+  // compre DESPUÉS se queda en ella (no aparece en el destino de un traspaso anterior); y el traspaso registrado no
+  // se toca (si el lote vuelve a su cantidad, vuelve entero, y la huella de la importación no cambia).
+  ev.sort((a, b) => (a.ts - b.ts) || (a.o - b.o)).forEach(e => {
+    if (!e.o) { add(e.k, e.v); return; }
+    const v = Math.min(e.qty, Math.max(0, m.get(e.from) || 0)); if (v > 0) { add(e.from, -v); add(e.to, v); }
+  });
   return m;
 }
 // Un traspaso se apunta en un lote de la posición. Si ese lote se borra a mano, el traspaso pasa a otro lote de compra
