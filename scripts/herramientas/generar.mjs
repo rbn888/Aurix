@@ -496,7 +496,7 @@ for (const p of catalogo) {
     // Org. 10 · imagen real (no fondo CSS): si no carga, la tarjeta pasa a una columna en vez de dejar un marco vacío.
     '<figure class="cta-img"><img src="/assets/hero-dashboard-v3-full-es.jpg" srcset="/assets/hero-dashboard-v3-full-es.jpg 1x, /assets/hero-dashboard-v3-full-es-2x.jpg 2x" width="1248" height="406" alt="Panel de Aurix con un patrimonio de ejemplo" loading="lazy" decoding="async"><figcaption>Datos de ejemplo</figcaption></figure></section>';
   const siguiente = p.calculadoraId && porId.get(p.calculadoraId);
-  if (p.calculadoraId && !siguiente?.calcular) throw Error('Calculadora sin resolver: '+p.slug);
+  if (p.calculadoraId && !(siguiente?.calcular || siguiente?.interactiva)) throw Error('Calculadora sin resolver: '+p.slug);
   const titularMetodo = (p.calcular||p.tablaFilas)?'Cómo se calcula':p.interactiva?'Cómo funciona':p.descarga?'Cómo funciona la plantilla':'Cómo interpretarlo';
   const util = !!(p.calcular || p.descarga || p.interactiva || p.tablaFilas);
   const ctx = CONTEXTO[p.slug] && porId.get(CONTEXTO[p.slug][0]);

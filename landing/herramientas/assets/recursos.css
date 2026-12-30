@@ -379,3 +379,40 @@ input[type=number]::-webkit-outer-spin-button, input[type=number]::-webkit-inner
 .find-estado [role="status"] { margin-top:0; }
 .find-quitar { font:inherit; font-size:.9rem; color:var(--blue); background:none; border:0; padding:.35rem 0; text-decoration:underline; cursor:pointer; min-height:44px; }
 .find-quitar[hidden] { display:none; }
+
+/* A22 · simulador de interés compuesto: datos y resultado como el resto; gráfico, tablas y comparación a lo ancho */
+.calc.sim { grid-template-areas:"head head" "datos salida" "extras extras"; }
+.sim-extras { grid-area:extras; min-width:0; }
+.sim-extras[hidden] { display:none; }
+.sim-modo { grid-column:1 / -1; }
+.sim-nota { grid-column:1 / -1; margin:-.4rem 0 0; }
+.sim-fig { margin:.4rem 0 0; }
+.sim-barras { display:block; width:100%; height:9rem; }
+.sim-aportado { fill:#3d5a7a; } .sim-interes { fill:var(--blue); }
+.sim-ley { display:inline-block; width:.8rem; height:.8rem; border-radius:.15rem; vertical-align:-.05rem; margin:0 .25rem 0 .1rem; }
+.sim-ley-a { background:#3d5a7a; } .sim-ley-i { background:var(--blue); margin-left:.6rem; }
+.sim-anual { margin-top:1rem; } .sim-anual > summary { font-weight:650; }
+.sim-sup { margin-top:.9rem; }
+.sim-extras td { font-variant-numeric:tabular-nums; }
+@media (min-width:46.01rem) { [data-anual] td:nth-child(n+2), [data-tabla-mensual] td:nth-child(n+2) { white-space:nowrap; } }
+.sim-cmp { margin-top:1rem; } .sim-cmp h3 { margin:0; font-size:1rem; }
+.sim-cmp td.sim-cambia { color:var(--blue); font-weight:600; }
+[data-mensual] [data-tabla-mensual] { max-height:24rem; overflow:auto; }
+@media (max-width:44rem) { .calc.sim { grid-template-areas:"head" "datos" "paso" "veredicto" "res" "extras"; } }
+/* Hasta 46rem (también zoom al 200 %), cada año o mes es una tarjeta: sin desplazamiento lateral */
+@media (max-width:46rem) {
+  [data-anual] thead, [data-tabla-mensual] thead { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); }
+  [data-anual] :is(table, tbody, tr, td), [data-tabla-mensual] :is(table, tbody, tr, td) { display:block; }
+  [data-anual] tr, [data-tabla-mensual] tr { border:1px solid var(--line); border-radius:.7rem; padding:.3rem .8rem; margin-top:.5rem; }
+  [data-anual] td, [data-tabla-mensual] td { display:flex; justify-content:space-between; gap:.8rem; border:0; padding:.25rem 0; }
+  [data-anual] td::before, [data-tabla-mensual] td::before { content:attr(data-label); color:#c8d6e6; font-size:.8rem; font-weight:600; }
+  [data-anual] td:first-child::before { content:'Año'; } [data-tabla-mensual] td:first-child::before { content:'Mes'; }
+  [data-anual] td:first-child, [data-tabla-mensual] td:first-child { font-weight:700; border-bottom:1px solid var(--line); padding-bottom:.4rem; }
+  .sim-cmp td, .sim-cmp th { white-space:normal; overflow-wrap:anywhere; }
+}
+@media print {
+  .sim .actions, .sim-modo select { display:none !important; }
+  .sim-barras { display:none; }
+  [data-mensual] [data-tabla-mensual] { max-height:none; overflow:visible; }
+  .sim-anual > div { display:block !important; }
+}
