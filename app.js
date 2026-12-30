@@ -16115,9 +16115,10 @@ async function _aurixCapitalFlowsPull() {
       if (!cur) { local.push(remote); byId.set(remote.id, remote); changed++; }
       else if ((Number(remote.revision) || 1) > (Number(cur.revision) || 1)) {
         Object.assign(cur, remote);
-        // Una revisión MAYOR sin lápida en el servidor es una restauración (p. ej. la reversión de un saneo): la lápida
-        // local también se quita. Sin esto, `Object.assign` no la borraba y el móvil se quedaba con el flujo retirado.
-        if (!r.deleted_at && cur.deletedAt != null) delete cur.deletedAt;
+        // Una revisión MAYOR sin lápida y con la marca explícita de la reversión de un saneo (`retime_reason =
+        // 'dup_saneo_revertido'`) es una restauración: la lápida local también se quita. Sin la marca no se toca, para
+        // no perder un borrado del usuario que aún no ha subido. (`Object.assign` nunca borraba la lápida local.)
+        if (!r.deleted_at && cur.deletedAt != null && r.retime_reason === 'dup_saneo_revertido') delete cur.deletedAt;
         changed++;
       }
     }
@@ -16125,7 +16126,10 @@ async function _aurixCapitalFlowsPull() {
     // Empujar lo que sólo existe aquí (dispositivo que operó sin red, o backfill).
     const remoteIds = new Set(data.map(r => String(r.flow_id)));
     const onlyLocal = local.filter(f => !remoteIds.has(String(f.id)));
-    if (onlyLocal.length) { try { await _aurixCapitalFlowsPush(onlyLocal); } catch (_) {} }
+    // Y lo que aquí es MÁS NUEVO que en el servidor (una edición o una lápida cuyo envío falló): se reenvía.
+    const remoteRev = new Map(data.map(r => [String(r.flow_id), Number(r.revision) || 1]));
+    const newer = local.filter(f => remoteRev.has(String(f.id)) && (Number(f.revision) || 1) > remoteRev.get(String(f.id)));
+    if (onlyLocal.length || newer.length) { try { await _aurixCapitalFlowsPush(onlyLocal.concat(newer)); } catch (_) {} }
     return true;
   } catch (_) { _aurixCapitalFlowsIncomplete = true; return false; }
 }

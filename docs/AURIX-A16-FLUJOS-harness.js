@@ -105,8 +105,14 @@ const sum = l => +l.reduce((s, f) => s + f[1], 0).toFixed(2);
     const ver = async (rows, local) => sum(await consumed(tab(rows, pos([buy(T)]), local)));
     ok('SA1 · tras el saneo, móvil nuevo: 1.000', await ver([user, tomb]) === 1000);
     ok('SA2 · tras el saneo, móvil que YA había adoptado la gemela: 1.000 (la lápida llega por revisión)', await ver([user, tomb], adop) === 1000);
-    ok('SA3 · reversión B (revision 3, sin lápida) en un móvil que ya bajó la lápida: vuelve a 2.087', await ver([user, Object.assign({}, gem, { revision: 3 })], conLapida) === 2087);
-    ok('SA4 · reversión B en un móvil nuevo: 2.087', await ver([user, Object.assign({}, gem, { revision: 3 })]) === 2087);
+    const revB = Object.assign({}, gem, { revision: 3, retime_reason: 'dup_saneo_revertido' });
+    ok('SA3 · reversión (revision 3, sin lápida, con la marca dup_saneo_revertido) en un móvil que ya bajó la lápida: vuelve a 2.087', await ver([user, revB], conLapida) === 2087);
+    ok('SA4 · reversión en un móvil nuevo: 2.087', await ver([user, revB]) === 2087);
+    ok('SA7 · una revisión remota mayor SIN la marca no quita una lápida local (p. ej. un borrado del usuario sin subir): 1.000', await ver([user, Object.assign({}, gem, { revision: 3 })], conLapida) === 1000);
+    { const t8 = tab([user, Object.assign({}, gem, { revision: 1 })], pos([buy(T)]), [adop[0], Object.assign({}, adop[1], { deletedAt: T + 9 * D, revision: 2 })]);
+      await t8.R('_aurixCapitalFlowsPull()');
+      const pushed = JSON.parse(t8.R('JSON.stringify(PUSHED.map(f => [f.id, f.revision, !!f.deletedAt]))'));
+      ok('SA8 · una lápida local más nueva que el servidor (envío fallido) se REENVÍA en el pull', pushed.some(x => x[0] === gem.flow_id && x[1] === 2 && x[2]), JSON.stringify(pushed)); }
     ok('SA5 · reversión A (exacta en el servidor, revisión 1) en un móvil que ya bajó la lápida: no le llega (declarado)', await ver([user, gem], conLapida) === 1000);
     ok('SA6 · una lápida local más NUEVA que el servidor no se pierde (revisión local mayor)', await ver([user, Object.assign({}, gem, { revision: 2 })], [adop[0], Object.assign({}, adop[1], { deletedAt: T + 9 * D, revision: 3 })]) === 1000); }
 
