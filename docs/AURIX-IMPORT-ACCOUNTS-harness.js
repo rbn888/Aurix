@@ -243,8 +243,9 @@ function caso(nombre, esperado, T, extra) {
   { const T = tab(); await imp(T, '12.50', 'A'); await impOps(T, 'Compra,ETF-1,Fondo ficticio,1,100,EUR,2026-12-29', 'A', 'sumar');
     caso('P2 · …y elegida «sumar estas operaciones»: 13,5', 13.5, T, { ok: JSON.stringify(balances(T)) === '[["A",13.5]]', why: JSON.stringify(balances(T)) }); }
   { const T = tab(); const O = q => 'Compra,ETF-1,Fondo ficticio,10,100,EUR,2026-10-01\nCompra,ETF-1,Fondo ficticio,' + q + ',100,EUR,2026-11-01';
-    await impOps(T, O('2.5'), 'A'); const i = await impOps(T, O('3.5'), 'A', 'saldo');
-    caso('P4 · reimportar el HISTORIAL de A: se puede elegir «historial completo» y queda en 13,5 (antes sólo sumar ⇒ 26)', 13.5, T, { ok: (i.modes || []).includes('saldo') && i.mode === null && JSON.stringify(balances(T)) === '[["A",13.5]]', why: JSON.stringify({ i, bal: balances(T) }) }); }
+    await impOps(T, O('2.5'), 'A'); const i = await impOps(T, O('3.5'), 'A');
+    caso('P4 · un historial que CAMBIA una operación antigua (2,5 → 3,5) no se aplica a medias: «historial completo» no se ofrece y no se escribe nada', 12.5, T,
+      { ok: !i.modes.includes('saldo') && i.hist && !i.hist.exact && i.mode === null && !i.on && JSON.stringify(balances(T)) === '[["A",12.5]]', why: JSON.stringify({ i, bal: balances(T) }) }); }
   { const T = tab(); await T.load('one.csv', H + 'Fondo Mundial Acc (ficticio);IE00FICT0001;12,5'); T.run('_aurixImp.acct = "A"; _impApplyAcct(_aurixImp)'); T.commit();
     await new Promise(r => setTimeout(r, 5));
     // El nombre en una fila y el ISIN en otra: las dos acaban en el MISMO fondo.
@@ -329,18 +330,16 @@ function caso(nombre, esperado, T, extra) {
     caso('D0c · el historial REORDENADO con una compra nueva: sólo entra la nueva (1 a 200), nada se duplica', 13.5, T, { ok: i.hist.exact && i.hist.ops.length === 1 && Math.abs(r.cost - 1250) < 1e-6, why: JSON.stringify({ i, r }) }); }
   { const T = tab(); await impOps(T, B5, 'A');
     const i = await impOps(T, 'Compra,ETF-1,Fondo ficticio,10.5,80,EUR,2026-10-01\nCompra,ETF-1,Fondo ficticio,2.5,100,EUR,2026-11-01\nCompra,ETF-1,Fondo ficticio,1,200,EUR,2026-12-01', 'A');
-    const def = { mode: i.mode, on: i.on };
-    const T2 = tab(); await impOps(T2, B5, 'A');
-    const j = await impOps(T2, 'Compra,ETF-1,Fondo ficticio,10.5,80,EUR,2026-10-01\nCompra,ETF-1,Fondo ficticio,2.5,100,EUR,2026-11-01\nCompra,ETF-1,Fondo ficticio,1,200,EUR,2026-12-01', 'A', 'saldo'); const r = st(T2);
-    const tx = JSON.parse(T2.run('JSON.stringify(assets[0].transactions.slice(-1)[0])'));
-    caso('QC · se corrige una operación ANTIGUA (10 → 10,5 a 80) y entra 1 a 200: no es exacto, se dice «aproximado» (y con aviso), no entra solo, y el coste es el real (1.290)', 14, T2,
-      { ok: def.mode === null && !def.on && j.hist && !j.hist.exact && /coste aproximado/.test(j.text) && tx.approx === true && Math.abs(r.cost - 1290) < 1e-6, why: JSON.stringify({ def, j, r, tx }) }); }
+    const r = st(T);
+    caso('QC · se corrige una operación ANTIGUA (10 → 10,5 a 80): no hay regla exacta ⇒ no se ofrece ni se escribe (un coste aproximado entraría como exacto en todas partes)', 12.5, T,
+      { ok: !i.modes.includes('saldo') && !i.on && Math.abs(r.cost - 1050) < 1e-6, why: JSON.stringify({ i, r }) }); }
   { const T = tab(); await impOps(T, B5, 'A'); await new Promise(r => setTimeout(r, 5));
     await T.load('ops.csv', HO + 'Compra,ETF-1,Fondo ficticio,10.5,80,EUR,2026-10-01\nCompra,ETF-1,Fondo ficticio,2.5,100,EUR,2026-11-01');
-    T.run('_aurixImp.acct = "A"; _impApplyAcct(_aurixImp); _aurixImp.items[0].mode = "saldo"; _impRenderReview()');
-    const h = T.html(), aviso = /imp-note is-warn">Coste aproximado: el archivo cambia operaciones antiguas\./.test(h);
-    T.run('_aurixImp.items[0].mode = null; _impRenderReview()'); const sin = !/Coste aproximado/.test(T.html());
-    ok('C', 'QC · en la revisión, elegido el modo aproximado, sale el aviso con el estilo de aviso de la pantalla (y no antes de elegirlo)', aviso && sin, JSON.stringify({ aviso, sin })); }
+    T.run('_aurixImp.acct = "A"; _impApplyAcct(_aurixImp); _impRenderReview()');
+    const aviso = /imp-note is-warn">Este historial no coincide con lo que Aurix ya tiene de «A»[^<]*importa un archivo de saldos\./.test(T.html());
+    await new Promise(r => setTimeout(r, 5)); await T.load('ops.csv', HO + B5 + '\nCompra,ETF-1,Fondo ficticio,1,200,EUR,2026-12-01');
+    T.run('_aurixImp.acct = "A"; _impApplyAcct(_aurixImp); _impRenderReview()'); const sin = !/no coincide con lo que Aurix/.test(T.html());
+    ok('C', 'QC · en la revisión, un historial sin regla exacta lo DICE con el estilo de aviso (y qué hacer); uno exacto, no', aviso && sin, JSON.stringify({ aviso, sin })); }
   { const T = tab(); await impOps(T, B5, 'A'); await impOps(T, B5 + '\nCompra,ETF-1,Fondo ficticio,1,200,EUR,2026-12-01', 'A', 'saldo');
     const d = JSON.parse(T.run('JSON.stringify(assets[0].transactions.slice(-1)[0].execDate)'));
     ok('C', 'la compra nueva del historial lleva la fecha de SU fila (2026-12-01), no la de la primera compra', d === '2026-12-01', JSON.stringify(d)); }
@@ -348,11 +347,34 @@ function caso(nombre, esperado, T, extra) {
     const i = await impOps(T, B5 + '\nCompra,ETF-1,Fondo ficticio,1,200,EUR,2026-12-01\nCompra,ETF-1,Fondo ficticio,1,210,EUR,2026-12-20', 'A', 'saldo'); const r = st(T);
     caso('«sumar estas operaciones» AMPLÍA el registro: el historial entero después sólo trae como nueva la de 210', 14.5, T, { ok: i.hist.exact && i.hist.ops.length === 1 && Math.abs(r.cost - 1460) < 1e-6, why: JSON.stringify({ i, r }) }); }
   { const T = tab(); await imp(T, '12.50', 'A'); await imp(T, '7.75', 'B'); await imp(T, '20.25', 'B', 'traspaso');
-    // Editar (formulario completo) el lote de A de 12,5 a 10, como el manejador de edición: Object.assign + recortar traspasos.
-    T.run(`{ const a = assets[0], k = a.transactions.findIndex(x => x.acct === "A"); const e = Object.assign({}, a.transactions[k], { qty: 10 }); a.transactions[k] = e; _aurixAcctOutRefit(a, e); syncQtyFromTransactions(a); syncCostBasisFromTransactions(a); save(); }`);
+    // Editar el lote de A de 12,5 a 10 (como el manejador de edición, con el sello que pone la edición viva de precio) y ajustar.
+    T.run(`{ const a = assets[0], k = a.transactions.findIndex(x => x.acct === "A"); const e = Object.assign({}, a.transactions[k], { qty: 10, editedAt: _aurixImpStamp(a.transactions[k]) }); a.transactions[k] = e; _aurixAcctOutRefit(a); syncQtyFromTransactions(a); syncCostBasisFromTransactions(a); save(); }`);
     const bal = balances(T); const i = await imp(T, '20.25', 'B');
     ok('C', 'editar a 10 el lote de A que traspasó 12,5 a B: el traspaso se recorta a 10 (A no queda en −2,5) y Σ saldos = cantidad',
       JSON.stringify(bal) === '[["B",17.75]]' && units(T) === 20.25, JSON.stringify({ bal, i, u: units(T) })); }
+  console.log('Auditoría de Marketing, 6.ª pasada (31-12): tamaño del registro, aproximado, adopt, traspasos por saldo de cuenta');
+  { const T = tab(); const row = (k, q, p, dd) => `Compra,ETF-1,Fondo ficticio,${q},${p},EUR,${dd}`;
+    // 300 operaciones distintas (cada una su día): filas idénticas saldrían avisadas, como manda A16.
+    const day = k => new Date(Date.UTC(2025, 0, 1) + k * 864e5).toISOString().slice(0, 10);
+    const hist = []; for (let k = 0; k < 300; k++) hist.push(row(k, 1, 100 + (k % 7), day(k)));
+    await impOps(T, hist.join('\n'), 'A'); const s0 = T.run('JSON.stringify(SERVER)').length; let sizes = [];
+    for (let m = 1; m <= 12; m++) { for (let k = 0; k < 5; k++) hist.push(row(0, 1, 120 + m, `2026-${String(m).padStart(2, '0')}-${String(1 + k).padStart(2, '0')}`)); await impOps(T, hist.join('\n'), 'A', 'saldo'); sizes.push(T.run('JSON.stringify(SERVER)').length); }
+    const grow = (sizes[11] - sizes[0]) / 11, r = st(T);
+    ok('C', `tamaño: 300 operaciones + 5 nuevas al mes durante 12 meses ⇒ cada operación se guarda UNA vez (fila del servidor ${Math.round(sizes[11] / 1024)} KB, ${Math.round(grow)} B por mes; tope 40 KB y 4 KB/mes) y el saldo es 360`,
+      sizes[11] < 40 * 1024 && grow < 4096 && r.q === 360, JSON.stringify({ s0, sizes, q: r.q })); }
+  { const T = tab(); await impOps(T, B5, null);
+    const i = await impOps(T, 'Compra,ETF-1,Fondo ficticio,10.5,80,EUR,2026-10-01\nCompra,ETF-1,Fondo ficticio,2.5,100,EUR,2026-11-01', 'A');
+    caso('adopt · un historial que no casa con lo que había SIN cuenta: no se ofrece atribuirlo (ni se aproxima) y no se toca nada', 12.5, T,
+      { ok: !i.modes.includes('adopt') && JSON.stringify(balances(T)) === '[["",12.5]]', why: JSON.stringify({ i, bal: balances(T) }) }); }
+  { const T = tab(); await impOps(T, B5, null);
+    const i = await impOps(T, B5 + '\nCompra,ETF-1,Fondo ficticio,1,200,EUR,2026-12-01', 'A', 'adopt'); const r = st(T);
+    caso('adopt · el historial EXACTO de lo que había sin cuenta: se atribuye a A y entra sólo la nueva (1 a 200)', 13.5, T,
+      { ok: i.modes.includes('adopt') && JSON.stringify(balances(T)) === '[["A",13.5]]' && Math.abs(r.cost - 1250) < 1e-6, why: JSON.stringify({ i, bal: balances(T), r }) }); }
+  { const T = tab(); await imp(T, '5', 'A'); await imp(T, '10', 'A'); await imp(T, '8', 'B', 'traspaso');
+    // El traspaso A→B (8) va en el lote más reciente de A (L2). Se edita el HERMANO L1 de 5 a 2.
+    T.run(`{ const a = assets[0], k = a.transactions.findIndex(x => x.acct === "A"); const e = Object.assign({}, a.transactions[k], { qty: 2, editedAt: _aurixImpStamp(a.transactions[k]) }); a.transactions[k] = e; _aurixAcctOutRefit(a); syncQtyFromTransactions(a); syncCostBasisFromTransactions(a); save(); }`);
+    const bal = balances(T);
+    ok('C', 'editar un lote HERMANO del que lleva el traspaso (L1 5 → 2): A no queda en −3; el traspaso se ajusta por saldo de cuenta (A 0, B 7)', JSON.stringify(bal) === '[["B",7]]' && units(T) === 7, JSON.stringify({ bal, u: units(T) })); }
   console.log('\n' + pass + ' passed, ' + fail + ' failed');
   if (fail) process.exitCode = 1;
 })().catch(e => { console.error(e); process.exit(2); });
