@@ -6,7 +6,7 @@
 .ori summary::-webkit-details-marker { display:none; }
 
 /* Entrada (variante A) y «Ver las seis» (variante B) */
-.ori-entrada > summary, .ori-todas > summary { display:flex; align-items:center; gap:.7rem; min-height:2.9rem; padding:.55rem 1rem; border:1px solid #2c4a73; border-radius:.75rem; background:#0c1626; }
+.ori-entrada > summary, .ori-todas > summary { display:flex; align-items:center; gap:.7rem; min-height:2.9rem; padding:.55rem 1rem; border:1px solid #4a74a8; border-radius:.75rem; background:#0c1626; }
 .ori-entrada > summary::after, .ori-todas > summary::after { content:"+"; margin-left:auto; font-weight:700; color:var(--blue); }
 .ori-entrada[open] > summary::after, .ori-todas[open] > summary::after { content:"−"; }
 .ori-entrada > summary:hover, .ori-todas > summary:hover { border-color:#84b1db; }
