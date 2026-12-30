@@ -35521,3 +35521,16 @@ body.aurix-skeleton #totalValue.skeleton::after { display: none; }   /* una sola
 /* v957 · frame antiguo restaurado: la curva un punto más tenue hasta que llega el dato nuevo (mismo tratamiento
    que los minigráficos de Mercado). Sin animación: el cambio al dato fresco es el repintado normal. */
 .wsc-stale .wsc-line, .wsc-stale .wsc-area, .wsc-stale path[class*="line"] { opacity: .72; }
+
+/* v957 · ENCABEZADO DEL GRÁFICO PATRIMONIAL, CLARO Y PREMIUM (Rubén 30-12: «que se vean bien claros, nivel
+   fintech»). El título y la etiqueta «Rentabilidad 24 h» estaban en grises apagados (0,86 / #b0b4bd) y la cifra
+   a 15 px: el bloque se leía lóbrego. Ahora el título y la etiqueta van casi en blanco y con algo más de peso, y la
+   cifra gana tamaño; el «desde» y la antigüedad siguen en gris para no competir con la cifra. Sólo este bloque. */
+.hero-right .chart-title.card-title,
+.mobile-slide-chart .chart-title.card-title { color: rgba(240, 245, 255, 0.95); font-weight: 650; }
+.hero-right .chart-change .wsc-metric-lab { color: rgba(240, 245, 255, 0.9); font-weight: 550; }
+@media (min-width: 769px) {
+  .hero-right .chart-change { font-size: 17px; letter-spacing: -.015em; }
+  .hero-right .chart-change .wsc-metric-lab { font-size: 15px; letter-spacing: 0; }
+}
+.mobile-slide-chart .perf-unit-block .chart-change .wsc-metric-lab { color: rgba(240, 245, 255, 0.9); font-weight: 550; white-space: nowrap; }
