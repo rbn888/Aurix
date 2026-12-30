@@ -120,10 +120,10 @@ function descripcionMeta(t) {
   return corte.slice(0, corte.lastIndexOf(' ')) + '…';
 }
 
-function pagina({ruta, titulo, resumen, idioma='es', migas, cuerpo, schema='WebPage', script='', seo=titulo, alternas='', ir='hub', tituloSeo=null}) {
+function pagina({ruta, titulo, resumen, idioma='es', migas, cuerpo, schema='WebPage', script='', seo=titulo, alternas='', ir='hub', tituloSeo=null, descripcion=null}) {
   redireccion(ir);
   const url = dominio + ruta;
-  const meta = descripcionMeta(resumen);
+  const meta = descripcion || descripcionMeta(resumen);
   const objetos = [
     {'@type':schema,'@id':url,url,name:titulo,description:meta,inLanguage:idioma},
     {'@type':'BreadcrumbList',itemListElement:migas.map(([nombre,path],i) => ({'@type':'ListItem',position:i+1,name:nombre,item:dominio+path}))}
@@ -195,7 +195,22 @@ const TITULO_CORTO = {
   'retencion-dividendos-persona-natural': 'Retención de dividendos en Colombia: personas naturales',
   'ganancias-renta-financiera-personas-humanas': 'Ganancias y renta financiera en Argentina 2026 | Aurix',
   'presupuesto-con-precalificacion-infonavit-fovissste': 'Presupuesto de vivienda con Infonavit o FOVISSSTE | Aurix',
+  'convertir-tea-a-tem': 'Convertir TEA a TEM en Perú: tasa efectiva mensual | Aurix',   // A22 · antes 38 caracteres
 };
+// A22 · plan orgánico, punto 1: páginas en la primera página de Google (posición 7–10, 14–19 dic) sin clics. Solo cambia
+// lo que se ve en el resultado de búsqueda (descripción y, en una, el título); el texto visible de la página no cambia.
+// Cada frase dice lo que la herramienta pide y devuelve de verdad. Los pilotos A13 (4x1000, depósito a plazo) no están.
+const DESCRIPCION = {
+  'cae-credito-consumo': 'Calcula la CAE y el costo total de tu crédito de consumo con el monto líquido, la cuota y el número de cuotas. Gratis, sin registrarte y con ejemplo.',
+  'tcea-prestamo-cuotas-fijas': 'Calcula la TCEA de tu préstamo con el monto neto que recibes, la cuota de tu cronograma y el número de cuotas. Gratis, sin registrarte y con ejemplo.',
+  'prima-de-servicios-y-cesantias': 'Calcula tu prima de servicios, tus cesantías y sus intereses con tu base mensual y los días trabajados. Gratis, sin registrarte y con ejemplo resuelto.',
+  'uit-y-remuneracion-minima-2026': 'Convierte UIT y RMV a soles con los valores vigentes en diciembre de 2026 (SUNAT y El Peruano). Escribe cuántas unidades y ve el importe al instante.',
+  'convertir-uvr-a-pesos': 'Convierte UVR a pesos y pesos a UVR con el valor de la fecha que indiques (Banco de la República). Útil para créditos de vivienda en UVR. Gratis.',
+  'convertir-tea-a-tem': 'Convierte una TEA en su TEM equivalente para comparar créditos o depósitos en Perú, con la fórmula de tasas equivalentes. Gratis, al instante y con ejemplo.',
+  'cat-credito-cuotas-fijas': 'Estima el CAT de tu crédito con el monto que recibes, el pago mensual y el número de pagos. Referencia: Banco de México. Gratis y sin registrarte.',
+  'coche-segun-sueldo': 'Calcula el precio máximo del coche que puedes permitirte con tu sueldo neto, tus gastos, la entrada y la cuota del préstamo. Gratis y sin registrarte.',
+};
+for (const [k, d] of Object.entries(DESCRIPCION)) if (d.length < 110 || d.length > 160) throw Error('Descripción fuera de 110–160 caracteres: ' + k + ' (' + d.length + ')');
 const dineroPorPais = ['EUR','MXN','COP','CLP','ARS','PEN','USD'];
 // AUR-026 · DOS PILOTOS de captación orgánica (solo estas dos páginas; el resto del catálogo no cambia). Títulos, H1 y
 // descripción a partir de las consultas reales de Search Console (14–19 dic 2026, filtradas por URL). La calculadora sigue
@@ -531,7 +546,7 @@ for (const p of catalogo) {
   const marca = (p.calcular || p.interactiva || p.tablaFilas) ? "document.documentElement.dataset.medir = '" + medirDe(p) + "';\n" : '';
   const script = '<script type="module">\n'+marca+formula+"document.querySelectorAll('[data-cta]').forEach(a => a.addEventListener('click', () => window.va?.('event', { name: 'cta_aurix', data: { recurso: location.pathname, lugar: a.dataset.cta } })));\n</script>";
   const pil = PILOTOS[p.slug] || {};
-  pagina({ruta,titulo:pil.titulo||p.titulo,resumen:pil.resumen||p.resumen,idioma:idiomaDe(p),migas,cuerpo,schema:(p.calcular||p.interactiva||p.tablaFilas)?'WebApplication':'Article',script,ir:p.slug,tituloSeo:pil.tituloSeo||TITULO_CORTO[p.slug]||null});
+  pagina({ruta,titulo:pil.titulo||p.titulo,resumen:pil.resumen||p.resumen,idioma:idiomaDe(p),migas,cuerpo,schema:(p.calcular||p.interactiva||p.tablaFilas)?'WebApplication':'Article',script,ir:p.slug,tituloSeo:pil.tituloSeo||TITULO_CORTO[p.slug]||null,descripcion:pil.resumen?null:DESCRIPCION[p.slug]||null});
 }
 
 // AUR-031 · Intervención 6 · catálogo por TAREA (enlaces HTML, sin JavaScript). Solo se pintan las fichas que existen.
