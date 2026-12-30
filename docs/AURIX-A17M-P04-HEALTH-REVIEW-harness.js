@@ -45,14 +45,16 @@ ok('Panel: cada palabra del vocabulario canónico tiene su nivel (sin posición 
 // nombra la amplitud («Reparto amplio»); sin el dato, nunca «alta».
 ok('REVIEW · banda media con una inversión ≥ 25 % ⇒ «Concentración alta» (como «Concentración elevada» de Salud)',
   !!chip && chip({ label: 'Mejorable', topInvPct: 30 }) === 'Concentración alta');
-ok('REVIEW · banda ≥ 60 con una inversión ≥ 25 % ⇒ «Reparto amplio», nunca «baja» ni «alta»',
-  !!chip && chip({ label: 'Equilibrada', topInvPct: 38 }) === 'Reparto amplio' && chip({ label: 'Sólida', topInvPct: 25 }) === 'Reparto amplio');
+// JUICIO ÚNICO (30-12) · la Salud ya no dice «sin una posición dominante» con una ≥ 25 %: las tres superficies
+// dicen concentración. «Reparto amplio» queda sólo para la banda alta SIN el dato.
+ok('juicio único · banda ≥ 60 con una inversión ≥ 25 % ⇒ «Concentración alta» (como titular y Salud)',
+  !!chip && chip({ label: 'Equilibrada', topInvPct: 38 }) === 'Concentración alta' && chip({ label: 'Sólida', topInvPct: 25 }) === 'Concentración alta');
 ok('REVIEW · sin el dato de la mayor inversión nunca se afirma «alta»',
   !!chip && chip({ label: 'Mejorable' }) === 'Concentración media' && chip({ label: 'Equilibrada' }) === 'Reparto amplio');
 // 3.ª pasada (Marketing) · mismo criterio de umbral que el hecho «X concentra el N %» (peso redondeado a entero)
 // y `null` no es 0.
 ok('Marketing 3.ª · frontera 24,5–25 sin liquidez: 24,7 ⇒ nunca «baja» (el hecho diría «concentra el 25 %»)',
-  !!chip && chip({ label: 'Equilibrada', topInvPct: 24.7 }) === 'Reparto amplio' && chip({ label: 'Equilibrada', topInvPct: 24.5 }) === 'Reparto amplio'
+  !!chip && chip({ label: 'Equilibrada', topInvPct: 24.7 }) === 'Concentración alta' && chip({ label: 'Equilibrada', topInvPct: 24.5 }) === 'Concentración alta'
   && chip({ label: 'Mejorable', topInvPct: 24.6 }) === 'Concentración alta' && chip({ label: 'Equilibrada', topInvPct: 24.4 }) === 'Concentración baja'
   && chip({ label: 'Mejorable', topInvPct: 24.4 }) === 'Concentración media');
 ok('Marketing 3.ª · topInvPct null ⇒ sin el dato: «Reparto amplio» (banda alta) / «Concentración media» (media), nunca «baja»',

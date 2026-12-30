@@ -6492,6 +6492,7 @@ const T = {
     // que ya calcula su modelo. Sin activos, sin cifras, sin tecnicismos.
     intv19_h_read_few:     'Tus inversiones dependen sobre todo de pocas posiciones.',
     intv19_h_read_uneven:  'Tus inversiones aún dependen de algunas posiciones principales.',
+    intv19_h_read_uneven_top: p => `Tus inversiones aún dependen de algunas posiciones principales: la mayor pesa el ${p}\u202f% de lo invertido.`,
     intv19_h_read_spread:  'Tus inversiones están repartidas, sin una posición dominante.',
     intv19_h_read_spread_top: p => `Tus inversiones están repartidas, pero la mayor pesa el ${p}\u202f% de lo invertido.`,
     intv19_h_read_single:  'Todas tus inversiones están en una sola posición.',
@@ -10720,6 +10721,7 @@ const T = {
     intv18_health_measures: 'The score, from 0 to 100, measures how weight is spread across your positions: the higher, the better spread.',
     intv19_h_read_few:     'Your investments rely mostly on a few positions.',
     intv19_h_read_uneven:  'Your investments still lean on a few main positions.',
+    intv19_h_read_uneven_top: p => `Your investments still lean on a few main positions: the largest is ${p}% of what you've invested.`,
     intv19_h_read_spread:  'Your investments are spread, with no dominant position.',
     intv19_h_read_spread_top: p => `Your investments are spread, but the largest is ${p}% of what you've invested.`,
     intv19_h_read_single:  'All your investments are in a single position.',
@@ -78323,7 +78325,11 @@ function _intccHealthReading(score, intel) {
     // posiciones; «Concentración elevada» y «Diversificación limitada» lo repetían dos
     // veces. Queda la de concentración si el modelo la certifica; si no, la de la banda.
     weight_in_few:   { read: 'intv19_h_read_few',    tags: [concentrated ? 'intv19_h_tag_conc' : 'intv19_h_tag_div'] },
-    weight_uneven:   { read: 'intv19_h_read_uneven', tags: [concentrated ? 'intv19_h_tag_conc' : 'intv19_h_tag_improve'] },
+    // Con el juicio único afirmando concentración, la lectura dice de dónde sale (la etiqueta del titular
+    // lleva a Factores, que mide sobre la cartera con liquidez): el peso y su base, «de lo invertido».
+    weight_uneven:   own === true
+      ? { read: 'intv19_h_read_uneven_top', readArg: Math.round(Number(score.topInvPct)), tags: ['intv19_h_tag_conc'] }
+      : { read: 'intv19_h_read_uneven', tags: [concentrated ? 'intv19_h_tag_conc' : 'intv19_h_tag_improve'] },
     // La banda alta admite una posición ≥ 25 % (38 % + cola larga ⇒ anillo 60): entonces NO dice «sin una
     // posición dominante»; dice que está repartida y cuánto pesa la mayor, con la etiqueta de concentración.
     weight_spread:   own === true
@@ -101328,10 +101334,12 @@ function _aurixRepartoChip(h2) {
     // a entero (`snap.topInvestedAsset.pctTotal`, sobre el total) ≥ 25, así que aquí también se redondea (24,7 ⇒
     // 25 ⇒ no «baja»). El peso sobre lo invertido es ≥ que sobre el total: si el hecho dispara, esto también.
     // Y `null` no es 0: sin el dato, nunca «baja» ni «alta».
-    // Juicio único de concentración (`_aurixTopConcentrated`): el mismo que el titular y la Salud.
+    // Juicio único de concentración (`_aurixTopConcentrated`): el mismo que el titular y la Salud. Con él
+    // afirmando concentración, las bandas media y altas dicen «Concentración alta» (la Salud ya no dice «sin
+    // una posición dominante»: las tres superficies, una palabra). Sin el dato, la banda alta nombra la amplitud.
     const conc = _aurixTopConcentrated(h2);
-    if (k === 'stable' && conc === true) return t('rep_v_watch');
-    if ((k === 'balanced' || k === 'solid' || k === 'excellent') && conc !== false) return t('rep_v_broad');
+    if ((k === 'stable' || k === 'balanced' || k === 'solid' || k === 'excellent') && conc === true) return t('rep_v_watch');
+    if ((k === 'balanced' || k === 'solid' || k === 'excellent') && conc === null) return t('rep_v_broad');
     return t('rep_v_' + k);
   }
   return label;
