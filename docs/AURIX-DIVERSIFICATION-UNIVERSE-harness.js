@@ -40,9 +40,15 @@ ok('concOnInvestment compara con el peso sobre lo invertido', /Math\.abs\(conc\.
 ok('un solo predicado de liquidez también en el snapshot', /const _liq = \(typeof _aurixIsLiquidityAsset === 'function'\) \? _aurixIsLiquidityAsset\(a\)/.test(app) && /if \(a && !_liq && v > topInvUsd\)/.test(app));
 ok('pregunta y descubrimientos juzgan con el juicio único sobre lo invertido', (app.match(/_aurixTopConcentrated\(\{ topInvPct: c\.topWeightPctRaw \}\) === true/g) || []).length >= 2);
 ok('textos: «inversiones» y la base «de lo invertido / tu dinero invertido», nunca «posiciones» ni «diversificación efectiva»',
-  /intel_d_apparent:\s+\(pos, eff\) => `Tienes \$\{pos\} inversiones, pero tu dinero invertido/.test(app) && /intv5_eff_desc: \(n, eff\) => `Tienes \$\{n\} inversiones;[^`]*del mismo peso\.`/.test(app)
-  && /intel_d_conc_rising:\s+pct => `Tu mayor inversión ha pasado a pesar el \$\{pct\}\\u202f% de lo invertido/.test(app) && !/intv4_(f|w)_eff:[^\n]*diversificación efectiva/.test(app));
+  /intel_d_apparent:\s+\(n, eff\) => `Tienes \$\{n\} inversiones, pero por su peso es como si tuvieras unas \$\{eff\}\.`/.test(app) && /intv5_eff_desc: \(n, eff\) => `Tienes \$\{n\} inversiones, pero por su peso/.test(app)
+  && /intel_d_conc_rising:\s+pct => `Tu mayor inversión ya pesa el \$\{pct\}\\u202f% de lo invertido: una cuarta parte o más\.`/.test(app) && !/intv4_(f|w)_eff:[^\n]*diversificación efectiva/.test(app));
 
+// Marketing (30-12) · una sola frase de número equivalente: E entero y sin contraste (E ≥ N) no sale.
+{ const c = { Math, Number, String, _intv4T: (k, ...a) => k + '(' + a.join('|') + ')' };
+  vm.createContext(c); vm.runInContext(fnSrc('_aurixEffText') + '\nthis.E = _aurixEffText;', c);
+  ok('número equivalente: 7 inversiones y 2,34 ⇒ «unas 2» (entero)', c.E('intel_d_apparent', { positions: 7, effectiveN: 2.34 }) === 'intel_d_apparent(7|2)');
+  ok('sin contraste no sale: 5 inversiones y 4,6 (≈ 5) ⇒ nada', c.E('intel_d_apparent', { positions: 5, effectiveN: 4.6 }) === '' && c.E('intv4_f_eff', { positions: 1, effectiveN: 1 }) === ''); }
+ok('las cuatro superficies usan el mismo owner', (app.match(/_aurixEffText\('(intv4_f_eff|intv4_w_eff|intel_d_apparent|intv5_eff_desc)'/g) || []).length === 4);
 // Memoria: el cambio de método no se anuncia como cambio en la cartera.
 { const mem = fnSrc('_aurixIntelMemory');
   const c = { Math, Number, Map, Set, Array, Object, _AURIX_AI_AVAIL: { AVAILABLE: 'available' }, _AURIX_INTEL_STALE_MS: 45 * 864e5, _AURIX_INTEL_MEM_MAX_ENTRIES: 50,
@@ -74,7 +80,7 @@ ok('el registro guardado sella el universo', /universeV: \(typeof _AURIX_DIV_UNI
   ok('REVIEW · 2.ª visita con todo valorado: cero cambios anunciados', v2.changeCount === 0, JSON.stringify(v2.changesSinceLastObservation)); }
 ok('REVIEW · Explora dice «de tu cartera» con la cifra sobre toda la cartera (topContributor.pct) y «tu mayor inversión»',
   /_intv4T\('intv15_qc_concentration', name, pct\(c\.topContributor\.pct\)\)/.test(app) && /_intv4T\('intv16_ans_conc_lead', name, _aurixPctLabel\(c\.topContributor\.pct\)\)/.test(app)
-  && /intv16_ans_conc_lead: \(name, pct\) => `\$\{name\} concentra el \$\{pct\} de tu cartera, y es tu mayor inversión\.`/.test(app));
+  && /intv16_ans_conc_lead: \(name, pct\) => `\$\{name\} pesa el \$\{pct\} de toda tu cartera y es tu mayor inversión\.`/.test(app));
 // REVIEW · comportamiento, no recuento: con el respaldo del snapshot (cobertura PARCIAL, cifra sobre el total) los
 // dos descubrimientos que dicen «de lo invertido» NO se publican; con cobertura completa, sí.
 { const src = fnSrc('_aurixIntelDiscoveries');

@@ -916,7 +916,7 @@ group('O · presentación · ejecutada de verdad, en ES y EN');
     + fnSrc('_intv4RangeLabel') + '\n'
     // ÚLTIMO AJUSTE · los dos extremos de la deriva y su fecha: owners REALES.
     + ['_intv4PctPair', '_intv21Fixed', '_intv21Pct', '_aurixPctNum', '_intv4AsOf','_intv4IsCurrent','_intv4AsOfStale','_intv4TopIsLiquidity','_intccIsMonetary', '_intccDateTime'].map(n => fnSrc(n)).join('\n') + '\n'
-    + fnSrc('_intelDiscoveryText') + '\n' + fnSrc('_intelQuestionText') + '\n'
+    + fnSrc('_aurixEffText') + '\n' + fnSrc('_intelDiscoveryText') + '\n' + fnSrc('_intelQuestionText') + '\n'
     + fnSrc('_intv5Reading') + '\n'
     + 'globalThis.READ = _intv5Reading; globalThis.DT = _intelDiscoveryText;'
     + 'globalThis.QT = _intelQuestionText;', sb2);
@@ -1486,7 +1486,7 @@ group('U · superficies finales · Explora, prioridad, Memoria, cambios, descubr
   vm.runInContext(block('const _INTV4_BRIEF_MAX = 3;', '});')
     + '\n' + fnSrc('_aurixIntelRootsOf') + '\n' + fnSrc('_intv4T') + '\n' + fnSrc('_intv4Num')
     + '\nconst _AURIX_INTEL_DISC_MAX = 3;'
-    + '\n' + fnSrc('_intelDiscoveryText') + '\n' + fnSrc('_intv9DiscoveriesHtml')
+    + '\n' + fnSrc('_aurixEffText') + '\n' + fnSrc('_intelDiscoveryText') + '\n' + fnSrc('_intv9DiscoveriesHtml')
     + '\n' + fnSrc('_intv4MemoryDeclared') + '\n' + fnSrc('_intccEsc')
     + '\nglobalThis.DISC = _intv9DiscoveriesHtml; globalThis.DECL = _intv4MemoryDeclared;'
     + '\nglobalThis.ROOTS = _aurixIntelRootsOf; globalThis.BRIEF_MAX = _INTV4_BRIEF_MAX;'

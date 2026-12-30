@@ -75,7 +75,7 @@ ok('Marketing (punto 7) · «Concentración muy alta / alta / media / baja / muy
 
 // Cierre 17M · ninguna forma del Panel juzga («mejorable», «equilibrado», «sólido», «excelente»): todas dicen nivel.
 ok('cierre · el chip explica el dato que lo determina, nombrando su universo (sin liquidez), en título y lector',
-  /function _aurixRepartoWhy\(h2\)/.test(app) && /t\('rep_why_eff'\)\(n, _intv4Num\(e, 1\)\)/.test(app) && /t\('rep_why_one'\)/.test(app)
+  /function _aurixRepartoWhy\(h2\)/.test(app) && /t\('rep_why_eff'\)\(n, String\(Math\.round\(e\)\)\)/.test(app) && /t\('rep_why_one'\)/.test(app)
   && /rep_why_eff:\s+\(n, e\) => `Sin contar la liquidez/.test(app) && /rep_why_one:\s+'Sin contar la liquidez/.test(app)
   && /msgEl\.title = why \? state \+ ' · ' \+ why : state;/.test(app) && /id="aurixSignalWhy"/.test(require('fs').readFileSync(require('path').join(root, 'index.html'), 'utf8')));
 ok('REVIEW · el «por qué» se vacía al empezar cada pintado (no arrastra el de otra cuenta o estado)',

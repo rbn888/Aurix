@@ -123,7 +123,7 @@ function makeCtx(lang) {
    '_intv15StableRows','_intv15MemoryIsStable','_intv15ExploreLabel',
    '_intv16EvidenceDays','_intv16StabilityByRoot','_intv17Evolution','_intv19Evolution','_intv17EvId','_intv17HoyEvents','_intv17IsHoyEvent','_intv16StableDays','_intv16EvDates','_intv16StableWindow',
    '_intv4MemoryEvents','_intv4MemoryDeclared','_intv4MemoryDiversify','_intv4MemoryRows',
-   '_intv4MemoryHtml','_intv4WowText','_intv4AsOf','_intv4IsCurrent','_intv4AsOfStale','_intv4TopIsLiquidity','_intv4When','_intv4Tone','_intccDateTime','_intccDate','_intccDateLong','_intv4DiscoveryHtml','_aurixIntelQuestions',
+   '_intv4MemoryHtml','_aurixEffText','_intv4WowText','_intv4AsOf','_intv4IsCurrent','_intv4AsOfStale','_intv4TopIsLiquidity','_intv4When','_intv4Tone','_intccDateTime','_intccDate','_intccDateLong','_intv4DiscoveryHtml','_aurixIntelQuestions',
    '_intv4PctPair','_intv21Fixed','_intv21Pct','_intv4WindowLabel','_intv4RangeLabel','_aurixFactPeriodNamedAs','_aurixFactPeriodDegraded',
    '_intccIsMonetary','_intccPctLabel','_intv5DriversHtml','_intv5MattersHtml','_intv5Chips',
    '_intccScoreRingHtml','_intccHealthDialHtml','_aurixIntelReadOwned','_aurixIntelWriteOwned','_aurixIntelStore',
@@ -694,7 +694,8 @@ console.log('\n§9 · Explora: preguntas con el contexto de la cuenta:');
   // §3 — el enunciado promete SÓLO lo que la respuesta puede dar: qué IMPLICA el
   // peso, no qué lo causó (eso sería una atribución que Aurix no certifica).
   ok('9.1 concentración: la pregunta nombra la posición, su peso REAL y pregunta por su implicación',
-    L('q_concentration', INTEL({})) === 'Microsoft pesa el 31\u202f% de mi cartera: ¿qué implica esa concentración?'
+    // RE-DECIDIDO (30-12, Marketing): la cifra es sobre TODA la cartera y lo dice.
+    L('q_concentration', INTEL({})) === 'Microsoft pesa el 31\u202f% de toda mi cartera: ¿qué implica esa concentración?'
     && !/causando|qué lo provoca/i.test(L('q_concentration', INTEL({}))),
     L('q_concentration', INTEL({})));
   ok('9.2 …y sin NOMBRE certificado cae al rótulo genérico, nunca a un hueco',
@@ -751,7 +752,7 @@ console.log('\n§9 · Explora: preguntas con el contexto de la cuenta:');
   ok('9.14 las variantes contextuales existen en EN con las MISMAS cifras',
     (() => { const en = ['q_concentration', 'q_diversification', 'q_liquidity', 'q_what_changed']
         .map(id => L(id, INTEL({}), CORE(40 * DAY), 'en'));
-      return en[0] === 'Microsoft is 31% of my portfolio: what does that concentration mean?'
+      return en[0] === 'Microsoft is 31% of my whole portfolio: what does that concentration mean?'
         && en[1] === 'How much of my wealth depends on my three largest positions?'
         && /7\s?% of my wealth in cash/.test(en[2])
         && /last 40 days/.test(en[3]); })(),
@@ -870,7 +871,7 @@ console.log('\n§3 · Explora: cada par pregunta/respuesta es una unidad:');
   // ── CONCENTRACIÓN ────────────────────────────────────────────────────────
   const conc = ANS('q_concentration');
   ok('3.10 concentración: nombra la posición, su peso y qué IMPLICA, sin atribuir resultado',
-    /Microsoft concentra el 31\s?% de tu cartera/.test(conc)
+    /Microsoft pesa el 31\s?% de toda tu cartera y es tu mayor inversión/.test(conc)   // RE-DECIDIDO (30-12): base declarada
     && /Es una lectura de exposición/.test(conc)
     && !/explic|atribu/i.test(conc),
     (conc.match(/<p>([^<]*)</) || [, '?'])[1]);
@@ -944,7 +945,7 @@ console.log('\n§3 · Explora: cada par pregunta/respuesta es una unidad:');
         && !/remaining 96\s?%|move with the market/.test(l)
         && /Your 3 largest positions are Microsoft, Bitcoin and Apple/.test(t)
         && /together they hold 77\s?%/.test(t)
-        && /Microsoft holds 31\s?% of your portfolio/.test(c2)
+        && /Microsoft is 31\s?% of your whole portfolio/.test(c2)   // RE-DECIDIDO (30-12): base declarada
         && !/explained|attribut/i.test(t + c2); })(),
     JSON.stringify([ANS('q_liquidity', { lang: 'en' }).slice(0, 80),
       ANS('q_diversification', { lang: 'en' }).slice(0, 80)]));

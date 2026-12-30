@@ -6336,13 +6336,14 @@ const T = {
     intel_sub_changed:     n => `${n} ${n === 1 ? 'lectura se ha movido' : 'lecturas se han movido'}. Las tienes detalladas abajo.`,
     intel_sub_history:     'Las conclusiones de evolución aparecerán solas en cuanto haya observaciones suficientes.',
     // Descubrimientos: cada uno nace de una RELACIÓN entre hechos, nunca de una causa inventada.
-    intel_d_apparent:      (pos, eff) => `Tienes ${pos} inversiones, pero tu dinero invertido se reparte como si tuvieras ${eff}.`,
+    // Marketing (30-12): UNA frase para el número equivalente; E entero y sin contraste (E ≥ N) no sale.
+    intel_d_apparent:      (n, eff) => `Tienes ${n} inversiones, pero por su peso es como si tuvieras unas ${eff}.`,
     intel_h_apparent_top3: (n, names, rest) => rest === 1 ? `${names[0]}, ${names[1]} y ${names[2]} pesan más que tu otra inversión.` : `${names[0]}, ${names[1]} y ${names[2]} pesan más que tus otras ${rest} inversiones juntas.`,
     intel_h_apparent:      n => `Tienes ${n} inversiones, pero tu dinero invertido se concentra en unas pocas.`,
     intv6_h_liquidity:     p => `El ${p} de tu cartera está en liquidez.`,
     intv941_h_allcash:     'Toda tu cartera está en liquidez',
     intv872_h_struct:      (n, p) => `${n} reúne el ${p} de tu cartera`,
-    intel_d_conc_rising:   pct => `Tu mayor inversión ha pasado a pesar el ${pct}\u202f% de lo invertido y ha cruzado el umbral de concentración.`,
+    intel_d_conc_rising:   pct => `Tu mayor inversión ya pesa el ${pct}\u202f% de lo invertido: una cuarta parte o más.`,   // Marketing 30-12 («o más»: el umbral incluye el 25 %)
     // A1 — «aportado» afirma INTENCIÓN (dinero nuevo desde fuera) y el ledger
     // sólo certifica MECANISMO: un `deposit` puede ser el registro de efectivo
     // que ya tenías. Se dice lo que se sabe: se registró liquidez.
@@ -7160,7 +7161,7 @@ const T = {
     intv4_gap_position_fx_attribution: 'Aurix no guarda el tipo de cambio del día de la compra, así que no puede separar qué parte del resultado es divisa.',
     intv4_f_top1: (name, pct) => `${name} concentra el ${pct}\u202f% de tu cartera`,
     intv4_f_top3: pct => `Tus tres mayores posiciones suman el ${pct}\u202f%`,
-    intv4_f_eff: (n, eff) => `Tienes ${n} inversiones, pero por cómo está repartido tu dinero invertido equivalen a unas ${eff} del mismo peso`,
+    intv4_f_eff: (n, eff) => `Tienes ${n} inversiones, pero por su peso es como si tuvieras unas ${eff}.`,
     // por qué importa (por raíz causal — una sola vez por historia)
     intv4_why_top_position: 'Cuanto más peso tiene una sola posición, más depende tu patrimonio de lo que le pase a ella.',
     intv4_why_effective_holdings: 'Contar posiciones no mide diversificación: lo que importa es cómo se reparte el peso entre ellas.',
@@ -7171,7 +7172,7 @@ const T = {
     intv4_why_wealth_level: 'El nivel es una afirmación sobre dónde estás, no sobre cómo has llegado.',
     intv4_why_data_coverage: 'Aurix prefiere explicarte un límite antes que darte una cifra que no pueda demostrar.',
     // descubrimientos
-    intv4_w_eff: (n, eff) => `Tienes ${n} inversiones, pero tu dinero invertido se reparte como en unas ${eff}`,
+    intv4_w_eff: (n, eff) => `Tienes ${n} inversiones, pero por su peso es como si tuvieras unas ${eff}.`,
     intv4_w_capital: (amt, pct) => `Tu patrimonio creció, pero no por rendimiento: registraste ${amt} de liquidez y tus inversiones rindieron un ${pct}\u202f%`,
     // Dos hechos INDEPENDIENTES, en dos frases: ningún «mientras» ni «ya» que
     // sugiera causa o alarma. Con la otra ventana certificada en dirección opuesta,
@@ -7197,7 +7198,7 @@ const T = {
     // no puede certificar —qué decisiones o qué mercado llevaron ahí— y la
     // respuesta hablaba de otra cosa. Se pregunta por lo que sí se puede
     // contestar: qué IMPLICA ese peso. El §3 lo pide por su nombre.
-    intv15_qc_concentration: (name, pct) => `${name} pesa el ${pct} de mi cartera: ¿qué implica esa concentración?`,
+    intv15_qc_concentration: (name, pct) => `${name} pesa el ${pct} de toda mi cartera: ¿qué implica esa concentración?`,
     intv15_qc_top3:   () => '¿Cuánto de mi patrimonio depende de mis tres mayores posiciones?',
     intv15_qc_liq_dir:   (pct) => `Mi liquidez es el ${pct}: ¿está aumentando o reduciéndose?`,
     intv15_qc_liq_level: (pct) => `¿Qué significa tener el ${pct} de mi patrimonio en liquidez?`,
@@ -7219,7 +7220,7 @@ const T = {
     intv16_ans_top3_lead: (n, names, pct) => `Tus ${n} mayores posiciones son ${names}, y juntas concentran el ${pct} de tu cartera.`,
     intv16_ans_top3_mean: 'Eso significa que el valor de tu cartera se mueve sobre todo con ellas. Es una afirmación sobre el PESO, no sobre el rendimiento: Aurix no puede repartir tu resultado entre posiciones, así que esto no dice cuánto aportó cada una.',
     // CONCENTRACIÓN. Misma disciplina: qué implica el peso, sin fingir atribución.
-    intv16_ans_conc_lead: (name, pct) => `${name} concentra el ${pct} de tu cartera, y es tu mayor inversión.`,
+    intv16_ans_conc_lead: (name, pct) => `${name} pesa el ${pct} de toda tu cartera y es tu mayor inversión.`,   // N sobre toda la cartera (Factores)
     intv16_ans_conc_mean: 'A ese peso, lo que le pase a esa posición se nota en el conjunto más que cualquier otra cosa que tengas. Es una lectura de exposición: no dice si la decisión es buena ni cuánto riesgo asumes.',
     intv16_list_and: 'y',
     // ── CHECKPOINT E · «¿QUÉ PUEDE SABER AURIX DE MÍ?» ERA DEMASIADO VAGA ──
@@ -7246,7 +7247,7 @@ const T = {
     // ── SPEC INT.05 · el módulo ESTRUCTURA que ocupa el hueco del radar ────────
     intv5_structure_title: 'Estructura',
     intv5_eff_label: 'Diversificación efectiva',
-    intv5_eff_desc: (n, eff) => `Tienes ${n} inversiones; por cómo está repartido tu dinero invertido equivalen a unas ${eff} del mismo peso.`,
+    intv5_eff_desc: (n, eff) => `Tienes ${n} inversiones, pero por su peso es como si tuvieras unas ${eff}.`,
     intv5_structure_pending: 'Aurix necesita poder valorar todas tus posiciones para medir tu diversificación efectiva.',
     // Etiquetas SIN artículo: las de `intv4_cat_*` llevan artículo porque se
     // interpolan en frases ("tu exposición a la cripto"), y como rótulo suelto de
@@ -10606,13 +10607,13 @@ const T = {
     intel_sub_material:    n => `${n} ${n === 1 ? 'reading' : 'readings'} Aurix thinks deserve your attention, right below.`,
     intel_sub_changed:     n => `${n} ${n === 1 ? 'reading has' : 'readings have'} moved. They are detailed below.`,
     intel_sub_history:     'Evolution conclusions will appear on their own once there are enough observations.',
-    intel_d_apparent:      (pos, eff) => `You hold ${pos} investments, but your invested money is spread as if you held ${eff}.`,
+    intel_d_apparent:      (n, eff) => `You hold ${n} investments, but by weight it's as if you had about ${eff}.`,
     intel_h_apparent_top3: (n, names, rest) => rest === 1 ? `${names[0]}, ${names[1]} and ${names[2]} outweigh your other investment.` : `${names[0]}, ${names[1]} and ${names[2]} outweigh your other ${rest} investments combined.`,
     intel_h_apparent:      n => `You hold ${n} investments, but your invested money sits in just a few.`,
     intv6_h_liquidity:     p => `${p} of your portfolio is in cash.`,
     intv941_h_allcash:     'All of your portfolio is in cash',
     intv872_h_struct:      (n, p) => `${n} holds ${p} of your portfolio`,
-    intel_d_conc_rising:   pct => `Your largest investment is now ${pct}% of what you've invested and has crossed the concentration threshold.`,
+    intel_d_conc_rising:   pct => `Your largest investment is now ${pct}% of what you've invested: a quarter or more.`,
     intel_d_capital:       'Your wealth rose on the cash you recorded, not on market return.',
     intel_d_intent:        pct => `You said preserving is your priority, and today one investment is ${pct}% of what you've invested.`,
     intel_d_liq_need:      (win, a, b, asof) => `You said you will need liquidity. Over ${win}, your cash went from ${a} to ${b} of your portfolio${asof}.`,
@@ -11239,7 +11240,7 @@ const T = {
     intv4_gap_position_fx_attribution: 'Aurix does not store the exchange rate on your purchase date, so it cannot separate the currency part of a result.',
     intv4_f_top1: (name, pct) => `${name} holds ${pct}% of your portfolio`,
     intv4_f_top3: pct => `Your three largest positions add up to ${pct}%`,
-    intv4_f_eff: (n, eff) => `You hold ${n} investments, but given how your invested money is spread they amount to about ${eff} of equal weight`,
+    intv4_f_eff: (n, eff) => `You hold ${n} investments, but by weight it's as if you had about ${eff}.`,
     intv4_why_top_position: 'The more weight a single position carries, the more your wealth depends on what happens to it.',
     intv4_why_effective_holdings: 'Counting positions does not measure diversification: what matters is how the weight is spread across them.',
     intv4_why_category_mix: 'Your asset-class mix defines what your wealth is actually exposed to.',
@@ -11248,7 +11249,7 @@ const T = {
     intv4_why_external_capital: 'A cash movement changes the recorded level without anything having returned.',
     intv4_why_wealth_level: 'A level is a statement about where you are, not about how you got there.',
     intv4_why_data_coverage: 'Aurix would rather explain a limit than give you a figure it cannot prove.',
-    intv4_w_eff: (n, eff) => `You hold ${n} investments, but your invested money is spread as in about ${eff}`,
+    intv4_w_eff: (n, eff) => `You hold ${n} investments, but by weight it's as if you had about ${eff}.`,
     intv4_w_capital: (amt, pct) => `Your wealth grew, but not from return: you recorded ${amt} of cash and your investments returned ${pct}%`,
     intv4_w_liqconc: (win, a, b, top, asof) => `Over ${win}, cash went from ${a} to ${b} of your portfolio${asof || ''}. Your largest position weighs ${top}%`,
     intv4_w_liqconc_ctx: (win, a, b, win2, c, d, top, asof) => `Over ${win}, cash went from ${a} to ${b} of your portfolio; over ${win2}, from ${c} to ${d}${asof || ''}. Your largest position weighs ${top}%`,
@@ -11261,7 +11262,7 @@ const T = {
     intv4_q_q_structure: 'How is my wealth split today?',
     intv4_q_q_historical: 'Where is my wealth against its own history?',
     intv4_q_q_current_value: 'How much is my portfolio worth right now?',
-    intv15_qc_concentration: (name, pct) => `${name} is ${pct} of my portfolio: what does that concentration mean?`,
+    intv15_qc_concentration: (name, pct) => `${name} is ${pct} of my whole portfolio: what does that concentration mean?`,
     intv15_qc_top3:   () => 'How much of my wealth depends on my three largest positions?',
     intv15_qc_liq_dir:   (pct) => `My cash is ${pct}: is it rising or falling?`,
     intv15_qc_liq_level: (pct) => `What does holding ${pct} of my wealth in cash mean?`,
@@ -11273,7 +11274,7 @@ const T = {
     intv16_ans_liq_limit: 'Aurix counts here what you have recorded as cash. It cannot know whether that balance is locked, committed or otherwise restricted, so it does not automatically mean money available today.',
     intv16_ans_top3_lead: (n, names, pct) => `Your ${n} largest positions are ${names}, and together they hold ${pct} of your portfolio.`,
     intv16_ans_top3_mean: 'That means your portfolio value moves mainly with them. It is a statement about WEIGHT, not about return: Aurix cannot split your result across positions, so this does not say how much each one contributed.',
-    intv16_ans_conc_lead: (name, pct) => `${name} holds ${pct} of your portfolio, and it is your largest investment.`,
+    intv16_ans_conc_lead: (name, pct) => `${name} is ${pct} of your whole portfolio and your largest investment.`,
     intv16_ans_conc_mean: 'At that weight, whatever happens to that position shows in the whole more than anything else you hold. This is a reading of exposure: it does not say whether the decision is good or how much risk you are taking.',
     intv16_list_and: 'and',
     intv4_q_q_data_quality: 'How much of my wealth can Aurix analyse with the current data?',
@@ -11289,7 +11290,7 @@ const T = {
     // SPEC INT.05 — the STRUCTURE module that occupies the radar slot.
     intv5_structure_title: 'Structure',
     intv5_eff_label: 'Effective diversification',
-    intv5_eff_desc: (n, eff) => `You hold ${n} investments; given how your invested money is spread they amount to about ${eff} of equal weight.`,
+    intv5_eff_desc: (n, eff) => `You hold ${n} investments, but by weight it's as if you had about ${eff}.`,
     intv5_structure_pending: 'Aurix needs to be able to value every position before it can measure your effective diversification.',
     // Standalone bar labels (the sentence forms carry articles in Spanish).
     // SPEC INT.06
@@ -76062,7 +76063,7 @@ function _intv4FactText(fact) {
   if (k === 'top_position_weight')     return _intv4T('intv4_f_top1', v.name || '—', _intv4Num(fact.value, 0));
   if (k === 'top3_weight')             return _intv4T('intv4_f_top3', _intv4Num(fact.value, 0));
   // V7 · con una sola posición «equivale a 1 posición» no dice nada (y no concuerda): silencio.
-  if (k === 'effective_holdings')      return Number(v.positions) >= 2 ? _intv4T('intv4_f_eff', v.positions, _intv4Num(v.effectiveN, 1)) : '';
+  if (k === 'effective_holdings')      return _aurixEffText('intv4_f_eff', v);
   return '';                                                     // unmapped ⇒ silent
 }
 function _intv4WhyText(factOrRoot) {
@@ -76102,7 +76103,7 @@ function _intv4WhyText(factOrRoot) {
 function _intv4WowText(w) {
   if (!w || !w.semanticKey) return '';
   const v = w.values || {};
-  if (w.semanticKey === 'wow_nominal_vs_effective')            return _intv4T('intv4_w_eff', v.positions, _intv4Num(v.effectiveN, 1));
+  if (w.semanticKey === 'wow_nominal_vs_effective')            return _aurixEffText('intv4_w_eff', v);
   if (w.semanticKey === 'wow_growth_from_capital_not_return')  return _intv4T('intv4_w_capital', _intv4Money(Math.abs(v.capitalNet)), _intv4Num(v.returnPct, 2));
   if (w.semanticKey === 'wow_liquidity_down_while_concentrated') {
     // Sin ventana o sin extremos (un registro anterior a este contrato) no se
@@ -77616,12 +77617,19 @@ function _intv4RecordShown(keys) {
 // afirmar atención y sabe distinguir «no ha cambiado nada» de «no puedo medirlo».
 // El contexto del usuario puede reordenar y cualificar el texto; no puede mover
 // ninguna cifra.
+// Número equivalente de inversiones (Marketing, 30-12): E redondeado al entero, y la frase no sale si E ≥ N
+// (no hay contraste que contar). Un solo owner para las cuatro superficies que lo dicen.
+function _aurixEffText(key, v) {
+  const n = Number(v && v.positions), e = Math.round(Number(v && v.effectiveN));
+  if (!(n >= 2) || !Number.isFinite(e) || e < 1 || e >= n) return '';
+  return _intv4T(key, n, String(e));
+}
 function _intelDiscoveryText(d) {
   if (!d) return '';
   const v = d.values || {};
   switch (d.code) {
     case 'apparent_vs_effective_diversification':
-      return _intv4T('intel_d_apparent', v.positions, _intv4Num(v.effectiveN, 1));
+      return _aurixEffText('intel_d_apparent', v);
     case 'concentration_crossed_upward':   return _intv4T('intel_d_conc_rising', _intv4Num(v.topWeightPct, 0));
     case 'level_rose_on_capital_not_return': return _intv4T('intel_d_capital');
     case 'declared_goal_distant_from_observed_structure':
@@ -78109,7 +78117,7 @@ function _intv5StructureHtml(core, esc) {
           </div>
           <div class="intv5-eff-text">
             <p class="intv5-eff-label">${esc(_intv4T('intv5_eff_label'))}</p>
-            <p class="intv5-eff-desc">${esc(_intv4T('intv5_eff_desc', eff.values.positions, _intv4Num(eff.values.effectiveN, 1)))}</p>
+            <p class="intv5-eff-desc">${esc(_aurixEffText('intv5_eff_desc', eff.values))}</p>
           </div>
         </div>` : `<p class="intcc-empty-body">${esc(_intv4T('intv5_structure_pending'))}</p>`}
       ${top1 ? `<p class="intv6-struct-dep" data-level-of="${esc(top1.semanticKey)}">${esc(_intv4FactText(top1))}</p>` : ''}
@@ -101469,7 +101477,7 @@ function _aurixRepartoWhy(h2) {
   if (h2.band === 'single_position') return t('rep_why_one');
   const n = Number(h2.positions), e = Number(h2.effectiveN);
   if (!(n >= 3) || !Number.isFinite(e)) return '';
-  try { return t('rep_why_eff')(n, _intv4Num(e, 1)); } catch (_) { return ''; }
+  try { return t('rep_why_eff')(n, String(Math.round(e))); } catch (_) { return ''; }   // entero, como Inteligencia (Marketing 30-12)
 }
 function renderAurixSignal() {
   const sec = document.getElementById('aurixSignal');
