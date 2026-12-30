@@ -134,6 +134,42 @@ const DUMP = `(function(){ var root = document.querySelector('.wsh-sb'); if(!roo
   void hit;
   await ctx.close();
 }
+// 7 · Cierre §2 — la marca ✓ de «Usar mi patrimonio» se reserva para una selección EFECTIVA: antes de
+// pulsar, ni marca ni estado pulsado; después, marca y aria-pressed="true". Lo mismo con el modo privado.
+const CHECK = 'M3 8.5l3 3 7-7';
+for (const priv of [false, true]) {
+  const { ctx, p, ev } = await scenario({ priv });
+  const st = () => ev(`(function(){ var b = document.querySelector('[data-wsb-use-mine]'); return b ? { check: b.innerHTML.indexOf('${CHECK}') >= 0, pressed: b.getAttribute('aria-pressed') } : null; })()`);
+  const s0 = await st();
+  ok(`${priv ? 'privado' : 'visible'}: antes de pulsar, «Usar mi patrimonio» no lleva marca ni está pulsado`, !!s0 && !s0.check && s0.pressed === 'false', JSON.stringify(s0));
+  await ev(`(function(){ var b = document.querySelector('[data-wsb-use-mine]'); if (b) b.click(); })()`); await p.waitForTimeout(250);
+  const s1 = await st();
+  ok(`${priv ? 'privado' : 'visible'}: tras pulsar, lleva la marca y aria-pressed="true"`, !!s1 && s1.check && s1.pressed === 'true', JSON.stringify(s1));
+  if (!priv) {
+    // Ocultar: la base deja de verse, así que la marca tampoco dice «en uso» sobre algo que no se ve.
+    await ev(`aurixTogglePrivate()`); await p.waitForTimeout(300);
+    const s2 = await st();
+    ok('al ocultar, la marca se retira con la cifra', !!s2 && !s2.check && s2.pressed === 'false', JSON.stringify(s2));
+    // Teclear una cifra propia: origen manual, sin marca.
+    await ev(`aurixTogglePrivate()`); await p.waitForTimeout(300);
+    await ev(`(function(){ var i = document.querySelector('[data-wsb-param="baseManual"]'); i.focus(); i.value = '12345'; i.dispatchEvent(new Event('input', { bubbles: true })); i.blur(); })()`); await p.waitForTimeout(300);
+    const s3 = await st();
+    ok('una base tecleada a mano es origen manual: sin marca', !!s3 && !s3.check && s3.pressed === 'false', JSON.stringify(s3));
+    const at = await ev(`!!document.querySelector('[data-wsb-base-at]')`);
+    ok('y deja de decir «Total del Panel · fecha» (manual distinto de vinculado)', at === false, String(at));
+    const kept = await ev(`(function(){ aurixTogglePrivate(); aurixTogglePrivate(); return (document.querySelector('[data-wsb-param="baseManual"]')||{}).value || ''; })()`);
+    ok('ocultar y mostrar conserva la cifra manual sin reinyectar el saldo del Panel', /12\.?345/.test(kept), JSON.stringify(kept));
+  }
+  await ctx.close();
+}
+// 8 · El atajo de las demás herramientas tampoco lleva la marca antes de usarse.
+{
+  const { ctx, p, ev } = await scenario({ priv: false });
+  await ev(`(function(){ switchTab('workspace'); _wsOpenTool('compound'); })()`); await p.waitForTimeout(400);
+  const chip = await ev(`(function(){ var b = document.querySelector('[data-wsx-mine]'); return b ? b.innerHTML : null; })()`);
+  ok('Interés compuesto: el atajo «Usar mi cartera» no lleva la marca ✓ antes de usarse', !!chip && chip.indexOf(CHECK) < 0, String(chip).slice(0, 160));
+  await ctx.close();
+}
 await b.close(); s.close();
 console.log(`\n${fail ? '✗ FAIL' : '✓ PASS'}  ${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
