@@ -5393,6 +5393,9 @@ const T = {
     imp_mode_sumar:   (q, acct) => `Sumar ${q} como compra nueva en «${acct}»`,
     imp_mode_traspaso: (q, from, acct) => `Traspaso: mover ${q} de «${from}» a «${acct}» (no es una compra)`,
     imp_mode_equal:   acct => `El saldo de «${acct}» ya es este: no cambia nada.`,
+    imp_mode_ops:     (q, acct) => `Sumar estas operaciones (${q}) a «${acct}»`,
+    imp_mode_hist:    (acct, from, to) => `Es el historial completo de «${acct}»: dejar su saldo en ${to} (ahora ${from})`,
+    imp_mode_down:    'El saldo baja: sale a precio de coste, sin beneficio ni pérdida. Si fue una venta, regístrala como venta para que cuente su precio.',
     imp_undo:         'Deshacer la última importación',
     imp_undone:       'Importación deshecha: tu cartera vuelve a estar como antes.',
     imp_err_zero:     rows => rows.length === 1 ? `La fila del archivo tiene cantidad 0 (fila ${rows[0]}): no se importa nada y tu cartera no ha cambiado. Si ya no tienes ese activo, ciérralo a mano desde la posición.` : `Todas las filas del archivo tienen cantidad 0 (filas ${rows.slice(0, 12).join(', ')}${rows.length > 12 ? '…' : ''}): no se importa nada y tu cartera no ha cambiado. Si ya no tienes esos activos, ciérralos a mano desde cada posición.`,
@@ -9768,6 +9771,9 @@ const T = {
     imp_mode_sumar:   (q, acct) => `Add ${q} as a new purchase in “${acct}”`,
     imp_mode_traspaso: (q, from, acct) => `Transfer: move ${q} from “${from}” to “${acct}” (not a purchase)`,
     imp_mode_equal:   acct => `The balance of “${acct}” is already this: nothing changes.`,
+    imp_mode_ops:     (q, acct) => `Add these operations (${q}) to “${acct}”`,
+    imp_mode_hist:    (acct, from, to) => `It is the full history of “${acct}”: set its balance to ${to} (now ${from})`,
+    imp_mode_down:    'The balance goes down: it leaves at cost, with no gain or loss. If it was a sale, record it as a sale so its price counts.',
     imp_undo:         'Undo the last import',
     imp_undone:       'Import undone: your portfolio is back as it was.',
     imp_err_zero:     rows => rows.length === 1 ? `The file's row has quantity 0 (row ${rows[0]}): nothing is imported and your portfolio has not changed. If you no longer hold that asset, close it by hand from the position.` : `Every row in the file has quantity 0 (rows ${rows.slice(0, 12).join(', ')}${rows.length > 12 ? '…' : ''}): nothing is imported and your portfolio has not changed. If you no longer hold those assets, close them by hand from each position.`,
@@ -103500,7 +103506,7 @@ function _impBuildPositions(parsed) {
       rows: list.map(r => rowNo(r.idx)), dup, snap, ambId: !!f.ambId });
   });
   return { items: items.slice(0, _IMP_MAX_POS), closed, ops: recs.length, cut: items.length > _IMP_MAX_POS,
-    skipped, cutRows: !!parsed.cutRows };
+    skipped, cutRows: !!parsed.cutRows, sided: map.side != null };
 }
 
 // ── Reconocer cada activo con el buscador del alta ──
@@ -103672,7 +103678,7 @@ function _impRenderPick(err) {
       <li>${escHtml(t('imp_p1'))}</li><li>${escHtml(t('imp_p2'))}</li><li>${escHtml(t('imp_p3'))}</li>
     </ul>
     <button type="button" class="imp-link" data-imp-tpl>${escHtml(t('imp_template'))}</button>
-    ${_aurixLastImpId ? `<button type="button" class="imp-link" data-imp-undo>${escHtml(t('imp_undo'))}</button>` : ''}`;
+    ${_aurixLastImpId() ? `<button type="button" class="imp-link" data-imp-undo>${escHtml(t('imp_undo'))}</button>` : ''}`;
   const inp = b.querySelector('#impFile'), drop = b.querySelector('#impDrop');
   inp.addEventListener('change', () => { if (inp.files && inp.files[0]) _impHandleFile(inp.files[0]); });
   ['dragenter', 'dragover'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add('is-over'); }));
@@ -103680,7 +103686,7 @@ function _impRenderPick(err) {
   drop.addEventListener('drop', e => { const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]; if (f) _impHandleFile(f); });
   b.querySelector('[data-imp-tpl]').addEventListener('click', _impDownloadTemplate);
   const un = b.querySelector('[data-imp-undo]');
-  if (un) un.addEventListener('click', () => { if (aurixImportRevert(_aurixLastImpId)) _aurixImpClose(); });
+  if (un) un.addEventListener('click', () => { if (aurixImportRevert(_aurixLastImpId())) _aurixImpClose(); });
 }
 function _impDownloadTemplate() {
   const csv = '﻿' + t('imp_tpl_header') + '\r\n';
@@ -103707,7 +103713,7 @@ async function _impHandleFile(file) {
     return _impRenderPick(built.error === 'zero' ? t('imp_err_zero')(built.rows) : t(built.error === 'columns' ? 'imp_err_cols' : 'imp_err_empty'));
   }
   const st = { name: file.name, items: built.items, closed: built.closed, ops: built.ops, cut: built.cut,
-    skipped: built.skipped, cutRows: built.cutRows, aborted: false };
+    skipped: built.skipped, cutRows: built.cutRows, sided: !!built.sided, aborted: false };
   _aurixImp = st;
   try { _aurixRecordFunnelStep('import_parsed'); } catch (_) {}
   const tick = () => {
@@ -103757,6 +103763,7 @@ function _impRenderReview() {
         </div>
         ${it.modes ? `<label class="imp-mode"><span>${escHtml(t('imp_mode_label'))}</span><select data-imp-mode>${it.mode ? '' : `<option value="" selected>${escHtml(t('imp_mode_pick'))}</option>`}${it.modes.map(m => `<option value="${m}"${m === it.mode ? ' selected' : ''}>${escHtml(_impModeText(it, m, _aurixAcctKey(st.acct)))}</option>`).join('')}</select></label>` : ''}
         ${it.acctEqual ? `<div class="imp-note">${escHtml(t('imp_mode_equal')(_aurixAcctKey(st.acct)))}</div>` : ''}
+        ${(it.mode === 'saldo' || it.mode === 'adopt') && +((it.qtyEdit != null ? it.qtyEdit : it.qty) - (it.mode === 'saldo' ? (it.acctMine || 0) : (it.acctUntag || 0))).toFixed(8) < 0 ? `<div class="imp-note is-warn">${escHtml(t('imp_mode_down'))}</div>` : ''}
         ${it.date ? `<div class="imp-note">${escHtml(t('imp_since')(new Date(it.date + 'T12:00:00').toLocaleDateString(lang === 'en' ? 'en-GB' : 'es-ES', { day: 'numeric', month: 'short', year: 'numeric' })))}</div>` : ''}
         ${notes.length ? `<div class="imp-note${it.warnPx || it.owned || it.incomplete || it.ambQty || it.ccyAssumed || it.dup || it.ambId || it.sameAs || it.ccyOtherHeld ? ' is-warn' : ''}">${escHtml(notes.join(' · '))}</div>` : ''}
         ${ownedSum ? `<div class="imp-note is-warn" data-imp-sum><span data-imp-sum-off${it.on ? ' hidden' : ''}>${escHtml(t('imp_owned_ask')(dec(+(+it.haveQty).toPrecision(12)), it.haveQty === it.qty))}</span><span data-imp-sum-on${it.on ? '' : ' hidden'}>${escHtml(_impOwnedSumText(it))}</span></div>` : ''}
@@ -103802,7 +103809,7 @@ function _impRenderReview() {
       it.mode = md.value || null;
       const q = it.qtyEdit != null ? it.qtyEdit : it.qty;
       it.acctEqual = it.mode === 'saldo' && +(q - (it.acctMine || 0)).toFixed(8) === 0;
-      it.on = !!it.mode && !it.acctEqual && !it.warnPx && !it.incomplete && !it.ambQty && !it.dup && !it.snap && !it.ambId && !it.ccyOtherHeld && q > 0;
+      it.on = _impAcctOn(it);
       _impRenderReview();
     });
     const once = li.querySelector('[data-imp-once]');
@@ -103850,7 +103857,8 @@ function _aurixAcctBalances(asset) {
     if (!tx) return;
     const k = _aurixAcctKey(tx.acct), q = Number(tx.qty) || 0;
     if (tx.type === 'buy') add(k, q); else if (tx.type === 'sell') add(k, -q);
-    (Array.isArray(tx.acctOut) ? tx.acctOut : []).forEach(o => { const v = Number(o && o.qty) || 0; if (v > 0) { add(k, -v); add(_aurixAcctKey(o.to), v); } });
+    // Un traspaso apuntado en este lote: sale de su cuenta de origen (`from`; si no la lleva, la del lote).
+    (Array.isArray(tx.acctOut) ? tx.acctOut : []).forEach(o => { const v = Number(o && o.qty) || 0; if (v > 0) { add(o.from != null ? _aurixAcctKey(o.from) : k, -v); add(_aurixAcctKey(o.to), v); } });
   });
   return m;
 }
@@ -103867,14 +103875,22 @@ function _impTargetOf(it) {
 }
 // Con una cuenta indicada, cada fila que coincide con algo que ya tienes dice QUÉ es: actualizar el saldo de esa
 // cuenta, sumarlo como compra nueva o traspasarlo desde otra cuenta. Sin cuenta, todo sigue como antes (A16).
+// Una fila con cuenta sale marcada sólo si su modo está decidido y nada la deja en duda (los mismos avisos que A16,
+// incluido que otra fila del archivo acabe en el mismo activo).
+function _impAcctOn(it) {
+  const q = it.qtyEdit != null ? it.qtyEdit : it.qty;
+  return !!it.mode && !it.acctEqual && !it.warnPx && !it.incomplete && !it.ambQty && !it.dup && !it.snap && !it.ambId && !it.ccyOtherHeld && !it.sameAs && q > 0;
+}
 function _impApplyAcct(st) {
   const acct = _aurixAcctKey(st && st.acct);
   (st && st.items || []).forEach(it => {
-    it.modes = null; it.mode = null; it.acctFrom = null; it.acctEqual = false;
+    it.modes = null; it.mode = null; it.acctFrom = null; it.acctEqual = false; it.opsFile = false;
     if (it.status !== 'ok') return;
     if (it.onBase === undefined) it.onBase = it.on;
     if (!acct) { it.on = it.onBase; return; }
-    if (it.ops > 1) { it.mode = 'op'; it.on = it.onBase; return; }        // un archivo de operaciones se importa como operaciones
+    // Un archivo de OPERACIONES lo dicen sus columnas (tipo de operación) o sus varias filas, nunca su número de
+    // filas solo: «Compra 1» es una operación aunque el archivo tenga una línea.
+    it.opsFile = !!(st && st.sided) || it.ops > 1;
     const pos = _impTargetOf(it);
     if (!pos) { it.mode = 'sumar'; it.on = it.onBase; return; }           // posición nueva, en esta cuenta
     const bal = _aurixAcctBalances(pos), mine = bal.get(acct) || 0, untag = bal.get('') || 0;
@@ -103884,39 +103900,74 @@ function _impApplyAcct(st) {
     const modes = [];
     if (mine > 0) modes.push('saldo'); else if (untag > 0) modes.push('adopt');
     modes.push('sumar');
-    if (d > 0 && from.length && from[0][1] >= d) { modes.push('traspaso'); it.acctFrom = from[0][0]; }
+    if (!it.opsFile && d > 0 && from.length && from[0][1] >= d) { modes.push('traspaso'); it.acctFrom = from[0][0]; }
     it.modes = modes;
     // Lo que ya tenías SIN cuenta no se atribuye solo: lo decides tú (antes de esto era «déjala sin marcar»).
-    it.mode = mine > 0 ? 'saldo' : (untag > 0 ? null : 'sumar');
+    // Un archivo de operaciones sobre una cuenta que ya tiene saldo puede ser operaciones nuevas o el historial
+    // completo otra vez: tampoco se adivina.
+    it.mode = it.opsFile ? ((mine > 0 || untag > 0) ? null : 'sumar') : (mine > 0 ? 'saldo' : (untag > 0 ? null : 'sumar'));
     it.acctEqual = it.mode === 'saldo' && d === 0;
-    it.on = !!it.mode && !it.acctEqual && !it.warnPx && !it.incomplete && !it.ambQty && !it.dup && !it.snap && !it.ambId && !it.ccyOtherHeld && q > 0;
+    it.on = _impAcctOn(it);
   });
 }
 function _impModeText(it, m, acct) {
   const dec = v => { const x = String(+(+v).toPrecision(10)); return lang === 'en' ? x : x.replace('.', ','); };
   const q = it.qtyEdit != null ? it.qtyEdit : it.qty;
-  if (m === 'saldo') return t('imp_mode_saldo')(acct, dec(it.acctMine || 0), dec(q));
+  if (m === 'saldo') return t(it.opsFile ? 'imp_mode_hist' : 'imp_mode_saldo')(acct, dec(it.acctMine || 0), dec(q));
   if (m === 'adopt') return t('imp_mode_adopt')(dec(it.acctUntag || 0), dec(q), acct);
+  if (m === 'sumar' && it.opsFile) return t('imp_mode_ops')(dec(q), acct);
   if (m === 'traspaso') return t('imp_mode_traspaso')(dec(+(q - (it.acctMine || 0)).toFixed(8)), it.acctFrom, acct);
   return t('imp_mode_sumar')(dec(q), acct);
 }
 // REVERSIÓN EXACTA de una importación: quita sus lotes (con lápida, para que no vuelvan desde otro dispositivo),
 // revoca sus flujos (lápida, nunca se borran), deshace sus traspasos y sus atribuciones de cuenta, devuelve el
 // realizado de sus ventas, reabre lo que cerró y retira las posiciones que sólo existían por ella.
-var _aurixLastImpId = null;
+// Qué importación es la última se lee de los DATOS (cada lote, atribución y traspaso lleva su `imp`), no de la
+// memoria: sobrevive a recargar y llega a otro dispositivo con la cartera. Deshacer va de la última hacia atrás y
+// sólo mientras nada la haya seguido en sus posiciones (una operación posterior se calculó sobre ella).
+function _aurixImpIdTs(id) { const m = /^imp:(\d+):/.exec(String(id || '')); return m ? Number(m[1]) : -1; }
+// Sello de una mutación: ESTRICTAMENTE posterior a lo que sustituye (la unión exige «más reciente», y una reversión
+// puede caer en el mismo milisegundo que la importación, o antes del instante t0+i de sus filas).
+function _aurixImpStamp(list) {
+  let m = Date.now();
+  (list || []).forEach(tx => { if (!tx) return; m = Math.max(m, (Number(tx.ts) || 0) + 1, (Number(tx.editedAt) || 0) + 1);
+    (Array.isArray(tx.acctOut) ? tx.acctOut : []).forEach(o => { m = Math.max(m, (Number(o && o.ts) || 0) + 1); }); });
+  return m;
+}
+function _aurixImpTouches(a, id) {
+  return (a && Array.isArray(a.transactions) ? a.transactions : []).some(tx => tx && ((tx.imp && tx.imp.id === id) || tx.acctBy === id
+    || (Array.isArray(tx.acctOut) && tx.acctOut.some(o => o && o.imp === id))));
+}
+function _aurixLastImpId() {
+  let best = null, bt = -1;
+  const see = id => { const v = _aurixImpIdTs(id); if (v > bt) { bt = v; best = id; } };
+  (Array.isArray(assets) ? assets : []).forEach(a => (a && Array.isArray(a.transactions) ? a.transactions : []).forEach(tx => {
+    if (!tx) return;
+    if (tx.imp && tx.imp.id) see(tx.imp.id);
+    if (tx.acctBy) see(tx.acctBy);
+    (Array.isArray(tx.acctOut) ? tx.acctOut : []).forEach(o => { if (o && o.imp) see(o.imp); });
+  }));
+  if (!best) return null;
+  // Nada posterior en las posiciones que tocó: ni una operación a mano ni otra importación.
+  const later = (Array.isArray(assets) ? assets : []).some(a => _aurixImpTouches(a, best) && (a.transactions || []).some(tx => tx
+    && Number(tx.ts) > bt && !(tx.imp && tx.imp.id === best)));
+  return later ? null : best;
+}
 function aurixImportRevert(impId) {
-  if (!impId || !Array.isArray(assets)) return false;
+  if (!impId || !Array.isArray(assets) || impId !== _aurixLastImpId()) return false;
   const flows = (typeof _aurixLoadCapitalFlowsRaw === 'function') ? _aurixLoadCapitalFlowsRaw() : [];
+  // Toda mutación lleva su sello (lotes, lápidas de lote y de posición): la unión entre dispositivos la conserva.
+  const now = _aurixImpStamp([].concat(...assets.filter(a => _aurixImpTouches(a, impId)).map(a => a.transactions || [])));
   let touched = 0;
   for (let i = assets.length - 1; i >= 0; i--) {
     const a = assets[i]; if (!a || !Array.isArray(a.transactions)) continue;
     let changed = false;
     a.transactions.forEach(tx => {
       if (!tx) return;
-      if (tx.acctBy === impId) { delete tx.acct; delete tx.acctBy; changed = true; }
+      if (tx.acctBy === impId) { delete tx.acct; delete tx.acctBy; tx.editedAt = now; changed = true; }
       if (Array.isArray(tx.acctOut)) {
         const n = tx.acctOut.length; tx.acctOut = tx.acctOut.filter(o => !o || o.imp !== impId);
-        if (tx.acctOut.length !== n) changed = true;
+        if (tx.acctOut.length !== n) { changed = true; tx.editedAt = now; }
         if (!tx.acctOut.length) delete tx.acctOut;
       }
     });
@@ -103928,18 +103979,19 @@ function aurixImportRevert(impId) {
           .forEach(f => { try { _aurixRevokeFlow(f.id); } catch (_) {} });
         if (tx.type === 'sell' && Number.isFinite(Number(tx.realized))) a.realizedPnL = +((Number(a.realizedPnL) || 0) - Number(tx.realized)).toFixed(8);
         if (tx.type === 'sell' && isClosedAsset(a) && Number(a.closedAt) === Number(tx.ts)) { a.lifecycleStatus = 'active'; a.closedAt = null; }
-        try { _aurixRecordTxTombstone(a, tx); } catch (_) {}
+        try { _aurixRecordTxTombstone(a, tx, now); } catch (_) {}
       });
       a.transactions = a.transactions.filter(tx => !(tx && tx.imp && tx.imp.id === impId));
       changed = true;
     }
     if (!changed) continue;
     touched++;
-    if (mine.length && !a.transactions.length) { try { _aurixRecordAssetTombstone(a.id); } catch (_) {} assets.splice(i, 1); continue; }
+    if (mine.length && !a.transactions.length) { try { _aurixRecordAssetTombstone(a.id, now); } catch (_) {} assets.splice(i, 1); continue; }
     try { syncQtyFromTransactions(a); syncCostBasisFromTransactions(a); } catch (_) {}
   }
   if (!touched) return false;
-  if (_aurixLastImpId === impId) _aurixLastImpId = null;
+  // El diario es de sólo añadir: la reversión se apunta como un acto propio (sus compras y ventas siguen en él).
+  try { _aurixJournalAppend('import_revert', null, { imp: impId, positions: touched }, null); } catch (_) {}
   save(); render(true);
   try { onPortfolioChange(true); } catch (_) {}
   try { _aurixShowToast(t('imp_undone'), { variant: 'success', duration: 3200 }); } catch (_) {}
@@ -103951,6 +104003,11 @@ function _impCommit() {
   const sel = st.items.filter(x => x.status === 'ok' && x.on);
   const bad = sel.find(x => (x.qtyEdit != null && !(x.qtyEdit > 0)) || (x.pxTouched && x.pxEdit != null && !(x.pxEdit > 0)));
   if (bad) { try { _aurixShowToast(t('imp_fix'), { variant: 'error' }); } catch (_) {} return; }
+  // Con cuenta, una fila marcada sin decir QUÉ es (actualizar, sumar, historial…) no se importa como suma por defecto:
+  // es justo el caso que acababa en 26. Se pide elegir.
+  if (_aurixAcctKey(st.acct) && sel.some(x => Array.isArray(x.modes) && x.modes.length && !x.mode)) {
+    try { _aurixShowToast(t('imp_mode_pick'), { variant: 'error' }); } catch (_) {} return;
+  }
   // Precio de compra en otra moneda: se convierte AHORA con el tipo real; si aún no ha llegado, se espera
   // (como el alta manual) en vez de guardar el precio de hoy como si fuera el de compra.
   let waitFx = false, newWarn = false;
@@ -103967,6 +104024,14 @@ function _impCommit() {
   if (waitFx) { try { _aurixFxRefresh(); } catch (_) {} try { _aurixShowToast(t('imp_fx_wait'), { variant: 'info' }); } catch (_) {} return; }
   const t0 = Date.now(); let added = 0, lastId = null, lastType = null;
   const acct = _aurixAcctKey(st.acct), impId = 'imp:' + t0 + ':' + Math.random().toString(36).slice(2, 8);   // único aunque dos importaciones caigan en el mismo milisegundo
+  // CUENTA · varias filas que acaban en la MISMA posición (el símbolo y el ISIN del mismo fondo, dos líneas) son UN
+  // saldo de esa cuenta: se suman en la primera y las demás no repiten. Nunca se encadenan (7,75 y luego 5,75).
+  const acctGroup = new Map();
+  if (acct) sel.forEach(it => {
+    const m = it.mode || 'sumar'; if (m !== 'saldo' && m !== 'adopt' && m !== 'traspaso') return;
+    const p = _impTargetOf(it); if (!p) return;
+    if (!acctGroup.has(p)) acctGroup.set(p, []); acctGroup.get(p).push(it);
+  });
   sel.forEach((it, i) => {
     const e = it.entry;
     let qty = it.qtyEdit != null ? it.qtyEdit : it.qty;
@@ -103974,30 +104039,50 @@ function _impCommit() {
     const buyPx = it.pxTouched ? (it.pxEdit > 0 ? it.pxEdit : live) : (it.buyPx > 0 ? it.buyPx : live);
     const ts = t0 + i;                                   // un instante por fila: orden estable, todas «ahora»
     const mode = acct ? (it.mode || 'sumar') : null;
-    const imp = { id: impId, file: String(st.name || '').slice(0, 120), mode: mode || 'sumar' };
+    const imp = { id: impId, file: String(st.name || '').slice(0, 120), mode: it.opsFile && (mode || 'sumar') === 'sumar' ? 'op' : (mode || 'sumar') };
     // CUENTA · actualizar un saldo (por diferencia), atribuir lo que no tenía cuenta o traspasar desde otra cuenta.
     if (acct && (mode === 'saldo' || mode === 'adopt' || mode === 'traspaso')) {
       const pos = _impTargetOf(it);
       if (!pos) return;
+      const grp = acctGroup.get(pos) || [it];
+      if (grp[0] !== it) return;                            // ya va sumada en la primera fila de su posición
+      if (grp.length > 1) qty = +grp.reduce((s, x) => s + (x.qtyEdit != null ? x.qtyEdit : x.qty), 0).toFixed(8);
       if (!pos.transactions) pos.transactions = [];
-      if (mode === 'adopt') pos.transactions.forEach(x => { if (x && !_aurixAcctKey(x.acct) && (x.type === 'buy' || x.type === 'sell')) { x.acct = acct; x.acctBy = impId; } });
+      // Toda mutación de un lote que YA existía lleva su sello (`editedAt`): sin él, la unión entre dispositivos se
+      // queda con la copia del servidor y la atribución o el traspaso se pierden (y la siguiente importación suma).
+      const now = _aurixImpStamp(pos.transactions);
+      if (mode === 'adopt') pos.transactions.forEach(x => { if (x && !_aurixAcctKey(x.acct) && (x.type === 'buy' || x.type === 'sell')) { x.acct = acct; x.acctBy = impId; x.editedAt = now; } });
       let d = +(qty - (_aurixAcctBalances(pos).get(acct) || 0)).toFixed(8), did = false;
-      if (mode === 'traspaso' && d > 0 && it.acctFrom) {
-        const m = Math.min(d, _aurixAcctBalances(pos).get(it.acctFrom) || 0);
-        const lot = pos.transactions.slice().reverse().find(x => x && x.type === 'buy' && _aurixAcctKey(x.acct) === it.acctFrom);
-        if (m > 0 && lot) { lot.acctOut = (Array.isArray(lot.acctOut) ? lot.acctOut : []).concat([{ to: acct, qty: m, ts, imp: impId }]); d = +(d - m).toFixed(8); did = true; }
+      if (mode === 'traspaso') {
+        // Un traspaso NUNCA es una compra ni una venta: no mueve cantidad, coste ni capital. Sale de la cuenta de
+        // origen aunque su saldo sea sólo RECIBIDO (de otro traspaso): se apunta con su `from` en un lote de la
+        // posición (el de esa cuenta si lo hay; si no, el último).
+        const m = it.acctFrom ? Math.min(Math.max(d, 0), _aurixAcctBalances(pos).get(it.acctFrom) || 0) : 0;
+        const buys = pos.transactions.filter(x => x && x.type === 'buy');
+        const lot = buys.slice().reverse().find(x => _aurixAcctKey(x.acct) === it.acctFrom) || buys[buys.length - 1];
+        if (m > 0 && lot) {
+          lot.acctOut = (Array.isArray(lot.acctOut) ? lot.acctOut : []).concat([{ from: it.acctFrom, to: acct, qty: m, ts, imp: impId }]);
+          lot.editedAt = now; did = true;
+        }
+        if (did) { lastId = pos.id; lastType = e.type; added++; }
+        return;
       }
-      if (d < 0) {                                          // el saldo de la cuenta BAJA: una venta, como el formulario de venta
-        const q = -d, px = live > 0 ? live : (Number(pos.price) || 0);
-        const avg = (pos.costBasis && pos.qty > 0) ? pos.costBasis / pos.qty : 0;
-        const realized = (px > 0) ? (_aurixTxNativeAmount(pos, { qty: q, price: px }) - avg * q) : 0;
-        pos.transactions.push({ type: 'sell', qty: q, price: px, ts, pv: _AURIX_TX_PRICE_CONTRACT, pvPrice: px, acct, imp, realized: +realized.toFixed(8) });
-        pos.realizedPnL = Number(pos.realizedPnL || 0) + realized;
-        _ledgerTrade(pos, 'sell', q, px, ts, realized);
+      if (d < 0) {
+        // El saldo de la cuenta BAJA. Sin un precio de venta real no hay beneficio ni pérdida que apuntar (puede ser
+        // una comisión, un traspaso fuera de Aurix o una venta cuyo precio no trae el archivo): sale a COSTE MEDIO,
+        // con realizado 0, y la repetición del coste da lo mismo. El flujo es lo que sale del patrimonio, a precio de
+        // mercado de AHORA (por eso el precio vigente se fija antes de apuntarlo), como toda venta.
+        const q = -d;
+        const rp = _aurixAvgCostReplay(pos, pos.transactions);
+        const held = pos.transactions.reduce((s, x) => s + (x && x.type === 'buy' ? Number(x.qty) || 0 : x && x.type === 'sell' ? -(Number(x.qty) || 0) : 0), 0);
+        const avg = held > 0 ? rp.cost / held : ((pos.costBasis && pos.qty > 0) ? pos.costBasis / pos.qty : 0);
+        if (live > 0) pos.price = live;
+        pos.transactions.push({ type: 'sell', qty: q, price: avg, ts, pv: _AURIX_TX_PRICE_CONTRACT, pvPrice: avg, mkt: live, acct, imp, realized: 0, atCost: true });
+        _ledgerTrade(pos, 'sell', q, avg, ts, 0);
         const remaining = +(pos.qty - q).toFixed(8);
         if (remaining <= 1e-9) _closePosition(pos, ts);
         else { if (pos.costBasis && pos.qty > 0) pos.costBasis *= remaining / pos.qty; pos.qty = remaining; }
-        pos.price = live; did = true;
+        did = true;
       } else if (d > 0) {                                   // el saldo SUBE: una compra de la diferencia
         _reactivatePosition(pos);
         pos.costBasis = (pos.costBasis || assetNativeValue(pos)) + d * buyPx;
@@ -104047,7 +104132,6 @@ function _impCommit() {
     lastType = type; added++;
   });
   if (!added) return;
-  _aurixLastImpId = impId;
   // AUR-009 · una importación confirmada ES la activación: la revisión ya enseñó qué se añadía. Si el onboarding
   // estaba a medias (aplazado o abierto), se cierra en silencio ANTES de guardar, para que su pantalla de éxito
   // no vuelva a abrirse encima del Panel y no se encadene con el primer análisis y la oferta.
