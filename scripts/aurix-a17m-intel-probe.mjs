@@ -264,10 +264,10 @@ for (const eng of ENGINES) {
     await page.evaluate(`(function(){ _intccHealthScore=window.__hs; _intv4FindingRows=window.__fr; return true; })()`);
     log(`${eng} P04 ${JSON.stringify({ a, b })}`);
     ok(`${eng} · P04 · reparto concentrado y CERO avisos: el chip dice sólo la concentración y nada afirma «todo revisado»`,
-      /Concentración/.test(a.chip || '') && a.pending === '0' && !/revisad|pendiente/i.test(a.heroAll || '') && !/cambio|aviso|revis/i.test(a.chip + (a.why || '')), JSON.stringify(a));
+      a.chip === 'Concentración alta' && a.pending === '0' && !/revisad|pendiente/i.test(a.heroAll || '') && !/cambio|aviso|revis/i.test(a.chip + (a.why || '')), JSON.stringify(a));
     ok(`${eng} · P04 · el chip explica su dato (posiciones y a cuántas iguales equivale), en título y lector`, /inversiones/.test(a.why || '') && /Sin contar la liquidez/.test(a.why || '') && (a.title || '').indexOf(a.chip) === 0, JSON.stringify(a));
     ok(`${eng} · P04 · caso inverso (banda alta con una inversión ≥ 25 %, CON avisos): el chip cambia solo y los avisos siguen en su sitio`,
-      b.chip === 'Concentración media' && Number(b.pending) > 0 && !/concentr/i.test(b.sub || ''), JSON.stringify(b));
+      b.chip === 'Concentración alta' && Number(b.pending) > 0 && !/concentr/i.test(b.sub || ''), JSON.stringify(b));
 
     // ── P06 · peso, contribución y variación separados; liquidez sin cambio fechado ──
     await page.evaluate(REPAINT); await page.waitForTimeout(700);

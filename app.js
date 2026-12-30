@@ -100492,12 +100492,14 @@ function _aurixRepartoChip(h2) {
     if (!label || t('intel_h_v_' + k) !== label) continue;
     // REVIEW (cierre) · en Aurix «concentración» ya tiene dueño: la mayor posición frente al umbral certificado
     // (`_AURIX_FACT_MATERIAL.concentrationPct`). Las bandas ≥ 60 admiten una posición por encima (38 % + cola
-    // larga ⇒ anillo 60), así que «baja / muy baja» sólo se publica si la mayor inversión queda por debajo; si no,
-    // «media». Mapeo de PRESENTACIÓN con el umbral existente: ninguna banda ni peso cambia. Seguro en esta
-    // dirección: el peso sobre lo invertido es ≥ que sobre el total.
-    if ((k === 'balanced' || k === 'solid' || k === 'excellent')) {
+    // larga ⇒ anillo 60), así que con la mayor inversión en el umbral o por encima —o sin el dato— las bandas
+    // media y altas dicen «Concentración alta», lo mismo que la etiqueta «Concentración elevada» de Salud en
+    // Intelligence (mismo `topInvPct`, mismo umbral, mismo universo). Mapeo de PRESENTACIÓN con el umbral
+    // existente: ninguna banda ni peso cambia. Seguro en esta dirección: el peso sobre lo invertido es ≥ que sobre
+    // el total.
+    if (k === 'stable' || k === 'balanced' || k === 'solid' || k === 'excellent') {
       const top = Number(h2 && h2.topInvPct), lim = (typeof _AURIX_FACT_MATERIAL !== 'undefined' && _AURIX_FACT_MATERIAL) ? Number(_AURIX_FACT_MATERIAL.concentrationPct) : NaN;
-      if (!Number.isFinite(top) || !Number.isFinite(lim) || top >= lim) return t('rep_v_stable');
+      if (!Number.isFinite(top) || !Number.isFinite(lim) || top >= lim) return t('rep_v_watch');
     }
     return t('rep_v_' + k);
   }

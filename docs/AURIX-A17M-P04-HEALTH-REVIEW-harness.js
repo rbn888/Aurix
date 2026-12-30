@@ -34,13 +34,16 @@ try {
 } catch (e) { chip = null; }
 // RE-DECIDIDO (cierre 17M, 30-12, orden de Rubén + Marketing punto 7): el índice es UN eje (HHI de los pesos
 // invertidos), así que el Panel lo nombra por nivel de concentración, de muy alta a muy baja, sin juicios.
-ok('Panel: «Mejorable» (banda 40–60) ⇒ «Concentración media»', !!chip && chip({ label: 'Mejorable' }) === 'Concentración media');
+ok('Panel: «Mejorable» (banda 40–60) sin inversión ≥ 25 % ⇒ «Concentración media»', !!chip && chip({ label: 'Mejorable', topInvPct: 20 }) === 'Concentración media');
 ok('Panel: cada palabra del vocabulario canónico tiene su nivel (sin posición por encima del 25 %)',
   !!chip && chip({ label: 'Equilibrada', topInvPct: 12 }) === 'Concentración baja' && chip({ label: 'Sólida', topInvPct: 9 }) === 'Concentración muy baja' && chip({ label: 'Débil' }) === 'Concentración muy alta' && chip({ label: 'A vigilar' }) === 'Concentración alta');
 // REVIEW (cierre) · 38 % + 19 × 3,26 % ⇒ anillo 60 (banda alta), pero la mayor inversión supera el umbral
 // certificado: nunca «baja» junto a un «X concentra el 38 %» de Intelligence.
-ok('REVIEW · banda alta con una inversión ≥ 25 % ⇒ «Concentración media», nunca «baja»',
-  !!chip && chip({ label: 'Equilibrada', topInvPct: 38 }) === 'Concentración media' && chip({ label: 'Sólida', topInvPct: 25 }) === 'Concentración media' && chip({ label: 'Equilibrada' }) === 'Concentración media');
+// REVIEW (4.ª pasada) · y con una inversión ≥ 25 % Intelligence dice «Concentración elevada» (etiqueta de Salud,
+// mismo dato y umbral): el Panel dice «alta», también en la banda media.
+ok('REVIEW · con una inversión ≥ 25 % (o sin el dato) ⇒ «Concentración alta», nunca «media» ni «baja»',
+  !!chip && chip({ label: 'Equilibrada', topInvPct: 38 }) === 'Concentración alta' && chip({ label: 'Sólida', topInvPct: 25 }) === 'Concentración alta'
+  && chip({ label: 'Mejorable', topInvPct: 30 }) === 'Concentración alta' && chip({ label: 'Equilibrada' }) === 'Concentración alta');
 ok('Panel: un hecho que ya es una frase («Dos inversiones», «Todo en liquidez») va solo, sin prefijo', !!chip && chip({ label: 'Dos inversiones' }) === 'Dos inversiones');
 ok('el chip del Panel usa ese owner (y sigue leyendo `_intccHealthScore`)',
   /\? _aurixRepartoChip\(h2\)/.test(app) && /h2 = \(typeof _intccHealthScore === 'function'\) \? _intccHealthScore\(snap\) : null;/.test(app));
