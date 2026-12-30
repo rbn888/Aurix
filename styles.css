@@ -35688,3 +35688,10 @@ html body .gs-input-wrap:has(> #globalSearchInput:focus-visible) > #globalSearch
 /* ── Cierre 17M · §5 — pestañas de la barra inferior con 44 px de alto táctil (medían 42). Mismo dibujo:
    la barra mide 60 px y centra las pestañas, así que crecer 2 px no mueve icono ni texto. ── */
 .bottom-nav .item { min-height: 44px; }
+
+/* ── v956 · A2 — un formulario CERRADO no recibe el foco con el teclado. Las hojas cerradas ya eran invisibles
+   (opacidad 0, sin puntero), pero sus campos seguían en el orden de Tab (en WebKit, desde el primer Tab).
+   `visibility: hidden` las saca del orden de foco y del árbol accesible sin cambiar el dibujo; el retardo de la
+   transición de `visibility` conserva el fundido de cierre (.32 s) y al abrir pasa a visible en el acto. ── */
+.modal-overlay:not(.open) { visibility: hidden; transition: opacity .28s var(--ease-out), backdrop-filter .32s var(--ease-out), -webkit-backdrop-filter .32s var(--ease-out), visibility 0s linear .32s; }
+.modal-overlay.open { visibility: visible; transition: opacity .28s var(--ease-out), backdrop-filter .32s var(--ease-out), -webkit-backdrop-filter .32s var(--ease-out), visibility 0s; }
