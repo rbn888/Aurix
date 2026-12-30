@@ -16,26 +16,42 @@ export function esIsin(id) {
   return (10 - (suma % 10)) % 10 === Number(id[11]);
 }
 
-// Unidades positivas con coma o punto decimal, hasta 8 decimales y sin separador de miles. Devuelve un BigInt escalado.
+// Unidades positivas con coma o punto decimal y hasta 8 decimales. Los miles solo se separan con espacio (o espacio fino),
+// en grupos exactos de tres: el punto y la coma son siempre decimales. Devuelve un BigInt escalado, o null.
+// A22 · el resultado se escribe con espacio fino entre miles para que pueda volver a introducirse tal cual: con el punto
+// de miles, «12.000» del resultado se releía como 12 y se perdían 11.988 unidades sin aviso.
+const MILES = /[ \u00a0\u202f]/g;
 export function leerUnidades(texto) {
   const t = String(texto ?? '').trim();
-  if (!/^\d{1,12}([.,]\d{1,8})?$/.test(t)) return null;
-  const [entero, frac = ''] = t.replace(',', '.').split('.');
+  if (!/^(\d{1,3}([ \u00a0\u202f]\d{3})+|\d{1,12})([.,]\d{1,8})?$/.test(t)) return null;
+  const [entero, frac = ''] = t.replace(MILES, '').replace(',', '.').split('.');
+  if (entero.length > 12) return null;
   const n = BigInt(entero) * ESCALA + BigInt(frac.padEnd(DEC, '0'));
   return n > 0n ? n : null;
 }
 
+// «12.000» o «1,500» pueden ser decimales o miles según quién los escribió: no se adivina, se pregunta.
+// Devuelve las dos lecturas posibles, o null si el texto no es ambiguo («0.001», «12,5» y «12000» no lo son).
+export function ambigua(texto) {
+  const t = String(texto ?? '').trim();
+  if (!/^[1-9]\d{0,2}[.,]\d{3}$/.test(t)) return null;
+  return { decimal: formatoUnidades(leerUnidades(t)), miles: formatoUnidades(leerUnidades(t.replace(/[.,]/, ''))) };
+}
+
 export function formatoUnidades(n) {
-  const entero = (n / ESCALA).toLocaleString('es-ES', { useGrouping: 'always' });
+  const entero = String(n / ESCALA).replace(/\B(?=(\d{3})+$)/g, '\u202f');
   const frac = String(n % ESCALA).padStart(DEC, '0').replace(/0+$/, '');
   return entero + (frac ? ',' + frac : '');
 }
+// Un total de más de 12 cifras enteras se muestra, pero ya no puede volver a escribirse en la calculadora.
+export const fueraDeLimite = total => leerUnidades(total) === null;
 
 const fechaValida = f => /^\d{4}-\d{2}-\d{2}$/.test(f || '') && !Number.isNaN(Date.parse(f + 'T00:00:00Z')) && new Date(f + 'T00:00:00Z').toISOString().slice(0, 10) === f;
 // A12.1 · fecha de resultado sin ambigüedad («5 ene 2027»): el campo nativo la muestra en el formato del navegador (en-US: mm/dd).
 const fechaLegible = iso => { const [a, m, d] = String(iso).split('-'); return Number(d) + '\u00a0' + ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'][m - 1] + '\u00a0' + a; };
 
-// Entrada: { corte:'AAAA-MM-DD', brokers:[{ nombre:'A', fecha:'AAAA-MM-DD', filas:[[activo, unidades], …] }, …] }
+// Entrada: { corte:'AAAA-MM-DD', brokers:[{ nombre:'A', fecha:'AAAA-MM-DD', filas:[[activo, unidades, lectura?], …] }, …] }
+// lectura = 'decimal' | 'miles' resuelve un importe ambiguo; sin ella, un texto ambiguo lanza un error con .ambigua.
 // Salida: { filas:[{ id, tipo:'isin'|'simbolo', porBroker:{A:'12,5', B:'7,75'}, total:'20,25', enVarias:true }] } o Error.
 export function reunir({ corte, brokers }) {
   if (!fechaValida(corte)) throw new Error('Indica una fecha de corte válida.');
@@ -47,11 +63,17 @@ export function reunir({ corte, brokers }) {
     if (!usadas.length) continue;
     if (!fechaValida(b.fecha)) throw new Error('Indica la fecha del saldo del bróker ' + b.nombre + '.');
     if (b.fecha !== corte) throw new Error('No se suman saldos de fechas distintas: el del bróker ' + b.nombre + ' es del ' + fechaLegible(b.fecha) + ' y el corte es el ' + fechaLegible(corte) + '. Usa los saldos de la misma fecha.');
-    for (const [activo, unidades] of usadas) {
+    for (const [activo, unidades, lectura] of usadas) {
       const id = String(activo ?? '').trim().toUpperCase();
       if (!SIMBOLO.test(id)) throw new Error('Revisa el activo «' + String(activo ?? '').trim() + '» del bróker ' + b.nombre + ': usa el ISIN o el símbolo, sin espacios (hasta 24 caracteres).');
-      const n = leerUnidades(unidades);
-      if (n === null) throw new Error('Revisa las unidades de ' + id + ' en el bróker ' + b.nombre + ': un número positivo, con coma o punto decimal, hasta 8 decimales y sin separador de miles.');
+      const dudosa = ambigua(unidades);
+      if (dudosa && lectura !== 'decimal' && lectura !== 'miles') {
+        const e = new Error('«' + String(unidades).trim() + '» en ' + id + ' (bróker ' + b.nombre + ') puede ser ' + dudosa.decimal + ' o ' + dudosa.miles + ' unidades. Elige cuál es, o escríbelo sin punto ni coma de miles.');
+        e.ambigua = { broker: b.nombre, pos: b.filas.findIndex(f => f[0] === activo && f[1] === unidades), ...dudosa };
+        throw e;
+      }
+      const n = leerUnidades(dudosa && lectura === 'miles' ? String(unidades).trim().replace(/[.,]/, '') : unidades);
+      if (n === null) throw new Error('Revisa las unidades de ' + id + ' en el bróker ' + b.nombre + ': un número positivo de hasta 12 cifras enteras, con coma o punto decimal y hasta 8 decimales. Para separar los miles usa un espacio.');
       if (vistos.has(id)) throw new Error(id + ' aparece dos veces en el bróker ' + b.nombre + '. Escribe un único saldo por activo y cuenta.');
       vistos.add(id);
       const t = totales.get(id) || { total: 0n, porBroker: {} };
@@ -96,7 +118,7 @@ function iniciar() {
       corte: raiz.querySelector('#bk-corte').value,
       brokers: [...raiz.querySelectorAll('fieldset[data-broker]')].map(fs => ({
         nombre: fs.dataset.broker, fecha: fs.querySelector('[data-fecha]').value,
-        filas: [...fs.querySelectorAll('[data-fila-pos]')].map(f => [f.querySelector('[data-activo]').value, f.querySelector('[data-unidades]').value]),
+        filas: [...fs.querySelectorAll('[data-fila-pos]')].map(f => { const u = f.querySelector('[data-unidades]'); return [f.querySelector('[data-activo]').value, u.value, u.dataset.lectura]; }),
       })),
     };
   }
@@ -117,14 +139,30 @@ function iniciar() {
       }
       const envoltura = document.createElement('div'); envoltura.className = 'scroll'; envoltura.append(tabla);
       res.append(envoltura, notas); res.hidden = false; estado.textContent = '';
+      const grandes = filas.filter(f => fueraDeLimite(f.total)).map(f => f.id);
+      if (grandes.length) { const p = document.createElement('p'); p.className = 'small'; p.textContent = 'El total de ' + grandes.join(', ') + ' supera las 12 cifras enteras: se muestra, pero no puede volver a escribirse en esta calculadora.'; res.append(p); }
       if (tocado) usoReal();
-    } catch (e) { sinUso(); res.replaceChildren(); res.hidden = true; estado.textContent = e.message; }
+    } catch (e) {
+      sinUso(); res.replaceChildren(); res.hidden = true; estado.textContent = e.message;
+      if (e.ambigua) {   // dos botones explícitos: nada cambia de magnitud sin que la persona lo elija
+        const { broker, pos, decimal, miles } = e.ambigua, opciones = document.createElement('div'); opciones.className = 'actions bk-lectura';
+        for (const [lectura, texto] of [['decimal', decimal], ['miles', miles]]) {
+          const b = document.createElement('button'); b.type = 'button'; b.className = 'bk-vaciar'; b.dataset.lectura = lectura; b.dataset.broker = broker; b.dataset.pos = pos;
+          b.textContent = 'Son ' + texto + ' unidades'; opciones.append(b);
+        }
+        res.replaceChildren(opciones); res.hidden = false;
+      }
+    }
   }
-  raiz.addEventListener('input', () => { tocado = true; pintar(); });
+  raiz.addEventListener('input', e => { if (e.target.matches('[data-unidades]')) delete e.target.dataset.lectura; tocado = true; pintar(); });
   raiz.addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;
     tocado = true;
-    if (b.matches('[data-anadir]')) { const fs = b.closest('fieldset'); const fila = nuevaFila(); fs.querySelector('[data-filas]').append(fila); renumerar(); fila.querySelector('[data-activo]').focus(); pintar(); }
+    if (b.matches('[data-lectura]')) {
+      const fila = raiz.querySelectorAll('fieldset[data-broker="' + b.dataset.broker + '"] [data-fila-pos]')[b.dataset.pos], campo = fila?.querySelector('[data-unidades]');
+      if (campo) { campo.dataset.lectura = b.dataset.lectura; pintar(); campo.focus(); }
+    }
+    else if (b.matches('[data-anadir]')) { const fs = b.closest('fieldset'); const fila = nuevaFila(); fs.querySelector('[data-filas]').append(fila); renumerar(); fila.querySelector('[data-activo]').focus(); pintar(); }
     else if (b.matches('[data-quitar]')) { const fs = b.closest('fieldset'); b.closest('[data-fila-pos]').remove(); if (!fs.querySelector('[data-fila-pos]')) fs.querySelector('[data-filas]').append(nuevaFila()); renumerar(); fs.querySelector('[data-anadir]').focus(); pintar(); }
     else if (b.matches('[data-vaciar]')) { raiz.querySelectorAll('[data-filas]').forEach(c => c.replaceChildren(nuevaFila())); renumerar(); pintar(); raiz.querySelector('[data-activo]').focus(); }
     else if (b.matches('[data-imprimir]')) window.print();

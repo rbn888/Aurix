@@ -381,8 +381,26 @@ ${t.calendario ? '<p class="tb-ics"><button type="button" class="bk-mas" data-ic
 }
 // AUR-034 · campo de fecha: la fórmula recibe días desde 1970-01-01 (UTC), igual en el HTML inicial y en el navegador.
 function valorDe(c) { return c[4] === 'fecha' ? Date.parse(c[1] + 'T00:00:00Z') / 864e5 : c[1]; }
-function tarjetas(lista) {
-  return '<ul class="cards">'+lista.map(p=>'<li data-terminos="'+esc(p.grupo+' '+p.resumen)+'"><a href="'+rutaDe(p)+'"><small>'+esc(etiquetaPais(p)+' · '+p.grupo)+'</small>'+esc(p.titulo)+'</a></li>').join('\n')+'</ul>';
+// A22 · otras formas de pedir lo mismo (siglas, inglés de bróker, preguntas): solo alimentan el buscador del catálogo.
+const SINONIMOS = {
+  'sumar-mismo-etf-dos-brokeres': 'mismo etf dos brokers brokeres duplicado cuentas sumar posiciones unidades',
+  'interes-compuesto': 'capitalizacion simular crecimiento inversion aportaciones tasa nominal efectiva',
+  'concentracion-cartera': 'diversificacion riesgo cartera mayores posiciones',
+  'cierre-mensual-cartera': 'excel cierre mes cartera hoja saldo',
+  'que-movio-tu-cartera': 'cuanto gane descontando aportaciones cambio cartera rendimiento',
+  'exposicion-indirecta': 'empresa repetida varios fondos peso',
+  'cuota-hipoteca': 'prestamo vivienda mensualidad',
+  'calcular-cuatro-por-mil': '4x1000 gmf gravamen movimientos financieros',
+  'comision-compras-periodicas': 'comision compras pequenas invertir cada mes trimestre',
+  'ahorro-mensual-para-una-meta': 'cuanto ahorrar objetivo mensual meta',
+  'efecto-divisa-inversion': 'dolar moneda tipo de cambio eur usd',
+  'tcea-prestamo-cuotas-fijas': 'tcea costo efectivo anual credito',
+  'cat-credito-cuotas-fijas': 'cat costo anual total credito',
+  'cae-credito-consumo': 'cae carga anual equivalente credito',
+};
+// Solo los índices llevan país y sinónimos: las tarjetas de «Recursos relacionados» de cada página no cambian (A13).
+function tarjetas(lista, busqueda = false) {
+  return '<ul class="cards">'+lista.map(p=>'<li '+(busqueda?'data-pais="'+(p.pais||'')+'" data-terminos="'+esc([p.grupo,p.resumen,SINONIMOS[p.slug]].filter(Boolean).join(' '))+'"':'data-terminos="'+esc(p.grupo+' '+p.resumen)+'"')+'><a href="'+rutaDe(p)+'"><small>'+esc(etiquetaPais(p)+' · '+p.grupo)+'</small>'+esc(p.titulo)+'</a></li>').join('\n')+'</ul>';
 }
 
 const hermanas = [
@@ -538,10 +556,14 @@ function listado(lista, pais) {
   const navegacion = Object.entries(paises).filter(([codigo])=>catalogo.some(p=>p.pais===codigo)).map(([codigo,nombre])=>enlace('/'+codigo.toLowerCase()+'/',nombre)).join('');
   // A12.1 · el buscador va primero (visible sin desplazarse, también en móvil). Reserva su sitio desde el HTML para no
   // empujar la página al activarse; sin JavaScript no se muestra. Mientras se busca, se apartan los bloques de entrada.
-  const buscador = '<noscript><style>.find{display:none}</style></noscript><div class="find" data-espera><label for="busqueda">Buscar en este catálogo</label><input type="search" id="busqueda" placeholder="Hipoteca, dividendos…" autocomplete="off"><p role="status" id="coincidencias"></p></div>';
+  // A22 · en el índice general, filtro de país explícito (nunca deducido del idioma ni de la IP): el país elegido más
+  // los recursos válidos en todos. Lo buscado no sale del navegador.
+  const conPais = Object.entries(paises).filter(([codigo])=>catalogo.some(p=>p.pais===codigo));
+  const filtroPais = pais ? '' : '<div class="find-pais"><label for="busqueda-pais">País</label><select id="busqueda-pais"><option value="">Todos los países</option>'+conPais.map(([c,n])=>'<option value="'+c+'">'+esc(n)+'</option>').join('')+'</select></div>';
+  const buscador = '<noscript><style>.find{display:none}</style></noscript><div class="find" data-espera><div class="find-campos"><div class="find-texto"><label for="busqueda">Buscar en este catálogo</label><input type="search" id="busqueda" placeholder="Hipoteca, dividendos…" autocomplete="off"></div>'+filtroPais+'</div><p class="find-estado"><span role="status" id="coincidencias"></span> <button type="button" class="find-quitar" id="busqueda-quitar" hidden>Quitar filtros</button></p></div>';
   const secciones = Object.entries(tipos).filter(([clave])=>grupos.has(clave)).map(([clave,nombre])=>{
     const recursos = grupos.get(clave).sort((a,b)=>a.titulo.localeCompare(b.titulo,'es'));
-    return '<section id="'+clave+'" data-listado><h2>'+nombre+'</h2>'+tarjetas(recursos)+'</section>';
+    return '<section id="'+clave+'" data-listado><h2>'+nombre+'</h2>'+tarjetas(recursos, true)+'</section>';
   });
   const franja = pais ? '' : '<aside class="hub-aurix"><p><strong>Estas calculadoras son gratis y funcionan sin cuenta.</strong> Si quieres ver tus números reales, Aurix junta toda tu cartera en un sitio y te dice de qué depende.</p><a class="cta-btn" href="'+irA('hub')+'">Crear cuenta gratis <span aria-hidden="true">→</span></a></aside>';
   const cuerpo = buscador+franja.replace('<aside ','<aside data-sin-busqueda ')+(pais?'':porTarea().replace('<nav ','<nav data-sin-busqueda '))+'<nav data-sin-busqueda aria-label="Recursos por país"><h2>Explorar por país</h2><div class="filter">'+(pais?enlace(hub,'Todos los países'):'')+navegacion+'</div></nav>'+
