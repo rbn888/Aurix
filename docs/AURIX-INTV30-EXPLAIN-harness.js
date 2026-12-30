@@ -34,7 +34,7 @@ ok('Radar: describe qué mide el eje (su base), nunca un valor', /concentration:
   && /intv30_ax_conc: 'Concentración: cuánto pesa tu mayor inversión en toda tu cartera, liquidez incluida\.'/.test(app)
   && /intv30_ax_breadth: 'Amplitud: a cuántas categorías del mismo peso equivale tu reparto\.'/.test(app));   // REVIEW: categorías efectivas
 ok('REVIEW · titular: «más que todas tus otras inversiones juntas» (nunca «las demás», que incluiría la liquidez)', /intv30_t3_why: '[^']*todas tus otras inversiones juntas\.'/.test(app));
-ok('REVIEW · evolución fechada, sin «ahora»', /intv30_evo_why: \(n, x, d, y, ago\) => `\$\{n\} pesaba el \$\{x\} de toda tu cartera el \$\{d\}/.test(app) && !/pesa ahora el/.test(app));
+ok('Marketing · evolución con fecha a los dos lados, sin «ahora» ni «hace N días»', /intv30_evo_why: \(n, x, d, y, d0\) => `\$\{n\} pesaba el \$\{x\} de toda tu cartera el \$\{d\}, frente al \$\{y\} el \$\{d0\}\.`/.test(app) && !/pesa ahora el/.test(app));
 ok('REVIEW · Salud: ni con fondo ni pidiendo comprobar lo ya contestado', /if \(score && score\.fundLimited\) return '';/.test(fnSrc('_intv30HealthHtml') || '') && /answered \? '' : _intv4T\('intv30_h_review'\)/.test(fnSrc('_intv30HealthHtml') || ''));
 ok('REVIEW · Hoy: la comprobación caduca con el importe del día', /<p class="intv30-review intv944-money"\$\{Number\.isFinite\(it\.moneyUntil\)/.test(app));
 ok('REVIEW · «tu cantidad no ha cambiado» y el importe del día callan si el activo o una operación se editó en la ventana',
