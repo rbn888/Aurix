@@ -433,6 +433,13 @@ const hermanas = [
 ];
 // AUR-032 · enlace contextual desde las páginas de comisiones de brókeres hacia «reunir dos brókeres».
 const CONTEXTO = {
+  // A23 · el simulador de interés compuesto compara tasa efectiva y nominal: siguiente paso natural desde las páginas de tasas.
+  'diferencia-tin-tae': ['A1', 'Comprueba la diferencia en euros con el simulador de interés compuesto', 'Con 12.000 € durante un año, un 12 % efectivo da 13.440 € y un 12 % nominal capitalizado cada mes, 13.521,90 €.'],
+  'tin-tae-cuenta-remunerada': ['A1', 'Proyecta tu ahorro con la TIN o la TAE de tu cuenta', 'El simulador acepta tasa nominal (capitalización mensual) o efectiva, y muestra el saldo de cada mes.'],
+  'convertir-tin-tae': ['A1', 'Proyecta tu ahorro con esa TIN o TAE en el simulador de interés compuesto'],
+  'tasa-mensual-a-efectiva-anual': ['A1', 'Proyecta tu ahorro o tu inversión con esa tasa efectiva anual'],
+  'convertir-tna-a-tea': ['A1', 'Proyecta tu ahorro con la TNA (capitalización mensual) o con la TEA'],
+  'convertir-tea-a-tem': ['A1', 'Proyecta tu ahorro mes a mes con esa TEA en el simulador de interés compuesto'],
   'comparar-comisiones-brokers': ['I22', 'Reunir las posiciones de dos brókeres'],
   'comisiones-brokers-apps-inversion-latinoamerica': ['I22', 'Reunir las posiciones de dos brókeres'],
   // AUR-034 · exposición indirecta y cierre mensual.
