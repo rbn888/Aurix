@@ -35739,3 +35739,135 @@ html body .gs-input-wrap:has(> #globalSearchInput:focus-visible) > #globalSearch
   .hero-right .chart-change .wsc-metric-lab { font-size: 15px; letter-spacing: 0; }
 }
 .mobile-slide-chart .perf-unit-block .chart-change .wsc-metric-lab { color: rgba(240, 245, 255, 0.9); font-weight: 550; white-space: nowrap; }
+
+/* ════════════════════════════════════════════════════════════════════════════════════════════════
+   v956 · PULIDO VISUAL INCREMENTAL (Pulir aplicación, 30-12) — sólo acabado: sin cambiar estructura, iconos,
+   tarjetas ni navegación.
+   1 · FOCO LIMPIO: un solo anillo (borde azul + halo suave) en campos y buscadores, en vez del contorno de 2 px
+       separado que se sumaba al borde y dibujaba un doble marco. Contraste del indicador ≥ 3:1 sobre el fondo.
+   2 · CRISTAL DISCRETO en botones secundarios INACTIVOS (pestañas de Mercado, filtros del alta, monedas y
+       origen de la liquidez): degradado claro casi imperceptible, borde fino y luz interior arriba. Los ACTIVOS
+       no se tocan.
+   3 · La hoja de liquidez con el azul marino de las demás hojas (conserva su filo verde de identidad).
+   ════════════════════════════════════════════════════════════════════════════════════════════════ */
+:root { --ax-focus: #5c9cff; --ax-focus-halo: rgba(77,141,255,0.30); }
+/* El buscador global ya pinta su anillo en el contenedor (v956 · .gs-input-wrap): se excluye para no duplicarlo. */
+html body input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=hidden]):not([type=file]):not(#globalSearchInput):focus-visible,
+html body textarea:focus-visible,
+html body select:focus-visible {
+  outline: none !important;
+  border-color: var(--ax-focus) !important;
+  box-shadow: 0 0 0 3px var(--ax-focus-halo) !important;
+}
+@media (forced-colors: active) {
+  html body input:focus-visible, html body textarea:focus-visible, html body select:focus-visible { outline: 2px solid CanvasText !important; }
+}
+/* Cristal discreto en secundarios inactivos */
+.market-tab:not(.active),
+.filter-btn:not(.active),
+.liq-btn:not(.active),
+.liq-source-pill:not(.active) {
+  background: linear-gradient(180deg, rgba(255,255,255,0.075), rgba(255,255,255,0.025)) !important;
+  border: 1px solid rgba(165,196,255,0.16) !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.07), 0 1px 2px rgba(0,0,0,0.28);
+  -webkit-backdrop-filter: blur(10px) saturate(1.15); backdrop-filter: blur(10px) saturate(1.15);
+  transition: background 160ms ease, border-color 160ms ease, color 160ms ease, transform 120ms ease;
+}
+@media (hover: hover) {
+  .market-tab:not(.active):hover,
+  .filter-btn:not(.active):hover,
+  .liq-btn:not(.active):hover,
+  .liq-source-pill:not(.active):hover {
+    background: linear-gradient(180deg, rgba(255,255,255,0.11), rgba(255,255,255,0.04)) !important;
+    border-color: rgba(165,196,255,0.30) !important; color: #fff;
+  }
+}
+.market-tab:not(.active):active, .filter-btn:not(.active):active,
+.liq-btn:not(.active):active, .liq-source-pill:not(.active):active { transform: scale(0.97); }
+.market-tab:focus-visible, .filter-btn:focus-visible, .liq-btn:focus-visible, .liq-source-pill:focus-visible {
+  outline: 2px solid var(--ax-focus); outline-offset: 2px;
+}
+/* Liquidez: misma superficie azul marino que el alta de activos */
+.modal.modal--liquidity {
+  background: linear-gradient(180deg, rgba(14,20,36,0.97), rgba(8,12,24,0.97)) !important;
+  border: 1px solid rgba(90,140,255,0.16);
+}
+/* El enlace «¿Tienes muchos? Impórtalos…» sin subrayado permanente: secundario de verdad */
+.add-import-link, .aurix-empty-guide-alt { text-decoration: none !important; }
+.add-import-link:hover, .aurix-empty-guide-alt:hover,
+.add-import-link:focus-visible, .aurix-empty-guide-alt:focus-visible { text-decoration: underline !important; text-underline-offset: 3px; }
+@media (prefers-reduced-motion: reduce) {
+  .market-tab, .filter-btn, .liq-btn, .liq-source-pill { transition: none !important; }
+}
+/* v956 · ronda 2 — el alta de activos sin restos del gris antiguo: el pie fijo (valor estimado + botón) con el
+   azul marino del final de la hoja y un filete arriba, y «Valor estimado» con tinte azul (alfa blanco = gris). */
+.add-v2-footer {
+  background: linear-gradient(180deg, rgba(9,14,28,0.96), rgba(7,11,24,0.98)) !important;
+  border-top: 1px solid rgba(120,160,255,0.12);
+}
+.form-preview {
+  background: linear-gradient(180deg, rgba(74,130,240,0.09), rgba(74,130,240,0.04)) !important;
+  border-color: rgba(120,165,255,0.20) !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.05);
+}
+/* v956 · el distintivo de 4 letras del activo elegido («AAPL») tocaba los bordes de su cuadro de 40 px. */
+#chipBadge.chip-badge { font-size: 11px; letter-spacing: -0.01em; padding: 0 3px; box-sizing: border-box; }
+
+/* ════════════════════════════════════════════════════════════════════════════════════════════════
+   v956 · LUZ AURIX (Pulir aplicación, 30-12 · PROTOTIPO LOCAL) — Rubén: «cuando entro a Aurix… lo veo todo más
+   lóbrego… como si le faltase algo de brillo». Medido contra la landing en las mismas condiciones: la app era 2,5×
+   más oscura en el Panel y 10× en Mercado, con un 45–84 % de la pantalla en negro puro y casi cero puntos de luz.
+   Dos causas: (1) lienzo negro neutro #040507 sin ninguna luz, frente al azul noche + halos de la landing;
+   (2) grises NEUTROS (#e6e6e8 · #b0b4bd · #7C8393), que sobre azul marino se leen sucios, frente a los blancos y
+   grises FRÍOS de la landing. Aquí: el mismo lienzo y los mismos tres halos de la landing (fijos, detrás de todo,
+   sin animación ni coste por fotograma), textos con tono frío y una cabecera de cristal que no corta la luz.
+   Sin tocar tarjetas, iconos, navegación ni ninguna cifra.
+   ════════════════════════════════════════════════════════════════════════════════════════════════ */
+:root {
+  --elev-0: #05070f;                          /* lienzo: el azul noche de la landing (antes #040507) */
+  --text: #eef3fb;                            /* blanco frío (antes #e6e6e8, neutro) */
+  --text-muted: #bcc6d8;                      /* secundario frío, algo MÁS claro que #b0b4bd */
+  --text-dim: #9ba7bd;                        /* terciario frío: el mismo nivel que #9CA3B2 (≥ 4,5:1 hasta en elev-3), con tono azul */
+}
+/* `!important` porque index.html fija #040507 en línea en <html> y <body> para el primer fotograma. */
+html, body { background-color: #05070f !important; }
+/* Reutiliza la capa que BACKGROUND-CANVAS-V1 dejó vacía «porque otras reglas cuentan con su existencia». Aquella
+   versión retiró dos degradados que teñían el CENTRO del lienzo; éstos se quedan en los bordes, como en la landing. */
+body::before {
+  content: ''; position: fixed; inset: 0; z-index: 0; pointer-events: none;
+  background:
+    radial-gradient(60% 50% at 18% -6%, rgba(79,142,247,0.22) 0%, transparent 62%),
+    radial-gradient(45% 40% at 92% 2%, rgba(125,184,255,0.14) 0%, transparent 60%),
+    radial-gradient(70% 60% at 50% 118%, rgba(40,60,120,0.22) 0%, transparent 62%);   /* las intensidades de la landing */
+}
+.app { position: relative; z-index: 1; background: transparent !important; }
+/* Cabecera: transparente arriba (deja ver la luz); al desplazarse, cristal azul noche en vez de una banda opaca. */
+.header.header--scrolled,
+html body .header.header--scrolled {
+  background: rgba(5,7,15,0.84) !important;
+  -webkit-backdrop-filter: blur(16px) saturate(1.2); backdrop-filter: blur(16px) saturate(1.2);
+}
+@media (min-width: 1024px) {
+  html body .header { background: transparent !important; }
+  html body .header.header--scrolled { background: rgba(5,7,15,0.84) !important; }
+}
+
+/* Títulos y rótulos claros en TODA la app, con los mismos valores que Gráfico usó en su encabezado (30-12):
+   títulos de sección casi en blanco y con algo más de peso; rótulos secundarios un punto por debajo; lo
+   secundario de verdad («desde tu compra», antigüedad, «Mercado abierto») sigue en gris. Los títulos AZULES de
+   Intelligence y Espacio ya son brillantes por diseño y no se tocan. */
+html body .summary-label,
+html body .chart-title,
+html body .cat-card-name,
+html body .section-title,
+html body .wsx-gtitle { color: rgba(240,245,255,0.95) !important; font-weight: 650; }
+html body .health-metric-label,
+html body .settings-row-label,
+html body .settings-section-title,
+html body .reset-confirm-label,
+html body .modal-subtitle { color: rgba(222,232,252,0.80) !important; }
+/* Navegación: lo inactivo un punto más claro y frío (el activo ya es blanco). */
+html body .bottom-nav .item:not(.active) .item-label { color: rgba(214,226,248,0.80); }
+html body .header-tabs .header-tab:not(.active) { color: rgba(232,240,255,0.88); }
+/* Cabecera transparente también en móvil mientras no se desplaza (pintaba una banda opaca detrás de AURIX). */
+html body .header:not(.header--scrolled) { background: transparent !important; }
