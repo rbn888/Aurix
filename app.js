@@ -62277,6 +62277,7 @@ function _aurixSparkMountAll(container, _isRetry) {
       cell.classList.remove('is-loading', 'col-chart--none', 'col-chart--preview');
       _mktSparkCaptionApply(cell, cap);
       if (key) _aurixMarketSpark.set(key, ctrl);
+      _aurixMktMetricsMark('curve', realEntry, cell.dataset.sparkTf);
     } catch (err) {
       // MARKET-CRYPTO-PREVIEW-P0 — el fallo de montaje NO se maquilla con una serie inventada,
       // pero tampoco deja el hueco: la celda vuelve al placeholder monocromo.
@@ -72018,6 +72019,7 @@ function _mktSparkSetState(cell, state) {
   if (cell.getAttribute('data-mkt-state') !== state || cell.innerHTML !== html) cell.innerHTML = html;
   cell.setAttribute('data-mkt-state', state);
   cell.removeAttribute('data-mkt-caption');
+  _aurixMktMetricsMark(state === 'unavailable' ? 'error' : 'state');
   cell.classList.remove('is-loading', 'col-chart--none', 'has-asof');
   cell.classList.add('col-chart--preview');
 }
@@ -84231,6 +84233,7 @@ function _initIntelligenceCommandCenter() {
 function switchTab(tab) {
   // IA.1 — legacy alias (see _applyTab): old 'metrics'/'profile' → 'intelligence'.
   if (tab === 'metrics' || tab === 'profile') tab = 'intelligence';
+  _aurixMktMetricsMark(tab === 'market' ? 'open' : 'leave');   // A17M §3 — apagada: no hace nada
   // ── «dashboard» ES «home», Y NO DARLO POR SABIDO CUESTA UNA PANTALLA EN
   //    NEGRO ─────────────────────────────────────────────────────────────
   // La pestaña del Resumen se llama `home` en el despachador. Quien la llamara
@@ -95066,6 +95069,93 @@ function _aurixMktForgetAccount() {
   try { _marketHistoryQueue.pending.length = 0; } catch (_) {}
   try { _mktHistoryInflight.clear(); } catch (_) {}
 }
+// ════════════════════════════════════════════════════════════════════════════
+// A17M · §3 — MÉTRICA DE MERCADO, PREPARADA Y APAGADA
+// ════════════════════════════════════════════════════════════════════════════
+// La primera métrica propuesta para cuando haya autorización: tiempo desde abrir Mercado hasta la PRIMERA
+// curva válida del periodo pedido, con su antigüedad (hoy · sesión anterior · diaria). Aparte: hasta el
+// primer refresco confirmado por la red y hasta completar las filas visibles. Por tramo: Seguimiento/Todo/
+// otra, frío/retorno, caché/red y móvil/escritorio. Cobertura a 1 y 2 s sobre TODAS las sesiones (las lentas
+// y las que no ven ninguna curva cuentan en el denominador), errores, abandonos y sesiones sin histórico.
+// Sólo duraciones y recuentos: ni nombres de activos, ni importes, ni correos, ni identificadores. Vive en
+// memoria y NO se envía a ningún sitio. Apagada: `_aurixMktMetricsMark` vuelve en la primera línea. Para
+// medir en local: `window.__aurixMktMetricsLocal = true` y `aurixMktMetricsReport()`.
+const _AURIX_MKT_METRICS_ENABLED = false;
+const _AURIX_MKT_METRICS_MAX = 500;
+const _aurixMktMetrics = { cur: null, done: [] };
+function _aurixMktMetricsOn() {
+  if (_AURIX_MKT_METRICS_ENABLED) return true;
+  try { return typeof window !== 'undefined' && window.__aurixMktMetricsLocal === true; } catch (_) { return false; }
+}
+function _aurixMktVisibleResolved() {
+  const rows = document.querySelectorAll('#marketList .market-row');
+  let seen = 0;
+  for (let i = 0; i < rows.length; i++) {
+    const r = rows[i].getBoundingClientRect();
+    if (!(r.height > 0 && r.bottom > 0 && r.top < innerHeight)) continue;
+    const c = rows[i].querySelector('.col-chart'); if (!c) continue;
+    seen++;
+    const st = c.getAttribute('data-mkt-state');
+    if (!(c.querySelector('canvas,.aurix-chart-host') || c.classList.contains('col-chart--none') || (st && st !== 'loading'))) return false;
+  }
+  return seen > 0;
+}
+function _aurixMktMetricsClose(left) {
+  const s = _aurixMktMetrics.cur; _aurixMktMetrics.cur = null;
+  if (!s) return;
+  s.abandoned = !!left && s.first == null;
+  _aurixMktMetrics.done.push(s);
+  if (_aurixMktMetrics.done.length > _AURIX_MKT_METRICS_MAX) _aurixMktMetrics.done.shift();
+}
+function _aurixMktMetricsMark(kind, entry, tf) {
+  // Dentro del try también la comprobación: `switchTab` puede llamarse antes de que se evalúe la constante.
+  try {
+    if (!_aurixMktMetricsOn()) return;
+    const now = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
+    if (kind === 'open') {
+      _aurixMktMetricsClose(false);
+      let cached = false;
+      try { cached = _aurixMktSnapshotStoreRead().size > 0 || _marketHistoryCache.size > 0; } catch (_) {}
+      const tab = (typeof currentMarketTab !== 'undefined') ? currentMarketTab : '';
+      _aurixMktMetrics.cur = { t0: now, wall: Date.now(), tab: tab === 'watchlist' ? 'watchlist' : (tab === 'all' ? 'all' : 'other'),
+        start: cached ? 'return' : 'cold', device: (typeof innerWidth === 'number' && innerWidth < 1024) ? 'mobile' : 'desktop',
+        first: null, src: 'none', age: null, refresh: null, complete: null, errors: 0 };
+      return;
+    }
+    const s = _aurixMktMetrics.cur; if (!s) return;
+    if (kind === 'leave') { _aurixMktMetricsClose(true); return; }
+    const dt = Math.round(now - s.t0);
+    if (kind === 'curve' && s.first == null) {
+      s.first = dt;
+      s.src = (entry && entry.ts && entry.ts < s.wall) ? 'cache' : 'network';
+      let cap = null; try { cap = _mktSparkCaptionOf(entry, tf); } catch (_) {}
+      s.age = cap === 'previous' ? 'previous' : (cap === 'daily' ? 'daily' : 'today');
+    }
+    if (kind === 'net' && s.refresh == null) s.refresh = dt;
+    if (kind === 'error') s.errors++;
+    if (s.complete == null && kind !== 'net' && _aurixMktVisibleResolved()) s.complete = dt;
+  } catch (_) {}
+}
+function aurixMktMetricsReport() {
+  if (!_aurixMktMetricsOn()) return { enabled: false };
+  const all = _aurixMktMetrics.done.slice();
+  if (_aurixMktMetrics.cur) all.push(Object.assign({}, _aurixMktMetrics.cur, { open: true }));
+  const pct = (xs, q) => { if (!xs.length) return null; const v = xs.slice().sort((a, b) => a - b); return v[Math.min(v.length - 1, Math.ceil(q * v.length) - 1)]; };
+  const sum = list => {
+    const n = list.length, f = list.filter(x => x.first != null).map(x => x.first);
+    const r = list.filter(x => x.refresh != null).map(x => x.refresh), c = list.filter(x => x.complete != null).map(x => x.complete);
+    const P = xs => ({ p50: pct(xs, 0.5), p75: pct(xs, 0.75), p95: pct(xs, 0.95), n: xs.length });
+    return { sessions: n, firstValidCurve: P(f), refreshConfirmed: P(r), visibleComplete: P(c),
+      coverage1s: n ? f.filter(x => x <= 1000).length / n : null, coverage2s: n ? f.filter(x => x <= 2000).length / n : null,
+      firstAge: { today: list.filter(x => x.age === 'today').length, previous: list.filter(x => x.age === 'previous').length, daily: list.filter(x => x.age === 'daily').length },
+      errors: list.reduce((a, x) => a + x.errors, 0), abandons: list.filter(x => x.abandoned).length, withoutHistory: list.filter(x => x.first == null && !x.open).length };
+  };
+  const seg = {};
+  all.forEach(x => { const k = [x.tab, x.start, x.src, x.device].join('|'); (seg[k] = seg[k] || []).push(x); });
+  const bySegment = {}; Object.keys(seg).sort().forEach(k => { bySegment[k] = sum(seg[k]); });
+  return { enabled: true, segmentKey: 'tab|start|source|device', overall: sum(all), bySegment };
+}
+try { if (typeof window !== 'undefined') window.aurixMktMetricsReport = aurixMktMetricsReport; } catch (_) {}
 function _aurixMktSnapshotStoreSchedule() {
   if (_aurixMktSnapDirty) return;
   _aurixMktSnapDirty = true;
@@ -95261,6 +95351,7 @@ async function _mktHistoryFetchOne(item, range, gen) {
     entry = { ts: Date.now(), series: s, meta: result.meta || null, changePct };
   }
   _marketHistoryCache.set(key, entry);
+  if (ok) _aurixMktMetricsMark('net');
   // MARKET-SNAPSHOT-PERSIST-P1 — único punto de escritura: sólo tras un dato REAL recién llegado.
   try { _aurixMktSnapshotCapture(item, range, entry); } catch (_) {}
   _mktHistoryApplyToRow(item, range, entry, applyGen);
@@ -95352,6 +95443,7 @@ function _mktHistoryApplyToRow(item, range, entry, gen) {
           sparkCell.classList.remove('col-chart--preview', 'col-chart--none');
           _mktSparkCaptionApply(sparkCell, cap);
           if (key) _aurixMarketSpark.set(key, ctrl);
+          _aurixMktMetricsMark('curve', entry, sparkCell.dataset.sparkTf);
         } catch (_) {
           // Falló el motor tras vaciar la celda: se restituye el provisional, nunca el hueco.
           try { _mktSparkSetState(sparkCell, 'unavailable'); } catch (_e) {}
