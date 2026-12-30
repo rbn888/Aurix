@@ -60,6 +60,8 @@ ok('REVIEW · la pregunta «¿es deliberada tu posición en X?» y el descubrimi
   (app.match(/c\.topContributor\.pct >= _AURIX_FACT_MATERIAL\.concentrationPct/g) || []).length >= 2);
 ok('REVIEW · «concentración creciente» publica la cifra de la mayor inversión, no el máximo con la liquidez dentro',
   /topWeightPct: c\.topContributor\.pct \}, evidence: \['top_position_weight'\]/.test(app) && !/topWeightPct: c\.topWeightPct \}, evidence/.test(app));
+ok('REVIEW · «objetivo frente a estructura» sólo con una INVERSIÓN dominante y con su peso (nunca una cuenta de efectivo)',
+  /c\.topContributor\.pct >= _AURIX_AI_DOMINANT_PCT\) \{\s+add\(\{ id: 'disc_intent_vs_structure'/.test(app) && /values: \{ goal, topWeightPct: c\.topContributor\.pct \}/.test(app));
 ok('Salud no se llama «Equilibrada» con una posición ≥ umbral (se nombra como la banda media)',
   /h\.state === 'weight_spread' && _aurixTopConcentrated\(\{ topInvPct: h\.topInvPct \}\) === true\) \? 'intel_h_v_stable'/.test(app));
 ok('sin umbral nuevo: el owner usa `_AURIX_FACT_MATERIAL.concentrationPct` (respaldo 25, el que ya tenía Salud)', !!own && /_AURIX_FACT_MATERIAL\.concentrationPct/.test(own) && (own.match(/\b\d{2}\b/g) || []).every(n => n === '25'));

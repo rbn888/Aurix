@@ -47694,11 +47694,15 @@ function _aurixIntelDiscoveries(model, memory, ctx) {
   // 4 · INTENCIÓN DECLARADA vs ESTRUCTURA OBSERVADA. Requiere contexto, y no
   // juzga: enuncia la distancia entre lo que el usuario dijo y lo que se mide.
   const goal = f.primary_goal && f.primary_goal.value;
+  // Juicio único · la posición dominante tiene que ser una INVERSIÓN (el máximo del modelo incluye la liquidez:
+  // con «preservar» y una cuenta de efectivo dominante se habría dicho que la estructura se aleja del objetivo,
+  // justo al revés). Se publica su peso, el mismo que el hecho y Factores.
   if (goal === 'preserve' && c.availability === _AURIX_AI_AVAIL.AVAILABLE
-      && c.semanticLabel === _AURIX_AI_LABEL.DOMINANT_POSITION) {
+      && c.semanticLabel === _AURIX_AI_LABEL.DOMINANT_POSITION
+      && c.topContributor && Number.isFinite(c.topContributor.pct) && c.topContributor.pct >= _AURIX_AI_DOMINANT_PCT) {
     add({ id: 'disc_intent_vs_structure', dimension: _AURIX_AI_DIM.CONCENTRATION,
       code: 'declared_goal_distant_from_observed_structure',
-      values: { goal, topWeightPct: c.topWeightPct }, evidence: ['top_position_weight'],
+      values: { goal, topWeightPct: c.topContributor.pct }, evidence: ['top_position_weight'],
       contextDependent: true, materiality: 0.78 });
   }
   // 5 · LIQUIDEZ CONTRA UNA NECESIDAD DECLARADA. El dato de liquidez es el mismo;
