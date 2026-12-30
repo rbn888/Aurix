@@ -47680,8 +47680,10 @@ function _aurixIntelDiscoveries(model, memory, ctx) {
       // Juicio único · sólo si la mayor INVERSIÓN cruza el umbral (no una cuenta de efectivo).
       && c.topContributor && Number.isFinite(c.topContributor.pct) && c.topContributor.pct >= _AURIX_FACT_MATERIAL.concentrationPct) {
     add({ id: 'disc_concentration_rising', dimension: _AURIX_AI_DIM.CONCENTRATION,
+      // Juicio único · la cifra es la de la mayor INVERSIÓN (la misma que la puerta, el hecho y Factores), nunca
+      // el máximo del modelo, que incluye la liquidez («ha pasado a pesar el 40 %» era la cuenta de efectivo).
       code: 'concentration_crossed_upward', values: { from: conc.from, to: conc.to,
-        topWeightPct: c.topWeightPct }, evidence: ['top_position_weight'], materiality: 0.85 });
+        topWeightPct: c.topContributor.pct }, evidence: ['top_position_weight'], materiality: 0.85 });
   }
   // 3 · CAPITAL vs MERCADO — RETIRADO en A1, por la misma razón que su gemelo en
   //     `_aurixWowInsights`: atribuiría toda la subida del nivel al único trozo
