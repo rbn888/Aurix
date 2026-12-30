@@ -35794,3 +35794,62 @@ html body select:focus-visible {
 }
 /* v956 · el distintivo de 4 letras del activo elegido («AAPL») tocaba los bordes de su cuadro de 40 px. */
 #chipBadge.chip-badge { font-size: 11px; letter-spacing: -0.01em; padding: 0 3px; box-sizing: border-box; }
+
+/* ════════════════════════════════════════════════════════════════════════════════════════════════
+   v956 · LUZ AURIX (Pulir aplicación, 30-12 · PROTOTIPO LOCAL) — Rubén: «cuando entro a Aurix… lo veo todo más
+   lóbrego… como si le faltase algo de brillo». Medido contra la landing en las mismas condiciones: la app era 2,5×
+   más oscura en el Panel y 10× en Mercado, con un 45–84 % de la pantalla en negro puro y casi cero puntos de luz.
+   Dos causas: (1) lienzo negro neutro #040507 sin ninguna luz, frente al azul noche + halos de la landing;
+   (2) grises NEUTROS (#e6e6e8 · #b0b4bd · #7C8393), que sobre azul marino se leen sucios, frente a los blancos y
+   grises FRÍOS de la landing. Aquí: el mismo lienzo y los mismos tres halos de la landing (fijos, detrás de todo,
+   sin animación ni coste por fotograma), textos con tono frío y una cabecera de cristal que no corta la luz.
+   Sin tocar tarjetas, iconos, navegación ni ninguna cifra.
+   ════════════════════════════════════════════════════════════════════════════════════════════════ */
+:root {
+  --elev-0: #05070f;                          /* lienzo: el azul noche de la landing (antes #040507) */
+  --text: #eef3fb;                            /* blanco frío (antes #e6e6e8, neutro) */
+  --text-muted: #bcc6d8;                      /* secundario frío, algo MÁS claro que #b0b4bd */
+  --text-dim: #9ba7bd;                        /* terciario frío: el mismo nivel que #9CA3B2 (≥ 4,5:1 hasta en elev-3), con tono azul */
+}
+/* `!important` porque index.html fija #040507 en línea en <html> y <body> para el primer fotograma. */
+html, body { background-color: #05070f !important; }
+/* Reutiliza la capa que BACKGROUND-CANVAS-V1 dejó vacía «porque otras reglas cuentan con su existencia». Aquella
+   versión retiró dos degradados que teñían el CENTRO del lienzo; éstos se quedan en los bordes, como en la landing. */
+body::before {
+  content: ''; position: fixed; inset: 0; z-index: 0; pointer-events: none;
+  background:
+    radial-gradient(60% 50% at 18% -6%, rgba(79,142,247,0.22) 0%, transparent 62%),
+    radial-gradient(45% 40% at 92% 2%, rgba(125,184,255,0.14) 0%, transparent 60%),
+    radial-gradient(70% 60% at 50% 118%, rgba(40,60,120,0.22) 0%, transparent 62%);   /* las intensidades de la landing */
+}
+.app { position: relative; z-index: 1; background: transparent !important; }
+/* Cabecera: transparente arriba (deja ver la luz); al desplazarse, cristal azul noche en vez de una banda opaca. */
+.header.header--scrolled,
+html body .header.header--scrolled {
+  background: rgba(5,7,15,0.84) !important;
+  -webkit-backdrop-filter: blur(16px) saturate(1.2); backdrop-filter: blur(16px) saturate(1.2);
+}
+@media (min-width: 1024px) {
+  html body .header { background: transparent !important; }
+  html body .header.header--scrolled { background: rgba(5,7,15,0.84) !important; }
+}
+
+/* Títulos y rótulos claros en TODA la app, con los mismos valores que Gráfico usó en su encabezado (30-12):
+   títulos de sección casi en blanco y con algo más de peso; rótulos secundarios un punto por debajo; lo
+   secundario de verdad («desde tu compra», antigüedad, «Mercado abierto») sigue en gris. Los títulos AZULES de
+   Intelligence y Espacio ya son brillantes por diseño y no se tocan. */
+html body .summary-label,
+html body .chart-title,
+html body .cat-card-name,
+html body .section-title,
+html body .wsx-gtitle { color: rgba(240,245,255,0.95) !important; font-weight: 650; }
+html body .health-metric-label,
+html body .settings-row-label,
+html body .settings-section-title,
+html body .reset-confirm-label,
+html body .modal-subtitle { color: rgba(222,232,252,0.80) !important; }
+/* Navegación: lo inactivo un punto más claro y frío (el activo ya es blanco). */
+html body .bottom-nav .item:not(.active) .item-label { color: rgba(214,226,248,0.80); }
+html body .header-tabs .header-tab:not(.active) { color: rgba(232,240,255,0.88); }
+/* Cabecera transparente también en móvil mientras no se desplaza (pintaba una banda opaca detrás de AURIX). */
+html body .header:not(.header--scrolled) { background: transparent !important; }
