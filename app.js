@@ -94136,6 +94136,7 @@ const watchlistStore = (() => {
       .map(a => _aurixWlOwnedKey(a));
   }
 
+  function _wlSameKey(a, b) { const f = x => String(x == null ? '' : x).toUpperCase().replace(/[-\/]/g, '').trim(); return !!a && !!b && f(a) === f(b); }
   function _persist() { localStorage.setItem(KEY, JSON.stringify(_list)); }
   function _notify()  { _subs.forEach(fn => fn()); }
   // AURIX-PERSISTENCE-REMOTE-HISTORY-WATCHLIST-1: stamp the modification time
@@ -94160,9 +94161,12 @@ const watchlistStore = (() => {
 
   return {
     getWatchlist: ()  => [..._list],
-    includes:     key => _list.includes(key),
-    add(key)          { if (!_list.includes(key)) { _list = [..._list, key]; _persist(); _touch(); _notify(); } },
-    remove(key)       { _list = _list.filter(k => k !== key); _persist(); _touch(); _notify(); },
+    // v956 · A4 — una clave guardada sin normalizar («VG-WLD», de una lista antigua o remota) es la MISMA que
+    // la normalizada («VGWLD»): cuenta como seguida y quitarla la quita. Sólo se ignoran guiones y barras —nunca
+    // el sufijo de bolsa: MSFT.TO sigue siendo distinto de MSFT—, y la lista guardada no se reescribe.
+    includes:     key => _list.includes(key) || _list.some(k => _wlSameKey(k, key)),
+    add(key)          { if (!_list.includes(key) && !_list.some(k => _wlSameKey(k, key))) { _list = [..._list, key]; _persist(); _touch(); _notify(); } },
+    remove(key)       { _list = _list.filter(k => k !== key && !_wlSameKey(k, key)); _persist(); _touch(); _notify(); },
     // Bulk-replace from remote without bumping the user-edit timestamp.
     _hydrate(list)    { _list = Array.isArray(list) ? [...list] : []; _persist(); _notify(); },
     // `_list` se carga a nivel de módulo, antes de que exista sesión, así que la purga limpiaba
