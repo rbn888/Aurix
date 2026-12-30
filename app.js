@@ -9477,18 +9477,24 @@ const T = {
     compFreeQ1:                  '¿Cuánto bajaría tu cartera si tu mayor categoría cayera un 10\u202f%?',
     compFreeCta:                 'Ver Premium',
     compOutside:                 n => `${n}: fuera del total de la cartera`,
+    compRound:                   'Porcentajes redondeados a un decimal: la suma puede no dar exactamente 100 %.',   // 17M · cierre §4
     compositionClose:            'Cerrar',
     compositionCenterSub:        'Cartera',
     // AURIX-WORKSPACE-TEASER-POLISH-1: natural one-word-ish health states for
     // the dashboard teaser line (display only; Health Score logic unchanged).
     teaserHealthState:           l => `Salud: ${l}`,
     // 17M · P04 — el chip del Panel habla del REPARTO (texto de Marketing: «Reparto mejorable»).
-    rep_v_weak:                  'Reparto muy concentrado',   // 17M · Marketing, 30-12
-    rep_v_watch:                 'Reparto concentrado',
-    rep_v_stable:                'Reparto mejorable',
-    rep_v_balanced:              'Reparto equilibrado',
-    rep_v_solid:                 'Reparto sólido',
-    rep_v_excellent:             'Reparto excelente',
+    rep_v_weak:                  'Concentración muy alta',   // 17M · Marketing, 30-12
+    rep_v_watch:                 'Concentración alta',
+    rep_v_stable:                'Concentración media',   // 17M · cierre: mide SÓLO concentración ⇒ niveles descriptivos
+    // Cierre 17M · decisión de Marketing (punto 7) sobre §3 de Rubén: el índice es UN eje (HHI de los pesos
+    // invertidos), así que se nombra por NIVEL DE CONCENTRACIÓN de muy alta a muy baja; el «por qué» dice el dato.
+    rep_v_balanced:              'Concentración baja',
+    rep_v_solid:                 'Concentración muy baja',
+    rep_v_excellent:             'Concentración muy baja',
+    // REVIEW · el universo del índice es lo INVERTIDO (sin liquidez): la frase lo dice.
+    rep_why_one:                 'Sin contar la liquidez, todo está en una sola inversión.',
+    rep_why_eff:                 (n, e) => `Sin contar la liquidez, tus ${n} inversiones pesan como unas ${e} iguales.`,
     teaserHealthSolid:           'Salud sólida',
     teaserHealthModerate:        'Riesgo moderado',
     teaserHealthElevated:        'Riesgo elevado',
@@ -13288,15 +13294,18 @@ const T = {
     compFreeQ1:                  'How much would your portfolio fall if your largest category dropped 10%?',
     compFreeCta:                 'See Premium',
     compOutside:                 n => `${n}: outside the portfolio total`,
+    compRound:                   'Rounded to one decimal, so the total may not be exactly 100%.',   // 17M · cierre §4
     compositionClose:            'Close',
     compositionCenterSub:        'Portfolio',
     teaserHealthState:           l => `Health: ${l}`,
-    rep_v_weak:                  'Very concentrated breakdown',   // 17M · Marketing, 30-12
-    rep_v_watch:                 'Concentrated breakdown',
-    rep_v_stable:                'Breakdown could improve',
-    rep_v_balanced:              'Balanced breakdown',
-    rep_v_solid:                 'Solid breakdown',
-    rep_v_excellent:             'Excellent breakdown',
+    rep_v_weak:                  'Very high concentration',   // 17M · Marketing, 30-12
+    rep_v_watch:                 'High concentration',
+    rep_v_stable:                'Moderate concentration',   // 17M · cierre
+    rep_v_balanced:              'Low concentration',
+    rep_v_solid:                 'Very low concentration',
+    rep_v_excellent:             'Very low concentration',
+    rep_why_one:                 'Leaving cash aside, everything is in a single investment.',
+    rep_why_eff:                 (n, e) => `Leaving cash aside, your ${n} investments weigh like about ${e} equal ones.`,
     teaserHealthSolid:           'Solid health',
     teaserHealthModerate:        'Moderate risk',
     teaserHealthElevated:        'Elevated risk',
@@ -38570,20 +38579,24 @@ function renderCompositionModalDonut(keepRing) {
     })() : '';
     return '<li data-idx="' + i + '"' + (on ? ' class="is-sel"' : '') + '><button type="button" class="acl-row" data-type="' + esc(e.type) + '" aria-pressed="' + (on ? 'true' : 'false') + '">'
       + '<span class="acl-dot" style="background:' + e.color + '"></span><span class="acl-label">' + esc(e.label) + '</span><span class="acl-pct">' + esc(_aurixCompPct(e.pct)) + '</span></button>' + assetsHtml + '</li>';
-  }).join('') + _aurixCompositionOutside().map(o => '<li class="acl-out">' + esc(t('compOutside')(o.label)) + '</li>').join('');
+  }).join('') + _aurixCompositionOutside().map(o => '<li class="acl-out">' + esc(t('compOutside')(o.label)) + '</li>').join('')
+    // 17M · cierre §4 — se calcula con los pesos completos; si los visibles (un decimal) no suman 100,0, se dice.
+    + (Math.abs(entries.reduce((s, e) => s + Number(e.pct.toFixed(1)), 0) - 100) > 0.05 ? '<li class="acl-out acl-round">' + esc(t('compRound')) + '</li>' : '');
   if (readEl) readEl.innerHTML = _aurixCompositionReadHtml(entries);
   _aurixCompositionCenter(null);
   _aurixCompositionWireHover();   // donut ↔ legend brightness sync + tooltip
   _aurixCompositionHover(-1, false);
 }
-function openCompositionModal() {
+function openCompositionModal(opener) {
   // 17M · P05 — también en móvil (antes sólo escritorio): ancho del dispositivo − 24 px, desplazamiento interior.
   try {
     const overlay = document.getElementById('compositionOverlay'); if (!overlay) return;
     _aurixInitCompositionModalOnce();
     _aurixCompSel = null;
     renderCompositionModalDonut();
-    _aurixCompositionOpener = (document.activeElement && document.activeElement !== document.body) ? document.activeElement : document.getElementById('microCompositionDonut');
+    // 17M · cierre — el ORIGEN real del clic (Safari no enfoca un botón al pulsarlo: `activeElement` era <body> y
+    // el foco volvía al donut de escritorio, oculto en móvil, o a ninguna parte).
+    _aurixCompositionOpener = (opener && opener.focus) ? opener : (document.activeElement && document.activeElement !== document.body) ? document.activeElement : document.getElementById('microCompositionDonut');
     overlay.classList.add('open');
     overlay.setAttribute('aria-hidden', 'false');
     try { document.body.classList.add('modal-open'); } catch (_) {}
@@ -38607,9 +38620,9 @@ function _aurixInitCompositionModalOnce() {
     const btn = document.getElementById('microCompositionDonut');
     // Own handler ONLY: stop the event so it can never reach the pill's delegated
     // #aurixSignal → Intelligence navigation (the donut is now a sibling, but guard anyway).
-    if (btn) btn.addEventListener('click', (e) => { try { e.stopPropagation(); e.preventDefault(); } catch (_) {} openCompositionModal(); });
+    if (btn) btn.addEventListener('click', (e) => { try { e.stopPropagation(); e.preventDefault(); } catch (_) {} openCompositionModal(btn); });
     const mBtn = document.getElementById('compositionOpenMobile');
-    if (mBtn) mBtn.addEventListener('click', (e) => { try { e.stopPropagation(); e.preventDefault(); } catch (_) {} openCompositionModal(); });
+    if (mBtn) mBtn.addEventListener('click', (e) => { try { e.stopPropagation(); e.preventDefault(); } catch (_) {} openCompositionModal(mBtn); });
     const overlay = document.getElementById('compositionOverlay');
     if (overlay) overlay.addEventListener('click', (e) => {
       if (e.target === overlay) { closeCompositionModal(); return; }
@@ -38624,6 +38637,22 @@ function _aurixInitCompositionModalOnce() {
       }
     });
     const x = document.getElementById('compositionClose'); if (x) x.addEventListener('click', closeCompositionModal);
+    // 17M · cierre — TRAMPA DE FOCO del diálogo modal: Tab y Mayús+Tab recorren SÓLO la ventana (cierre, filas,
+    // «Ver Premium») en ciclo. Sin ella el foco escapaba a controles de detrás (en WebKit, al campo oculto de
+    // «Resetear cartera»), y WebKit, que por defecto no tabula botones, no llegaba nunca a la tabla.
+    document.addEventListener('keydown', (e) => {
+      if (e.key !== 'Tab') return;
+      const ov = document.getElementById('compositionOverlay');
+      if (!ov || !ov.classList.contains('open')) return;
+      if (document.body && document.body.classList.contains('aurix-premium-lock')) return;   // el paywall encima gestiona su foco
+      const f = [].slice.call(ov.querySelectorAll('button:not([disabled]), [href], input:not([disabled]), [tabindex]:not([tabindex="-1"])'))
+        .filter(x => x.offsetParent !== null || x.getClientRects().length);
+      if (!f.length) return;
+      const i = f.indexOf(document.activeElement);
+      const n = (i < 0) ? (e.shiftKey ? f.length - 1 : 0) : (i + (e.shiftKey ? -1 : 1) + f.length) % f.length;
+      e.preventDefault();
+      try { f[n].focus(); } catch (_) {}
+    });
     document.addEventListener('keydown', (e) => {
       if (e.key !== 'Escape') return;
       const ov = document.getElementById('compositionOverlay');
@@ -74471,6 +74500,8 @@ function _intccHealthScore(snap, drivers, intel) {   // eslint-disable-line no-u
     // SALUD V3 · con un fondo/ETF entre «una» o «pocas» inversiones no hay juicio: tono neutro.
     tone:    (h.ringPublishable && Number.isFinite(h.ring) && TONED_STATES.includes(h.state) && !h.fundLimited) ? scoreTone(h.ring) : 'neutral',
     fundLimited: !!h.fundLimited,
+    positions: Number.isFinite(h.positions) ? h.positions : null,   // 17M · cierre: el dato que explica el nivel del Panel
+    effectiveN: Number.isFinite(h.effectiveN) ? h.effectiveN : null,
     concOnInvestment: h.concOnInvestment !== false,
     topInvPct: Number.isFinite(h.topInvPct) ? h.topInvPct : null,
     liquidityW: Number.isFinite(h.liquidityW) ? h.liquidityW : null,
@@ -82964,10 +82995,13 @@ function _intv10UnitsHtml(esc) {
   const priv = (typeof _aurixPrivOn === 'function') && _aurixPrivOn();
   const M = (typeof _AURIX_PRIV_MASK !== 'undefined') ? _AURIX_PRIV_MASK : '•••••';
   const num = (v, dec) => priv ? M : _intv10Num(v, dec);
+  // Cierre 17M (P08) — la COTIZACIÓN pública (1 bitcoin, una participación del S&P) no es un dato personal y
+  // sigue visible con «Ocultar importes», con el formateador público de Mercado; sin el modo, como siempre.
+  const pub = (usd) => (priv && typeof safePriceIn === 'function') ? safePriceIn(usd, 'USD') : formatBase(toBase(usd, 'USD'));
   if (px) {
     if (px.gold) { const oz = tot / px.gold; tiles.push({ id: 'gold', ico: '◆', big: num(oz, oz < 10 ? 2 : 1), unit: _intv4T('intv10_gold_u'), sub: _intv4T('intv10_gold_s', num(oz * 31.1035, 0)) }); }
-    if (px.btc)  { const b = tot / px.btc;  tiles.push({ id: 'btc', ico: '₿', big: num(b, b < 1 ? 3 : 2), unit: _intv4T('intv10_btc_u'), sub: _intv4T('intv10_btc_s', formatBase(toBase(px.btc, 'USD'))) }); }
-    if (px.spy)  { const n = tot / px.spy;  tiles.push({ id: 'spy', ico: '▲', big: num(n, n < 1000 ? 1 : 0), unit: _intv4T('intv10_spy_u'), sub: _intv4T('intv10_px', formatBase(toBase(px.spy, 'USD'))) }); }
+    if (px.btc)  { const b = tot / px.btc;  tiles.push({ id: 'btc', ico: '₿', big: num(b, b < 1 ? 3 : 2), unit: _intv4T('intv10_btc_u'), sub: _intv4T('intv10_btc_s', pub(px.btc)) }); }
+    if (px.spy)  { const n = tot / px.spy;  tiles.push({ id: 'spy', ico: '▲', big: num(n, n < 1000 ? 1 : 0), unit: _intv4T('intv10_spy_u'), sub: _intv4T('intv10_px', pub(px.spy)) }); }
     if (!tiles.length) return '';
   }
   const body = px
@@ -96424,6 +96458,9 @@ function _aurixEntApplyToUi(features) {
   // Y su hermana: al confirmarse Premium la promo Free tiene que IRSE, no
   // quedarse debajo de los documentos que acaban de aparecer.
   try { updateDashboardDiscover(); } catch (_) {}
+  // 17M · cierre — la ventana de reparto ABIERTA también depende del plan: al pasar a Free con ella abierta,
+  // la lectura Premium (impacto y supuesto) se retira en el acto, también del árbol accesible.
+  try { const ov = document.getElementById('compositionOverlay'); if (ov && ov.classList.contains('open')) renderCompositionModalDonut(true); } catch (_) {}
   // Y el distintivo del menú, que es donde el usuario comprueba su plan.
   try { if (typeof _aurixRenderMenuIdentity === 'function') _aurixRenderMenuIdentity(); } catch (_) {}
 }
@@ -100997,9 +101034,11 @@ function _aurixEmptyGuideSync() {
 }
 
 let _aurixSignalWaitArmed = false;
-// 17M · P04 — la palabra de Salud (misma banda, mismo owner que Intelligence) dicha como REPARTO, que es lo
-// que mide: «Mejorable» ⇒ «Reparto mejorable». Un estado que ya es un hecho completo («Dos inversiones»,
-// «Todo en liquidez») va solo, sin prefijo. Sólo cambia el texto: ninguna banda ni umbral.
+// 17M · P04 + cierre (30-12) — la banda de Salud (mismo owner que Intelligence) dicha como lo que MIDE: el
+// índice es UN eje, la dispersión de pesos (log del nº efectivo de posiciones, bandas 40/60), así que el Panel
+// la nombra por NIVEL DE CONCENTRACIÓN, de «muy concentrado» a «muy poco concentrado», sin juicios como
+// «excelente». Un estado que ya es un hecho completo («Dos inversiones», «Todo en liquidez») va solo. Sólo
+// cambia el texto: ninguna banda, peso ni umbral. El dato que lo determina lo da `_aurixRepartoWhy`.
 function _aurixRepartoChip(h2) {
   const label = String((h2 && h2.label) || '');
   for (const k of ['weak', 'watch', 'stable', 'balanced', 'solid', 'excellent']) {
@@ -101007,9 +101046,22 @@ function _aurixRepartoChip(h2) {
   }
   return label;
 }
+// El dato que determina el nivel: cuántas inversiones y a cuántas iguales equivale su peso, sobre el MISMO
+// universo y la misma llamada que la banda (lo invertido, sin liquidez — y la frase lo dice, porque otras
+// superficies cuentan posiciones con la liquidez dentro). Vacío si no hay nivel que explicar.
+function _aurixRepartoWhy(h2) {
+  if (!h2 || _aurixRepartoChip(h2) === String(h2.label || '')) return '';
+  if (h2.band === 'single_position') return t('rep_why_one');
+  const n = Number(h2.positions), e = Number(h2.effectiveN);
+  if (!(n >= 3) || !Number.isFinite(e)) return '';
+  try { return t('rep_why_eff')(n, _intv4Num(e, 1)); } catch (_) { return ''; }
+}
 function renderAurixSignal() {
   const sec = document.getElementById('aurixSignal');
   if (!sec) return;
+  // REVIEW · el «por qué» se escribe sólo con una banda publicada; cualquier otra rama (espera, última
+  // publicada, vacío, cambio de cuenta) lo deja vacío en vez de arrastrar el de la cuenta o el estado anterior.
+  try { const _w = document.getElementById('aurixSignalWhy'); if (_w) _w.textContent = ''; } catch (_) {}
 
   // Empty portfolio OR drill-down view → no signal, stop rotation.
   // SIGNAL-HOTFIX: visibility decisions are derived live from `assets`
@@ -101094,7 +101146,10 @@ function renderAurixSignal() {
     }
   } else {
     sec.removeAttribute('aria-busy');
-    if (msgEl) { msgEl.textContent = state; msgEl.title = state; }
+    // 17M · cierre — el nivel y, al lado (título y lector), el dato que lo determina.
+    const why = _aurixRepartoWhy(h2);
+    if (msgEl) { msgEl.textContent = state; msgEl.title = why ? state + ' · ' + why : state; }
+    const whyEl = document.getElementById('aurixSignalWhy'); if (whyEl) whyEl.textContent = why ? ' · ' + why : '';
     // Sólo una Salud REAL (con precios asentados y una banda publicable) se guarda como última publicada.
     const _pricesOk = typeof _aurixPricesReady !== 'boolean' || _aurixPricesReady;
     if (_pricesOk && _lkgUid && h2 && h2.band !== 'empty' && h2.band !== 'no_positions' && h2.label) {
