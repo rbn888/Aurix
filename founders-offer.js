@@ -19,14 +19,14 @@
       gift: 'Tu regalo de bienvenida', days: 'días gratis', premium: 'Aurix Premium completo',
       premiumSub: 'Entiende qué mueve tu cartera y planifica tus objetivos.', annual: 'Anual', monthly: 'Mensual',
       today: '0 € hoy', thenY: 'luego 69,99 €/año', thenM: 'luego 7,99 €/mes', want: 'Quiero mis 30 días gratis', notNow: 'Ahora no',
-      congrats: 'Enhorabuena · Eres de los 20 primeros', gift2: 'Te regalamos Academia Aurix', inCourses: 'en cursos', all: 'Todos', allCourses: 'los cursos',
-      p1: 'Acceso a todos los cursos', p1s: 'Del primer ahorro al análisis profesional',
-      p2: 'Comunidad Aurix', p2s: 'Aprende junto a quienes invierten como tú',
-      p3: 'Ventajas exclusivas de Founder', p3s: 'Tu insignia y todo lo que está por llegar',
+      congrats: 'Enhorabuena · Eres de los 20 primeros', gift2: 'Te regalamos la Academia Aurix', inCourses: 'en cursos', all: 'Todos', allCourses: 'los cursos',
+      p1: 'Todos los cursos', p1s: 'Eliges el primero con tu primer pago',
+      p2: 'Comunidad Aurix', p2s: 'Aprende con quienes invierten como tú',
+      p3: 'Siempre de los primeros', p3s: 'Acceso anticipado a nuevas funciones, productos y promociones de Aurix',
       seat: function (n, c) { return 'Plaza ' + n + ' de ' + c; }, only: function (c) { return 'Solo ' + c + ' plazas de fundador'; },
-      ends: 'Tu oferta exclusiva termina en', h: 'horas', m: 'min', s: 'seg', gone: 'Cuando llegue a cero, esta oferta desaparece para siempre.',
-      cta: 'Consíguelo ya', terms: 'Condiciones',
-      p1sTrial: 'Empieza hoy con tu primer curso',
+      ends: 'Tu oferta termina en', h: 'horas', m: 'min', s: 'seg', gone: 'Cuando llegue a cero, esta oferta desaparece para siempre.',
+      cta: 'Quiero mi plaza', terms: 'Condiciones',
+      p1sTrial: 'Empieza ahora con el primero',
       termsTxt: function (d, p, trial) { return 'Prueba de 30 días: hoy 0 €. Desde el ' + d + ', ' + p + ' con renovación automática; si cancelas antes, no se cobra. ' +
         (trial ? 'Durante la prueba eliges un curso de iniciación completo. Con tu primer pago eliges el segundo; después, uno cada semana: el último se habilita 56 días después de pagar. '
                : 'Con tu primer pago eliges tu primer curso, y otro al día siguiente. Después, uno cada semana: el último se habilita 57 días después de pagar. Durante la prueba, la Academia aún no se abre. ') + 'La plaza y la academia se mantienen mientras sigas en Premium, también si cambias de plan; si cancelas, al terminar el periodo pagado se pierden y conservas progreso, notas y certificados. Si falla un cobro, tienes 48 horas para resolverlo.'; },
@@ -39,14 +39,14 @@
       gift: 'Your welcome gift', days: 'days free', premium: 'Full Aurix Premium',
       premiumSub: 'Understand what moves your portfolio and plan your goals.', annual: 'Annual', monthly: 'Monthly',
       today: '€0 today', thenY: 'then €69.99/year', thenM: 'then €7.99/month', want: 'Get my 30 free days', notNow: 'Not now',
-      congrats: 'Congratulations · You are one of the first 20', gift2: 'Aurix Academy is on us', inCourses: 'in courses', all: 'All', allCourses: 'courses',
-      p1: 'Access to every course', p1s: 'From your first savings to professional analysis',
+      congrats: 'Congratulations · You\'re one of the first 20', gift2: 'Aurix Academy is on us', inCourses: 'in courses', all: 'All', allCourses: 'courses',
+      p1: 'Every course', p1s: 'Pick your first one with your first payment',
       p2: 'Aurix Community', p2s: 'Learn alongside people who invest like you',
-      p3: 'Exclusive Founder perks', p3s: 'Your badge and everything still to come',
+      p3: 'Always first in line', p3s: 'Early access to new Aurix features, products and offers',
       seat: function (n, c) { return 'Seat ' + n + ' of ' + c; }, only: function (c) { return 'Only ' + c + ' founder seats'; },
-      ends: 'Your exclusive offer ends in', h: 'hours', m: 'min', s: 'sec', gone: 'When it reaches zero, this offer is gone for good.',
-      cta: 'Get it now', terms: 'Terms',
-      p1sTrial: 'Start your first course today',
+      ends: 'Your offer ends in', h: 'hours', m: 'min', s: 'sec', gone: 'When it reaches zero, this offer is gone for good.',
+      cta: 'Claim my spot', terms: 'Terms',
+      p1sTrial: 'Start your first one now',
       termsTxt: function (d, p, trial) { return '30-day trial: €0 today. From ' + d + ', ' + p + ' with automatic renewal; cancel before then and you are not charged. ' +
         (trial ? 'During the trial you choose one full beginner course. With your first payment you choose the second; then one a week: the last unlocks 56 days after paying. '
                : 'With your first payment you choose your first course, and another the next day. Then one a week: the last unlocks 57 days after paying. Academy does not open during the trial. ') + 'Your seat and the academy stay while you remain on Premium, including if you change plan; if you cancel, they end with the paid period and you keep your progress, notes and certificates. If a payment fails, you have 48 hours to fix it.'; },
@@ -103,12 +103,15 @@
       var bar = n ? '<div class="seats" data-n="' + n + '" style="--n:' + n + '"><div class="seats-head"><b>' + l.seat(n, cap) + '</b><span>' + l.only(cap) + '</span></div><div class="seats-bar" aria-hidden="true">' +
         Array.apply(null, Array(cap)).map(function (_, i) { return '<i style="--i:' + i + '" class="' + (i < n - 1 ? 'taken' : i === n - 1 ? 'yours' : '') + '"></i>'; }).join('') + '</div></div>' : '';
       var rem = S.cd ? S.cd.current().remaining : (st.inviteMinutes || 900) * 60000;
-      return '<div class="center"><span class="eyebrow">' + l.congrats.split(' · ').map(function (s) { return '<span class="eb">' + s + '</span>'; }).join('<span class="eb-sep" aria-hidden="true"> · </span>') + '</span><h1>' + l.gift2 + '</h1><div class="seal">' + seal + '</div></div>' +
+      // Cartel horizontal (Rubén 30-12, textos de Marketing): a la izquierda el IMPACTO (etiqueta, título,
+      // +700 € y tres beneficios), a la derecha la ACCIÓN (plaza, cuenta atrás, botón). En móvil, uno sobre otro.
+      // Fuera la lista de los 10 cursos, la insignia y «desaparece para siempre»: alargaban el cartel hasta el scroll.
+      return '<div class="afo-impact"><div class="center"><span class="eyebrow">' + l.congrats.split(' · ').map(function (s) { return '<span class="eb">' + s + '</span>'; }).join('<span class="eb-sep" aria-hidden="true"> · </span>') + '</span><h1>' + l.gift2 + '</h1><div class="seal">' + seal + '</div></div>' +
         '<ul class="perks3"><li>' + star + '<span><b>' + l.p1 + '</b>' + (trialCourse() ? l.p1sTrial : l.p1s) + '</span></li><li>' + star + '<span><b>' + l.p2 + '</b>' + l.p2s + '</span></li><li>' + star + '<span><b>' + l.p3 + '</b>' + l.p3s + '</span></li></ul>' +
-        '<ol class="syllabus" aria-label="Cursos">' + catalog().map(function (c) { return '<li><span>' + esc(EN() ? (COURSES_EN[c.id] || c.name) : c.name) + '</span></li>'; }).join('') + '</ol>' +
-        '<section class="urgency">' + bar + '<div class="countdown" role="timer"><div class="cd-head">' + l.ends + '</div>' + clock(rem) + '<p class="cd-note">' + l.gone + '</p></div></section>' +
+        '</div><div class="afo-action">' +
+        '<section class="urgency">' + bar + '<div class="countdown" role="timer"><div class="cd-head">' + l.ends + '</div>' + clock(rem) + '</div></section>' +
         btn('accept', l.cta, 'cta') + btn('close', l.notNow) +
-        '<details class="terms"><summary>' + l.terms + '</summary><p>' + l.termsTxt(trialEnd(), S.annual ? l.py : l.pm, trialCourse()) + '</p></details>';
+        '<details class="terms"><summary>' + l.terms + '</summary><p>' + l.termsTxt(trialEnd(), S.annual ? l.py : l.pm, trialCourse()) + '</p></details></div>';
     },
     expired: function () { var l = L(); return '<div class="center"><span class="eyebrow">Aurix Founders</span><h1>' + l.expT + '</h1><p class="sub">' + l.expS + '</p></div>' + btn('plain', l.cont, 'cta') + btn('close', l.notNow); },
     full: function () { var l = L(); return '<div class="center"><span class="eyebrow">Aurix Founders</span><h1>' + l.fullT + '</h1><p class="sub">' + l.fullS + '</p></div>' + btn('plain', l.cont, 'cta') + btn('close', l.notNow); }
@@ -269,6 +272,32 @@
 @media (max-width: 380px){.afo .card{padding: 20px 16px 14px; gap: 14px;}
 .afo .syllabus{column-gap: 10px;}}
 .afo .perks3{list-style: none; margin: 0; padding: 4px 0; display: grid; gap: 12px;}
+.afo .afo-impact, .afo .afo-action{display: flex; flex-direction: column; gap: 14px; min-width: 0;}
+@media (min-width: 1024px){
+  .afo .card.is-founders{width: min(920px, 100%); display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    column-gap: 36px; align-items: center; padding: 32px 36px 24px;}
+  .afo .card.is-founders .afo-impact{gap: 18px;}
+  .afo .card.is-founders .afo-impact .center{align-items: flex-start; text-align: left;}
+  .afo .card.is-founders .afo-impact .center > *{align-self: flex-start !important; text-align: left;}
+  .afo .card.is-founders .afo-impact h1{font-size: 32px;}
+  .afo .card.is-founders .afo-action{padding-left: 36px; border-left: 1px solid rgba(var(--gold), .22);}
+}
+/* Móvil bajo (360×740 y parecidos): mismo contenido, más compacto, para que quepa sin desplazarse. */
+@media (max-width: 440px) and (max-height: 800px){
+  .afo{padding: 8px;}
+  .afo .card.is-founders{gap: 10px; padding: 16px 16px 10px;}
+  .afo .card.is-founders .afo-impact, .afo .card.is-founders .afo-action{gap: 10px;}
+  .afo .card.is-founders h1{font-size: 23px;}
+  .afo .card.is-founders .seal{padding: 6px 20px 8px;}
+  .afo .card.is-founders .seal b{font-size: 44px;}
+  .afo .card.is-founders .seal span{font-size: 13px;}
+  .afo .card.is-founders .perks3{gap: 7px; padding: 0;}
+  .afo .card.is-founders .perks3 b{font-size: 14px;}
+  .afo .card.is-founders .perks3 span{font-size: 12.5px;}
+  .afo .card.is-founders .cta{min-height: 46px;}
+  .afo .card.is-founders .quiet{min-height: 40px;}
+  .afo .card.is-founders .terms{margin-top: -8px;}
+}
 .afo .perks3 li{display: grid; grid-template-columns: 36px minmax(0, 1fr); gap: 12px; align-items: center;}
 .afo .perks3{gap: 10px;}
 .afo .perks3 li{grid-template-columns: 18px minmax(0, 1fr) !important; align-items: start !important; gap: 12px !important;}
@@ -307,6 +336,11 @@
 @media (max-width:520px){.afo .is-founders > .center{order:0}.afo .is-founders .urgency{order:1}.afo .is-founders .perks3{order:2}
 .afo .is-founders .cta{order:3}.afo .is-founders .quiet{order:4}.afo .is-founders .syllabus{order:5}.afo .is-founders .terms{order:6;margin-top:0}}
 .afo-recover{--gold:222,190,130;display:flex;align-items:center;gap:10px;width:100%;min-height:44px;margin:12px 0;padding:10px 14px;cursor:pointer;text-align:left;border-radius:14px;border:1px solid rgba(var(--gold),.28);background:rgba(var(--gold),.05);font-size:13.5px;color:#d8e2f6;font-family:inherit}
+/* Rubén 30-12: «que respire igual por arriba y por abajo». El aviso va justo tras la tarjeta del patrimonio,
+   cuyo margen inferior (28 px; 12 px hasta 640 px) ya da el hueco de arriba: el aviso no suma nada encima y
+   deja ESE mismo hueco debajo, antes de las tarjetas de categoría. */
+.dashboard-top + .afo-recover{margin:0 0 28px}
+@media (max-width:640px){.dashboard-top + .afo-recover{margin:0 0 var(--space-2,12px)}}
 .afo-recover b{color:rgb(var(--gold));font-variant-numeric:tabular-nums}
 .afo-recover em{margin-left:auto;font-style:normal;font-weight:700;color:rgb(var(--gold))}
 .afo-recover .rstar{flex:none;width:12px;height:12px;background:linear-gradient(180deg,#fff3d6,#c99a4a);clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%);filter:drop-shadow(0 0 4px rgba(var(--gold),.6))}
