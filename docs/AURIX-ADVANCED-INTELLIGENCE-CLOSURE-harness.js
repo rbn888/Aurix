@@ -34,11 +34,17 @@ const s_self = fs.readFileSync(__filename, 'utf8');
 const css = fs.readFileSync(path.join(ROOT, 'styles.css'), 'utf8');
 function blockOf(a,z){ const i=app.indexOf(a); if(i<0) throw new Error('missing '+a);
   const e=app.indexOf(z,i); return app.slice(i,e+z.length); }
-function fnSrc(name){ const s='function '+name+'('; const i=app.indexOf(s); if(i<0) throw new Error('missing '+name);
+// v956 · A5 — fnSrc/konstSrc recorrían los ~5 MB de app.js carácter a carácter en CADA uno de los 121 contextos
+// (89 % del tiempo de este gate, que rozaba el corte de 300 s con la máquina cargada). El texto que devuelven sólo
+// depende de `app` y del nombre: se recuerda (mismo texto, mismas aserciones).
+const _srcMemo = new Map();
+function fnSrc(name){ const _k='f:'+name; if(_srcMemo.has(_k)) return _srcMemo.get(_k); const _v=_fnSrc(name); _srcMemo.set(_k,_v); return _v; }
+function konstSrc(name){ const _k='c:'+name; if(_srcMemo.has(_k)) return _srcMemo.get(_k); const _v=_konstSrc(name); _srcMemo.set(_k,_v); return _v; }
+function _fnSrc(name){ const s='function '+name+'('; const i=app.indexOf(s); if(i<0) throw new Error('missing '+name);
   let p=app.indexOf('(',i), pd=0; for(;p<app.length;p++){ if(app[p]==='(')pd++; else if(app[p]===')'){pd--; if(!pd){p++;break;}}}
   let k=app.indexOf('{',p), d=0; for(;k<app.length;k++){ if(app[k]==='{')d++; else if(app[k]==='}'){d--; if(!d){k++;break;}}}
   return app.slice(i,k); }
-function konstSrc(name){ const s='const '+name+' ='; const i=app.indexOf(s); if(i<0) throw new Error('missing const '+name);
+function _konstSrc(name){ const s='const '+name+' ='; const i=app.indexOf(s); if(i<0) throw new Error('missing const '+name);
   let k=i, depth=0, started=false; for(;k<app.length;k++){ const c=app[k]; if(c==='('||c==='{'||c==='[') {depth++;started=true;} else if(c===')'||c==='}'||c===']') depth--; else if(c===';'&&(!started||depth===0)) { k++; break; } }
   return app.slice(i,k); }
 const PC01_SRC = blockOf('const _AURIX_AI_AVAIL = Object.freeze({',
