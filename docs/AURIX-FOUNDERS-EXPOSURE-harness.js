@@ -53,7 +53,8 @@ console.log('\nC · lo que ve la persona no cambia');
   ok('C.1 se apunta por qué no se enseña (cierre previo o bienvenida de la app)', /track\('founders_skip_dismissed'\)/.test(OFFER) && /track\('founders_skip_app_welcome'\)/.test(OFFER));
   ok('C.2 la elegibilidad se apunta solo con la oferta disponible', /if \(st === 'not_shown' \|\| st === 'open'\) track\('founders_eligible'\)/.test(OFFER));
   ok('C.3 ninguna nota lleva datos de la persona: solo el nombre del paso', !/track\([^')]*\+/.test(OFFER));
-  ok('C.4 index carga la versión nueva del cartel', /founders-offer\.js\?v=8/.test(read('index.html')));
+  // La versión del cartel sólo sube: «nueva» = 8 o más (fijarla a 8 rompía cualquier cambio posterior de texto).
+  ok('C.4 index carga la versión nueva del cartel', (function (m) { return !!m && +m[1] >= 8; })(read('index.html').match(/founders-offer\.js\?v=(\d+)/)));
   ok('C.5 la portada se abre sola como mucho dos veces, con días de separación; después, solo la puerta discreta', /var AUTO_MAX = 2, AUTO_GAP = 3 \* 864e5;/.test(OFFER) && /else if \(autoAllowed\(\)\) \{ autoCount\(\); show\('welcome'\); \}/.test(OFFER) && /track\('founders_skip_quiet'\)/.test(OFFER));
   ok('C.6 la puerta no lleva reloj y solo aparece con la oferta sin empezar', /function showDoor\(\) \{\n    if \(!S\.state \|\| S\.state\.state !== 'not_shown'\) return;/.test(OFFER));
 }
