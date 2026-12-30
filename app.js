@@ -5396,6 +5396,8 @@ const T = {
     imp_why_unsupported: 'Oro físico, liquidez e inmuebles se añaden a mano.',
     imp_why_pending:  'No se ha podido comprobar.',
     imp_why_ccy:      'Cotiza en una moneda que Aurix aún no convierte: añádela a mano cuando esté disponible.',
+    imp_why_ccyother: it => `El archivo dice ${it.ccy || '?'} y solo la reconocemos cotizando en ${it.ccyAsset || '?'}, como la que ya tienes: no se suma a esa posición. Si es otra inversión, añádela a mano.`,
+    imp_ccy_other:    (tk, have, file) => `Ya tienes ${tk} en ${have}; esta fila es ${tk} en ${file}, otro mercado: si la marcas, se añade como otra posición y no se suma.`,
     imp_incomplete:   'El archivo no trae todo su historial (ventas de más, splits o traspasos): revisa la cantidad y el precio antes de marcarla',
     imp_amb_qty:      'Cantidad ambigua («1.250» puede ser mil doscientos o uno coma veinticinco): revísala antes de marcarla',
     imp_ccy_assumed:  (a, b) => `El archivo no dice la moneda: entendemos el precio en ${a}. Si lo escribiste en ${b}, corrígelo`,
@@ -9744,6 +9746,8 @@ const T = {
     imp_why_unsupported: 'Physical gold, cash and real estate are added by hand.',
     imp_why_pending:  'Could not be checked.',
     imp_why_ccy:      'It trades in a currency Aurix does not convert yet: add it by hand when available.',
+    imp_why_ccyother: it => `The file says ${it.ccy || '?'} and we only recognise it trading in ${it.ccyAsset || '?'}, like the one you already hold: it is not added to that position. If it is another investment, add it by hand.`,
+    imp_ccy_other:    (tk, have, file) => `You already have ${tk} in ${have}; this row is ${tk} in ${file}, another market: if you tick it, it is added as another position and not summed.`,
     imp_incomplete:   'The file does not hold its full history (extra sells, splits or transfers): check quantity and price before ticking it',
     imp_amb_qty:      'Ambiguous quantity (“1.250” may be one thousand two hundred fifty or one point twenty-five): check it before ticking it',
     imp_ccy_assumed:  (a, b) => `The file does not state the currency: we read the price in ${a}. If you wrote it in ${b}, correct it`,
@@ -103081,9 +103085,12 @@ async function _impMatch(it) {
   if (!list.length && it.isin && (it.ticker || it.name)) { try { list = (await searchAllAssets(it.ticker || it.name, undefined, 'all')) || []; } catch (_) {} }
   if (!list.length && it.ticker && it.name) { try { list = (await searchAllAssets(it.name, undefined, 'all')) || []; } catch (_) {} }
   const tk = _aurixTickerKey(it.ticker || '');
+  const sameTk = r => r && (_aurixTickerKey(r.ticker) === tk || _aurixTickerKey(String(r.marketSymbol || '').split('.')[0]) === tk);
   const pick = (it.isin && list.find(r => r && String(r.isin || '').toUpperCase() === it.isin))
-    || (tk && list.find(r => r && (_aurixTickerKey(r.ticker) === tk || _aurixTickerKey(String(r.marketSymbol || '').split('.')[0]) === tk)))
+    || (tk && list.find(sameTk))
     || (!tk && list[0]) || (it.isin && list[0]) || null;
+  // A22 · los OTROS mercados del mismo símbolo (sin ISIN), por si la moneda del archivo es la de uno de ellos.
+  it._impAlts = (!it.isin && tk) ? list.filter(r => r !== pick && sameTk(r)).map(r => Object.assign({}, r)) : [];
   return pick ? Object.assign({}, pick) : null;
 }
 async function _impQuote(entry) {
@@ -103116,12 +103123,22 @@ async function _impResolveAll(st, onTick) {
     while (i < items.length && !st.aborted) {
       const it = items[i++];
       try {
-        const e = await _impMatch(it);
+        let e = await _impMatch(it);
         if (!e) { it.status = 'nomatch'; continue; }
         const cls = _aurixAssetClass(e.type);
         if (e.ticker === 'XAU' || cls === 'metal' || cls === 'cash' || cls === 'real_estate') { it.status = 'unsupported'; it.entry = e; continue; }
-        const q = await _impQuote(e);
+        let q = await _impQuote(e);
         if (!q) { it.status = 'noprice'; it.entry = e; continue; }
+        // A22 · LA MONEDA DEL ARCHIVO ELIGE EL MERCADO (sólo sin ISIN, que ya identifica el instrumento). El mismo
+        // símbolo puede cotizar en EUR y en USD: si el archivo dice USD y lo reconocido cotiza en EUR, se prueba ese
+        // símbolo en los demás mercados y gana el que cotiza en la moneda del archivo.
+        const fc = (!it.isin && it.ccy) ? String(it.ccy).toUpperCase() : '';
+        if (fc && String(q.currency || '').toUpperCase() !== fc) {
+          for (const alt of (it._impAlts || [])) {
+            let qa = null; try { qa = await _impQuote(alt); } catch (_) {}
+            if (qa && String(qa.currency || '').toUpperCase() === fc) { e = alt; q = qa; break; }
+          }
+        }
         // Cierre de moneda (el MISMO del alta manual): sin par en el motor ⇒ no se importa; con par pero sin
         // tipo aún ⇒ se espera al confirmar. Si no, la posición quedaría fuera del total sin decirlo.
         const qc = String(q.currency || 'USD').toUpperCase();
@@ -103137,12 +103154,19 @@ async function _impResolveAll(st, onTick) {
         it.warnPx = !!(it.buyPx && (it.buyPx / q.price > 20 || q.price / it.buyPx > 20));
         const sel = Object.assign({}, e, { assetCurrency: q.currency });
         const mine = (Array.isArray(assets) ? assets : []).filter(a => a && !(a.ticker === 'XAU' && a.karat != null) && _aurixSameAssetIdentity(a, sel));
+        // A22 · sin mercado en la moneda del archivo, la fila acabaría SUMADA a tu posición de OTRA moneda: nunca.
+        // Sale aparte, sin poder marcarse, con las dos monedas.
+        if (fc && String(q.currency || '').toUpperCase() !== fc && mine.length) { it.status = 'ccyother'; continue; }
         it.owned = mine.length > 0;
+        // A22 · con mercado en su moneda, si ya tienes ese símbolo en OTRA moneda es otra posición: desmarcada y dicho.
+        const _oc = (!it.owned && fc) ? (Array.isArray(assets) ? assets : []).find(a => a && _aurixAssetClass(a.type) === _aurixAssetClass(e.type)
+          && _aurixTickerKey(a.ticker) === _aurixTickerKey(e.ticker) && String(a.assetCurrency || 'USD').toUpperCase() !== fc) : null;
+        it.ccyOtherHeld = _oc ? String(_oc.assetCurrency || 'USD').toUpperCase() : null;
         const pick = mine.length ? _aurixFindForBuy(a => mine.indexOf(a) >= 0) : null;
         it.haveQty = pick ? (Number(pick.qty) || 0) : 0;   // A16 · sólo vista previa: la MISMA fila que suma el alta
         if (it.isin && e.isin && String(e.isin).toUpperCase() !== it.isin) it.ambId = true;   // otra clase u otro ISIN
         it.ccyAssumed = !it.ccy && !!it.price && String(q.currency).toUpperCase() !== String(baseCurrency || 'EUR').toUpperCase();
-        it.on = !it.owned && !it.warnPx && !it.incomplete && !it.ambQty && !it.dup && !it.snap && !it.ambId && it.qty > 0;
+        it.on = !it.owned && !it.warnPx && !it.incomplete && !it.ambQty && !it.dup && !it.snap && !it.ambId && !it.ccyOtherHeld && it.qty > 0;
         it.status = 'ok';
       } catch (_) { it.status = 'nomatch'; }
       finally { try { onTick(); } catch (_) {} }
@@ -103286,6 +103310,7 @@ function _impRenderReview() {
     if (it.dup) notes.push(t('imp_dup')(it.dup.n, dec(it.dup.qty), dec(+(it.dup.n * it.dup.qty).toPrecision(12)), it.rows));
     if (it.snap) notes.push(t('imp_snap')(it.snap.n, dec(+it.qty.toPrecision(12)), dec(it.snap.qty)));
     if (it.ambId) notes.push(t('imp_amb_id'));
+    if (it.ccyOtherHeld) notes.push(t('imp_ccy_other')(e.ticker || it.ticker || '', it.ccyOtherHeld, it.ccyAsset || ''));
     if (it.sameAs) notes.push(t('imp_same_as'));
     if (it.warnPx) notes.push(t('imp_warn_px'));
     if (it.fxPending) notes.push(t('imp_fx_pending') + ' (' + pxStr(it.price) + ' ' + (it.ccy || '') + ')');
@@ -103301,18 +103326,18 @@ function _impRenderReview() {
           <label><span>${escHtml(t('imp_px')(it.ccyAsset || 'USD'))}</span><input type="text" inputmode="decimal" data-imp-px value="${escHtml(pxVal)}" placeholder="${escHtml(pxStr(it.live))}"></label>
         </div>
         ${it.date ? `<div class="imp-note">${escHtml(t('imp_since')(new Date(it.date + 'T12:00:00').toLocaleDateString(lang === 'en' ? 'en-GB' : 'es-ES', { day: 'numeric', month: 'short', year: 'numeric' })))}</div>` : ''}
-        ${notes.length ? `<div class="imp-note${it.warnPx || it.owned || it.incomplete || it.ambQty || it.ccyAssumed || it.dup || it.ambId || it.sameAs ? ' is-warn' : ''}">${escHtml(notes.join(' · '))}</div>` : ''}
+        ${notes.length ? `<div class="imp-note${it.warnPx || it.owned || it.incomplete || it.ambQty || it.ccyAssumed || it.dup || it.ambId || it.sameAs || it.ccyOtherHeld ? ' is-warn' : ''}">${escHtml(notes.join(' · '))}</div>` : ''}
         ${ownedSum ? `<div class="imp-note is-warn" data-imp-sum><span data-imp-sum-off${it.on ? ' hidden' : ''}>${escHtml(t('imp_owned_ask')(dec(+(+it.haveQty).toPrecision(12)), it.haveQty === it.qty))}</span><span data-imp-sum-on${it.on ? '' : ' hidden'}>${escHtml(_impOwnedSumText(it))}</span></div>` : ''}
         ${it.snap ? `<button type="button" class="imp-link" data-imp-once="${escHtml(dec(it.snap.qty))}">${escHtml(t('imp_snap_last')(dec(it.snap.qty)))}</button>` : ''}
         ${it.dup && it.dup.only ? `<button type="button" class="imp-link" data-imp-once="${escHtml(dec(it.dup.qty))}">${escHtml(t('imp_dup_once')(dec(it.dup.qty)))}</button>` : ''}
       </div></li>`;
   };
-  const reason = s => t('imp_why_' + s);
+  const reason = (s, it) => { const v = t('imp_why_' + s); return typeof v === 'function' ? v(it || {}) : v; };
   b.innerHTML = `
     <h3 class="imp-title" id="impTitle" tabindex="-1">${escHtml(t('imp_review_title'))}</h3>
     <p class="imp-lead">${escHtml(t('imp_review_lead')(st.name, ok.length, st.items.length))}</p>
     ${ok.length ? `<ul class="imp-list">${ok.map(it => row(it, st.items.indexOf(it))).join('')}</ul>` : `<p class="imp-err">${escHtml(t('imp_none_ok'))}</p>`}
-    ${rest.length ? `<details class="imp-rest"><summary>${escHtml(t('imp_rest')(rest.length))}</summary><ul>${rest.map(it => `<li><b>${escHtml(it.name || it.ticker || it.isin)}</b><span>${escHtml(reason(it.status))}</span></li>`).join('')}</ul></details>` : ''}
+    ${rest.length ? `<details class="imp-rest"><summary>${escHtml(t('imp_rest')(rest.length))}</summary><ul>${rest.map(it => `<li><b>${escHtml(it.name || it.ticker || it.isin)}</b><span>${escHtml(reason(it.status, it))}</span></li>`).join('')}</ul></details>` : ''}
     ${st.closed ? `<p class="imp-note">${escHtml(t('imp_closed')(st.closed))}</p>` : ''}
     ${st.skipped && st.skipped.bad.length ? `<p class="imp-note is-warn">${escHtml(t('imp_skip_bad')(st.skipped.bad))}</p>` : ''}
     ${st.skipped && st.skipped.zero && st.skipped.zero.length ? `<p class="imp-note">${escHtml(t('imp_skip_zero')(st.skipped.zero))}</p>` : ''}
