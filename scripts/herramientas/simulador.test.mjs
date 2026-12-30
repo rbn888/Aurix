@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import fs from 'node:fs';
-import {proyectar, filasDe, csvDe, anualDe, MODOS, saldoTras, mensualDe} from '../../landing/herramientas/assets/simulador.mjs';
+import {proyectar, filasDe, csvDe, anualDe, MODOS, saldoTras, mensualDe, otraConvencion, otraTexto} from '../../landing/herramientas/assets/simulador.mjs';
 import {futuro} from '../../landing/herramientas/assets/calculo.mjs';
 
 const casos = JSON.parse(fs.readFileSync(new URL('./simulador-casos.json', import.meta.url)));
@@ -67,4 +67,18 @@ test('CSV coherente con la tabla: una fila por mes y la última igual al resulta
   assert.equal(anualDe(r).length, 10);
   assert.equal(anualDe(proyectar({capital: 1, aporte: 1, meses: 30})).length, 3);   // 1, 2 años y 2 años y 6 meses
   assert.equal(Object.keys(MODOS).length, 6);
+});
+
+// A23 · «¿Por qué dos simuladores me dan cifras distintas?» (Fábrica, dos-tasas): 13.440,00 frente a 13.521,90.
+test('la otra convención: 12.000 al 12 % un año, efectiva 13.440,00 y nominal 13.521,90 (diferencia 81,90)', () => {
+  const efectiva = proyectar({capital: 12000, aporte: 0, tasa: 12, meses: 12});
+  const o = otraConvencion(efectiva);
+  assert.equal(o.tipo, 'nominal'); assert.equal(r2(o.saldo), '13521.90'); assert.equal(r2(o.dif), '81.90');
+  assert.match(otraTexto(efectiva).replace(/\s/g, ' '), /fuera nominal \(capitalizado cada mes\), saldrían 13\.521,90 EUR: 81,90 EUR más/);
+  const nominal = proyectar({capital: 12000, aporte: 0, tasa: 12, tipo: 'nominal', meses: 12});
+  assert.match(otraTexto(nominal).replace(/\s/g, ' '), /fuera efectivo anual, saldrían 13\.440,00 EUR: 81,90 EUR menos/);
+  assert.equal(otraTexto(proyectar({capital: 1000, aporte: 10, tasa: 0, meses: 12})), '');            // 0 %: dan lo mismo
+  assert.equal(otraTexto(proyectar({modo: 'cuota', capital: 0, tasa: 5, meses: 12, meta: 1000})), ''); // solo el capital final
+  // el ejemplo publicado (5.000 + 150 al mes, 4 %, 10 años): la línea existe y la diferencia es positiva
+  assert.ok(otraConvencion(proyectar({capital: 5000, aporte: 150, tasa: 4, meses: 120})).dif > 0);
 });

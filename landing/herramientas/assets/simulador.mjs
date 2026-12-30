@@ -115,6 +115,20 @@ export function filasDe(r) {
 }
 export const detalleDe = r => (r.aviso ? r.aviso + ' ' : '') + 'Con un ' + tasaTexto(r) + (r.modo === 'tiempo' ? '.' : ', durante ' + plazoTexto(r.meses) + '.');
 
+// A23 · «¿Por qué dos simuladores me dan cifras distintas?»: la misma tasa leída con la otra convención (efectiva ↔ nominal
+// con capitalización mensual). Solo para el capital final y una tasa distinta de 0; mismo motor, ninguna fórmula nueva.
+export function otraConvencion(r) {
+  if (r.modo !== 'saldo' || r.tasa === 0) return null;
+  const otro = proyectar({ modo: 'saldo', capital: r.capital, aporte: r.aporte, tasa: r.tasa, tipo: r.tipo === 'efectiva' ? 'nominal' : 'efectiva', meses: r.meses, moneda: r.moneda });
+  return { tipo: otro.tipo, saldo: otro.saldo, dif: otro.saldo - r.saldo };
+}
+export function otraTexto(r) {
+  const o = otraConvencion(r);
+  if (!o) return '';
+  const como = o.tipo === 'nominal' ? 'nominal (capitalizado cada mes)' : 'efectivo anual';
+  return '¿Otro simulador te da otra cifra? Si el mismo ' + pct(r.tasa) + ' fuera ' + como + ', saldrían ' + dinero(o.saldo, r.moneda) + ': ' + dinero(Math.abs(o.dif), r.moneda) + (o.dif >= 0 ? ' más' : ' menos') + '. Comprueba qué tipo de tasa usa cada uno antes de comparar.';
+}
+
 // Un punto por año (y el último mes si el plazo no es de años completos).
 export const anualDe = r => r.serie.filter(x => x.mes % 12 === 0 && x.mes > 0 || x.mes === r.meses && x.mes > 0);
 
@@ -225,6 +239,7 @@ function iniciar() {
       const [pre, titulo] = filasDe(r)[0];
       principal.replaceChildren(el('span', 'v-pre', pre), el('strong', 'v-titulo', titulo), el('span', 'v-detalle', detalleDe(r)));
       lista.replaceChildren(...filasDe(r).slice(1).map(([dt, dd]) => { const d = el('div'); d.append(el('dt', '', dt), el('dd', '', dd)); return d; }));
+      const otra = $('[data-otra]'); otra.textContent = otraTexto(r); otra.hidden = !otra.textContent;
       principal.hidden = false; extras.hidden = r.meses === 0; estado.textContent = '';
       if (r.meses > 0) {
         $('[data-grafico]').replaceChildren(...grafico(r));
@@ -234,6 +249,7 @@ function iniciar() {
       if (tocado) usoReal();
     } catch (e) {
       actual = null; sinUso();
+      $('[data-otra]').hidden = true;
       principal.hidden = true; lista.replaceChildren(); extras.hidden = true; estado.textContent = e.message;   // sin cifras de antes tras un error
     }
     pintarComparacion();

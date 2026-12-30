@@ -455,3 +455,7 @@ input[type=number]::-webkit-outer-spin-button, input[type=number]::-webkit-inner
   .sim-cmp { background:#fff !important; border-color:#999 !important; }
   .sim-dif strong { color:#000 !important; }
 }
+
+/* A23 · la misma tasa con la otra convención, bajo el resultado */
+.sim-otra { margin:.75rem 0 0; padding:.6rem .75rem; border-left:3px solid #3c6a99; background:#0e1a2c; border-radius:.35rem; }
+.sim-otra[hidden] { display:none; }

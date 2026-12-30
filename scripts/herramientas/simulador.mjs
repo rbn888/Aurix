@@ -1,7 +1,7 @@
 // A22 · HTML del simulador de interés compuesto (/herramientas/calculadoras/interes-compuesto/). El ejemplo inicial es el
 // mismo que ya estaba publicado (5.000 + 150 al mes, 4 % efectivo, 10 años) y lo resuelve la MISMA función que usa el
 // navegador, así que se lee sin JavaScript.
-import {proyectar, filasDe, detalleDe, anualDe, plazoTexto, dinero, graficoDe, MODOS, PIDE} from '../../landing/herramientas/assets/simulador.mjs';
+import {proyectar, filasDe, detalleDe, anualDe, plazoTexto, dinero, graficoDe, otraTexto, MODOS, PIDE} from '../../landing/herramientas/assets/simulador.mjs';
 
 const esc = v => String(v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 const MONEDAS = ['EUR','MXN','COP','CLP','ARS','PEN','USD'];
@@ -44,7 +44,7 @@ ${numero('anos', 'sim-anos', 'Años', EJEMPLO.meses / 12, {min: 1, max: 100, ste
 </div></fieldset></div>
 <div class="salida" aria-live="polite" aria-atomic="true"><p class="paso"><span>2</span>Tu resultado</p>
 <div class="veredicto neutro" data-veredicto><span class="v-pre">${esc(filas[0][0])}</span><strong class="v-titulo">${esc(filas[0][1])}</strong><span class="v-detalle">${esc(detalleDe(r))}</span></div>
-<div class="res"><dl data-filas-res>${filas.slice(1).map(([dt, dd])=>'<div><dt>'+esc(dt)+'</dt><dd>'+esc(dd)+'</dd></div>').join('')}</dl><p role="status" data-estado></p><a data-cta="resultado" class="micro" href="${esc(ctaUrl)}">Ver cómo encaja en mi patrimonio <span aria-hidden="true">→</span></a></div></div>
+<div class="res"><dl data-filas-res>${filas.slice(1).map(([dt, dd])=>'<div><dt>'+esc(dt)+'</dt><dd>'+esc(dd)+'</dd></div>').join('')}</dl><p class="small sim-otra" data-otra>${esc(otraTexto(r))}</p><p role="status" data-estado></p><a data-cta="resultado" class="micro" href="${esc(ctaUrl)}">Ver cómo encaja en mi patrimonio <span aria-hidden="true">→</span></a></div></div>
 <div class="sim-extras" data-extras>
 <figure class="sim-fig"><div data-grafico>${graficoHtml(r)}</div><figcaption class="small"><span class="sim-ley sim-ley-a" aria-hidden="true"></span>Aportado <span class="sim-ley sim-ley-i" aria-hidden="true"></span>Interés acumulado, al final de cada año. Proyección con una tasa constante: no es la evolución de un precio. Las cifras están en la tabla.</figcaption></figure>
 <details class="mas sim-anual" data-plegable-movil open><summary>Saldo al final de cada año</summary><div class="scroll" data-anual>${tablaAnual(r)}</div></details>
