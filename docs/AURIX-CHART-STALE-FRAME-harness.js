@@ -52,6 +52,16 @@ function world(endAgoMs, opts) {
   ok('6 · el historial del servidor se pide en paralelo con la fila de la cuenta (no tras el reintento de 2 s)', b.indexOf("_aurixHydrateBackendSnapshots('auth')") > 0 && b.indexOf("_aurixHydrateBackendSnapshots('auth')") < b.indexOf('await loadPortfolioFromBackend')); }
 ok('7 · el frame antiguo se pinta un punto más tenue (escritorio y móvil) hasta el dato nuevo', (app.match(/classList\.toggle\('wsc-stale', !!emg\._aurixLkgStale\)/g) || []).length === 2 && /\.wsc-stale \.wsc-line[^{]*\{ opacity: \.72; \}/.test(fs.readFileSync(path.join(__dirname, '..', 'styles.css'), 'utf8')));
 ok('8 · la ruta antigua del gráfico ya no vacía la cifra que pinta el motor (destello en blanco de 17 ms)', (app.match(/if \(!\(typeof _aurixEmergencyChartOn === 'function' && _aurixEmergencyChartOn\(\)\)\) chartChangeEl\.textContent = '';/g) || []).length === 2);
+// 9 · revisión v957: el historial se pide en paralelo con la fila ⇒ puede llegar antes que el epoch de reset
+{ let ep = 0, saved = null, repaints = 0;
+  const c = { Number, Array, _aurixPortfolioEpoch: () => ep, _aurixSrvTruthSave: r => { saved = r; }, _aurixNoteCanonicalOutcome: () => { repaints++; }, _aurixForceMergedChartRepaint() {},
+    _aurixBackendSnapshots: [{ ts: 100 }, { ts: 200 }, { ts: 300 }, { ts: 400 }] };
+  vm.createContext(c); vm.runInContext(fnSrc('_aurixApplyEpochFloorToSnapshots'), c);
+  ok('9 · sin epoch no se toca nada', c._aurixApplyEpochFloorToSnapshots() === false && c._aurixBackendSnapshots.length === 4);
+  ep = 250; const r = c._aurixApplyEpochFloorToSnapshots('remote_epoch');
+  ok('9b · al llegar el epoch de un reset, lo anterior sale de memoria y de la copia local, y se repinta', r === true && c._aurixBackendSnapshots.map(x => x.ts).join() === '300,400' && saved.length === 2 && repaints === 1);
+  ok('9c · idempotente (una segunda vez no repinta)', c._aurixApplyEpochFloorToSnapshots() === false && repaints === 1);
+  ok('9d · se aplica al adoptar el epoch remoto y al terminar una lectura en vuelo', /_aurixApplyEpochFloorToSnapshots\('remote_epoch'\)/.test(app) && /const _epNow = [^;]+;\s*if \(_epNow > 0\) \{ rows = rows\.filter\(r => r && r\.ts >= _epNow\); _aurixBackendSnapshots = rows; \}/.test(app)); }
 ok('5 · la cifra visible lleva el aviso (el pintor usa el badge con el sufijo)', /_aurixEmergencyBadgeText\(emg\) \+ \(\(typeof _aurixStaleAgeSuffix === 'function'\) \? _aurixStaleAgeSuffix\(emg\) : ''\) \+ '<\/span>'/.test(app));
 ok('5b · textos en español e inglés', /chartDataAge: a => `datos de hace \$\{a\}`/.test(app) && /chartDataAge: a => `data from \$\{a\} ago`/.test(app));
 console.log(`\n${fail ? '✗ FAIL' : '✓ PASS'}  ${pass} passed, ${fail} failed`);

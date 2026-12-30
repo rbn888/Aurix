@@ -2434,6 +2434,20 @@ try { if (typeof window !== 'undefined') window._aurixRejectStalePriceSpikes = _
 // producer/scheduler and returns are UNTOUCHED (the merge is read fresh at display time on each repaint).
 let _aurixBackendSnapshotsState = 'idle';        // idle | loading | ready | failed
 let _aurixBackendHydrateSeq = 0;                 // monotonic — only the newest response may commit
+// v957 · SUELO DE RESET APLICADO A LO YA LEÍDO. El historial se pide en paralelo con la fila de la cuenta, así que
+// puede llegar antes que su `portfolio_epoch_ms`. Cuando el epoch efectivo sube, se quitan de memoria (y de la
+// copia local) las capturas anteriores y se repinta: ningún consumidor —gráfico, Intelligence— ve lo de antes de
+// un reset hecho en otro dispositivo.
+function _aurixApplyEpochFloorToSnapshots(reason) {
+  try {
+    const ep = (typeof _aurixPortfolioEpoch === 'function') ? (Number(_aurixPortfolioEpoch()) || 0) : 0;
+    if (!(ep > 0) || !Array.isArray(_aurixBackendSnapshots) || !_aurixBackendSnapshots.some(r => r && r.ts < ep)) return false;
+    _aurixBackendSnapshots = _aurixBackendSnapshots.filter(r => r && r.ts >= ep);
+    try { if (typeof _aurixSrvTruthSave === 'function') _aurixSrvTruthSave(_aurixBackendSnapshots); } catch (_) {}
+    try { _aurixNoteCanonicalOutcome({ force: true }); } catch (_) { try { _aurixForceMergedChartRepaint(); } catch (__) {} }
+    return true;
+  } catch (_) { return false; }
+}
 // v921 · RELECTURA INCREMENTAL Y SILENCIOSA de las capturas del servidor (cada 5 min con la app visible y al volver
 // a primer plano): pide sólo las POSTERIORES a la última que se tiene y las añade de forma atómica. No pasa por
 // 'loading' (la cifra nunca vuelve a «Calculando…») ni sustituye una hidratación en curso. Sin capturas nuevas,
@@ -2598,6 +2612,8 @@ async function _aurixHydrateBackendSnapshots(reason) {
     }
     if (Array.isArray(rows)) {                             // SUCCESS (empty array ⇒ no backend history yet)
       _aurixBackendSnapshots = rows;                       // ATOMIC assign; newest-wins guaranteed by the seq guard above
+      // v957 · si el epoch de la cuenta subió mientras la lectura estaba en vuelo, su suelo se aplica ya.
+      try { const _epNow = (typeof _aurixPortfolioEpoch === 'function') ? (Number(_aurixPortfolioEpoch()) || 0) : 0; if (_epNow > 0) { rows = rows.filter(r => r && r.ts >= _epNow); _aurixBackendSnapshots = rows; } } catch (_) {}
       try { _aurixSrvTruthSave(rows); } catch (_) {}       // v921 · copia local para el próximo arranque
       _aurixBackendHydrateAttempts = 0;
       _aurixSetBackendSnapshotsState('ready');
@@ -3967,6 +3983,9 @@ function _mergeRemoteState(remoteRow) {
         const _re = Number(remoteRow.portfolio_epoch_ms);
         const _nowMs = (function () { try { return Date.now(); } catch (_) { return 0; } })();
         if (Number.isFinite(_re) && _re > 0 && _re <= _nowMs + 6 * 3600000) _aurixRemotePortfolioEpochMs = _re;
+        // v957 · el historial del servidor puede haberse leído ANTES de conocer este epoch (se pide en paralelo con
+        // la fila): se le aplica ahora el suelo de reset, para que nada anterior a un reset siga en memoria.
+        try { if (typeof _aurixApplyEpochFloorToSnapshots === 'function') _aurixApplyEpochFloorToSnapshots('remote_epoch'); } catch (_) {}
       }
       if (remoteRow && typeof remoteRow === 'object'
           && Object.prototype.hasOwnProperty.call(remoteRow, 'asset_classification_lineage')) {
@@ -65570,7 +65589,7 @@ function updateChart(animate = false) {
     const _mnd = document.getElementById('chartNoDataMobile');
     const _mch = document.getElementById('chartChangeMobile');
     _setChartNoData(_mnd, genuinelyEmpty ? 'empty' : 'hide');
-    if (_mch) _mch.textContent = '';
+    if (_mch && !(typeof _aurixEmergencyChartOn === 'function' && _aurixEmergencyChartOn())) _mch.textContent = '';   // v957 · idem escritorio
     if (portfolioChartMobile) {
       portfolioChartMobile.data.labels = [];
       portfolioChartMobile.data.datasets[0].data = [];
@@ -65626,7 +65645,7 @@ function updateChart(animate = false) {
     const _mnd = document.getElementById('chartNoDataMobile');
     const _mch = document.getElementById('chartChangeMobile');
     _setChartNoData(_mnd, _low);
-    if (_mch) _mch.textContent = '';
+    if (_mch && !(typeof _aurixEmergencyChartOn === 'function' && _aurixEmergencyChartOn())) _mch.textContent = '';   // v957 · idem escritorio
     if (portfolioChartMobile) {
       portfolioChartMobile.data.labels = [];
       portfolioChartMobile.data.datasets[0].data = [];
