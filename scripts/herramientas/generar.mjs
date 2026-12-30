@@ -203,6 +203,8 @@ const TITULO_CORTO = {
   'cuota-credito-vehiculo-colombia': 'Simulador de crédito de vehículo nuevo o usado en Colombia',   // «simulador crédito vehículo usado»
   'credito-automotriz-mexico': 'Simulador y cotizador de crédito automotriz en México | Aurix',   // «cotizador crédito automotriz»
   'credito-hipotecario-mexico': 'Simulador de crédito hipotecario en México | Aurix',   // «simulador credito hipotecario mexico»
+  'cdt-o-cuenta-de-ahorros': 'CDT o cuenta de ahorros: qué es un CDT y qué rinde más | Aurix',   // A24 · «cdt que es» (29 impresiones, posición 7,9)
+  'gratificacion-y-cts-peru': 'Calculadora de CTS y gratificación en Perú | Aurix',   // A24 · «calculo cts online»
   'coche-segun-sueldo': 'Qué coche puedo comprar según mi sueldo: calculadora | Aurix',   // A23 · autocompletado: «qué coche puedo comprar», «calculadora coche según sueldo»   // A23 · «uit 2027» es lo más buscado
 };
 // A22 · plan orgánico, punto 1: páginas en la primera página de Google (posición 7–10, 14–19 dic) sin clics. Solo cambia
@@ -216,6 +218,9 @@ const DESCRIPCION = {
   'convertir-uvr-a-pesos': 'Convierte UVR a pesos y pesos a UVR con el valor de la fecha que indiques (Banco de la República). Útil para créditos de vivienda en UVR. Gratis.',
   'convertir-tea-a-tem': 'Convierte una TEA en TEM con la fórmula TEM = (1 + TEA)^(1/12) − 1, para comparar créditos o depósitos en Perú. Gratis, al instante y con ejemplo.',
   'cat-credito-cuotas-fijas': 'Estima el CAT de tu crédito con el monto que recibes, el pago mensual y el número de pagos. Referencia: Banco de México. Gratis y sin registrarte.',
+  // A24 · consultas reales de Search Console (14–28 dic): «cdt que es»; «calcular préstamo personal», «cálculo crédito personal».
+  'cdt-o-cuenta-de-ahorros': 'Un CDT fija un plazo y una tasa; una cuenta de ahorros te deja retirar. Compara lo que ganarías con cada uno para el mismo saldo y plazo. Gratis.',
+  'prestamo-personal': 'Calcula la cuota mensual y el total que devolverás por un préstamo personal con cuota fija, con el importe, el TIN y el plazo. Gratis y sin registrarte.',
   'coche-segun-sueldo': 'Calcula el precio máximo del coche que puedes permitirte con tu sueldo neto, tus gastos, la entrada y la cuota del préstamo. Gratis y sin registrarte.',
 };
 for (const [k, d] of Object.entries(DESCRIPCION)) if (d.length < 110 || d.length > 160) throw Error('Descripción fuera de 110–160 caracteres: ' + k + ' (' + d.length + ')');
