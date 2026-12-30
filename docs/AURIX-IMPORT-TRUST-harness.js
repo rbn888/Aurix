@@ -335,19 +335,25 @@ const it0 = T => T.st() && T.st().items[0];
     const eur1 = U.run('JSON.stringify({ a: assets, f: LEDGER })');
     await U.load('usd.csv', HS + 'ETF-1,Fondo ficticio,5,110,USD,2026-11-30');
     it = it0(U);
-    ok('M', 'MC4 · sin mercado en USD: no se puede sumar a tu ETF en EUR; sale aparte, sin poder marcarse, con su motivo', it.status === 'ccyother' && /ETF-1 está en USD, pero solo lo encontramos cotizando en EUR/.test(U.html()), JSON.stringify([it.status, it.on]));
-    U.run('_aurixImp.items.forEach(x => x.on = true)'); U.commit();
-    ok('M', 'MC5 · y confirmar no escribe nada', U.run('JSON.stringify({ a: assets, f: LEDGER })') === eur1);
-    const V = tab();
-    V.run("CATALOG.splice(CATALOG.findIndex(c => c.marketSymbol === 'ETF-1.US'), 1)");
-    await V.load('usd.csv', HS + 'ETF-1,Fondo ficticio,5,110,USD,2026-11-30');
-    it = it0(V);
+    ok('M', 'MC4 · sin mercado en USD: como antes (ya en cartera, desmarcada, precio convertido UNA vez)', it.status === 'ok' && it.owned && !it.on && it.ccyAsset === 'EUR' && Math.abs(it.buyPx - 100) < 1e-9, JSON.stringify([it.status, it.owned, it.on, it.ccyAsset, it.buyPx]));
+    ok('M', 'MC5 · y sin el texto de «otra inversión»', !/otra inversión/.test(U.html()));
+    // Revisión financiera v956 · C3: una cripto que ya tienes, desde un exchange que exporta en EUR. La cripto cotiza
+    // siempre en USD: la moneda del archivo es la de su precio, no otro mercado.
+    const C = tab();
+    await C.load('a.csv', 'Ticker;Cantidad;Precio;Moneda\nMFC;1;18000;USD'); C.commit();
+    await C.load('b.csv', 'Ticker;Cantidad;Precio;Moneda\nMFC;0,5;18000;EUR');
+    it = it0(C);
+    ok('M', 'MC7 · cripto en EUR que ya tienes: ya en cartera, desmarcada, se puede sumar, precio convertido una vez', it.status === 'ok' && it.owned && !it.on && it.ccyAsset === 'USD' && Math.abs(it.buyPx - 19800) < 1e-6 && !/otra inversión|otro mercado/.test(C.html()), JSON.stringify([it.status, it.owned, it.on, it.ccyAsset, it.buyPx]));
     const Z = tab();
     await Z.load('A.csv', HS + 'ETF-1,Fondo ficticio,12.50,100,EUR,2026-11-30'); Z.commit();
     const z0 = Z.run('JSON.stringify({ a: assets, f: LEDGER })');
     await Z.load('A-traspasada.csv', HS + 'ETF-1,Fondo ficticio,0,100,EUR,2026-11-30');
     ok('M', 'MZ1 · un archivo con solo saldo 0 dice que la fila tiene cantidad 0 y que la cartera no ha cambiado', /cantidad 0 \(fila 2\): no se importa nada y tu cartera no ha cambiado/.test(Z.html()), Z.html().replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').slice(0, 200));
     ok('M', 'MZ2 · y no toca nada', Z.run('JSON.stringify({ a: assets, f: LEDGER })') === z0);
+    const V = tab();
+    V.run("CATALOG.splice(CATALOG.findIndex(c => c.marketSymbol === 'ETF-1.US'), 1)");
+    await V.load('usd.csv', HS + 'ETF-1,Fondo ficticio,5,110,USD,2026-11-30');
+    it = it0(V);
     ok('M', 'MC6 · sin nada en EUR, la fila en USD se importa como antes (precio convertido, marcada)', it.status === 'ok' && it.on && it.ccyAsset === 'EUR' && Math.abs(it.buyPx - 100) < 1e-9, JSON.stringify([it.status, it.on, it.ccyAsset, it.buyPx])); }
 
   const byCase = {}; matrix.forEach(m => { byCase[m.caso] = byCase[m.caso] || [0, 0]; byCase[m.caso][m.ok ? 0 : 1]++; });

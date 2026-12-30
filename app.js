@@ -5397,7 +5397,6 @@ const T = {
     imp_why_unsupported: 'Oro físico, liquidez e inmuebles se añaden a mano.',
     imp_why_pending:  'No se ha podido comprobar.',
     imp_why_ccy:      'Cotiza en una moneda que Aurix aún no convierte: añádela a mano cuando esté disponible.',
-    imp_why_ccyother: it => `El archivo dice que ${(it.entry && it.entry.ticker) || it.ticker || it.name || ''} está en ${it.ccy || '?'}, pero solo lo encontramos cotizando en ${it.ccyAsset || '?'}, como la posición que ya tienes: no se suma a ella. Si es otra inversión, añádela a mano.`,
     imp_ccy_other:    (tk, have, file) => `Ya tienes ${tk} en ${have}; esta fila es ${tk} en ${file}, otro mercado: si la marcas, se añade como otra posición y no se suma.`,
     imp_incomplete:   'El archivo no trae todo su historial (ventas de más, splits o traspasos): revisa la cantidad y el precio antes de marcarla',
     imp_amb_qty:      'Cantidad ambigua («1.250» puede ser mil doscientos o uno coma veinticinco): revísala antes de marcarla',
@@ -9748,7 +9747,6 @@ const T = {
     imp_why_unsupported: 'Physical gold, cash and real estate are added by hand.',
     imp_why_pending:  'Could not be checked.',
     imp_why_ccy:      'It trades in a currency Aurix does not convert yet: add it by hand when available.',
-    imp_why_ccyother: it => `The file says ${(it.entry && it.entry.ticker) || it.ticker || it.name || ''} is in ${it.ccy || '?'}, but we only find it trading in ${it.ccyAsset || '?'}, like the position you already have: it is not added to it. If it is a different investment, add it by hand.`,
     imp_ccy_other:    (tk, have, file) => `You already have ${tk} in ${have}; this row is ${tk} in ${file}, another market: if you tick it, it is added as another position and not summed.`,
     imp_incomplete:   'The file does not hold its full history (extra sells, splits or transfers): check quantity and price before ticking it',
     imp_amb_qty:      'Ambiguous quantity (“1.250” may be one thousand two hundred fifty or one point twenty-five): check it before ticking it',
@@ -103142,8 +103140,10 @@ async function _impResolveAll(st, onTick) {
         if (!q) { it.status = 'noprice'; it.entry = e; continue; }
         // A22 · LA MONEDA DEL ARCHIVO ELIGE EL MERCADO (sólo sin ISIN, que ya identifica el instrumento). El mismo
         // símbolo puede cotizar en EUR y en USD: si el archivo dice USD y lo reconocido cotiza en EUR, se prueba ese
-        // símbolo en los demás mercados y gana el que cotiza en la moneda del archivo.
-        const fc = (!it.isin && it.ccy) ? String(it.ccy).toUpperCase() : '';
+        // símbolo en los demás mercados y gana el que cotiza en la moneda del archivo. NUNCA en la cripto: cotiza
+        // siempre en USD y la moneda del archivo (un exchange que exporta en EUR) es la de su precio, no otro mercado.
+        // Sin mercado en esa moneda, todo sigue como antes (ya en cartera, desmarcada, el precio convertido una vez).
+        const fc = (!it.isin && it.ccy && _aurixAssetClass(e.type) !== 'crypto') ? String(it.ccy).toUpperCase() : '';
         if (fc && String(q.currency || '').toUpperCase() !== fc) {
           for (const alt of (it._impAlts || [])) {
             let qa = null; try { qa = await _impQuote(alt); } catch (_) {}
@@ -103165,9 +103165,6 @@ async function _impResolveAll(st, onTick) {
         it.warnPx = !!(it.buyPx && (it.buyPx / q.price > 20 || q.price / it.buyPx > 20));
         const sel = Object.assign({}, e, { assetCurrency: q.currency });
         const mine = (Array.isArray(assets) ? assets : []).filter(a => a && !(a.ticker === 'XAU' && a.karat != null) && _aurixSameAssetIdentity(a, sel));
-        // A22 · sin mercado en la moneda del archivo, la fila acabaría SUMADA a tu posición de OTRA moneda: nunca.
-        // Sale aparte, sin poder marcarse, con las dos monedas.
-        if (fc && String(q.currency || '').toUpperCase() !== fc && mine.length) { it.status = 'ccyother'; continue; }
         it.owned = mine.length > 0;
         // A22 · con mercado en su moneda, si ya tienes ese símbolo en OTRA moneda es otra posición: desmarcada y dicho.
         const _oc = (!it.owned && fc) ? (Array.isArray(assets) ? assets : []).find(a => a && _aurixAssetClass(a.type) === _aurixAssetClass(e.type)
