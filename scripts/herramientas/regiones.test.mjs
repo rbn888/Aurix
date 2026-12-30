@@ -9,9 +9,9 @@ function cerca(obtenido, esperado) {
   assert.ok(Math.abs(obtenido - esperado) < 1e-8 * Math.max(1, Math.abs(esperado)), `${obtenido} frente a ${esperado}`);
 }
 
-test('Los 58 temas tienen una URL y los ejemplos reproducen el resultado sin depender del contexto del catálogo', () => {
+test('Los 59 temas tienen una URL y los ejemplos reproducen el resultado sin depender del contexto del catálogo', () => {
   const ids = paginas.flatMap(p => p.ids).sort();
-  const grupos = { H:[9,10,11,12,13,14,16], P:[7,8,9,12,13,14], A:[6,7,8,9,10], I:[10], T:[4,5,6,7,8,9,10,16], G:[24,25,26,27,28,29,30], F:[7,8,9,10,11,12,13,14,15,16,17,18,19], D:[10,11,12,13,14], E:[2,3,4,5,6,7] };
+  const grupos = { H:[9,10,11,12,13,14,16], P:[7,8,9,12,13,14], A:[6,7,8,9,10], I:[10], T:[4,5,6,7,8,9,10,16,17], G:[24,25,26,27,28,29,30], F:[7,8,9,10,11,12,13,14,15,16,17,18,19], D:[10,11,12,13,14], E:[2,3,4,5,6,7] };
   assert.deepEqual(ids, Object.entries(grupos).flatMap(([prefijo,numeros]) => numeros.map(n => prefijo+n)).sort());
   assert.equal(new Set(paginas.map(p => p.slug)).size, paginas.length);
   for (const p of paginas.filter(p => p.calcular)) {

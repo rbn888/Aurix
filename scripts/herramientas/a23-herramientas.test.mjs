@@ -45,3 +45,20 @@ test('liquidación laboral en Colombia: prima, cesantías, intereses y vacacione
   // sin días, nada
   assert.equal(v(p.calcular(2000000, 294254, 0, 0, 0), 'Total'), 0);
 });
+
+test('boleta de honorarios en Chile: retención por año de emisión, bruto ↔ líquido', () => {
+  const p = de(regiones, 'T17');
+  const desdeBruto = p.calcular(0, 500000, 2027);
+  assert.equal(v(desdeBruto, 'Líquido'), 420000); assert.equal(v(desdeBruto, 'Retención'), 80000);
+  assert.equal(v(p.calcular(0, 500000, 2026), 'Retención'), 76250);           // 15,25 %
+  const desdeLiquido = p.calcular(1, 500000, 2027);
+  assert.equal(v(desdeLiquido, 'Monto bruto'), 595238);                       // ejemplo del SII y de la ficha
+  assert.equal(v(desdeLiquido, 'Líquido'), 500000);
+  // ida y vuelta para muchos importes: el líquido pedido se alcanza exactamente o, si no existe, el siguiente
+  for (const anio of [2026, 2027]) for (let liquido = 1000; liquido <= 3000000; liquido += 7919) {
+    const r = p.calcular(1, liquido, anio), bruto = v(r, 'Monto bruto'), obtenido = v(r, 'Líquido');
+    assert.ok(obtenido >= liquido && obtenido - liquido <= 1, anio + ' ' + liquido + ' → ' + obtenido);
+    assert.equal(v(p.calcular(0, bruto, anio), 'Líquido'), obtenido);
+  }
+  assert.throws(() => p.calcular(0, 1000, 2028), /2026 o 2027/);
+});
