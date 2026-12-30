@@ -35578,11 +35578,38 @@ body.aurix-skeleton #totalValue.skeleton::after { display: none; }   /* una sola
 @media (prefers-reduced-motion: reduce) { #compositionOverlay .modal--composition { transition: none; } }
 /* 17M · P05 — una sola columna de tabla, sin hueco heredado, y por encima de la barra inferior del móvil. */
 #compositionOverlay { z-index: 300; }
+/* 17M · cierre — la capa general de móvil reserva abajo el alto de la barra (`--aurix-modal-safe-bottom`) y
+   alinea abajo; esta ventana va POR ENCIMA de la barra, así que se centra con 12 px + áreas seguras en los
+   cuatro lados. Antes su alto máximo no descontaba esa reserva y la ventana se salía por arriba (320×568:
+   −48 px, con el cierre fuera de pantalla). */
+#compositionOverlay { align-items: center; padding: calc(env(safe-area-inset-top, 0px) + 12px) calc(env(safe-area-inset-right, 0px) + 12px)
+  calc(env(safe-area-inset-bottom, 0px) + 12px) calc(env(safe-area-inset-left, 0px) + 12px); }
+#compositionOverlay > .modal--composition { max-height: calc(100dvh - 24px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)); }
 #compositionOverlay .modal--composition { height: auto; min-height: 0; }
 #compositionOverlay .aurix-composition-legend { display: flex; flex-direction: column; grid-template-columns: none; }
 #compositionOverlay .aurix-composition-tip { position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%); pointer-events: none; }
 #compositionOverlay .aurix-composition-body { position: relative; }
 #compositionOverlay .acl-assets li { background: none; padding: 0; border-radius: 0; }
+/* 17M · cierre (§1) — UN SOLO DESPLAZAMIENTO. El cuerpo tenía su propio scroll con `min-height: 0`: al encogerse
+   (horizontal 844×390, o 320×568) recortaba el anillo bajo la cabecera y dejaba la lectura Premium fija debajo,
+   tapando media tabla. Ahora se desplaza la VENTANA entera, con la cabecera fija arriba (el cierre siempre a la
+   vista); el cuerpo no se recorta nunca. */
+#compositionOverlay .modal--composition { overflow-y: auto; overscroll-behavior: contain; }
+#compositionOverlay .modal--composition > .modal-header { position: sticky; top: 0; z-index: 2; background: rgb(35,35,42); }
+#compositionOverlay .aurix-composition-body { overflow: visible; flex: 0 0 auto; }
+@media (min-width: 901px) { #compositionOverlay .modal--composition > .modal-header { background: rgb(27,32,46); } }
+@media (max-width: 768px) { #compositionOverlay .modal--composition > .modal-header { background: rgb(27,30,38); } }
+/* ALTURA ÚTIL CORTA (horizontal): anillo y tabla lado a lado, el anillo ajustado al alto útil (descontando
+   cabecera, márgenes y áreas seguras) y fijo mientras se recorre la tabla, que va primero. */
+@media (max-height: 560px) {
+  #compositionOverlay .modal--composition { width: min(730px, calc(100vw - 24px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px))); max-width: none; }
+  #compositionOverlay .aurix-composition-body { flex-direction: row; align-items: flex-start; gap: 20px; padding: 6px 20px 4px; }
+  #compositionOverlay .aurix-composition-chart { --acc-d: clamp(96px, calc(100dvh - 150px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)), 220px);
+    width: var(--acc-d); height: var(--acc-d); position: sticky; top: 64px; }
+  #compositionOverlay .aurix-composition-legend { width: auto; }
+  #compositionOverlay .aurix-composition-center { padding: 0 18px; }
+  .aurix-composition-read { padding: 4px 20px 14px; }
+}
 
 /* ══ 17M · PULSO EN REPOSO ══════════════════════════════════════════════════════════════════════════════
    Auditoría 17: «el pulso animado compite con los avisos cuando no hay nada pendiente». Con nada pendiente el

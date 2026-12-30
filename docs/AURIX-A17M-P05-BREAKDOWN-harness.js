@@ -95,5 +95,25 @@ ok('Escape cierra primero la selección y después la ventana', /if \(_aurixComp
 ok('el centro dice la categoría (seleccionada, bajo el cursor o la principal) y su %, no «100 %»', !/center-val">100%</.test(fnSrc('renderCompositionModalDonut')) && /function _aurixCompositionCenter\(/.test(app));
 ok('móvil: «Ver reparto» abre la misma ventana desde la distribución', /id="compositionOpenMobile"/.test(html) && !/window\.innerWidth <= 768\) return;   \/\/ desktop only/.test(fnSrc('openCompositionModal')));
 
+// ── Cierre 17M (30-12) ──
+const css = fs.readFileSync(path.join(root, 'styles.css'), 'utf8');
+ok('cierre §4 · si los % visibles (un decimal) no suman 100,0 se explica el redondeo; el cálculo usa los pesos completos',
+  /Math\.abs\(entries\.reduce\(\(s, e\) => s \+ Number\(e\.pct\.toFixed\(1\)\), 0\) - 100\) > 0\.05 \? '<li class="acl-out acl-round">'/.test(fnSrc('renderCompositionModalDonut'))
+  && /compRound:\s+'Porcentajes redondeados a un decimal/.test(app) && /compRound:\s+'Rounded to one decimal/.test(app));
+{ const c = ctx([{ type: 'stock', valueBase: 50740, pct: 50.74 }, { type: 'crypto', valueBase: 38740, pct: 38.74 }, { type: 'cash', valueBase: 10520, pct: 10.52 }], { premium: true });
+  const sc = c.S(c.E());
+  ok('cierre §4 · 50,74 % + 38,74 % ⇒ 8,948 % con pesos completos, publicado «8,9 %»', !!sc && Math.abs(sc.pct - 8.948) < 1e-9 && c.P(sc.pct) === '8,9\u202f%', JSON.stringify([sc, c.P(sc && sc.pct)])); }
+ok('cierre · Premium → Free con la ventana ABIERTA: el cambio de plan la repinta (la lectura Premium se retira)',
+  /if \(ov && ov\.classList\.contains\('open'\)\) renderCompositionModalDonut\(true\);/.test(fnSrc('_aurixEntApplyToUi')));
+ok('cierre §1 · un solo desplazamiento: la ventana se desplaza con cabecera fija; el cuerpo no se recorta',
+  /#compositionOverlay \.modal--composition \{ overflow-y: auto;/.test(css) && /#compositionOverlay \.modal--composition > \.modal-header \{ position: sticky; top: 0;/.test(css)
+  && /#compositionOverlay \.aurix-composition-body \{ overflow: visible; flex: 0 0 auto; \}/.test(css));
+ok('cierre §1 · horizontal: anillo al alto útil (cabecera, márgenes y áreas seguras descontados) y tabla al lado',
+  /@media \(max-height: 560px\) \{[\s\S]{0,600}--acc-d: clamp\(96px, calc\(100dvh - 150px - env\(safe-area-inset-top, 0px\) - env\(safe-area-inset-bottom, 0px\)\), 220px\)/.test(css));
+ok('cierre · centrada por encima de la barra, con 12 px + áreas seguras en los cuatro lados',
+  /#compositionOverlay \{ align-items: center; padding: calc\(env\(safe-area-inset-top, 0px\) \+ 12px\)/.test(css)
+  && /#compositionOverlay > \.modal--composition \{ max-height: calc\(100dvh - 24px - env\(safe-area-inset-top, 0px\) - env\(safe-area-inset-bottom, 0px\)\); \}/.test(css));
+ok('cierre · sonda de navegador de la ventana (tamaños, horizontal, teclado, Free/Premium, universos)', fs.existsSync(path.join(root, 'scripts', 'aurix-a17m-composition-probe.mjs')));
+
 console.log('\n' + (fail ? '✗ FAIL' : '✓ PASS') + '  ' + pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);
