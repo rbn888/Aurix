@@ -35780,3 +35780,16 @@ html body select:focus-visible {
 @media (prefers-reduced-motion: reduce) {
   .market-tab, .filter-btn, .liq-btn, .liq-source-pill { transition: none !important; }
 }
+/* v956 · ronda 2 — el alta de activos sin restos del gris antiguo: el pie fijo (valor estimado + botón) con el
+   azul marino del final de la hoja y un filete arriba, y «Valor estimado» con tinte azul (alfa blanco = gris). */
+.add-v2-footer {
+  background: linear-gradient(180deg, rgba(9,14,28,0.96), rgba(7,11,24,0.98)) !important;
+  border-top: 1px solid rgba(120,160,255,0.12);
+}
+.form-preview {
+  background: linear-gradient(180deg, rgba(74,130,240,0.09), rgba(74,130,240,0.04)) !important;
+  border-color: rgba(120,165,255,0.20) !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.05);
+}
+/* v956 · el distintivo de 4 letras del activo elegido («AAPL») tocaba los bordes de su cuadro de 40 px. */
+#chipBadge.chip-badge { font-size: 11px; letter-spacing: -0.01em; padding: 0 3px; box-sizing: border-box; }
