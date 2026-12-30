@@ -48,6 +48,12 @@ ok('ES/EN de las lecturas nuevas: nombre, cifra de lo invertido y, si difiere, l
   && /intv19_h_read_spread_top: \(n, p, q\) => `Your investments are spread, but \$\{n\} is \$\{p\} of what you've invested\$\{q \? ` \(\$\{q\} of your whole portfolio\)` : ''\}\.`/.test(app)
   && /intv19_h_read_uneven_top: \(n, p, q\) => `Your investments still lean on a few main positions: \$\{n\} is \$\{p\} of what you've invested/.test(app));
 ok('el hecho «X concentra el N %» dispara sobre el valor exacto (pctRaw), no el redondeado', /if \(top1Raw >= _AURIX_FACT_MATERIAL\.concentrationPct\) \{/.test(app) && /pctRaw:   \(topInvUsd \/ totUSD\) \* 100,/.test(app));
+ok('REVIEW · el aviso «por debajo del coste» calla el peso con el MISMO valor exacto que el hecho de concentración',
+  /const _top1Pct = Number\(\(snap\.topInvestedAsset && \(Number\.isFinite\(snap\.topInvestedAsset\.pctRaw\) \? snap\.topInvestedAsset\.pctRaw/.test(app));
+ok('REVIEW · nombre y cifra de toda la cartera se leen de Factores (`_intv6InvestedDrivers`), misma precisión',
+  /_intv6InvestedDrivers\(\) : null; it = d && d\.items && d\.items\[0\]/.test(fnSrc('_intccHealthReading') || '') && /const pInv = dec \? _intv21Pct\(Number\(score\.topInvPct\), 1\)/.test(fnSrc('_intccHealthReading') || ''));
+ok('REVIEW · con la palabra rebajada el tono la sigue (nunca «Mejorable» en verde)',
+  /\(h\.state === 'weight_spread' && _aurixTopConcentrated\(\{ topInvPct: h\.topInvPct \}\) === true\) \? 'amber' : scoreTone\(h\.ring\)/.test(app));
 ok('Salud no se llama «Equilibrada» con una posición ≥ umbral (se nombra como la banda media)',
   /h\.state === 'weight_spread' && _aurixTopConcentrated\(\{ topInvPct: h\.topInvPct \}\) === true\) \? 'intel_h_v_stable'/.test(app));
 ok('sin umbral nuevo: el owner usa `_AURIX_FACT_MATERIAL.concentrationPct` (respaldo 25, el que ya tenía Salud)', !!own && /_AURIX_FACT_MATERIAL\.concentrationPct/.test(own) && (own.match(/\b\d{2}\b/g) || []).every(n => n === '25'));

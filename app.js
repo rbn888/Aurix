@@ -45094,7 +45094,9 @@ function _aurixFactLedger(opts) {
       //      registraste», sin decir de cuánto patrimonio habla — y el peso ES la
       //      materialidad de este hecho y la razón por la que se publica. La banda
       //      2–25 % es la más común, no un borde.
-      const _top1Pct = Number((snap.topInvestedAsset && snap.topInvestedAsset.pctTotal) || 0);
+      // Juicio único: el MISMO valor exacto con el que dispara `top_position_weight` (si no, con un 24,7 % se
+      // callaba el peso creyendo que lo publicaba la concentración, que ya no dispara).
+      const _top1Pct = Number((snap.topInvestedAsset && (Number.isFinite(snap.topInvestedAsset.pctRaw) ? snap.topInvestedAsset.pctRaw : snap.topInvestedAsset.pctTotal)) || 0);
       const _isTop = (String(a.id) === String(_topId))
         && _top1Pct >= _AURIX_FACT_MATERIAL.concentrationPct;
       // CONCEPTO: esta posición. FIRMA: su nivel de severidad más el número de
@@ -74654,7 +74656,10 @@ function _intccHealthScore(snap, drivers, intel) {   // eslint-disable-line no-u
     score:   h.ringPublishable ? h.ring : null,
     band:    h.state,
     // SALUD V3 · con un fondo/ETF entre «una» o «pocas» inversiones no hay juicio: tono neutro.
-    tone:    (h.ringPublishable && Number.isFinite(h.ring) && TONED_STATES.includes(h.state) && !h.fundLimited) ? scoreTone(h.ring) : 'neutral',
+    // REVIEW · si la palabra baja a la de la banda media (posición ≥ umbral en la banda alta), el color la sigue:
+    // nunca «Mejorable» en verde. El anillo y su cifra no cambian.
+    tone:    (h.ringPublishable && Number.isFinite(h.ring) && TONED_STATES.includes(h.state) && !h.fundLimited)
+      ? ((h.state === 'weight_spread' && _aurixTopConcentrated({ topInvPct: h.topInvPct }) === true) ? 'amber' : scoreTone(h.ring)) : 'neutral',
     fundLimited: !!h.fundLimited,
     positions: Number.isFinite(h.positions) ? h.positions : null,   // 17M · cierre: el dato que explica el nivel del Panel
     effectiveN: Number.isFinite(h.effectiveN) ? h.effectiveN : null,
@@ -78336,10 +78341,17 @@ function _intccHealthReading(score, intel) {
   // Factores (toda la cartera, con liquidez) da otra cifra, se dicen las dos: nunca dos números sin su base.
   const topArgs = (() => {
     if (own !== true) return null;
+    // REVIEW · nombre y cifra de toda la cartera se LEEN de Factores (`_intv6InvestedDrivers`: `getDisplayName` y
+    // la etiqueta que ya decidió, entera o a un decimal si sus filas no sumaban); la de lo invertido, con la
+    // misma precisión. Sin Factores (llamadores puros), el nombre y la cifra del snapshot.
     const lab = (v) => (typeof _aurixPctLabel === 'function') ? _aurixPctLabel(v) : (Math.round(v) + '%');
-    const pInv = lab(Number(score.topInvPct));
-    const pTot = Number.isFinite(Number(score.topTotPct)) ? lab(Number(score.topTotPct)) : null;
-    return [score.topInvName || _intv4T('intv19_h_top_fallback'), pInv, (pTot && pTot !== pInv) ? pTot : ''];
+    let it = null;
+    try { const d = (typeof _intv6InvestedDrivers === 'function') ? _intv6InvestedDrivers() : null; it = d && d.items && d.items[0]; } catch (_) { it = null; }
+    const pTot = it ? it.pctLabel : (Number.isFinite(Number(score.topTotPct)) ? lab(Number(score.topTotPct)) : null);
+    const dec = !!pTot && /\d[.,]\d/.test(pTot) && typeof _intv21Pct === 'function';
+    const pInv = dec ? _intv21Pct(Number(score.topInvPct), 1) : lab(Number(score.topInvPct));
+    const name = (it && it.name) || score.topInvName || _intv4T('intv19_h_top_fallback');
+    return [name, pInv, (pTot && pTot !== pInv) ? pTot : ''];
   })();
   const MAP = {
     // V6 · UNA señal por hecho: la lectura ya dice que el peso depende de pocas
