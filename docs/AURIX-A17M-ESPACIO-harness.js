@@ -202,6 +202,8 @@ function eSandbox(L, docs, opts) {
   ok(`E.${L}.3 Cobros: lo vencido, y el próximo cobro con fecha inequívoca (día, mes y año)`, k && k.tone === 'warn' && k.k === T[L].wsmse_k_overdue && /600\.00/.test(k.v) && /20/.test(k.sub) && /2027/.test(k.sub) && !/15/.test(k.sub) && /1300\.00/.test(k.aria), JSON.stringify(k));
   k = eSandbox(L, [{ id: 'r', type: 'receivables_app', inputs: { items: items.slice(1) } }]);
   ok(`E.${L}.4 Cobros sin vencidos: destaca el próximo cobro (importe y fecha), el total pendiente en el nombre accesible`, k && k.k === T[L].wsmse_k_next && /^200\.00/.test(k.v) && /20/.test(k.sub) && /2027/.test(k.sub) && /700\.00/.test(k.aria), JSON.stringify(k));
+  k = eSandbox(L, [{ id: 'r', type: 'receivables_app', inputs: { items: [{ units: 1, unitPrice: 500, dueDate: '2027-01-20' }, { units: 1, unitPrice: 300, dueDate: '2027-01-20' }, { units: 1, unitPrice: 900, dueDate: '2027-03-01' }] } }]);
+  ok(`E.${L}.4b Cobros: dos que vencen el MISMO día se suman (800) y se dice cuántos`, k && k.k === T[L].wsmse_k_next && /^800\.00/.test(k.v) && /2/.test(k.sub) && /20/.test(k.sub), JSON.stringify(k));
   k = eSandbox(L, [{ id: 'g', kind: 'goal', mode: 'manual', __r: { state: 'no-date', pct: 45, months: 14 } }]);
   ok(`E.${L}.5 Objetivos: progreso y meses al ritmo actual`, k && k.v === '45 %' && k.k === T[L].wsmse_k_goal && /14/.test(k.sub), JSON.stringify(k));
   k = eSandbox(L, [{ id: 'g', kind: 'goal', mode: 'manual', __r: { state: 'reached', pct: 100, months: 0 } }]);
@@ -375,6 +377,11 @@ console.log('\nD · Diario: neto realizado con periodo y moneda; si no, recuento
   X.journal = [{ asset: 'ACME', buy: 10, sell: 12, qty: 10, fee: 0, currency: 'EUR', sellDate: '2026-03-10' }, { asset: 'BETA', buy: 20, sell: 25, qty: 4, fee: 0, currency: 'USD', sellDate: '2026-04-10' }];
   k = X.run(`_wsMseKpi([{ id: 'j', kind: 'workspace', name: 'Diario' }])`);
   ok(`D.${L}.3 Diario con divisas mezcladas: no suma EUR y USD; recuento`, k && k.v === '2' && !/[+−]/.test(k.v), JSON.stringify(k));
+  // Revisión financiera, pasada 2: un cierre SIN fecha hace el periodo incompleto.
+  X.journal = [{ asset: 'ACME', buy: 10, sell: 20, qty: 10, fee: 0, currency: 'EUR', buyDate: '2026-02-01', sellDate: '2026-03-10' },
+               { asset: 'BETA', buy: 10, sell: 60, qty: 10, fee: 0, currency: 'EUR', buyDate: '2026-04-01' }];
+  k = X.run(`_wsMseKpi([{ id: 'j', kind: 'workspace', name: 'Diario' }])`);
+  ok(`D.${L}.4 Diario con un cierre sin fecha: ni neto con periodo (+600 · mar 2026) ni periodo parcial; recuento y última operación`, k && k.v === '2' && !/600|100/.test(k.v + k.sub) && /2026/.test(k.sub), JSON.stringify(k));
 });
 
 console.log('\n' + (fail ? 'FAIL' : 'PASS') + ' — ' + pass + ' passed, ' + fail + ' failed');

@@ -8054,6 +8054,7 @@ const T = {
     wsmse_s_vacancy:      'vacancia {p} %',
     wsmse_s_vacancy_mixed: 'vacancia variable',
     wsmse_s_props:        '{n} inmuebles',
+    wsmse_s_n_due:        '{n} cobros',
     wsmse_s_from:         'cifra de {name}',
     wsmse_k_goal:         'Progreso',
     wsmse2_docs_n:      '{n} documentos',
@@ -11990,6 +11991,7 @@ const T = {
     wsmse_s_vacancy:      'vacancy {p} %',
     wsmse_s_vacancy_mixed: 'mixed vacancy',
     wsmse_s_props:        '{n} properties',
+    wsmse_s_n_due:        '{n} payments',
     wsmse_s_from:         'figure from {name}',
     wsmse_k_goal:         'Progress',
     wsmse2_docs_n:      '{n} documents',
@@ -29500,9 +29502,14 @@ function _wsMseKpiOf(d) {
       const trades = (p.inputs && p.inputs.trades) || [];
       const r = calculateTradeJournal(trades);
       const iso = s => (typeof s === 'string' && /^\d{4}-\d{2}-\d{2}/.test(s)) ? s.slice(0, 10) : '';
-      if (r.totalsPublishable && r.closedCount > 0 && Number.isFinite(r.netProfit)) {
+      // «Definido y completo» (revisión financiera, pasada 2): el periodo sale de las fechas de venta y
+      // la fecha de cierre es opcional; con UN cierre sin fecha el periodo no cubre el neto, así que no
+      // se publica neto con periodo: va el recuento con la última operación.
+      const closedL = (r.list || []).filter(x => x.status !== 'open');
+      const allDated = closedL.length > 0 && closedL.every(x => !!iso(x.sellDate));
+      if (r.totalsPublishable && r.closedCount > 0 && Number.isFinite(r.netProfit) && allDated) {
         const np = r.netProfit;
-        const ds = (r.list || []).filter(x => x.status !== 'open').map(x => iso(x.sellDate)).filter(Boolean).sort();
+        const ds = closedL.map(x => iso(x.sellDate)).sort();
         const a = ds.length ? monthL(ds[0].slice(0, 7)) : '', b = ds.length ? monthL(ds[ds.length - 1].slice(0, 7)) : '';
         const per = !a ? '' : a === b ? a : a + ' – ' + b;
         return { k: t('wsjrn_sum_net'), v: (np > 0 ? '+' : np < 0 ? '−' : '') + _wsMoneyIn(Math.abs(np), r.currency), tone: np > 0 ? 'pos' : np < 0 ? 'neg' : '',
@@ -29517,16 +29524,21 @@ function _wsMseKpiOf(d) {
     if (p.type === 'receivables_app') {
       const r = calculateReceivables(p.inputs && p.inputs.items);
       if (!r.count) return null;
-      const next = r.list.filter(x => x.status !== 'cobrado' && x.status !== 'vencido' && _wsRecvParseDate(x.dueDate))
-        .sort((x, y) => String(_wsRecvParseDate(x.dueDate)).localeCompare(String(_wsRecvParseDate(y.dueDate))))[0] || null;
-      const nextD = next ? dateL(_wsRecvParseDate(next.dueDate)) : '';
+      // El próximo cobro es la FECHA más cercana y TODO lo que vence ese día (revisión financiera,
+      // pasada 2: tomaba un solo registro). El documento tiene una sola moneda, así que se suma.
+      const upcoming = r.list.filter(x => x.status !== 'cobrado' && x.status !== 'vencido' && _wsRecvParseDate(x.dueDate));
+      const nextIso = upcoming.map(x => String(_wsRecvParseDate(x.dueDate))).sort()[0] || '';
+      const sameDay = nextIso ? upcoming.filter(x => String(_wsRecvParseDate(x.dueDate)) === nextIso) : [];
+      const next = sameDay.length ? { pendingAmount: sameDay.reduce((a, x) => a + (Number(x.pendingAmount) || 0), 0) } : null;
+      const nextD = nextIso ? dateL(nextIso) : '';
       if (Number(r.totalVencido) > 0) {
         return { k: t('wsmse_k_overdue'), v: _wsMoneyIn(r.totalVencido, _PCCY), tone: 'warn',
           sub: nextD ? String(t('wsmse_s_next_due')).replace('{d}', nextD) : '',
           aria: String(t('wsmse_s_overdue_of')).replace('{p}', _wsMoneyIn(r.totalPendiente, _PCCY)) };
       }
       if (next && Number(next.pendingAmount) > 0) {
-        return { k: t('wsmse_k_next'), v: _wsMoneyIn(next.pendingAmount, _PCCY), sub: nextD,
+        return { k: t('wsmse_k_next'), v: _wsMoneyIn(next.pendingAmount, _PCCY),
+          sub: [nextD, sameDay.length > 1 ? String(t('wsmse_s_n_due')).replace('{n}', String(sameDay.length)) : ''].filter(Boolean).join(' · '),
           aria: String(t('wsmse_s_overdue_of')).replace('{p}', _wsMoneyIn(r.totalPendiente, _PCCY)) };
       }
       if (Number(r.totalPendiente) > 0) return { k: t('wspl_m_pending'), v: _wsMoneyIn(r.totalPendiente, _PCCY) };
