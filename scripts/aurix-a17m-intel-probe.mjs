@@ -203,7 +203,7 @@ for (const eng of ENGINES) {
   // ── P03 · ventana incompleta (4 → 29, cuatro observaciones), completa y un solo dato ──
   {
     const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1, reducedMotion: 'reduce' });
-    await ctx.route(/coingecko|finnhub|yahoo|stooq|frankfurter|exchangerate|binance|alphavantage|twelvedata/i, r => r.abort());
+    await ctx.route(/coingecko|finnhub|yahoo|stooq|frankfurter|exchangerate|binance|alphavantage|twelvedata|prices|snapshot/i, r => r.abort());
     const page = await ctx.newPage(); const errs = []; page.on('pageerror', e => errs.push(String(e)));
     const P = persona('real');
     await boot(page, P, 'es');
