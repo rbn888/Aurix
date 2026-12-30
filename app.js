@@ -103962,8 +103962,8 @@ function _impApplyAcct(st) {
     // Un archivo de operaciones sólo se aplica como historial con regla EXACTA (ver _impHistPlan); si no, no se ofrece.
     it.hist = it.opsFile ? (mine > 0 ? _impHistPlan(it, d, mine, _impLastOpsRecord(pos, acct)) : (untag > 0 ? _impHistPlan(it, +(q - untag).toFixed(8), untag, _impLastOpsRecord(pos, '')) : null)) : null;
     it.histBlocked = !!(it.hist && !it.hist.exact);
-    // «Sumar estas operaciones» sólo si NINGUNA ya está en Aurix (en el registro de esta cuenta o en el de lo que no
-    // tiene cuenta): si alguna coincide, sumar repetiría lo que ya hay (el mismo historial daría 25). Lo nuevo de un
+    // «Sumar estas operaciones» sólo si NINGUNA figura ya en el registro (el de esta cuenta o el de lo que no tiene
+    // cuenta): si alguna coincide, sumar repetiría lo que ya hay (el mismo historial daría 25). Lo nuevo de un
     // historial entra por «historial completo», sólo con regla exacta.
     if (it.opsFile) { const seen = new Set([].concat(_impLastOpsRecord(pos, acct) || [], _impLastOpsRecord(pos, '') || [])); it.opsSeen = (it.seq || []).some(o => seen.has(_impOpKey(o))); }
     const modes = [];
