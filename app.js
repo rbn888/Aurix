@@ -15663,6 +15663,40 @@ function _aurixFlowDuplicateIds(list) {
       if (twins.some(u => Number(u.ts) === origin)) out.add(String(f.id));
     }
   } catch (_) {}
+  try { _aurixFlowExactTwinIds(list, out); } catch (_) {}
+  return out;
+}
+// A16 · GEMELAS DEMOSTRABLES, Y SÓLO ÉSAS. Antes de v929 el backfill subía sus flujos derivados a `capital_flows` SIN
+// `source`; un dispositivo que no los creó los adopta como «del usuario» y el par de arriba no los ve. Una compra es un
+// lote y UN flujo con su mismo instante (`_ledgerTrade` lo comparte con el lote desde CAPTURE-1), así que, si en el
+// instante EXACTO de un lote de compra hay más flujos de compra que lotes, y los que llevan `recordedAt` (sólo lo
+// escribe un acto del usuario) son exactamente tantos como esos lotes, los demás son gemelas de esa compra y salen del
+// CONSUMO (nada se borra). Sin esa marca, o con empate, no hay prueba y se conserva todo. Lo que no se puede demostrar —otro instante, sin procedencia, un lote que ya
+// no está— se conserva como antes. NUNCA por importe: una aportación periódica fija es otra compra del mismo importe.
+function _aurixFlowExactTwinIds(list, out) {
+  const pool = (typeof assets !== 'undefined' && Array.isArray(assets)) ? assets : null;
+  if (!pool || !pool.length) return out;
+  const groups = new Map();
+  for (const f of (list || [])) {
+    if (!f || out.has(String(f.id)) || _aurixFlowIsDerived(f) || f.kind !== 'asset_add' || !f.assetId || !Number.isFinite(Number(f.ts))) continue;
+    const k = String(f.assetId) + '|' + Number(f.ts);
+    if (!groups.has(k)) groups.set(k, []);
+    groups.get(k).push(f);
+  }
+  groups.forEach(flows => {
+    if (flows.length < 2) return;
+    const a = pool.find(x => x && String(x.id) === String(flows[0].assetId));
+    if (!a || !Array.isArray(a.transactions)) return;
+    const ts = Number(flows[0].ts);
+    const lots = a.transactions.filter(t => t && String(t.type || '').toLowerCase() === 'buy' && t.opening !== true && Number(t.ts) === ts).length;
+    if (lots < 1 || flows.length <= lots) return;
+    // Sólo con PRUEBA de cuál es del usuario: exactamente tantos con `recordedAt` como lotes en ese instante. Sin esa
+    // marca (columna remota sin aplicar, filas legacy) o con empate, no se decide nada y se conserva todo, igual en todos
+    // los dispositivos. Nunca por el orden del `flow_id` (lleva el importe como texto: «1087» < «999»).
+    const marked = flows.filter(f => Number.isFinite(Number(f.recordedAt)));
+    if (marked.length !== lots) return;
+    flows.forEach(f => { if (!Number.isFinite(Number(f.recordedAt))) out.add(String(f.id)); });
+  });
   return out;
 }
 // Informe de sólo lectura: cuántas filas se excluyen del consumo y por qué. Lo
@@ -16049,6 +16083,7 @@ async function _aurixCapitalFlowsPull() {
     const _knownDerived = (typeof _aurixKnownDerivedIds === 'function') ? _aurixKnownDerivedIds() : new Set();
     try { local.forEach(f => { if (f && (f.source === 'tx-backfill' || f.source === 'inferred')) _knownDerived.add(String(f.id)); }); } catch (_) {}
     let changed = 0;
+    const _undel = [];
     for (const r of data) {
       const remote = {
         id: String(r.flow_id), ts: new Date(r.ts).getTime(), kind: String(r.kind),
@@ -16079,13 +16114,38 @@ async function _aurixCapitalFlowsPull() {
       // Autoridad por REVISIÓN, no por reloj: una edición posterior siempre gana,
       // y un cliente atrasado no puede resucitar el importe antiguo.
       if (!cur) { local.push(remote); byId.set(remote.id, remote); changed++; }
-      else if ((Number(remote.revision) || 1) > (Number(cur.revision) || 1)) { Object.assign(cur, remote); changed++; }
+      else if ((Number(remote.revision) || 1) > (Number(cur.revision) || 1)) {
+        // Una revisión MAYOR sin lápida sobre una lápida LOCAL sólo se aplica con la marca explícita de la reversión de un
+        // saneo (`retime_reason = 'dup_saneo_revertido'`); se decide después del bucle, porque la marca puede no venir
+        // en este select (la columna de procedencia aún sin probar en esta sesión). Sin la marca no se toca NADA —ni la
+        // lápida ni la revisión—, para no perder un borrado del usuario sin subir y para volver a evaluarla después.
+        if (!r.deleted_at && cur.deletedAt != null) { _undel.push({ cur, remote, r }); continue; }
+        Object.assign(cur, remote); changed++;
+      }
+    }
+    if (_undel.length) {
+      let marks = null;
+      if (_undel.every(x => 'retime_reason' in x.r)) marks = new Map(_undel.map(x => [String(x.r.flow_id), x.r.retime_reason]));
+      else {
+        // Lectura LIGERA sólo de la marca, para esas filas. Si la columna no existe o falla, no hay marca: se conserva todo.
+        try {
+          const ids = _undel.map(x => String(x.r.flow_id));
+          const res = await supabaseClient.from('capital_flows').select('flow_id, retime_reason').eq('user_id', currentUser.id).in('flow_id', ids);
+          if (res && !res.error && Array.isArray(res.data)) marks = new Map(res.data.map(m => [String(m.flow_id), m.retime_reason]));
+        } catch (_) { marks = null; }
+      }
+      _undel.forEach(x => {
+        if (marks && marks.get(String(x.r.flow_id)) === 'dup_saneo_revertido') { Object.assign(x.cur, x.remote); delete x.cur.deletedAt; changed++; }
+      });
     }
     if (changed) _aurixSaveCapitalFlows(local);
     // Empujar lo que sólo existe aquí (dispositivo que operó sin red, o backfill).
     const remoteIds = new Set(data.map(r => String(r.flow_id)));
     const onlyLocal = local.filter(f => !remoteIds.has(String(f.id)));
-    if (onlyLocal.length) { try { await _aurixCapitalFlowsPush(onlyLocal); } catch (_) {} }
+    // Y lo que aquí es MÁS NUEVO que en el servidor (una edición o una lápida cuyo envío falló): se reenvía.
+    const remoteRev = new Map(data.map(r => [String(r.flow_id), Number(r.revision) || 1]));
+    const newer = local.filter(f => remoteRev.has(String(f.id)) && (Number(f.revision) || 1) > remoteRev.get(String(f.id)));
+    if (onlyLocal.length || newer.length) { try { await _aurixCapitalFlowsPush(onlyLocal.concat(newer)); } catch (_) {} }
     return true;
   } catch (_) { _aurixCapitalFlowsIncomplete = true; return false; }
 }
