@@ -446,7 +446,9 @@ const hermanas = [
  // tope la usura; la prima suele ir a un CDT o a una cuenta de ahorros.
  ['T4','F14'], ['P4','P1','T1'], ['P8','F11'], ['T8','D11'],
  // A23 · herramientas nuevas: liquidación ↔ prima y cesantías; honorarios ↔ sueldo líquido.
- ['T16','T8'], ['T17','T4']
+ ['T16','T8'], ['T17','T4'],
+ // A24 · finiquito ↔ aguinaldo proporcional (México).
+ ['T18','T6']
 ];
 // AUR-032 · enlace contextual desde las páginas de comisiones de brókeres hacia «reunir dos brókeres».
 const CONTEXTO = {
