@@ -35435,7 +35435,7 @@ body.aurix-skeleton #totalValue.skeleton::after { display: none; }   /* una sola
 .wsh-mse2-kpi.is-neg b { color: var(--status-negative-text, #ff8a8a); }
 .wsh-mse2-kpi.is-warn b { color: #f0b860; }
 /* 17M · lote 4 — con un documento, la línea de contexto es UNA (como «1 documento»): la tarjeta no crece. */
-.wsh-mse2-card[data-wsmse-docs="1"] .wsh-mse2-meta { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wsh-mse2-card[data-wsmse-type="cap"] .wsh-mse2-meta { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .aurix-wsh .wsg-mine-row { grid-column: 1 / -1; margin-top: -4px; }
 /* El atajo de cartera de un objetivo guardado habla y se ve igual que el de Interés compuesto y el
    de crear objetivo: un solo gesto, un solo aspecto. */

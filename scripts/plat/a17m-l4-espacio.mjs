@@ -116,7 +116,7 @@ for (const eng of ENGINES) for (const L of LANGS) {
         ok(tag, 'P10 tarjeta con uno: sin «1 documento»; el nombre en su nombre accesible', bud && !/1 (documento|document)/.test(bud.meta) && /Enero 2027/.test(bud.aria), bud && bud.meta + ' / ' + bud.aria);
         ok(tag, 'E presupuesto: disponible con mes', bud && /(Disponible|Available)/.test(bud.kpi) && /(ene|Jan)\.? 2027/i.test(bud.meta), bud && bud.kpi + ' / ' + bud.meta);
         const rc = cards.find(c => c.cap === 'receivables');
-        ok(tag, 'E cobros: lo vencido, y lo pendiente en su nombre accesible', rc && /(Vencido|Overdue)/.test(rc.kpi) && /(pendiente|pending)/.test(rc.aria), rc && rc.kpi + ' / ' + rc.aria);
+        ok(tag, 'E cobros: lo vencido y el próximo cobro con fecha inequívoca; lo pendiente en su nombre accesible', rc && /(Vencido|Overdue)/.test(rc.kpi) && /(próximo|next) 15 (feb|Feb)\.? 2027/.test(rc.meta) && /(pendiente|pending)/.test(rc.aria), rc && rc.kpi + ' / ' + rc.meta + ' / ' + rc.aria);
         const gl = cards.find(c => c.cap === 'goals');
         ok(tag, 'E objetivos: progreso y meses en su línea (sin bloque de cifra nuevo)', gl && !gl.kpi && /45\s?%/.test(gl.meta) && /(meses|mo)\b/.test(gl.meta), gl && gl.kpi + ' / ' + gl.meta);
         // Revisión financiera (17M): 9.960 de 10.000 no es «100 %», y un objetivo ligado al patrimonio
@@ -137,6 +137,48 @@ for (const eng of ENGINES) for (const L of LANGS) {
         ok(tag, 'F objetivos: ligado al patrimonio sin leerlo, «sin dato» y ningún 0 %', sync && /^(sin dato|no data)$/.test(sync.meta.trim()) && !/\d/.test(sync.meta) && Math.abs(sync.h - gl.h) <= 1, sync && sync.meta + ' / ' + sync.h + ' vs ' + gl.h);
         await shot(page, tag, 'objetivo-sin-dato');
         await page.evaluate(() => { const now = Date.now(); _wshWriteStore('aurix_ws_goals_v1', [{ id: 'g1', name: 'Fondo de emergencia', type: 'free', target: 10000, current: 4500, monthly: 400, mode: 'manual', createdAt: now, updatedAt: now }]); _wshRepaintHome(); });
+        await page.waitForTimeout(300);
+        // ── Las nueve, ACREDITADAS: qué dice la tarjeta (cifra y contexto) con datos conocidos ──
+        const nine = await page.evaluate(() => [...document.querySelectorAll('.wsh-mse2-card[data-wsmse-type="cap"]')].map(c => [c.getAttribute('data-wsmse-cap'),
+          ((c.querySelector('.wsh-mse2-kpi') || {}).innerText || '').replace(/\s+/g, ' ').trim(), ((c.querySelector('.wsh-mse2-meta') || {}).innerText || '').trim()]));
+        note(tag, 'nueve · tarjeta [experiencia, cifra, contexto]', JSON.stringify(nine));
+        const byCap = Object.fromEntries(nine.map(x => [x[0], x]));
+        const has = (c, re) => !!byCap[c] && re.test(byCap[c][1] + ' ' + byCap[c][2]);
+        ok(tag, 'nueve · Presupuesto: disponible 830 € de ene 2027', has('budget', /(Disponible|Available) (830[.,]00 €|€830\.00).*(ene|Jan)\.? 2027/), JSON.stringify(byCap.budget));
+        ok(tag, 'nueve · Inmuebles: flujo neto +300 € al mes, vacancia e inmueble', has('realestate', /(Flujo neto|Net flow) \+(300[.,]00 €|€300\.00).*(al mes|per month).*(vacancia|vacancy) 0 %.*Piso centro/), JSON.stringify(byCap.realestate));
+        ok(tag, 'nueve · Interés compuesto: capital final y horizonte de 20 años', has('compound', /(Capital final|Final capital).*20 (años|yrs)/), JSON.stringify(byCap.compound));
+        ok(tag, 'nueve · Préstamos: cuota y frecuencia', has('loan', /(Cuota|Payment) (78\d[.,]\d\d €|€78\d\.\d\d).*(al mes|per month)/), JSON.stringify(byCap.loan));
+        // ── Privacidad: «Ocultar importes» con Mi espacio a la vista, por el MISMO botón del usuario ──
+        await page.evaluate(() => { if (!_aurixPrivOn()) aurixTogglePrivate(); });
+        await page.waitForTimeout(300);
+        // Se mira el cuerpo de la tarjeta y su nombre accesible. La ilustración de la plantilla (fija y
+        // aria-hidden, con importes de EJEMPLO, no del usuario) se anota aparte.
+        const priv = await page.evaluate(() => [...document.querySelectorAll('.wsh-mse2-card')].map(c => ((c.querySelector('.wsh-mse2-body') || {}).innerText || '').replace(/\s+/g, ' ') + ' ¦ ' + (c.getAttribute('aria-label') || '')).join(' ‖ '));
+        const illus = await page.evaluate(() => [...document.querySelectorAll('.wsh-mse2-card .wsh-mse2-pv')].map(x => (x.getAttribute('aria-hidden') === 'true' ? 'aria-hidden: ' : 'VISIBLE AL LECTOR: ') + x.innerText.replace(/\s+/g, ' ').trim()).filter(x => /\d/.test(x)));
+        note(tag, 'privacidad · ilustraciones de plantilla con importes de ejemplo (no del usuario)', illus.join(' | ') || 'ninguna');
+        ok(tag, 'privacidad · las ilustraciones con importes de ejemplo no llegan al lector de pantalla', illus.every(x => x.startsWith('aria-hidden')), illus.join(' | '));
+        const leak = (priv.match(/\d[\d.,]*\s?€|€\d|[+−]\d/g) || []);
+        ok(tag, 'privacidad · «Ocultar importes» enmascara las cifras de Mi espacio en texto y nombre accesible, sin repintar a mano', leak.length === 0, leak.join(' | ') || priv.slice(0, 200));
+        note(tag, 'privacidad · Mi espacio oculto', priv.slice(0, 400));
+        await shot(page, tag, 'mi-espacio-privado');
+        await page.evaluate(() => { if (_aurixPrivOn()) aurixTogglePrivate(); });
+        await page.waitForTimeout(300);
+        const back = await page.evaluate(() => ((document.querySelector('.wsh-mse2-card[data-wsmse-cap="budget"] .wsh-mse2-kpi') || {}).innerText || '').replace(/\s+/g, ' '));
+        ok(tag, 'privacidad · al mostrar de nuevo vuelve la cifra', /830/.test(back), back);
+        // ── Las nueve AL ABRIR (escritorio): lo que no cabe en la tarjeta está en el primer bloque ──
+        if (spec === '1440') {
+          const opened = {};
+          for (const cap of ['budget', 'receivables', 'realestate', 'compound', 'loan', 'goals']) {
+            opened[cap] = await page.evaluate(cap => { try { const d = (_wsCapDocs(cap) || [])[0]; _wsCapOpenDoc(cap, d ? d.id : _WS_NEW_DOC, 'space'); } catch (e) { return 'error: ' + e.message; } return ''; }, cap);
+            await page.waitForTimeout(450);
+            opened[cap] = (opened[cap] || '') + await page.evaluate(() => (document.getElementById('aurixWorkspace') || {}).innerText.replace(/\s+/g, ' ').slice(0, 900));
+            await shot(page, tag, 'al-abrir-' + cap);
+            await page.evaluate(() => { _wsToolActive = null; _wsTab = 'space'; _wshView = 'home'; _wshRepaintHome(); }); await page.waitForTimeout(250);
+          }
+          Object.entries(opened).forEach(([c, x]) => note(tag, 'nueve · al abrir ' + c, x));
+          ok(tag, 'nueve · al abrir Interés compuesto: aportado y crecimiento por separado', /(Aportado|Aportaciones|Contributed|Contributions)/i.test(opened.compound) && /(Crecimiento|Intereses|Rendimiento|Growth|Interest|Returns)/i.test(opened.compound), opened.compound.slice(0, 300));
+          ok(tag, 'nueve · al abrir Préstamos: intereses separados del total pagado', /(Intereses|Interest)/i.test(opened.loan) && /(Total devuelto|Total repaid|Total paid)/i.test(opened.loan), opened.loan.slice(0, 300));
+        }
 
       }
       // ── P10 · menú ⋯ con un documento ────────────────────────────────────
@@ -170,6 +212,36 @@ for (const eng of ENGINES) for (const L of LANGS) {
         await page.waitForTimeout(300);
         const back = await page.evaluate(() => ({ view: _wshView, tab: _wsTab }));
         note(tag, 'volver tras abrir desde Plantillas', JSON.stringify(back));
+        // ── P10 · matriz: crear otro y cancelar sin pérdida · varios · cero ──
+        const budSnap = () => page.evaluate(() => JSON.stringify(_ws4Projects().filter(p => p.type === 'monthly_budget').map(p => [p.id, p.name, (p.inputs && p.inputs.rows || []).map(r => r.amount)])));
+        const b0 = await budSnap();
+        await page.evaluate(() => { _wsToolActive = null; _wsTab = 'templates'; _wshView = 'home'; renderWorkspaceHome(); _wsTplEntry('budget'); }); await page.waitForTimeout(300);
+        const clickChoice = re => page.evaluate(src => { const re = new RegExp(src); const b = [...document.querySelectorAll('#wsConfirmModal [data-wschoice]')].find(x => re.test(x.innerText.trim())); if (b) b.click(); return !!b; }, re);
+        await clickChoice('^(Crear otro|Create another)$'); await page.waitForTimeout(400);
+        const fresh = await page.evaluate(() => ({ tool: _wsToolActive, id: _wsToolEditId || null }));
+        ok(tag, 'P10 «Crear otro» abre un documento NUEVO (no el guardado)', fresh.tool === 'budget' && !fresh.id, JSON.stringify(fresh));
+        await page.evaluate(() => { const b = document.querySelector('[data-wsh-nav="back"],[data-wsh-back],.wsh-bar-back'); if (b) b.click(); }); await page.waitForTimeout(400);
+        const conf = await modal(page); if (conf) { note(tag, 'P10 al cancelar el nuevo', conf); await page.keyboard.press('Escape'); await page.waitForTimeout(200); }
+        const b1 = await budSnap();
+        ok(tag, 'P10 cancelar el nuevo: el guardado sigue igual y no aparece otro', b1 === b0, b0 + ' → ' + b1);
+        await page.evaluate(() => { _wsToolActive = null; _wsOpenTool('budget', _WS_NEW_DOC); Object.assign(_wsToolInputs, { periodKey: '2027-02', currency: 'EUR', rows: [
+          { id: 'i1', type: 'income', label: 'Nómina', amount: 2200 }, { id: 'e1', type: 'expense', label: 'Vivienda', amount: 1000 } ] }); _wsToolDirty = true; _wsToolCommit('Febrero 2027', true, null);
+          _wsToolActive = null; _wsTab = 'templates'; _wshView = 'home'; renderWorkspaceHome(); _wsTplEntry('budget'); }); await page.waitForTimeout(350);
+        const mMany = await modal(page);
+        ok(tag, 'P10 con varios: el catálogo ofrece abrir uno guardado o crear otro, sin «(s)»', /(Crear otro|Create another)/.test(mMany) && !/\(s\)/.test(mMany), mMany);
+        await clickChoice('^(Abrir guardado|Open saved)'); await page.waitForTimeout(350);
+        const mPick = await modal(page);
+        ok(tag, 'P10 con varios: el selector lista los dos documentos', /Enero 2027/.test(mPick) && /Febrero 2027/.test(mPick), mPick);
+        await page.keyboard.press('Escape'); await page.waitForTimeout(200);
+        await page.evaluate(() => { _wsToolActive = null; _wsTab = 'space'; _wshView = 'home'; _wshRepaintHome(); }); await page.waitForTimeout(350);
+        const many = await page.evaluate(() => { const c = document.querySelector('.wsh-mse2-card[data-wsmse-cap="budget"]'); return c ? { kpi: (c.querySelector('.wsh-mse2-kpi') || {}).innerText || '', meta: (c.querySelector('.wsh-mse2-meta') || {}).innerText || '', aria: c.getAttribute('aria-label') || '', h: Math.round(c.getBoundingClientRect().height) } : null; });
+        ok(tag, 'Mi espacio con varios: la cifra del más reciente, de cuál sale y cuántos hay; misma altura', many && /1[.,]?200/.test(many.kpi) && /Febrero 2027/.test(many.meta) && /2 (documentos|documents)/.test(many.meta) && /(cifra de|figure from) Febrero 2027/.test(many.aria) && Math.abs(many.h - HEIGHTS[tag].budget) <= 1, many && JSON.stringify(many).slice(0, 300) + ' vs ' + HEIGHTS[tag].budget);
+        await shot(page, tag, 'mi-espacio-varios');
+        await page.evaluate(() => { const raw = JSON.parse(localStorage.getItem('aurix_ws_projects_v1') || '[]'); _wshWriteStore('aurix_ws_projects_v1', raw.filter(p => p && p.type !== 'monthly_budget'));
+          _wsToolActive = null; _wsTab = 'templates'; _wshView = 'home'; renderWorkspaceHome(); _wsTplEntry('budget'); }); await page.waitForTimeout(350);
+        const zero = await page.evaluate(() => ({ tool: _wsToolActive, id: _wsToolEditId || null, modal: !!document.querySelector('#wsConfirmModal') && getComputedStyle(document.querySelector('#wsConfirmModal')).display !== 'none' && (document.querySelector('#wsConfirmModal').innerText || '').trim() !== '' }));
+        ok(tag, 'P10 con cero: abre la plantilla directamente, sin preguntar', zero.tool === 'budget' && !zero.id && !zero.modal, JSON.stringify(zero));
+        await page.keyboard.press('Escape'); await page.evaluate(() => { _wsToolActive = null; _wshView = 'home'; });
       } else { await page.keyboard.press('Escape'); }
       // ── P12 · Escenarios ─────────────────────────────────────────────────
       await page.evaluate(() => { _wsReturnTab = 'tools'; _wsOpenSurface('scenario'); }); await page.waitForTimeout(400);
@@ -179,6 +251,25 @@ for (const eng of ENGINES) for (const L of LANGS) {
       const s2 = await page.evaluate(() => { const b = document.querySelector('[data-wsb2-save]'); return b ? b.innerText.trim() : ''; });
       note(tag, 'Escenarios: botones', JSON.stringify(sbtn) + ' · ' + s2);
       if (LABEL === 'despues' && sbtn.length) ok(tag, 'P12 «Guardar escenario B» con su alcance', sbtn.some(b => /(Guardar escenario|Save scenario) B/.test(b[0])), JSON.stringify(sbtn));
+      if (LABEL === 'despues' && sbtn.length) {
+        const snapS = () => page.evaluate(() => JSON.stringify(_wsbScenarios().map(x => [x.id, x.name, x.monthly, x.annualReturn == null ? null : x.annualReturn, x.years == null ? null : x.years])));
+        const s0 = await snapS();
+        const ids = await page.evaluate(() => _wsbScenarios().map(x => x.id));
+        const helps0 = await page.evaluate(() => document.querySelectorAll('#aurixWorkspace details.wsh-bar-help').length);
+        const saveErr = await page.evaluate(id => { try { const b = document.querySelector(`[data-wsh-save="${id}"]`); if (!b) return 'sin botón'; b.scrollIntoView({ block: 'center' }); b.click(); return ''; } catch (e) { return e.message; } }, ids[1]);
+        await page.waitForTimeout(500);
+        note(tag, 'P12 al pulsar «Guardar escenario B»', (saveErr || 'pulsado') + ' · ' + (await modal(page)));
+        const savedIds = await page.evaluate(() => _wshReadStore(_WSH_SCENARIOS_KEY).map(x => x && x.scenarioId));
+        ok(tag, 'P12 «Guardar escenario B» guarda B y sólo B', savedIds.includes(ids[1]) && !savedIds.includes(ids[0]), JSON.stringify(savedIds));
+        await page.evaluate(() => { _wshView = 'home'; _wsTab = 'tools'; renderWorkspaceHome(); }); await page.waitForTimeout(250);
+        await page.evaluate(() => { _wsReturnTab = 'tools'; _wsOpenSurface('scenario'); }); await page.waitForTimeout(400);
+        const s1 = await snapS();
+        ok(tag, 'P12 al reabrir, A sigue intacto (y B también)', s1 === s0, s0 + ' → ' + s1);
+        const bBtn = await page.evaluate(id => { const b = document.querySelector(`[data-wsh-save="${id}"]`); return b ? [b.innerText.trim(), b.disabled] : null; }, ids[1]);
+        ok(tag, 'P12 al reabrir, B dice que ya está guardado', bBtn && bBtn[1] === true, JSON.stringify(bBtn));
+        const helps = await page.evaluate(() => document.querySelectorAll('#aurixWorkspace details.wsh-bar-help').length);
+        ok(tag, 'P12 un solo aviso de ayuda y supuestos por simulación (antes y después de guardar)', helps0 <= 1 && helps <= 1, helps0 + ' / ' + helps);
+      }
       await page.evaluate(() => { const b = document.querySelector('[data-wsh-save]'); if (b) b.scrollIntoView({ block: 'center' }); });
       await shot(page, tag, 'escenarios');
       // ── P11 · Comparador sin referencia ──────────────────────────────────
@@ -197,6 +288,38 @@ for (const eng of ENGINES) for (const L of LANGS) {
       if (LABEL === 'despues') ok(tag, 'P11 sin referencia: «Elige con qué comparar tu cartera», sin «Sin comparación»', cmp.prompt && /(Elige con qué comparar tu cartera|Choose what to compare your portfolio with)/.test(cmp.aria) && !/(Sin comparación|No comparison)/.test(cmp.aria), cmp.aria);
       else ok(tag, 'P11 línea base: el gráfico anuncia la comparación con «Sin comparación»', /(Sin comparación|No comparison)/.test(cmp.aria), cmp.aria);
       await shot(page, tag, 'comparador');
+      if (LABEL === 'despues') {
+        // Referencia VÁLIDA con serie ficticia del proveedor, y luego un periodo SIN tramo común.
+        const cmpRun = async mode => {
+          await page.evaluate(mode => {
+            const d0 = Date.now() - 30 * 864e5;
+            window.__cmpMode = mode;
+            window.AurixChartAdapters = Object.assign({}, window.AurixChartAdapters || {}, { yahooHistoryAdapter: async ({ symbol }) => ({ series:
+              (window.__cmpMode === 'old' && symbol === '^GSPC')
+                ? Array.from({ length: 31 }, (_, i) => ({ time: d0 - 400 * 864e5 + i * 864e5, value: 4000 + i }))
+                : Array.from({ length: 31 }, (_, i) => ({ time: d0 + i * 864e5, value: symbol === '^GSPC' ? 4000 * (1 + i * 0.002) : 1.1 })) }) });
+            // El estado del comparador se guarda POR CUENTA (`_aurixIntelWriteOwned`); la sonda no tiene
+            // sesión, así que esa persistencia se simula en memoria, como la de una cuenta de prueba.
+            if (!window.__own) { window.__own = {}; _aurixIntelReadOwned = (k, d) => (k in window.__own ? window.__own[k] : d); _aurixIntelWriteOwned = (k, v) => { window.__own[k] = v; return true; }; }
+            // Por el camino del usuario: elegir la referencia en el selector; el periodo, con su botón.
+            const opt = document.querySelector('[data-cmp-opt="sp500"]'); if (opt && mode === 'ok') opt.click();
+            const rb = document.querySelector('[data-cmp-range="' + (mode === 'old' ? '90d' : 'all') + '"]'); if (rb && mode === 'old') rb.click();
+            // Espacio repinta el comparador al reabrirlo (lo mismo que hace el usuario al volver a él).
+            _wsReturnTab = 'tools'; _wsOpenTool('comparator'); renderWorkspaceHome();
+          }, mode);
+          await page.waitForTimeout(1500);
+          return page.evaluate(() => { const c = document.querySelector('.intv14-cmp'); const pl = document.querySelector('[data-cmp-plot]'); const d = document.querySelector('[data-diff-pp]');
+            return { state: c ? c.getAttribute('data-state') : null, reason: c ? (c.getAttribute('data-reason') || '') : '', pp: d ? d.getAttribute('data-diff-pp') : null, aria: pl ? pl.getAttribute('aria-label') : '', text: c ? c.innerText.replace(/\s+/g, ' ').slice(0, 300) : '' }; });
+        };
+        const v = await cmpRun('ok');
+        note(tag, 'P11 referencia válida', JSON.stringify(v));
+        ok(tag, 'P11 referencia válida: diferencia en pp sobre el periodo común', v.pp !== null && v.pp !== '' && Number.isFinite(Number(v.pp)) && /(pp|p\.p\.|puntos|points)/i.test(v.text) && /S&P 500/.test(v.aria), JSON.stringify(v).slice(0, 300));
+        await shot(page, tag, 'comparador-valido');
+        const inc = await cmpRun('old');
+        note(tag, 'P11 periodo incompatible', JSON.stringify(inc));
+        ok(tag, 'P11 periodo incompatible: ninguna diferencia vacía ni inventada, y se dice por qué', (inc.pp === null || inc.pp === '') && !!inc.reason, JSON.stringify(inc).slice(0, 300));
+        await shot(page, tag, 'comparador-incompatible');
+      }
       ok(tag, 'sin errores de página', errs.length === 0, errs.join(' / '));
       note(tag, 'peticiones externas abortadas', [...aborted].join(' ') || 'ninguna');
     } catch (e) { ok(tag, 'recorrido completo', false, e.message); }
