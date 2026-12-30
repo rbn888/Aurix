@@ -641,3 +641,89 @@ deId('H14').articulo = [
 deId('H14').enlaces = [['/pe/calculadoras/tcea-prestamo-cuotas-fijas/', 'Calcular la TCEA de una oferta']];
 deId('H14').fuentesExtra = [['El Peruano · Código de Protección y Defensa del Consumidor (Ley 29571)','https://diariooficial.elperuano.pe/Normas/obtenerDocumento?idNorma=17']];
 
+// ── A23 · Herramienta nueva 2 · Liquidación laboral en Colombia ──────────────────────────────────────────────────────
+// Normas leídas en su fuente oficial: CST art. 306 (prima, 30 días de salario por año, Ley 1788 de 2016), art. 249
+// (cesantía, un mes por año y proporcional), art. 253 (base: último salario o promedio si varió o es variable), Ley 995
+// de 2005 art. 1 (vacaciones no disfrutadas, proporcionales al tiempo trabajado: 15 días de salario por año) y Ley 52 de
+// 1975 / Decreto 1072 de 2015 art. 2.2.1.3.4 (intereses del 12 % anual sobre las cesantías). Auxilio de transporte 2027:
+// 294.254 COP, solo hasta dos salarios mínimos (2 × 1.927.746 = 3.855.492 COP; decretos 1985 y 1986 de 2026); entra en la
+// base de prima y cesantías, no en la de vacaciones.
+agregar('CO', ['T16'], 'liquidacion-laboral-colombia', 'Calculadora de liquidación laboral en Colombia 2027', 'Ingresos',
+  'Calcula la liquidación al terminar el contrato: prima, cesantías, intereses sobre las cesantías y vacaciones no disfrutadas.',
+  'Prima = (salario + auxilio de transporte) × días del semestre ÷ 360. Cesantías = (salario + auxilio) × días del año aún no liquidados ÷ 360. Intereses = cesantías × esos días × 12 % ÷ 360. Vacaciones = salario sin auxilio × días pendientes ÷ 720, porque son 15 días de salario por cada año. El auxilio de transporte de 2027 (294.254 COP) solo corresponde si ganas hasta dos salarios mínimos: 3.855.492 COP. Si tu salario cambió en los últimos tres meses o es variable, usa el promedio de lo devengado en el último año (art. 253 del Código Sustantivo del Trabajo). Con salario integral (al menos 13 salarios mínimos, 25.060.698 COP en 2027, art. 132), la prima, las cesantías y sus intereses ya están incluidos en el salario: solo se liquidan las vacaciones. No incluye salarios pendientes, horas extra ni la indemnización por despido sin justa causa.',
+  ['Función Pública · Código Sustantivo del Trabajo (Decreto 2663 de 1950), arts. 132, 249, 253 y 306','https://www.funcionpublica.gov.co/eva/gestornormativo/norma_pdf.php?i=199983'],
+  [dinero('Salario mensual en COP', 2000000), ['Tipo de salario', 0, 0, 1, 1, ['Ordinario', 'Integral (13 salarios mínimos o más)']], dinero('Auxilio de transporte mensual en COP', 294254), ['Días trabajados en el semestre (prima)', 180, 0, 180, 1], ['Días del año aún sin cesantías liquidadas', 360, 0, 360, 1], ['Días trabajados con vacaciones pendientes', 360, 0, 1800, 1]],
+  (salario, integral, auxilio, diasPrima, diasCesantias, diasVacaciones) => {
+    // Dos salarios mínimos de 2027 (Decreto 1985 de 2026): por encima no hay auxilio de transporte.
+    if (auxilio > 0 && salario > 3855492) throw new Error('Con un salario de más de dos mínimos (3.855.492 COP en 2027) no corresponde auxilio de transporte: escribe 0.');
+    // Salario integral (art. 132 CST): al menos 13 mínimos (25.060.698 COP en 2027); ya incluye prima, cesantías e intereses,
+    // así que solo se liquidan las vacaciones.
+    if (integral && salario < 25060698) throw new Error('El salario integral no puede ser menor de 13 salarios mínimos (25.060.698 COP en 2027). Si tu salario es menor, elige «Ordinario».');
+    const base = salario + auxilio;
+    const prima = integral ? 0 : base * diasPrima / 360, cesantias = integral ? 0 : base * diasCesantias / 360, intereses = cesantias * diasCesantias * 0.12 / 360, vacaciones = salario * diasVacaciones / 720;
+    return [['Total de la liquidación', prima + cesantias + intereses + vacaciones, 'dinero'], ['Prima de servicios', prima, 'dinero'], ['Cesantías', cesantias, 'dinero'], ['Intereses sobre las cesantías', intereses, 'dinero'], ['Vacaciones no disfrutadas', vacaciones, 'dinero']];
+  },
+  [['Qué días escribir', 'En la prima, los días trabajados en el semestre en curso (hasta 180). En las cesantías, los días desde la última liquidación o consignación al fondo (hasta 360). En las vacaciones, los días trabajados desde el último periodo que disfrutaste o te pagaron.'],
+   ['Cuándo se paga', 'La liquidación se paga al terminar el contrato. Si el contrato sigue, la prima se paga en dos mitades (a más tardar el 30 de junio y en los primeros veinte días de diciembre), las cesantías se consignan al fondo antes del 15 de febrero y los intereses se te pagan a más tardar el 31 de enero.'],
+   ['Qué no incluye', 'Salarios o recargos pendientes, horas extra, bonificaciones y la indemnización por terminar el contrato sin justa causa, que depende del tipo de contrato y del tiempo trabajado. Contrasta el resultado con la calculadora del Ministerio del Trabajo.']]);
+paginas.at(-1).edicion = '30 de diciembre de 2026';
+paginas.at(-1).fuentesExtra = [
+  ['Función Pública · Ley 995 de 2005 (vacaciones al terminar el contrato)','https://www.funcionpublica.gov.co/eva/gestornormativo/norma.php?i=18192'],
+  ['Función Pública · Decreto 1072 de 2015 (intereses sobre cesantías)','https://www.funcionpublica.gov.co/eva/gestornormativo/norma.php?i=72173'],
+  ['Presidencia de Colombia · Decreto 1986 de 2026, auxilio de transporte de 2027','https://dapre.presidencia.gov.co/normativa/normativa/DECRETO%20No.%201986%20DEL%2023%20DE%20DICIEMBRE%20DE%202026.pdf']];
+paginas.at(-1).relacionados = ['T8'];
+
+// ── A23 · Herramienta nueva 1 · Boleta de honorarios en Chile ────────────────────────────────────────────────────────
+// Retención de la Ley 21.133 según el año de EMISIÓN de la boleta: 15,25 % en 2026 y 16 % en 2027 (SII, «Boleta de
+// Honorarios 2027: Nueva Retención del 16%»). La retención se redondea al peso; desde el líquido se busca el bruto entero
+// cuyo líquido sea exactamente el pedido (o el primero que lo supera).
+agregar('CL', ['T17'], 'boleta-de-honorarios-chile', 'Calculadora de boleta de honorarios 2027 en Chile: líquido y retención', 'Ingresos',
+  'Calcula el bruto, la retención y el líquido de tu boleta de honorarios con el 16 % de 2027, desde el bruto o desde lo que quieres recibir.',
+  'La retención es un porcentaje del monto bruto que se fija por el año en que se emite la boleta: 15,25 % en 2026 y 16 % en 2027 (Ley 21.133; el 17 % llega en 2028). Líquido = bruto − retención, con la retención redondeada al peso. Para recibir un líquido concreto, bruto = líquido ÷ (1 − retención): con 500.000 pesos líquidos en 2027, la boleta es de 595.238 pesos. Si quien te paga es una empresa, ella retiene y declara; si es una persona sin contabilidad, recibes el bruto y pagas tú la retención.',
+  ['SII · Boleta de Honorarios 2027: nueva retención del 16 %','https://www.sii.cl/destacados/boletas_honorarios/index.html'],
+  [['Qué monto tienes', 0, 0, 1, 1, ['El bruto de la boleta', 'Lo que quiero recibir (líquido)']], dinero('Monto en CLP', 500000), ['Año de emisión de la boleta', 2027, 2026, 2027, 1, ['2026', '2027']]],
+  (desdeLiquido, monto, anio) => {
+    const tasa = {2026: 0.1525, 2027: 0.16}[anio];
+    if (!tasa) throw new Error('Elige 2026 o 2027.');
+    const retencionDe = bruto => Math.round(bruto * tasa);
+    let bruto = Math.round(monto);
+    if (desdeLiquido) {
+      bruto = Math.round(monto / (1 - tasa));
+      while (bruto - retencionDe(bruto) > monto && bruto > 0) bruto--;
+      while (bruto - retencionDe(bruto) < monto) bruto++;
+    }
+    const retencion = retencionDe(bruto);
+    return [[desdeLiquido ? 'Monto bruto de la boleta' : 'Líquido que recibes', desdeLiquido ? bruto : bruto - retencion, 'dinero'], ['Retención (' + String(tasa * 100).replace('.', ',') + ' %)', retencion, 'dinero'], [desdeLiquido ? 'Líquido que recibes' : 'Monto bruto de la boleta', desdeLiquido ? bruto - retencion : bruto, 'dinero']];
+  },
+  [['El año que cuenta es el de emisión', 'Un trabajo de diciembre boleteado el 4 de enero retiene el 16 %; si emites la boleta el 30 de diciembre, el 15,25 %.'],
+   ['La retención no es un gasto perdido', 'Se abona al impuesto anual y a tus cotizaciones de seguridad social en la Operación Renta: en abril puedes recibir devolución o tener que pagar la diferencia.']]);
+paginas.at(-1).edicion = '30 de diciembre de 2026';
+paginas.at(-1).relacionados = ['T4'];
+
+// ── A24 · Herramienta nueva · Finiquito y prima vacacional en México ────────────────────────────────────────────────
+// Ley Federal del Trabajo, texto vigente (Cámara de Diputados, última reforma DOF 14-05-2026), leído en el PDF oficial:
+// art. 76 (vacaciones: 12 días el primer año, +2 por año hasta 20; desde el sexto año, +2 por cada cinco), art. 79
+// (proporcionales si la relación termina antes del año), art. 80 (prima vacacional, al menos 25 % del salario de las
+// vacaciones) y art. 87 (aguinaldo, al menos 15 días, proporcional al tiempo trabajado). Importes brutos (antes de ISR). No
+// incluye prima de antigüedad (art. 162) ni indemnización por despido: dependen de cómo termina la relación.
+agregar('MX', ['T18'], 'finiquito-prima-vacacional-mexico', 'Calculadora de finiquito y prima vacacional en México', 'Ingresos',
+  'Calcula tu finiquito: salario pendiente, aguinaldo y vacaciones proporcionales y prima vacacional, con los días de la Ley Federal del Trabajo.',
+  'Aguinaldo proporcional = salario diario × días de aguinaldo (al menos 15) × días trabajados en el año ÷ 365 (art. 87). Vacaciones = salario diario × (días de vacaciones del año de servicio en curso × días trabajados desde tu último aniversario ÷ 365 + días vencidos sin disfrutar) (arts. 76 y 79). Los días del año en curso salen de tu antigüedad: 12 el primer año, 14 el segundo, 16 el tercero, 18 el cuarto, 20 el quinto y, desde el sexto, 2 más por cada cinco años (22 del sexto al décimo). Prima vacacional = vacaciones × porcentaje (al menos 25 %, art. 80). Son importes brutos, antes de ISR. El finiquito NO incluye la indemnización por despido injustificado: tres meses de salario y, en un contrato por tiempo indeterminado, veinte días por cada año trabajado (arts. 48 y 50 de la LFT), además de la prima de antigüedad cuando corresponde (art. 162). Eso es la liquidación.',
+  ['Cámara de Diputados · Ley Federal del Trabajo (texto vigente)','https://www.diputados.gob.mx/LeyesBiblio/pdf/LFT.pdf'],
+  [dinero('Salario diario en MXN', 500), ['Días de salario pendientes de pago', 10, 0, 31, 1], ['Años de servicio cumplidos', 2, 0, 60, 1], ['Días trabajados desde tu último aniversario', 180, 0, 365, 1], ['Días de vacaciones vencidas sin disfrutar', 0, 0, 200, 1], ['Días trabajados en el año (desde el 1 de enero)', 180, 0, 365, 1], ['Días de aguinaldo (mínimo 15)', 15, 15, 90, 1], ['Prima vacacional (%)', 25, 25, 100, 0.01]],
+  (salario, pendientes, anios, diasAniversario, vencidas, diasAnio, diasAguinaldo, prima) => {
+    // Art. 76: días de vacaciones del año de servicio n (1 = primer año).
+    const diasVacaciones = n => n <= 5 ? 12 + 2 * (n - 1) : 20 + 2 * Math.ceil((n - 5) / 5);
+    const salarioPendiente = salario * pendientes;
+    const aguinaldo = salario * diasAguinaldo * diasAnio / 365;
+    const diasVac = diasVacaciones(anios + 1) * diasAniversario / 365 + vencidas;
+    const vacaciones = salario * diasVac;
+    const primaVacacional = vacaciones * prima / 100;
+    return [['Finiquito bruto', salarioPendiente + aguinaldo + vacaciones + primaVacacional, 'dinero'], ['Salario pendiente', salarioPendiente, 'dinero'], ['Aguinaldo proporcional', aguinaldo, 'dinero'], ['Vacaciones proporcionales', vacaciones, 'dinero'], ['Prima vacacional', primaVacacional, 'dinero'], ['Días de vacaciones que te corresponden este año de servicio', diasVacaciones(anios + 1), 'días']];
+  },
+  [['Finiquito o liquidación', 'El finiquito es lo que siempre te corresponde al terminar, también si renuncias: salario pendiente, aguinaldo, vacaciones y prima vacacional proporcionales. Si te despiden sin causa justificada, la liquidación suma además la indemnización (tres meses de salario y, en un contrato por tiempo indeterminado, veinte días por año trabajado; arts. 48 y 50) y, en su caso, la prima de antigüedad (doce días por año, art. 162). Esta calculadora no incluye esa parte.'],
+   ['De dónde sacar los días', 'Tu antigüedad está en tu contrato o en la constancia que el patrón debe entregarte cada año (art. 81). Los días desde tu último aniversario son los transcurridos desde la fecha en que cumpliste el último año de servicio.'],
+   ['Antes de firmar', 'Revisa el desglose del finiquito con tus recibos de nómina. Si tienes dudas, la Procuraduría Federal de la Defensa del Trabajo (PROFEDET) asesora gratis.']]);
+paginas.at(-1).edicion = '30 de diciembre de 2026';
+paginas.at(-1).relacionados = ['T6'];
+

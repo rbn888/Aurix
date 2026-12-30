@@ -30,17 +30,20 @@ const decimalesDe = moneda => (moneda === 'CLP' ? 0 : 2);
 // Nominal: anual ÷ 12 (capitalización mensual).
 export const mensualDe = (tasa, tipo) => (tipo === 'nominal' ? tasa / 1200 : Math.expm1(Math.log1p(tasa / 100) / 12));
 const efectivaDe = i => Math.expm1(12 * Math.log1p(i)) * 100;
-// Saldo tras n meses con capital p al inicio y una aportación c al final de cada mes (c < 0 = retirada).
-export function saldoTras(n, i, p, c) {
+// Saldo tras n meses con capital p al inicio y una aportación c cada mes (c < 0 = retirada): al final de cada mes, o al
+// principio si inicio es verdadero (A24: entonces cada aportación rinde un mes más).
+export function saldoTras(n, i, p, c, inicio = false) {
   const a = n * Math.log1p(i);
-  return p * Math.exp(a) + c * (i === 0 ? n : Math.expm1(a) / i);
+  return p * Math.exp(a) + c * (i === 0 ? n : Math.expm1(a) / i) * (inicio ? 1 + i : 1);
 }
 
 // Entrada en unidades de la moneda (no céntimos); tasa en puntos porcentuales; plazo en meses.
-export function proyectar({ modo = 'saldo', capital = 0, aporte = 0, tasa = 0, tipo = 'efectiva', meses = 120, meta = 0, moneda = 'EUR' }) {
+export function proyectar({ modo = 'saldo', capital = 0, aporte = 0, tasa = 0, tipo = 'efectiva', meses = 120, meta = 0, moneda = 'EUR', momento = 'final' }) {
   const fallo = t => { throw new RangeError(t); };
   if (!MODOS[modo]) fallo('Elige qué quieres calcular.');
   if (tipo !== 'efectiva' && tipo !== 'nominal') fallo('Elige el tipo de tasa.');
+  if (momento !== 'final' && momento !== 'inicio') fallo('Elige cuándo aportas.');
+  const ini = momento === 'inicio';
   const f = 10 ** decimalesDe(moneda), arriba = x => Math.max(0, Math.ceil(x * f - 1e-7) / f), abajo = x => Math.max(0, Math.floor(x * f + 1e-7) / f);
   const pide = PIDE[modo];
   if (pide.includes('anos') && (!Number.isInteger(meses) || meses < 1 || meses > MAX_MESES)) fallo('El plazo debe ser de 1 a 100 años.');
@@ -48,22 +51,22 @@ export function proyectar({ modo = 'saldo', capital = 0, aporte = 0, tasa = 0, t
   if (pide.includes('meta') && modo !== 'retiro' && !(meta > 0)) fallo('Indica la meta que quieres alcanzar.');
   let i = mensualDe(tasa, tipo), n = meses, p = capital, c = aporte, aviso = '';
   if (modo === 'tiempo') {
-    if (saldoTras(0, i, p, c) >= meta) { n = 0; aviso = 'Ya tienes la meta cubierta con el capital inicial.'; }
+    if (saldoTras(0, i, p, c, ini) >= meta) { n = 0; aviso = 'Ya tienes la meta cubierta con el capital inicial.'; }
     else {
-      for (n = 1; n <= MAX_MESES && saldoTras(n, i, p, c) < meta - 1e-9; n++);
+      for (n = 1; n <= MAX_MESES && saldoTras(n, i, p, c, ini) < meta - 1e-9; n++);
       if (n > MAX_MESES) fallo(c > 0 || (p > 0 && i > 0) ? 'Con estos datos no alcanzas la meta en 100 años.' : 'Sin aportación ni rentabilidad positiva el saldo no crece: la meta no se alcanza.');
     }
   }
   if (modo === 'tasa') {
     if (!(p > 0) && !(c > 0)) fallo('Hace falta un capital inicial o una aportación para estimar la tasa.');
-    const prueba = t => saldoTras(n, mensualDe(t, tipo), p, c);
+    const prueba = t => saldoTras(n, mensualDe(t, tipo), p, c, ini);
     if (meta < prueba(TASA_MIN) - 1e-7) fallo('Con estos datos la meta se alcanza incluso perdiendo un 95 % al año: no hay una tasa necesaria.');
     if (meta > prueba(TASA_MAX) + 1e-7) fallo('Haría falta más de un 100 % anual: la tasa necesaria queda fuera de lo que simula esta calculadora.');
     let bajo = TASA_MIN, alto = TASA_MAX;
     for (let k = 0; k < 100; k++) { const m = (bajo + alto) / 2; if (prueba(m) < meta) bajo = m; else alto = m; }
     tasa = (bajo + alto) / 2; i = mensualDe(tasa, tipo);
   }
-  const base = saldoTras(n, i, 1, 0), factor = saldoTras(n, i, 0, 1);
+  const base = saldoTras(n, i, 1, 0), factor = saldoTras(n, i, 0, 1, ini);
   if (modo === 'cuota') { c = arriba((meta - p * base) / factor); if (c === 0) aviso = 'El capital inicial ya alcanza la meta en ese plazo: no hace falta aportar.'; }
   if (modo === 'inicio') { p = arriba((meta - c * factor) / base); if (p === 0) aviso = 'Las aportaciones ya alcanzan la meta en ese plazo: no hace falta capital inicial.'; }
   if (modo === 'retiro') {
@@ -71,12 +74,12 @@ export function proyectar({ modo = 'saldo', capital = 0, aporte = 0, tasa = 0, t
     if (p * base < meta - 1e-7) fallo('El saldo final que quieres conservar es mayor que lo que alcanza tu capital sin retirar nada.');
     c = -abajo((p * base - meta) / factor);
   }
-  const saldo = saldoTras(n, i, p, c);
+  const saldo = saldoTras(n, i, p, c, ini);
   if (![saldo, p, c, p + n * c].every(x => Number.isFinite(x) && Math.abs(x) < 1e15)) fallo('La proyección supera el límite de precisión. Reduce el plazo o los importes.');
   const serie = [];
-  for (let k = 0; k <= n; k++) { const s = saldoTras(k, i, p, c), neto = p + c * k; serie.push({ mes: k, neto, saldo: s, interes: s - neto }); }
+  for (let k = 0; k <= n; k++) { const s = saldoTras(k, i, p, c, ini), neto = p + c * k; serie.push({ mes: k, neto, saldo: s, interes: s - neto }); }
   const valor = { saldo, cuota: c, tiempo: n, tasa, inicio: p, retiro: -c }[modo];
-  return { modo, moneda, tipo, tasa, mensual: i, efectiva: efectivaDe(i), meses: n, capital: p, aporte: c, meta, saldo, neto: p + c * n, interes: saldo - (p + c * n), serie, valor, aviso };
+  return { modo, moneda, tipo, momento, tasa, mensual: i, efectiva: efectivaDe(i), meses: n, capital: p, aporte: c, meta, saldo, neto: p + c * n, interes: saldo - (p + c * n), serie, valor, aviso };
 }
 
 // ── Textos (los mismos en el HTML inicial y en el navegador) ───────────────────────────────────────────────────────
@@ -113,13 +116,13 @@ export function filasDe(r) {
   }
   return filas;
 }
-export const detalleDe = r => (r.aviso ? r.aviso + ' ' : '') + 'Con un ' + tasaTexto(r) + (r.modo === 'tiempo' ? '.' : ', durante ' + plazoTexto(r.meses) + '.');
+export const detalleDe = r => (r.aviso ? r.aviso + ' ' : '') + 'Con un ' + tasaTexto(r) + (r.modo === 'tiempo' ? '' : ', durante ' + plazoTexto(r.meses)) + (r.momento === 'inicio' && r.aporte ? ', aportando al principio de cada mes' : '') + '.';
 
 // A23 · «¿Por qué dos simuladores me dan cifras distintas?»: la misma tasa leída con la otra convención (efectiva ↔ nominal
 // con capitalización mensual). Solo para el capital final y una tasa distinta de 0; mismo motor, ninguna fórmula nueva.
 export function otraConvencion(r) {
   if (r.modo !== 'saldo' || r.tasa === 0) return null;
-  const otro = proyectar({ modo: 'saldo', capital: r.capital, aporte: r.aporte, tasa: r.tasa, tipo: r.tipo === 'efectiva' ? 'nominal' : 'efectiva', meses: r.meses, moneda: r.moneda });
+  const otro = proyectar({ modo: 'saldo', capital: r.capital, aporte: r.aporte, tasa: r.tasa, tipo: r.tipo === 'efectiva' ? 'nominal' : 'efectiva', meses: r.meses, moneda: r.moneda, momento: r.momento });
   return { tipo: otro.tipo, saldo: otro.saldo, dif: otro.saldo - r.saldo };
 }
 export function otraTexto(r) {
@@ -149,7 +152,7 @@ export function graficoDe(r) {
 
 export function csvDe(r) {
   const num = v => (Math.round(v * 100) / 100).toFixed(decimalesDe(r.moneda)).replace('.', ',');
-  const cab = ['# Aurix · proyección de interés compuesto (orientativa, tasa constante)', '# Moneda: ' + r.moneda, '# Tasa: ' + tasaTexto(r).replace(/ /g, ' '), '# Pregunta: ' + MODOS[r.modo], '# Aportación o retirada al final de cada mes; sin impuestos ni comisiones', 'Mes;' + (r.modo === 'retiro' ? 'Capital neto (inicial − retirado)' : 'Capital aportado') + ';Saldo;Interés acumulado'];
+  const cab = ['# Aurix · proyección de interés compuesto (orientativa, tasa constante)', '# Moneda: ' + r.moneda, '# Tasa: ' + tasaTexto(r).replace(/ /g, ' '), '# Pregunta: ' + MODOS[r.modo], '# Aportación o retirada al ' + (r.momento === 'inicio' ? 'principio' : 'final') + ' de cada mes; sin impuestos ni comisiones', 'Mes;' + (r.modo === 'retiro' ? 'Capital neto (inicial − retirado)' : 'Capital aportado') + ';Saldo;Interés acumulado'];
   return cab.concat(r.serie.map(x => [x.mes, num(x.neto), num(x.saldo), num(x.interes)].join(';'))).join('\r\n') + '\r\n';
 }
 
@@ -181,7 +184,7 @@ function iniciar() {
       const dudoso = milesAmbiguo(c); if (dudoso) throw new Error(dudoso);
       return Number(c.value);
     };
-    return { modo, tipo, moneda: campo('moneda').value, capital: num('capital'), aporte: num('aporte'), tasa: num('tasa'), meses: num('anos') * 12, meta: num('meta') };
+    return { modo, tipo, momento: campo('momento').value, moneda: campo('moneda').value, capital: num('capital'), aporte: num('aporte'), tasa: num('tasa'), meses: num('anos') * 12, meta: num('meta') };
   }
 
   function tablaAnual(r) {
@@ -212,8 +215,8 @@ function iniciar() {
     $('[data-cmp-intro]').hidden = !!fijado;
     fijar.textContent = fijado ? 'Fijar el actual' : 'Fijar este escenario';
     if (!fijado) { $('[data-cmp-intro]').after(fijar); return; }
-    const filasSupuestos = r => [MODOS[r.modo], r.moneda, PIDE[r.modo].includes('capital') || r.modo === 'inicio' ? dinero(r.capital, r.moneda) : '—', r.modo === 'retiro' ? '−' + dinero(-r.aporte, r.moneda) + ' al mes' : dinero(r.aporte, r.moneda) + ' al mes', tasaTexto(r), plazoTexto(r.meses), r.meta ? dinero(r.meta, r.moneda) : '—', filasDe(r)[0][1], dinero(r.saldo, r.moneda)];
-    const etiquetas = ['Qué se calcula', 'Moneda', 'Capital inicial', 'Aportación o retirada', 'Tasa', 'Plazo', 'Meta o saldo final', 'Resultado', 'Capital final'];
+    const filasSupuestos = r => [MODOS[r.modo], r.momento === 'inicio' ? 'Al principio del mes' : 'Al final del mes', r.moneda, PIDE[r.modo].includes('capital') || r.modo === 'inicio' ? dinero(r.capital, r.moneda) : '—', r.modo === 'retiro' ? '−' + dinero(-r.aporte, r.moneda) + ' al mes' : dinero(r.aporte, r.moneda) + ' al mes', tasaTexto(r), plazoTexto(r.meses), r.meta ? dinero(r.meta, r.moneda) : '—', filasDe(r)[0][1], dinero(r.saldo, r.moneda)];
+    const etiquetas = ['Qué se calcula', 'Cuándo se aporta', 'Moneda', 'Capital inicial', 'Aportación o retirada', 'Tasa', 'Plazo', 'Meta o saldo final', 'Resultado', 'Capital final'];
     // La diferencia, en grande: es lo que se viene a mirar.
     const dif = el('p', 'sim-dif');
     if (!actual) dif.append(el('span', '', 'Corrige los datos actuales para compararlos.'));

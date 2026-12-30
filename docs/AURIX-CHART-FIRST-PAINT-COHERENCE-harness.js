@@ -129,7 +129,9 @@ console.log('\n3 · curva guardada (LKG): cuenta, divisa y frescura del punto fi
   ok('otra divisa base ⇒ no se restaura (ni curva ni %)', RESTORE('24h') === null);
   sb.baseCurrency = 'EUR';
   NOW += 91 * 60000;
-  ok('punto final de hace > 90 min ⇒ no se presenta como actual', RESTORE('24h') === null);
+  // v957 · re-decidido con la MISMA garantía («no se presenta como actual»): el frame de más de 90 min ya no se
+  // descarta (se veía el esqueleto vacío hasta la red); se restaura MARCADO como antiguo y la cifra dice su antigüedad.
+  { const r = RESTORE('24h'); ok('punto final de hace > 90 min ⇒ no se presenta como actual (se restaura declarado antiguo)', !!r && r._aurixLkgStale === true && r._aurixLkgEndAgeMs > 90 * 60000); }
   NOW -= 91 * 60000;
   const all = JSON.parse(store.aurixLastGoodChartByRange); delete all['24h'].owner; store.aurixLastGoodChartByRange = JSON.stringify(all);
   ok('registro sin sello (anterior a la regla) ⇒ no se restaura', RESTORE('24h') === null);

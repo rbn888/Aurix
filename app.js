@@ -2434,6 +2434,20 @@ try { if (typeof window !== 'undefined') window._aurixRejectStalePriceSpikes = _
 // producer/scheduler and returns are UNTOUCHED (the merge is read fresh at display time on each repaint).
 let _aurixBackendSnapshotsState = 'idle';        // idle | loading | ready | failed
 let _aurixBackendHydrateSeq = 0;                 // monotonic — only the newest response may commit
+// v957 · SUELO DE RESET APLICADO A LO YA LEÍDO. El historial se pide en paralelo con la fila de la cuenta, así que
+// puede llegar antes que su `portfolio_epoch_ms`. Cuando el epoch efectivo sube, se quitan de memoria (y de la
+// copia local) las capturas anteriores y se repinta: ningún consumidor —gráfico, Intelligence— ve lo de antes de
+// un reset hecho en otro dispositivo.
+function _aurixApplyEpochFloorToSnapshots(reason) {
+  try {
+    const ep = (typeof _aurixPortfolioEpoch === 'function') ? (Number(_aurixPortfolioEpoch()) || 0) : 0;
+    if (!(ep > 0) || !Array.isArray(_aurixBackendSnapshots) || !_aurixBackendSnapshots.some(r => r && r.ts < ep)) return false;
+    _aurixBackendSnapshots = _aurixBackendSnapshots.filter(r => r && r.ts >= ep);
+    try { if (typeof _aurixSrvTruthSave === 'function') _aurixSrvTruthSave(_aurixBackendSnapshots); } catch (_) {}
+    try { _aurixNoteCanonicalOutcome({ force: true }); } catch (_) { try { _aurixForceMergedChartRepaint(); } catch (__) {} }
+    return true;
+  } catch (_) { return false; }
+}
 // v921 · RELECTURA INCREMENTAL Y SILENCIOSA de las capturas del servidor (cada 5 min con la app visible y al volver
 // a primer plano): pide sólo las POSTERIORES a la última que se tiene y las añade de forma atómica. No pasa por
 // 'loading' (la cifra nunca vuelve a «Calculando…») ni sustituye una hidratación en curso. Sin capturas nuevas,
@@ -2598,6 +2612,8 @@ async function _aurixHydrateBackendSnapshots(reason) {
     }
     if (Array.isArray(rows)) {                             // SUCCESS (empty array ⇒ no backend history yet)
       _aurixBackendSnapshots = rows;                       // ATOMIC assign; newest-wins guaranteed by the seq guard above
+      // v957 · si el epoch de la cuenta subió mientras la lectura estaba en vuelo, su suelo se aplica ya.
+      try { const _epNow = (typeof _aurixPortfolioEpoch === 'function') ? (Number(_aurixPortfolioEpoch()) || 0) : 0; if (_epNow > 0) { rows = rows.filter(r => r && r.ts >= _epNow); _aurixBackendSnapshots = rows; } } catch (_) {}
       try { _aurixSrvTruthSave(rows); } catch (_) {}       // v921 · copia local para el próximo arranque
       _aurixBackendHydrateAttempts = 0;
       _aurixSetBackendSnapshotsState('ready');
@@ -3967,6 +3983,9 @@ function _mergeRemoteState(remoteRow) {
         const _re = Number(remoteRow.portfolio_epoch_ms);
         const _nowMs = (function () { try { return Date.now(); } catch (_) { return 0; } })();
         if (Number.isFinite(_re) && _re > 0 && _re <= _nowMs + 6 * 3600000) _aurixRemotePortfolioEpochMs = _re;
+        // v957 · el historial del servidor puede haberse leído ANTES de conocer este epoch (se pide en paralelo con
+        // la fila): se le aplica ahora el suelo de reset, para que nada anterior a un reset siga en memoria.
+        try { if (typeof _aurixApplyEpochFloorToSnapshots === 'function') _aurixApplyEpochFloorToSnapshots('remote_epoch'); } catch (_) {}
       }
       if (remoteRow && typeof remoteRow === 'object'
           && Object.prototype.hasOwnProperty.call(remoteRow, 'asset_classification_lineage')) {
@@ -4569,6 +4588,11 @@ async function initPortfolioData(userId) {
   // (BLOCK-B, con frescura y sello de dueño) en vez de esperar a la red con el contenedor vacío. Sin frame válido
   // (cuenta nueva, caché caducada) sigue el estado de carga de siempre. No calcula nada nuevo.
   try { if (typeof renderWealthCurve === 'function') renderWealthCurve(false); } catch (_) {}
+  // v957 · el historial del servidor se pide YA, en paralelo con la fila de la cuenta. Antes se pedía al montar la
+  // página, cuando la sesión aún no estaba lista, y se reprogramaba con espera exponencial (≥ 2 s) aunque la sesión
+  // llegara milisegundos después: en un dispositivo nuevo la primera curva esperaba ese reintento. La máquina de
+  // estados deduplica (una sola petición en vuelo) y conserva sus guardas de reset y de generación.
+  try { if (typeof _aurixHydrateBackendSnapshots === 'function' && _aurixBackendSnapshotsState !== 'ready') _aurixHydrateBackendSnapshots('auth'); } catch (_) {}
   // 1. Backend (fuente principal)
   const backendData = await loadPortfolioFromBackend(userId);
   // AURIX-PERSISTENCE-REMOTE-HISTORY-WATCHLIST-1: reconcile remote history +
@@ -5559,6 +5583,7 @@ const T = {
     fxHeroApprox:    ' · valor aproximado',   // estado breve y neutro (≥768 px); el detalle está en Ajustes
     fxBadgeApprox:   'Variación aproximada mientras se actualiza el tipo de cambio.',
     chartReturnSince: d => `desde ${d}`,
+    chartDataAge: a => `datos de hace ${a}`,
     chartRet24Label: 'Rentabilidad 24 h',
     chartDataSince: d => `Datos desde el ${d}`,
     rangeNoMoreHistory: 'Disponible cuando haya más historia',
@@ -9904,6 +9929,7 @@ const T = {
     fxHeroApprox:    ' · approximate value',
     fxBadgeApprox:   'Approximate change while the exchange rate updates.',
     chartReturnSince: d => `since ${d}`,
+    chartDataAge: a => `data from ${a} ago`,
     chartRet24Label: '24 h return',
     chartDataSince: d => `Data since ${d}`,
     rangeNoMoreHistory: 'Available once there is more history',
@@ -39832,7 +39858,12 @@ function _aurixChartLkgRestore(range) {
     // estado de carga hasta el frame definitivo (sin esperas nuevas: es el camino sin LKG de siempre).
     const _fresh = (typeof _AURIX_24H_ENDPOINT_FRESH_MS === 'number') ? _AURIX_24H_ENDPOINT_FRESH_MS : 90 * 60000;
     const _endTs = emg.points[emg.points.length - 1].ts;
-    if (!(Date.now() - _endTs <= _fresh)) return null;
+    // v957 · LA ÚLTIMA SERIE VÁLIDA SE ENSEÑA, CON SU ANTIGÜEDAD. Antes, un frame cuyo último punto tenía más de
+    // 90 min no se restauraba: quien volvía a la app al cabo de unas horas veía el esqueleto vacío hasta la red. Ahora
+    // se pinta el MISMO frame (su línea, su cifra y su color, coherentes entre sí) declarado como antiguo
+    // («· datos de hace 3 h») y la lectura fresca lo sustituye entero al llegar. Sigue vigente la caducidad por rango
+    // (`_WSC_LASTGOOD_MAX_AGE`) y el sello de cuenta y divisa; nunca se presenta como el dato de ahora.
+    if (!(Date.now() - _endTs <= _fresh)) { emg._aurixLkgStale = true; emg._aurixLkgEndAgeMs = Date.now() - _endTs; }
     emg._aurixLkgRestored = true;
     emg._aurixLkgAgeMs = Date.now() - rec.ts;
     return emg;
@@ -54592,7 +54623,17 @@ function _aurixEmergencyBadgeHtml(emg) {
       if (typeof l === 'string' && l && l !== 'chartRangeReturn') lab = '<span class="wsc-metric-lab">' + (tag ? tag + ' · ' : '') + l + '</span>';
     }
   } catch (_) { lab = ''; }
-  return lab + '<span class="wsc-metric-val">' + _aurixEmergencyBadgeText(emg) + '</span>';
+  return lab + '<span class="wsc-metric-val">' + _aurixEmergencyBadgeText(emg) + ((typeof _aurixStaleAgeSuffix === 'function') ? _aurixStaleAgeSuffix(emg) : '') + '</span>';
+}
+// v957 · antigüedad de un frame restaurado que no es de ahora: «· datos de hace 3 h».
+function _aurixStaleAgeSuffix(emg) {
+  try {
+    if (!emg || !emg._aurixLkgStale || !Number.isFinite(emg._aurixLkgEndAgeMs) || typeof t !== 'function') return '';
+    const m = Math.max(1, Math.round(emg._aurixLkgEndAgeMs / 60000)), en = (typeof lang !== 'undefined' && lang === 'en');
+    // Mismo formato que los minigráficos de Mercado: número, espacio fino (U+202F) y unidad («3 h», «45 min», «2 d»).
+    const a = m < 60 ? m + '\u202Fmin' : (m < 48 * 60 ? Math.round(m / 60) + '\u202Fh' : Math.round(m / 1440) + '\u202Fd');
+    return '<span class="wsc-metric-since wsc-metric-age"><span class="wsc-metric-since-sep"> · </span>' + t('chartDataAge')(a) + '</span>';
+  } catch (_) { return ''; }
 }
 function _aurixEmergencyBadgeTone(emg, fallback) {
   const r24 = (typeof _aurixBadgeRet24 === 'function') ? _aurixBadgeRet24(emg) : null;
@@ -59990,6 +60031,8 @@ function _wscPaintEmergency(changeEl, hostEl, opts) {
       });
     }
   } catch (_) {}
+  // v957 · frame antiguo restaurado ⇒ la curva un punto más tenue hasta que llega el dato nuevo (igual que Mercado).
+  try { hostEl.classList.toggle('wsc-stale', !!emg._aurixLkgStale); } catch (_) {}
   try { _aurixRecordRender('desktopChart', { chartHash: emg.chartHash, producerHash: emg.chartHash }); } catch (_) {}
   return true;
 }
@@ -60632,6 +60675,7 @@ function renderAurixMobileLiteChart(range, token) {
           _aurixMobChartMeta = { range: r, deltaPct: emg.returnPct, up: tone !== 'down' };
         } catch (_) { _aurixMobChartPts = null; }
         try { _aurixInitMobileChartInspector(); } catch (_) {}
+        try { host.classList.toggle('wsc-stale', !!emg._aurixLkgStale); } catch (_) {}   // v957 · idem escritorio
         try { _aurixRecordRender('mobileChart', { chartHash: emg.chartHash, producerHash: emg.chartHash }); } catch (_) {}
         return;
       } catch (e) { try { console.log('[UI][EMERGENCY_CHART] mobile fell back to legacy:', (e && e.message) || e); } catch (_) {} }
@@ -65533,7 +65577,8 @@ function updateChart(animate = false) {
     // it in that transient state; flat-baseline / real history takes over once
     // value + history are available.
     const genuinelyEmpty = !(Array.isArray(assets) && assets.length > 0);
-    chartChangeEl.textContent = '';
+    // v957 · la cifra visible la pinta el motor del gráfico: vaciarla aquí la dejaba en blanco un instante (parpadeo).
+    if (!(typeof _aurixEmergencyChartOn === 'function' && _aurixEmergencyChartOn())) chartChangeEl.textContent = '';
     _setChartNoData(chartNoDataEl, genuinelyEmpty ? 'empty' : 'hide');
     if (!_aurixDashDesktop) _aurixSetChartSkin('desktop', genuinelyEmpty ? 'empty' : 'loading');
     if (!_aurixDashMobile)  _aurixSetChartSkin('mobile',  genuinelyEmpty ? 'empty' : 'loading');
@@ -65544,7 +65589,7 @@ function updateChart(animate = false) {
     const _mnd = document.getElementById('chartNoDataMobile');
     const _mch = document.getElementById('chartChangeMobile');
     _setChartNoData(_mnd, genuinelyEmpty ? 'empty' : 'hide');
-    if (_mch) _mch.textContent = '';
+    if (_mch && !(typeof _aurixEmergencyChartOn === 'function' && _aurixEmergencyChartOn())) _mch.textContent = '';   // v957 · idem escritorio
     if (portfolioChartMobile) {
       portfolioChartMobile.data.labels = [];
       portfolioChartMobile.data.datasets[0].data = [];
@@ -65589,7 +65634,8 @@ function updateChart(animate = false) {
     // the legacy canvas reads as loading, not as insufficient history. updateChart
     // re-runs once ready and converges to the line/building automatically.
     const _low = _aurixChartDataReady() ? 'low' : 'hide';
-    chartChangeEl.textContent = '';
+    // v957 · la cifra visible la pinta el motor del gráfico: vaciarla aquí la dejaba en blanco un instante (parpadeo).
+    if (!(typeof _aurixEmergencyChartOn === 'function' && _aurixEmergencyChartOn())) chartChangeEl.textContent = '';
     _setChartNoData(chartNoDataEl, _low);
     if (!_aurixDashDesktop) _aurixSetChartSkin('desktop', _low === 'low' ? 'building' : 'loading');
     if (!_aurixDashMobile)  _aurixSetChartSkin('mobile',  _low === 'low' ? 'building' : 'loading');
@@ -65599,7 +65645,7 @@ function updateChart(animate = false) {
     const _mnd = document.getElementById('chartNoDataMobile');
     const _mch = document.getElementById('chartChangeMobile');
     _setChartNoData(_mnd, _low);
-    if (_mch) _mch.textContent = '';
+    if (_mch && !(typeof _aurixEmergencyChartOn === 'function' && _aurixEmergencyChartOn())) _mch.textContent = '';   // v957 · idem escritorio
     if (portfolioChartMobile) {
       portfolioChartMobile.data.labels = [];
       portfolioChartMobile.data.datasets[0].data = [];
