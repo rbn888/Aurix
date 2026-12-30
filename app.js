@@ -6492,10 +6492,14 @@ const T = {
     // que ya calcula su modelo. Sin activos, sin cifras, sin tecnicismos.
     intv19_h_read_few:     'Tus inversiones dependen sobre todo de pocas posiciones.',
     intv19_h_read_uneven:  'Tus inversiones aún dependen de algunas posiciones principales.',
-    intv19_h_read_uneven_top: (n, p, q) => `Tus inversiones aún dependen de algunas posiciones principales: ${n} pesa el ${p} de lo invertido${q ? ` (${q} de toda tu cartera)` : ''}.`,
+    // Textos de Marketing (30-12): una posición o dos (≥ 25 % de lo invertido cada una); paréntesis sólo si la
+    // cifra sobre toda la cartera (la de Factores) es distinta.
+    intv19_h_read_uneven_top: (n, p, q) => `Tus inversiones dependen mucho de una posición: ${n} pesa el ${p} de lo invertido${q ? ` (el ${q} de toda tu cartera)` : ''}.`,
+    intv19_h_read_uneven_top2: (a, x, b, y) => `Tus inversiones dependen mucho de dos posiciones: ${a} pesa el ${x} y ${b} el ${y} de lo invertido.`,
     intv19_h_read_spread:  'Tus inversiones están repartidas, sin una posición dominante.',
     intv19_h_top_fallback: 'tu mayor inversión',
-    intv19_h_read_spread_top: (n, p, q) => `Tus inversiones están repartidas, pero ${n} pesa el ${p} de lo invertido${q ? ` (${q} de toda tu cartera)` : ''}.`,
+    intv19_h_read_spread_top: (n, p, q) => `${n} pesa el ${p} de lo invertido${q ? ` (el ${q} de toda tu cartera)` : ''}; el resto está bien repartido.`,
+    intv19_h_read_spread_top2: (a, x, b, y) => `${a} pesa el ${x} y ${b} el ${y} de lo invertido; el resto está bien repartido.`,
     intv19_h_read_single:  'Todas tus inversiones están en una sola posición.',
     intv943_h_read_fund:   'Un fondo ya reparte por dentro; Aurix no ve su contenido, así que no lo juzga.',
     intv941_h_read_allcash: 'Aún no hay inversiones que repartir.',
@@ -10722,10 +10726,12 @@ const T = {
     intv18_health_measures: 'The score, from 0 to 100, measures how weight is spread across your positions: the higher, the better spread.',
     intv19_h_read_few:     'Your investments rely mostly on a few positions.',
     intv19_h_read_uneven:  'Your investments still lean on a few main positions.',
-    intv19_h_read_uneven_top: (n, p, q) => `Your investments still lean on a few main positions: ${n} is ${p} of what you've invested${q ? ` (${q} of your whole portfolio)` : ''}.`,
+    intv19_h_read_uneven_top: (n, p, q) => `Your investments rely heavily on one holding: ${n} is ${p} of what you've invested${q ? ` (${q} of your whole portfolio)` : ''}.`,
+    intv19_h_read_uneven_top2: (a, x, b, y) => `Your investments rely heavily on two holdings: ${a} is ${x} and ${b} is ${y} of what you've invested.`,
     intv19_h_read_spread:  'Your investments are spread, with no dominant position.',
     intv19_h_top_fallback: 'your largest investment',
-    intv19_h_read_spread_top: (n, p, q) => `Your investments are spread, but ${n} is ${p} of what you've invested${q ? ` (${q} of your whole portfolio)` : ''}.`,
+    intv19_h_read_spread_top: (n, p, q) => `${n} is ${p} of what you've invested${q ? ` (${q} of your whole portfolio)` : ''}; the rest is well spread.`,
+    intv19_h_read_spread_top2: (a, x, b, y) => `${a} is ${x} and ${b} is ${y} of what you've invested; the rest is well spread.`,
     intv19_h_read_single:  'All your investments are in a single position.',
     intv943_h_read_fund:   'A fund already spreads inside; Aurix cannot see its holdings, so it does not judge it.',
     intv941_h_read_allcash: 'No investments to spread yet.',
@@ -78360,13 +78366,22 @@ function _intccHealthReading(score, intel) {
     // la etiqueta que ya decidió, entera o a un decimal si sus filas no sumaban); la de lo invertido, con la
     // misma precisión. Sin Factores (llamadores puros), el nombre y la cifra del snapshot.
     const lab = (v) => (typeof _aurixPctLabel === 'function') ? _aurixPctLabel(v) : (Math.round(v) + '%');
-    let it = null;
-    try { const d = (typeof _intv6InvestedDrivers === 'function') ? _intv6InvestedDrivers() : null; it = d && d.items && d.items[0]; } catch (_) { it = null; }
+    let d = null, it = null;
+    try { d = (typeof _intv6InvestedDrivers === 'function') ? _intv6InvestedDrivers() : null; it = d && d.items && d.items[0]; } catch (_) { d = null; it = null; }
     const pTot = it ? it.pctLabel : (Number.isFinite(Number(score.topTotPct)) ? lab(Number(score.topTotPct)) : null);
     const dec = !!pTot && /\d[.,]\d/.test(pTot) && typeof _intv21Pct === 'function';
-    const pInv = dec ? _intv21Pct(Number(score.topInvPct), 1) : lab(Number(score.topInvPct));
+    const fmtInv = (v) => dec ? _intv21Pct(v, 1) : lab(v);
+    const pInv = fmtInv(Number(score.topInvPct));
     const name = (it && it.name) || score.topInvName || _intv4T('intv19_h_top_fallback');
-    return [name, pInv, (pTot && pTot !== pInv) ? pTot : ''];
+    // Marketing · si una SEGUNDA inversión también pesa ≥ umbral de lo invertido, se nombran las dos. Su peso
+    // sobre lo invertido sale de la fila de Factores (sobre toda la cartera) quitando la liquidez del mismo cálculo.
+    const it2 = d && d.items && d.items[1];
+    const liq = d && Number.isFinite(Number(d.liquidityPct)) ? Number(d.liquidityPct) : null;
+    const inv2 = (it2 && liq != null && liq < 100 && Number.isFinite(Number(it2.pctRaw))) ? Number(it2.pctRaw) * 100 / (100 - liq) : NaN;
+    if (Number.isFinite(inv2) && _aurixTopConcentrated({ topInvPct: inv2 }) === true) {
+      return { two: true, args: [name, pInv, it2.name, fmtInv(inv2)] };
+    }
+    return { two: false, args: [name, pInv, (pTot && pTot !== pInv) ? pTot : ''] };
   })();
   const MAP = {
     // V6 · UNA señal por hecho: la lectura ya dice que el peso depende de pocas
@@ -78376,12 +78391,12 @@ function _intccHealthReading(score, intel) {
     // Con el juicio único afirmando concentración, la lectura dice de dónde sale (la etiqueta del titular
     // lleva a Factores, que mide sobre la cartera con liquidez): el peso y su base, «de lo invertido».
     weight_uneven:   own === true
-      ? { read: 'intv19_h_read_uneven_top', readArgs: topArgs, tags: ['intv19_h_tag_conc'] }
+      ? { read: topArgs.two ? 'intv19_h_read_uneven_top2' : 'intv19_h_read_uneven_top', readArgs: topArgs.args, tags: ['intv19_h_tag_conc'] }
       : { read: 'intv19_h_read_uneven', tags: [concentrated ? 'intv19_h_tag_conc' : 'intv19_h_tag_improve'] },
     // La banda alta admite una posición ≥ 25 % (38 % + cola larga ⇒ anillo 60): entonces NO dice «sin una
     // posición dominante»; dice que está repartida y cuánto pesa la mayor, con la etiqueta de concentración.
     weight_spread:   own === true
-      ? { read: 'intv19_h_read_spread_top', readArgs: topArgs, tags: ['intv19_h_tag_conc'] }
+      ? { read: topArgs.two ? 'intv19_h_read_spread_top2' : 'intv19_h_read_spread_top', readArgs: topArgs.args, tags: ['intv19_h_tag_conc'] }
       : { read: 'intv19_h_read_spread', tags: ['intv19_h_tag_balanced'] },
     single_position: { read: 'intv19_h_read_single', tags: ['intv19_h_tag_conc'] },
     two_positions:   { read: 'intv19_h_read_two',    tags: ['intv19_h_tag_div'] },

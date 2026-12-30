@@ -42,16 +42,26 @@ ok('Salud lee el owner (no su propia comparación)', /_aurixTopConcentrated\(sco
 ok('titular (etiqueta de concentración) lee el owner, no el peso sobre la cartera con liquidez',
   /_aurixTopConcentrated\(ctx\.score\)/.test(fnSrc('_intv21HeroTags') || '') && !/top1 >= 25/.test(fnSrc('_intv21HeroTags') || ''));
 ok('Panel (chip) lee el owner', /_aurixTopConcentrated\(h2\)/.test(fnSrc('_aurixRepartoChip') || ''));
-ok('ES/EN de las lecturas nuevas: nombre, cifra de lo invertido y, si difiere, la de toda la cartera',
-  /intv19_h_read_spread_top: \(n, p, q\) => `Tus inversiones están repartidas, pero \$\{n\} pesa el \$\{p\} de lo invertido\$\{q \? ` \(\$\{q\} de toda tu cartera\)` : ''\}\.`/.test(app)
-  && /intv19_h_read_uneven_top: \(n, p, q\) => `Tus inversiones aún dependen de algunas posiciones principales: \$\{n\} pesa el \$\{p\} de lo invertido/.test(app)
-  && /intv19_h_read_spread_top: \(n, p, q\) => `Your investments are spread, but \$\{n\} is \$\{p\} of what you've invested\$\{q \? ` \(\$\{q\} of your whole portfolio\)` : ''\}\.`/.test(app)
-  && /intv19_h_read_uneven_top: \(n, p, q\) => `Your investments still lean on a few main positions: \$\{n\} is \$\{p\} of what you've invested/.test(app));
+// Textos de Marketing (30-12).
+ok('ES/EN de las lecturas nuevas (Marketing): una posición, dos posiciones, y el paréntesis sólo si difiere',
+  /intv19_h_read_uneven_top: \(n, p, q\) => `Tus inversiones dependen mucho de una posición: \$\{n\} pesa el \$\{p\} de lo invertido\$\{q \? ` \(el \$\{q\} de toda tu cartera\)` : ''\}\.`/.test(app)
+  && /intv19_h_read_uneven_top2: \(a, x, b, y\) => `Tus inversiones dependen mucho de dos posiciones: \$\{a\} pesa el \$\{x\} y \$\{b\} el \$\{y\} de lo invertido\.`/.test(app)
+  && /intv19_h_read_spread_top: \(n, p, q\) => `\$\{n\} pesa el \$\{p\} de lo invertido\$\{q \? ` \(el \$\{q\} de toda tu cartera\)` : ''\}; el resto está bien repartido\.`/.test(app)
+  && /intv19_h_read_uneven_top: \(n, p, q\) => `Your investments rely heavily on one holding: /.test(app)
+  && /intv19_h_read_spread_top2: \(a, x, b, y\) => `\$\{a\} is \$\{x\} and \$\{b\} is \$\{y\} of what you've invested; the rest is well spread\.`/.test(app)
+  && !/Tus inversiones están repartidas, pero/.test(app));
+{ // Dos inversiones ≥ 25 % de lo invertido: se nombran las dos (peso de la segunda = fila de Factores sin la liquidez).
+  const c2 = { Math, Number, _aurixPctLabel: v => Math.round(v) + ' %', _AURIX_FACT_MATERIAL: { concentrationPct: 25 }, _AURIX_AI_AVAIL: { AVAILABLE: 'available' }, _AURIX_AI_LABEL: {},
+    _intv4T: (k, ...a) => a.length ? k + '(' + a.join('|') + ')' : k,
+    _intv6InvestedDrivers: () => ({ liquidityPct: 20, items: [{ name: 'A', pctLabel: '32 %', pctRaw: 32 }, { name: 'B', pctLabel: '24 %', pctRaw: 24 }] }) };
+  vm.createContext(c2); vm.runInContext(own + '\n' + fnSrc('_intccHealthReading') + '\nthis.R = _intccHealthReading;', c2);
+  ok('Marketing · dos posiciones ≥ 25 % de lo invertido (B: 24 % del total con 20 % de liquidez = 30 %): «A pesa el 40 % y B el 30 %»',
+    c2.R({ band: 'weight_uneven', topInvPct: 40 }).read === 'intv19_h_read_uneven_top2(A|40 %|B|30 %)' && c2.R({ band: 'weight_spread', topInvPct: 40 }).read === 'intv19_h_read_spread_top2(A|40 %|B|30 %)'); }
 ok('el hecho «X concentra el N %» dispara sobre el valor exacto (pctRaw), no el redondeado', /if \(top1Raw >= _AURIX_FACT_MATERIAL\.concentrationPct\) \{/.test(app) && /pctRaw:   \(topInvUsd \/ totUSD\) \* 100,/.test(app));
 ok('REVIEW · el aviso «por debajo del coste» calla el peso con el MISMO valor exacto que el hecho de concentración',
   /const _top1Pct = Number\(\(snap\.topInvestedAsset && \(Number\.isFinite\(snap\.topInvestedAsset\.pctRaw\) \? snap\.topInvestedAsset\.pctRaw/.test(app));
 ok('REVIEW · nombre y cifra de toda la cartera se leen de Factores (`_intv6InvestedDrivers`), misma precisión',
-  /_intv6InvestedDrivers\(\) : null; it = d && d\.items && d\.items\[0\]/.test(fnSrc('_intccHealthReading') || '') && /const pInv = dec \? _intv21Pct\(Number\(score\.topInvPct\), 1\)/.test(fnSrc('_intccHealthReading') || ''));
+  /_intv6InvestedDrivers\(\) : null; it = d && d\.items && d\.items\[0\]/.test(fnSrc('_intccHealthReading') || '') && /const fmtInv = \(v\) => dec \? _intv21Pct\(v, 1\) : lab\(v\);/.test(fnSrc('_intccHealthReading') || ''));
 ok('REVIEW · con la palabra rebajada el tono la sigue (nunca «Mejorable» en verde)',
   /\(h\.state === 'weight_spread' && _aurixTopConcentrated\(\{ topInvPct: h\.topInvPct \}\) === true\) \? 'amber' : scoreTone\(h\.ring\)/.test(app));
 ok('REVIEW · el respaldo del modelo (`_aurixAiConcentration`) usa el valor exacto en nivel y contribuidor',
