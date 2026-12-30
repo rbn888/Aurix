@@ -196,17 +196,19 @@ const TITULO_CORTO = {
   'ganancias-renta-financiera-personas-humanas': 'Ganancias y renta financiera en Argentina 2026 | Aurix',
   'presupuesto-con-precalificacion-infonavit-fovissste': 'Presupuesto de vivienda con Infonavit o FOVISSSTE | Aurix',
   'convertir-tea-a-tem': 'Convertir TEA a TEM en Perú: tasa efectiva mensual | Aurix',   // A22 · antes 38 caracteres
+  'uit-y-remuneracion-minima-2026': 'UIT 2027 (S/ 5.700), UIT 2026 y RMV en Perú | Aurix',
+  'coche-segun-sueldo': 'Qué coche puedo comprar según mi sueldo: calculadora | Aurix',   // A23 · autocompletado: «qué coche puedo comprar», «calculadora coche según sueldo»   // A23 · «uit 2027» es lo más buscado
 };
 // A22 · plan orgánico, punto 1: páginas en la primera página de Google (posición 7–10, 14–19 dic) sin clics. Solo cambia
 // lo que se ve en el resultado de búsqueda (descripción y, en una, el título); el texto visible de la página no cambia.
 // Cada frase dice lo que la herramienta pide y devuelve de verdad. Los pilotos A13 (4x1000, depósito a plazo) no están.
 const DESCRIPCION = {
   'cae-credito-consumo': 'Calcula la CAE y el costo total de tu crédito de consumo con el monto líquido, la cuota y el número de cuotas. Gratis, sin registrarte y con ejemplo.',
-  'tcea-prestamo-cuotas-fijas': 'Calcula la TCEA de tu préstamo con el monto neto que recibes, la cuota de tu cronograma y el número de cuotas. Gratis, sin registrarte y con ejemplo.',
-  'prima-de-servicios-y-cesantias': 'Calcula tu prima de servicios, tus cesantías y sus intereses con tu base mensual y los días trabajados. Gratis, sin registrarte y con ejemplo resuelto.',
-  'uit-y-remuneracion-minima-2026': 'Convierte UIT y RMV a soles con los valores vigentes en diciembre de 2026 (SUNAT y El Peruano). Escribe cuántas unidades y ve el importe al instante.',
+  'tcea-prestamo-cuotas-fijas': 'Calcula la TCEA de tu préstamo con el monto neto, la cuota del cronograma y el número de cuotas, y entiende en qué se diferencia de la TEA. Gratis.',
+  'prima-de-servicios-y-cesantias': 'Calcula tu prima de servicios, cesantías e intereses con tu base mensual, incluido el auxilio de transporte de 2027, y los días trabajados. Gratis.',
+  'uit-y-remuneracion-minima-2026': 'La UIT 2027 es de S/ 5.700 (Decreto Supremo 325-2026-EF). Convierte UIT de 2027 o de 2026 y la RMV vigente a soles al instante. Gratis.',
   'convertir-uvr-a-pesos': 'Convierte UVR a pesos y pesos a UVR con el valor de la fecha que indiques (Banco de la República). Útil para créditos de vivienda en UVR. Gratis.',
-  'convertir-tea-a-tem': 'Convierte una TEA en su TEM equivalente para comparar créditos o depósitos en Perú, con la fórmula de tasas equivalentes. Gratis, al instante y con ejemplo.',
+  'convertir-tea-a-tem': 'Convierte una TEA en TEM con la fórmula TEM = (1 + TEA)^(1/12) − 1, para comparar créditos o depósitos en Perú. Gratis, al instante y con ejemplo.',
   'cat-credito-cuotas-fijas': 'Estima el CAT de tu crédito con el monto que recibes, el pago mensual y el número de pagos. Referencia: Banco de México. Gratis y sin registrarte.',
   'coche-segun-sueldo': 'Calcula el precio máximo del coche que puedes permitirte con tu sueldo neto, tus gastos, la entrada y la cuota del préstamo. Gratis y sin registrarte.',
 };
@@ -534,7 +536,7 @@ for (const p of catalogo) {
     util && profundo ? '<section class="article"><h2>Para entenderlo mejor</h2>'+profundo+'</section>' : '',
     siguiente ? '<section class="panel"><h2>Haz tus cuentas</h2><p>'+esc(siguiente.resumen)+'</p><div class="actions"><a class="action" href="'+rutaDe(siguiente)+'">'+esc(siguiente.titulo)+' →</a></div></section>' : '',
     !util ? cta : '',
-    '<section class="source"><h2>Fuentes y alcance</h2><p>'+fuentes+'</p><p class="small">Equipo Aurix · Edición del '+esc((PILOTOS[p.slug]||{}).edicion||'14 de diciembre de 2026')+'. Información educativa. '+enlace(metodologia,'Consulta la metodología')+'.</p></section>',
+    '<section class="source"><h2>Fuentes y alcance</h2><p>'+fuentes+'</p><p class="small">Equipo Aurix · Edición del '+esc((PILOTOS[p.slug]||{}).edicion||p.edicion||'14 de diciembre de 2026')+'. Información educativa. '+enlace(metodologia,'Consulta la metodología')+'.</p></section>',
     afin.length?'<section><h2>Recursos relacionados</h2>'+tarjetas(afin)+'</section>':''
   ].filter(Boolean).join('\n');
   const formula = (p.modulos||[]).map(m=>"import '"+assets+m+"';\n").join('') + (p.tablaFilas ? "import {activarTabla} from '"+assets+"tabla.mjs';\nactivarTabla("+JSON.stringify({fila:p.tablaFilas.fila,max:p.tablaFilas.max||10,columnas:p.tablaFilas.columnas.map(({k,nombre,tipo})=>({k,nombre,tipo})),extras:(p.tablaFilas.extras||[]).map(({k})=>({k})),calendario:p.tablaFilas.calendario||null})+", "+p.calcularTabla.toString()+");\n" : p.interactiva ? "import '"+assets+p.interactiva.modulo+"';\n" : p.calcular ? "import {cuota, futuro} from '"+assets+"calculo.mjs';\nimport {activar} from '"+assets+"interaccion.mjs';\nactivar("+p.calcular.toString()+(comparadores[p.slug]?", "+JSON.stringify(comparadores[p.slug]):"")+");\n" : '');

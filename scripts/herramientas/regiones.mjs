@@ -345,13 +345,15 @@ agregar('CO', ['T7'], 'calcular-cuatro-por-mil', 'Calculadora del 4 por mil en C
 
 agregar('CO', ['T8'], 'prima-de-servicios-y-cesantias', 'Calculadora de prima de servicios y cesantías en Colombia', 'Ingresos',
   'Calcula por separado la prima del semestre, las cesantías causadas y los intereses sobre esas cesantías.',
-  'Para un contrato laboral ordinario con derecho a ambas prestaciones, introduce cada base salarial computable, incluido el auxilio de transporte cuando corresponda. La prima usa los días del semestre y las cesantías los días del año pendientes de liquidar. El interés legal se prorratea sobre las cesantías causadas.',
+  'Para un contrato laboral ordinario con derecho a ambas prestaciones, introduce cada base salarial computable, incluido el auxilio de transporte cuando corresponda. La prima usa los días del semestre y las cesantías los días del año pendientes de liquidar. El interés legal se prorratea sobre las cesantías causadas. El auxilio de transporte entra en la base si ganas hasta dos salarios mínimos: en 2027 es de 294.254 COP, con un salario mínimo de 1.927.746 COP, así que el tope es 3.855.492 COP (decretos 1985 y 1986 de 2026). La prima se paga en dos partes, hasta el 30 de junio y hasta el 20 de diciembre; las cesantías se consignan en tu fondo antes del 15 de febrero y sus intereses se te pagan a más tardar el 31 de enero.',
   ['Ministerio de Justicia de Colombia · Liquidación de un contrato de trabajo','https://www.minjusticia.gov.co/programas-co/LegalApp/Paginas/Como-liquidar-un-contrato-de-trabajo.aspx'],
   [dinero('Base mensual de prima en COP', 2200000), ['Días computables para la prima',180,0,180,1], dinero('Base mensual de cesantías en COP', 2200000), ['Días computables para cesantías en el año',360,0,360,1]],
   (basePrima, diasPrima, baseCesantias, diasCesantias) => {
     const cesantias = baseCesantias * diasCesantias / 360;
     return [['Prima de servicios', basePrima * diasPrima / 360, 'dinero'], ['Cesantías causadas', cesantias, 'dinero'], ['Intereses de cesantías del periodo', cesantias * diasCesantias / 360 * 0.12, 'dinero']];
   });
+paginas.at(-1).edicion = '30 de diciembre de 2026';
+paginas.at(-1).fuentesExtra = [['Presidencia de Colombia · Decreto 1985 de 2026, salario mínimo de 2027','https://dapre.presidencia.gov.co/normativa/normativa/DECRETO%20No.%201985%20DEL%2023%20DE%20DICIEMBRE%20DE%202026.pdf'], ['Presidencia de Colombia · Decreto 1986 de 2026, auxilio de transporte de 2027','https://dapre.presidencia.gov.co/normativa/normativa/DECRETO%20No.%201986%20DEL%2023%20DE%20DICIEMBRE%20DE%202026.pdf']];
 
 agregar('PE', ['T9'], 'gratificacion-y-cts-peru', 'Calculadora de gratificación y CTS en Perú', 'Ingresos',
   'Estima la gratificación, la bonificación extraordinaria y la CTS del régimen privado general usando sus periodos respectivos.',
@@ -401,12 +403,17 @@ agregar('MX', ['F8'], 'isr-dividendos-y-acciones-en-bolsa', 'ISR sobre dividendo
   (dividendos, ganancia) => [['Retención adicional sobre dividendos', dividendos * 0.1, 'dinero'], ['Impuesto definitivo sobre ganancia elegible', ganancia * 0.1, 'dinero']],
   [['Qué significa la cifra de dividendos', 'La retención adicional del 10 % tiene su propia mecánica. La acumulación de dividendos y el eventual acreditamiento del impuesto pagado por la sociedad requieren revisar la constancia. El precio total que recibiste al vender acciones tampoco es la ganancia fiscal.']]);
 
-agregar('MX', ['F9'], 'uma-salario-minimo-2026', 'UMA y salario mínimo diario en México en 2026', 'Fiscalidad',
-  'Convierte una referencia diaria a pesos y distingue la UMA del salario mínimo de tu zona.',
-  'Multiplica el número de unidades por el valor diario. La UMA de 117,31 MXN rige desde el 1 de febrero de 2026. Los mínimos de 315,04 MXN en la zona general y 440,87 MXN en la frontera norte rigen desde el 1 de enero de 2026. Para una UMA mensual o anual utiliza su valor oficial específico.', uma,
+agregar('MX', ['F9'], 'uma-salario-minimo-2026', 'Salario mínimo 2027 y UMA en México, en pesos', 'Fiscalidad',
+  'Convierte una referencia diaria a pesos con el salario mínimo de 2027 de tu zona o con la UMA vigente.',
+  // A23 · mínimos de 2027 publicados por la Conasami (DOF 21-12-2026): 348,12 MXN zona general y 462,91 MXN frontera norte,
+  // desde el 1 de enero de 2027. La UMA de 2027 la publica el INEGI el 7 de enero y rige desde el 1 de febrero: hasta
+  // entonces se usa la de 2026.
+  'Multiplica el número de unidades por el valor diario. Los salarios mínimos de 2027 son de 348,12 MXN en la zona general y 462,91 MXN en la Zona Libre de la Frontera Norte, desde el 1 de enero de 2027 (en 2026 eran 315,04 y 440,87 MXN). La UMA de 117,31 MXN rige desde el 1 de febrero de 2026 hasta el 31 de enero de 2027; la de 2027 la publica el INEGI en enero. Para una UMA mensual o anual utiliza su valor oficial específico.', uma,
   [['Número de unidades diarias',10,0,1e8,'any']],
-  cantidad => [['Importe si son UMA diarias', cantidad * 117.31, 'dinero'], ['Importe si son salarios mínimos de la zona general', cantidad * 315.04, 'dinero'], ['Importe si son salarios mínimos de frontera norte', cantidad * 440.87, 'dinero']],
+  cantidad => [['Importe si son salarios mínimos de 2027 de la zona general', cantidad * 348.12, 'dinero'], ['Importe si son salarios mínimos de 2027 de frontera norte', cantidad * 462.91, 'dinero'], ['Importe si son UMA diarias (vigente hasta el 31 de enero de 2027)', cantidad * 117.31, 'dinero']],
   [['Qué unidad escoger', 'Localiza la unidad que nombra el contrato, trámite o norma. La UMA sirve como referencia de obligaciones. El salario mínimo depende de la zona y puede existir un mínimo profesional aplicable a una ocupación.']]);
+paginas.at(-1).edicion = '30 de diciembre de 2026';
+paginas.at(-1).fuentesExtra = [['Conasami · Incremento a los salarios mínimos para 2027','https://www.gob.mx/conasami/articulos/incremento-a-los-salarios-minimos-para-2027?idiom=es']];
 
 agregar('CO', ['F10'], 'retencion-rendimientos-uvt-2026', 'Retención sobre rendimientos financieros y UVT en Colombia en 2026', 'Fiscalidad',
   'Mide la retención sobre el rendimiento gravado y expresa ese rendimiento en UVT de 2026.',
@@ -443,7 +450,7 @@ agregar('CL', ['F13'], 'ganancia-acciones-articulo-107-2026-2027', 'Ganancia por
 
 agregar('CL', ['F14'], 'uf-y-utm-en-pesos', 'UF y UTM en pesos chilenos', 'Fiscalidad',
   'Convierte una obligación expresada en UF y otra en UTM usando la fecha y el mes correctos.',
-  'La UF tiene valor diario y la UTM valor mensual. El ejemplo usa 41.542 pesos por UF el 14 de diciembre de 2026 y 72.802 pesos por UTM en diciembre de 2026. Para otras fechas sustituye los valores consultando ambas tablas del SII.', utm,
+  'La UF tiene valor diario y la UTM valor mensual. El ejemplo usa 41.542 pesos por UF el 14 de diciembre de 2026 y 72.802 pesos por UTM en diciembre de 2026; la UTM de enero de 2027 es de 73.239 pesos (SII). Para otras fechas sustituye los valores consultando ambas tablas del SII.', utm,
   [['Cantidad en UF',2,0,1e8,'any'], valor('Pesos por UF del día',41542), ['Cantidad en UTM',1,0,1e8,'any'], valor('Pesos por UTM del mes',72802)],
   (nUF, uf, nUTM, utm) => [['Importe en pesos de las UF', nUF * uf, 'dinero'], ['Importe en pesos de las UTM', nUTM * utm, 'dinero']]);
 
@@ -472,12 +479,14 @@ agregar('PE', ['F17'], 'impuesto-intereses-depositos-renta-segunda', 'Intereses 
   (deposito, otros) => [['Impuesto sobre los intereses gravados', otros * 0.05, 'dinero'], ['Interés de depósito exonerado', deposito, 'dinero'], ['Renta neta gravada tras la deducción', otros * 0.8, 'dinero']],
   [['Cómo clasificar cada ingreso', 'El supuesto exonerado exige un depósito en las condiciones de la ley del sistema financiero y que el ingreso no sea renta de tercera categoría. Los préstamos entre particulares pueden generar intereses gravados. Los dividendos y las ganancias por venta de valores tienen reglas propias.']]);
 
-agregar('PE', ['F18'], 'uit-y-remuneracion-minima-2026', 'UIT y remuneración mínima vital en Perú en diciembre de 2026', 'Fiscalidad',
-  'Convierte unidades tributarias y remuneraciones mínimas a soles para una obligación referida a diciembre de 2026.',
-  'La UIT de 2026 es de S/ 5.500. El primer tramo del Decreto Supremo 015-2026-TR fija en S/ 1.230 la RMV mensual del régimen laboral privado desde el 1 de octubre de 2026. Elige la unidad y el periodo que indique la norma de tu trámite.', uit,
+agregar('PE', ['F18'], 'uit-y-remuneracion-minima-2026', 'UIT 2027 y remuneración mínima vital en Perú, en soles', 'Fiscalidad',
+  'Convierte unidades tributarias de 2027 o de 2026 y remuneraciones mínimas a soles, con los valores oficiales vigentes.',
+  // A23 · UIT 2027 = S/ 5.700 (Decreto Supremo 325-2026-EF, art. 1, firmado el 29-12-2026). La RMV de 2027 (S/ 1.300) depende de
+  // un decreto del primer semestre de 2027 que aún no existe: se mantiene la vigente.
+  'La UIT de 2027 es de S/ 5.700 (Decreto Supremo 325-2026-EF) y la de 2026, de S/ 5.500. El primer tramo del Decreto Supremo 015-2026-TR fija en S/ 1.230 la RMV mensual del régimen laboral privado desde el 1 de octubre de 2026; el segundo tramo, hasta S/ 1.300, se aprobará por decreto durante el primer semestre de 2027. Elige la unidad y el año que indique la norma de tu trámite.', uit,
   [['Cantidad de unidades',1,0,1e8,'any']],
-  cantidad => [['Si son UIT de 2026', cantidad * 5500, 'dinero'], ['Si son RMV de diciembre de 2026', cantidad * 1230, 'dinero']],
-  [['Fecha de referencia', 'La UIT es anual y la RMV puede cambiar durante el año. El ejemplo de diciembre utiliza el primer tramo ya vigente del incremento salarial. Para multas o beneficios consulta qué unidad y fecha de devengo determina la norma aplicable.']]);
+  cantidad => [['Si son UIT de 2027', cantidad * 5700, 'dinero'], ['Si son UIT de 2026', cantidad * 5500, 'dinero'], ['Si son RMV vigentes (desde octubre de 2026)', cantidad * 1230, 'dinero']],
+  [['Fecha de referencia', 'La UIT es anual: una multa o un beneficio de 2027 se calcula con la de 2027 y uno de 2026, con la de 2026, aunque se pague después. La RMV puede cambiar durante el año: cuando se publique el decreto del segundo tramo, pasará a S/ 1.300. Consulta qué unidad y qué fecha de devengo determina la norma aplicable.']]);
 
 const tarifas = [
   ['Cetesdirecto México · Mínimos y comisiones','https://www.cetesdirecto.com/sites/portal/preguntasfrecuentes.cetesdirecto'],
@@ -539,11 +548,11 @@ ampliar('F8', { fuentesAdicionales: [['SAT · Acumulación de dividendos e impue
 ampliar('F9', { fuentesAdicionales: [['CONASAMI · Salarios mínimos vigentes desde enero de 2026','https://www.gob.mx/conasami/articulos/se-publican-en-el-diario-oficial-de-la-federacion-los-salarios-minimos-vigentes-a-partir-del-1-de-enero-de-2026?idiom=es']] });
 ampliar('F10', { fuentesAdicionales: [uvt], relacionados: ['A7'] });
 ampliar('F12', { fuentesAdicionales: [uvt] });
-ampliar('F14', { fuentesAdicionales: [deId('E5').fuente], relacionados: ['E5','H11'] });
+ampliar('F14', { edicion: '30 de diciembre de 2026', fuentesAdicionales: [deId('E5').fuente], relacionados: ['E5','H11'] });
 ampliar('F15', { fuentesAdicionales: [['ARCA · Alcance del impuesto cedular','https://www.arca.gob.ar/impuesto-cedular/definiciones/default.asp']], relacionados: ['I10','A8'] });
 ampliar('F16', { fuentesAdicionales: [['SEDESA · Garantía, exclusiones y tasas de referencia','https://www.sedesa.com.ar/sistema-de-garantia-de-los-depositos/'],fuentes.plazo], relacionados: ['A8'] });
 ampliar('F17', { fuentesAdicionales: [['SUNAT · Tasa aplicable a otras rentas de segunda categoría','https://orientacion.sunat.gob.pe/otras-rentas-de-segunda-categoria'],['SBS · Alcance del inciso i) del artículo 19','https://www.sbs.gob.pe/Portals/0/9-OFICIO-N-68371-2026-SBS-PL-439.pdf']], relacionados: ['A10'] });
-ampliar('F18', { fuentesAdicionales: [['El Peruano · Decreto Supremo 015-2026-TR sobre la RMV','https://busquedas.elperuano.pe/dispositivo/EX/2559163-1']] });
+ampliar('F18', { edicion: '30 de diciembre de 2026', fuentesAdicionales: [['El Peruano · Decreto Supremo 325-2026-EF, UIT para 2027','https://busquedas.elperuano.pe/dispositivo/NL/2587830-4'], ['El Peruano · Decreto Supremo 015-2026-TR sobre la RMV','https://busquedas.elperuano.pe/dispositivo/EX/2559163-1']] });
 
 ampliar('D10', { relacionados: ['A6','F7'], tabla: { cabeceras: ['Pregunta','CETES','Pagaré','Cuenta'], filas: [
   ['¿Qué cotización usar?', 'Rendimiento de adjudicación.', 'Tasa y base del pagaré.', 'Tasa efectiva aplicable a todo el saldo.'],
