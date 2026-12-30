@@ -19,7 +19,7 @@
       gift: 'Tu regalo de bienvenida', days: 'días gratis', premium: 'Aurix Premium completo',
       premiumSub: 'Entiende qué mueve tu cartera y planifica tus objetivos.', annual: 'Anual', monthly: 'Mensual',
       today: '0 € hoy', thenY: 'luego 69,99 €/año', thenM: 'luego 7,99 €/mes', want: 'Quiero mis 30 días gratis', notNow: 'Ahora no',
-      congrats: 'Enhorabuena · Eres de los 20 primeros', gift2: 'Te regalamos Aurix Academy', inCourses: 'en cursos', all: 'Todos', allCourses: 'los cursos',
+      congrats: 'Enhorabuena · Eres de los 20 primeros', gift2: 'Te regalamos Academia Aurix', inCourses: 'en cursos', all: 'Todos', allCourses: 'los cursos',
       p1: 'Acceso a todos los cursos', p1s: 'Del primer ahorro al análisis profesional',
       p2: 'Comunidad Aurix', p2s: 'Aprende junto a quienes invierten como tú',
       p3: 'Ventajas exclusivas de Founder', p3s: 'Tu insignia y todo lo que está por llegar',
@@ -29,7 +29,7 @@
       p1sTrial: 'Empieza hoy con tu primer curso',
       termsTxt: function (d, p, trial) { return 'Prueba de 30 días: hoy 0 €. Desde el ' + d + ', ' + p + ' con renovación automática; si cancelas antes, no se cobra. ' +
         (trial ? 'Durante la prueba eliges un curso de iniciación completo. Con tu primer pago eliges el segundo; después, uno cada semana: el último se habilita 56 días después de pagar. '
-               : 'Con tu primer pago eliges tu primer curso, y otro al día siguiente. Después, uno cada semana: el último se habilita 57 días después de pagar. Durante la prueba, Academy aún no se abre. ') + 'La plaza y la academia se mantienen mientras sigas en Premium, también si cambias de plan; si cancelas, al terminar el periodo pagado se pierden y conservas progreso, notas y certificados. Si falla un cobro, tienes 48 horas para resolverlo.'; },
+               : 'Con tu primer pago eliges tu primer curso, y otro al día siguiente. Después, uno cada semana: el último se habilita 57 días después de pagar. Durante la prueba, la Academia aún no se abre. ') + 'La plaza y la academia se mantienen mientras sigas en Premium, también si cambias de plan; si cancelas, al terminar el periodo pagado se pierden y conservas progreso, notas y certificados. Si falla un cobro, tienes 48 horas para resolverlo.'; },
       expT: 'Tu invitación ha caducado', expS: 'Aurix Premium sigue disponible, y los cursos se pueden comprar por separado.',
       fullT: 'Las plazas de esta tanda ya tienen dueño', fullS: 'Aurix Premium sigue incluyendo Intelligence y Workspace, y los cursos se pueden comprar por separado.',
       cont: 'Continuar', pill: 'Tu plaza de fundador te espera', door: 'Aurix Founders · Tienes un regalo esperándote', see: 'Ver', close: 'Cerrar', err: 'No hemos podido comprobar tu plaza. Inténtalo de nuevo.',

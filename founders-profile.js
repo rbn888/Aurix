@@ -18,7 +18,7 @@
   var T = {
     es: { founder: function (n) { return 'Fundador nº ' + n; }, reserved: function (n) { return 'Plaza de fundador nº ' + n + ' reservada'; },
           title: 'Fundador', since: function (t, d) { return 'Tanda ' + t + ' · Desde el ' + d; },
-          p1: 'Aurix Academy incluida', p1s: 'Acceso a todos los cursos mientras sigas en Premium',
+          p1: 'Academia Aurix incluida', p1s: 'Acceso a todos los cursos mientras sigas en Premium',
           p2: 'Comunidad Aurix', p2s: 'Con tu insignia de fundador',
           p3: 'Ventajas exclusivas de Founder', p3s: 'Lo próximo que lancemos, primero para ti', active: 'Activa',
           courses: 'Tus cursos', of: ' de ', pick: 'Tienes un curso por elegir', next: function (d) { return 'Tu próximo curso se abre el ' + d; },
