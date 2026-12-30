@@ -29,5 +29,11 @@ const groups = [...data.matchAll(/<div class="settings-actions[^"]*">([\s\S]*?)\
 ok('«Resetear cartera» va en su propio grupo, separado de Importar y Diagnóstico', groups.length === 2 && /settingsResetBtn/.test(groups[1]) && !/settingsImportBtn|settingsDiagBtn/.test(groups[1]) && /settingsImportBtn/.test(groups[0]), groups.length);
 ok('…sigue en rojo y sin título «Zona peligrosa»', /settings-action settings-action--danger" id="settingsResetBtn"/.test(data) && !/Zona peligrosa/.test(data.replace(/<!--[\s\S]*?-->/g, '')));
 ok('el texto «Importar datos» no cambia', /data-i18n="settingsImport">Importar datos</.test(html));
+// Cierre 17M · P13 — tras leer el archivo el contenido de la hoja se sustituye y el foco caía en <body>; y con el
+// teclado abierto el pie fijo (.imp-actions, sticky) tapaba el último campo de cantidad.
+const review = fnSrc('_impRenderReview');
+ok('la revisión se nombra con su propio título y el foco entra en él tras leer el archivo', /<h3 class="imp-title" id="impTitle" tabindex="-1">\$\{escHtml\(t\('imp_review_title'\)\)\}<\/h3>/.test(review) && /getElementById\('impTitle'\)[^;]*;\s*if \(_h\) _h\.focus\(/.test(review));
+const cssAll = fs.readFileSync(path.join(root, 'styles.css'), 'utf8');
+ok('el pie fijo no tapa el campo enfocado: la hoja reserva su alto al desplazar (scroll-padding-bottom)', /\.rec-sheet\.imp-sheet\s*\{[^}]*scroll-padding-bottom:\s*\d+px/.test(cssAll));
 console.log('\n' + pass + ' passed, ' + fail + ' failed');
 if (fail) process.exit(1);

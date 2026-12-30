@@ -102336,7 +102336,7 @@ function _impRenderReview() {
   };
   const reason = s => t('imp_why_' + s);
   b.innerHTML = `
-    <h3 class="imp-title">${escHtml(t('imp_review_title'))}</h3>
+    <h3 class="imp-title" id="impTitle" tabindex="-1">${escHtml(t('imp_review_title'))}</h3>
     <p class="imp-lead">${escHtml(t('imp_review_lead')(st.name, ok.length, st.items.length))}</p>
     ${ok.length ? `<ul class="imp-list">${ok.map(it => row(it, st.items.indexOf(it))).join('')}</ul>` : `<p class="imp-err">${escHtml(t('imp_none_ok'))}</p>`}
     ${rest.length ? `<details class="imp-rest"><summary>${escHtml(t('imp_rest')(rest.length))}</summary><ul>${rest.map(it => `<li><b>${escHtml(it.name || it.ticker || it.isin)}</b><span>${escHtml(reason(it.status))}</span></li>`).join('')}</ul></details>` : ''}
@@ -102374,6 +102374,8 @@ function _impRenderReview() {
   b.querySelector('[data-imp-again]').addEventListener('click', () => { st.aborted = true; _aurixImp = null; _impRenderPick(); });
   b.querySelector('[data-imp-go]').addEventListener('click', _impCommit);
   sync();
+  // Cierre 17M · P13 — el contenido se acaba de sustituir: sin esto el foco caía en <body>. Entra en el título de la revisión.
+  try { const _ae = document.activeElement; if (!_ae || _ae === document.body || !b.contains(_ae)) { const _h = document.getElementById('impTitle'); if (_h) _h.focus({ preventScroll: true }); } } catch (_) {}
 }
 // A16 · la suma de dos cuentas con la cantidad que se GUARDARÁ (la editada si la hay), igual que _impCommit.
 function _impOwnedSumText(it) {
