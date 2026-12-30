@@ -29,6 +29,13 @@ const arg = (n, d) => { const a = process.argv.find(x => x.startsWith('--' + n +
 const N = +arg('n', 20), W = +arg('w', 390), H = W < 800 ? 844 : 900;
 const ONLY = arg('only', 'boot-cold,boot-warm,mkt-cold,mkt-persist,mkt-return,mkt-slow,mkt-todo,mkt-todo-slow').split(',');
 const ENGINE = arg('engine', 'chromium') === 'webkit' ? webkit : chromium;
+// --histdays=N: historia del Panel de N días (puntos { ts, value } diarios), para que exista una curva válida.
+const HIST_DAYS = +arg('histdays', 0);
+// …y sus capturas de servidor (`portfolio_snapshots`): diarias, más una cada 30 min en las últimas 24 h (24H es
+// el rango por defecto de la curva).
+const SNAPS = HIST_DAYS ? [...Array.from({ length: HIST_DAYS }, (_, i) => Date.now() - (HIST_DAYS - i) * 86400e3), ...Array.from({ length: 48 }, (_, i) => Date.now() - (48 - i) * 1800e3)]
+  .map((t, i) => ({ ts: new Date(t).toISOString(), total_value_usd: +(30000 + 30 * i + 250 * Math.sin(i / 4)).toFixed(2), real_estate: 0, category_values: {}, source: 'cron', confidence: 1, market_state: 'open', price_staleness: 0 })) : [];
+const HISTORY = Array.from({ length: HIST_DAYS }, (_, i) => ({ ts: Date.now() - (HIST_DAYS - i) * 86400e3, value: +(30000 + 40 * i + 300 * Math.sin(i / 3)).toFixed(2) }));
 const HIST_MS = +arg('hist', 150), SNAP_MS = +arg('snap', 120), DB_MS = +arg('db', 300);
 
 // ── fixtures deterministas ────────────────────────────────────────────────────
@@ -71,7 +78,8 @@ async function open({ warm = false, snapStore = null, histMs = HIST_MS }) {
       if (/\/auth\/v1\/user/.test(u)) return J(r, user);
       if (/\/auth\/v1\/token/.test(u)) return J(r, sess);
       if (/rpc\/aurix_entitlements/.test(u)) { await delay(DB_MS); const f = {}; canon.forEach(k => f[k] = k !== 'workspace.catalog_preview'); return J(r, [{ plan: 'premium', subscription_status: 'active', source: 'subscription', valid_until: null, features: f, feature_sources: {} }]); }
-      if (/rest\/v1\/user_portfolios/.test(u)) { await delay(DB_MS); return J(r, { user_id: UID, assets: model.assets, holdings: model.holdings, updated_at: new Date().toISOString(), portfolio_history: [], category_history: [], watchlist: [] }); }
+      if (/rest\/v1\/user_portfolios/.test(u)) { await delay(DB_MS); return J(r, { user_id: UID, assets: model.assets, holdings: model.holdings, updated_at: new Date().toISOString(), portfolio_history: HISTORY, category_history: [], watchlist: [] }); }
+      if (HIST_DAYS && /rest\/v1\/portfolio_snapshots/.test(u) && /total_value_usd/.test(u)) { await delay(DB_MS); return r.fulfill({ status: 200, headers: { 'content-type': 'application/json', 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-expose-headers': 'content-range', 'content-range': '0-' + (SNAPS.length - 1) + '/' + SNAPS.length }, body: JSON.stringify(SNAPS) }); }
       if (/rest\/v1\//.test(u)) return J(r, []);
       return J(r, {});
     }
@@ -106,7 +114,11 @@ async function open({ warm = false, snapStore = null, histMs = HIST_MS }) {
       function tick(){ try{ var bl=document.getElementById('bootLoader'); var splash=!!(bl&&getComputedStyle(bl).display!=='none'&&+getComputedStyle(bl).opacity>0.5);
         var tv=document.getElementById('totalValue');
         if(!window.__boot.panel && !splash && tv && vis(tv) && !tv.classList.contains('skeleton') && /\\d/.test(tv.textContent)) window.__boot.panel=Math.round(performance.now()-T0);
-        if(!window.__boot.series && !splash && (painted(document.getElementById('portfolioChart')) || painted(document.getElementById('portfolioChartMobile')))) window.__boot.series=Math.round(performance.now()-T0);
+        if(!window.__boot.series && !splash) { var hs=['portfolioChart','portfolioChartMobile'].map(function(id){ var c=document.getElementById(id); return c && c.parentElement && c.parentElement.parentElement; }).filter(Boolean);
+          // La curva del Panel es SVG (los canvas originales quedan sin usar): vale un trazado largo, visible y con
+          // al menos 10 tramos (la rayita animada de «Histórico en construcción» no cuenta).
+          var svgOk = function(h){ return [].some.call(h.querySelectorAll('svg path,svg polyline'), function(pth){ try { var d = pth.getAttribute('d') || pth.getAttribute('points') || ''; return vis(pth) && pth.getTotalLength() > 150 && (d.match(/[LCQ]|\\d\\s*,\\s*\\d/gi) || []).length >= 10; } catch(_) { return false; } }); };
+          if (hs.some(function(h){ return [].some.call(h.querySelectorAll('canvas'), painted) || svgOk(h); })) window.__boot.series=Math.round(performance.now()-T0); }
       }catch(e){} if((!window.__boot.panel || !window.__boot.series) && performance.now()-T0<15000) setTimeout(tick,16); }
       setTimeout(tick,16); })();`);
   await p.goto(url, { waitUntil: process.env.WU || 'domcontentloaded' });
@@ -143,6 +155,7 @@ for (const cond of ONLY) {
       const o = await open({});
       for (let k = 0; k < 60; k++) { if (await o.p.evaluate('!!(window.__boot && window.__boot.series)').catch(() => false)) break; await o.p.waitForTimeout(200); }
       const bt = await o.p.evaluate('window.__boot');
+      if (process.env.DEBUG) console.error(await o.p.evaluate(`JSON.stringify({ snaps: (typeof _aurixBackendSnapshots!=='undefined') ? _aurixBackendSnapshots.length : null })`));
       await o.p.waitForTimeout(600);
       await o.p.evaluate(`window.__ev = []; try { new PerformanceObserver(function(l){ l.getEntries().forEach(function(e){ if (/click|pointer/.test(e.name)) window.__ev.push(Math.round(e.duration)); }); }).observe({ type: 'event', durationThreshold: 16, buffered: false }); } catch (_) {}
         window.__mk = null; window.__t0 = 0; document.addEventListener('pointerdown', function(){ window.__t0 = performance.now(); (function f(){ if (document.querySelector('.market-screen #marketList')) { window.__mk = Math.round(performance.now() - window.__t0); return; } requestAnimationFrame(f); })(); }, { capture: true, once: true });`);
