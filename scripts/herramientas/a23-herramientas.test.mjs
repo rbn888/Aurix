@@ -102,7 +102,13 @@ test('plantilla de seguimiento: cabecera del importador, fórmulas y ejemplo', (
   assert.equal(pos.filas[1][7].f, 'IF(OR(C2="",D2=""),"",C2*D2)');            // coste
   assert.equal(pos.filas[1][9].f, 'IF(OR(H2="",I2=""),"",I2-H2)');            // ganancia
   assert.match(evo.filas[2][3].f, /B3-B2-C3/);                                  // cambio sin contar aportaciones
-  assert.match(apo.filas.at(-5)[2].f, /SUMIF\(B2:B101,"Aportación",C2:C101\)/);
+  assert.match(apo.filas.find(f => f[0]?.t === 'Aportado')[2].f, /SUMIF\(B2:B101,"Aportación",C2:C101\)/);
+  // fechas reales (no texto) y comparación por año y mes: una fecha tecleada cuenta en su mes
+  assert.equal(apo.filas[1][0].d, '2026-03-02'); assert.equal(pos.filas[1][5].d, '2026-03-02');
+  assert.equal(evo.filas[2][0].d, '2027-01-01');
+  assert.match(evo.filas[2][2].f, /YEAR\(Aportaciones!\$A\$2:\$A\$101\)=YEAR\(A3\)\)\*\(MONTH\(Aportaciones!\$A\$2:\$A\$101\)=MONTH\(A3\)\)/);
+  assert.doesNotMatch(evo.filas[2][2].f, /LEFT|TEXT/);
+  assert.deepEqual(apo.validaciones.find(x => x.lista).lista, ['Aportación', 'Retirada']);
   // ejemplo (comprobado también recalculando el .xlsx en Numbers): coste 1.230, valor 1.302,50, ganancia 72,50 (5,89 %)
   const [, , cant, compra, , , actual] = POSICIONES_EJEMPLO[0];
   assert.equal(r2(cant * compra), 1230); assert.equal(r2(cant * actual), 1302.5); assert.equal(r2((cant * actual - cant * compra) / (cant * compra) * 100), 5.89);

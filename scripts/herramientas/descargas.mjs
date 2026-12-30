@@ -89,14 +89,14 @@ export function hojasSeguimiento() {
   const pos = [];
   for (let i = 0; i < N; i++) {
     const r = i + 2, e = POSICIONES_EJEMPLO[i];
-    pos.push([e ? {t: e[0]} : null, e ? {t: e[1]} : null, e ? {v: e[2], s: 2} : null, e ? {v: e[3], s: 2} : null, e ? {t: e[4]} : null, e ? {t: e[5]} : null, e ? {v: e[6], s: 2} : null,
+    pos.push([e ? {t: e[0]} : null, e ? {t: e[1]} : null, e ? {v: e[2], s: 2} : null, e ? {v: e[3], s: 2} : null, e ? {t: e[4]} : null, e ? {d: e[5], s: 4} : {s: 4}, e ? {v: e[6], s: 2} : null,
       {f: `IF(OR(C${r}="",D${r}=""),"",C${r}*D${r})`, s: 2},
       {f: `IF(OR(C${r}="",G${r}=""),"",C${r}*G${r})`, s: 2},
       {f: `IF(OR(H${r}="",I${r}=""),"",I${r}-H${r})`, s: 2},
       {f: `IF(OR(J${r}="",H${r}=0),"",J${r}/H${r}*100)`, s: 2},
       {f: `IF(OR(I${r}="",$I$${tot}=0),"",I${r}/$I$${tot}*100)`, s: 2}]);
   }
-  const posiciones = {nombre: 'Posiciones', anchos: [16, 34, 11, 15, 9, 12, 14, 14, 14, 17, 15, 17], filas: [
+  const posiciones = {nombre: 'Posiciones', anchos: [16, 34, 11, 15, 9, 12, 14, 14, 14, 17, 15, 17], validaciones: [{rango: `F2:F${N + 1}`, fecha: true}], filas: [
     [B('ISIN'), B('Nombre'), B('Cantidad'), B('Precio de compra'), B('Moneda'), B('Fecha'), B('Precio actual'), B('Coste'), B('Valor actual'), B('Ganancia o pérdida'), B('% sobre el coste'), B('Peso en la cartera (%)')],
     ...pos, [],
     [B('Total'), null, null, null, null, null, null, {f: `SUM(H2:H${N + 1})`, s: 3}, {f: `SUM(I2:I${N + 1})`, s: 3}, {f: `SUM(J2:J${N + 1})`, s: 3}, {f: `IF(H${tot}=0,"",J${tot}/H${tot}*100)`, s: 3}, null],
@@ -107,21 +107,25 @@ export function hojasSeguimiento() {
     ['Datos de las filas 2 y 3: ficticios.'],
   ]};
   const NA = 100, apo = [];
-  for (let i = 0; i < NA; i++) { const e = APORTACIONES_EJEMPLO[i]; apo.push(e ? [{t: e[0]}, {t: e[1]}, {v: e[2], s: 2}, {t: e[3]}] : [null, null, null, null]); }
-  const aportaciones = {nombre: 'Aportaciones', anchos: [12, 14, 14, 40], filas: [
-    [B('Fecha (AAAA-MM-DD)'), B('Tipo (Aportación o Retirada)'), B('Importe'), B('Nota')], ...apo, [],
+  for (let i = 0; i < NA; i++) { const e = APORTACIONES_EJEMPLO[i]; apo.push(e ? [{d: e[0], s: 4}, {t: e[1]}, {v: e[2], s: 2}, {t: e[3]}] : [{s: 4}, null, {s: 2}, null]); }
+  const aportaciones = {nombre: 'Aportaciones', anchos: [14, 16, 14, 40], validaciones: [{rango: `A2:A${NA + 1}`, fecha: true}, {rango: `B2:B${NA + 1}`, lista: ['Aportación', 'Retirada']}], filas: [
+    [B('Fecha'), B('Tipo (elige en la lista)'), B('Importe'), B('Nota')], ...apo, [],
     [B('Aportado'), null, {f: `SUMIF(B2:B${NA + 1},"Aportación",C2:C${NA + 1})`, s: 3}],
     [B('Retirado'), null, {f: `SUMIF(B2:B${NA + 1},"Retirada",C2:C${NA + 1})`, s: 3}],
     [B('Neto aportado'), null, {f: `C${NA + 3}-C${NA + 4}`, s: 3}],
     [],
     ['Anota solo el dinero que entra o sale de tus inversiones desde fuera. Un traspaso entre tus propias cuentas no se anota.'],
+    ['Escribe la fecha como 15/01/2027 y elige el tipo en la lista: así cuenta en el mes correcto de «Evolución».'],
   ]};
-  const meses = ['2027-01', '2027-02', '2027-03', '2027-04', '2027-05', '2027-06', '2027-07', '2027-08', '2027-09', '2027-10', '2027-11', '2027-12'];
+  // Meses como FECHA real (día 1, se ve mm/aaaa) y comparación por YEAR/MONTH: vale para fechas tecleadas (que Excel y
+  // Numbers guardan como número), sin depender del idioma de la hoja (no se usa TEXT con «yyyy-mm»).
+  const meses = Array.from({length: 12}, (_, i) => '2027-' + String(i + 1).padStart(2, '0') + '-01');
   const R = `Aportaciones!$A$2:$A$${NA + 1}`, T = `Aportaciones!$B$2:$B$${NA + 1}`, I = `Aportaciones!$C$2:$C$${NA + 1}`;
+  const mes = r => `(YEAR(${R})=YEAR(A${r}))*(MONTH(${R})=MONTH(A${r}))`;
   const evo = meses.map((m, i) => {
     const r = i + 3;
-    return [{t: m}, null,
-      {f: `SUMPRODUCT((LEFT(${R},7)=A${r})*(${T}="Aportación")*${I})-SUMPRODUCT((LEFT(${R},7)=A${r})*(${T}="Retirada")*${I})`, s: 2},
+    return [{d: m, s: 5}, null,
+      {f: `SUMPRODUCT(${mes(r)}*(${T}="Aportación")*${I})-SUMPRODUCT(${mes(r)}*(${T}="Retirada")*${I})`, s: 2},
       {f: `IF(OR(B${r}="",B${r - 1}=""),"",B${r}-B${r - 1}-C${r})`, s: 2}];
   });
   const evolucion = {nombre: 'Evolución', anchos: [22, 22, 26, 28], filas: [
