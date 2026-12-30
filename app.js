@@ -9435,6 +9435,7 @@ const T = {
     rep_v_balanced:              'Concentración baja',
     rep_v_solid:                 'Concentración muy baja',
     rep_v_excellent:             'Concentración muy baja',
+    rep_v_broad:                 'Reparto amplio',   // banda ≥ 60 con una inversión ≥ 25 %: amplitud, no nivel
     // REVIEW · el universo del índice es lo INVERTIDO (sin liquidez): la frase lo dice.
     rep_why_one:                 'Sin contar la liquidez, todo está en una sola inversión.',
     rep_why_eff:                 (n, e) => `Sin contar la liquidez, tus ${n} inversiones pesan como unas ${e} iguales.`,
@@ -13193,6 +13194,7 @@ const T = {
     rep_v_balanced:              'Low concentration',
     rep_v_solid:                 'Very low concentration',
     rep_v_excellent:             'Very low concentration',
+    rep_v_broad:                 'Broad breakdown',
     rep_why_one:                 'Leaving cash aside, everything is in a single investment.',
     rep_why_eff:                 (n, e) => `Leaving cash aside, your ${n} investments weigh like about ${e} equal ones.`,
     teaserHealthSolid:           'Solid health',
@@ -100497,10 +100499,13 @@ function _aurixRepartoChip(h2) {
     // Intelligence (mismo `topInvPct`, mismo umbral, mismo universo). Mapeo de PRESENTACIÓN con el umbral
     // existente: ninguna banda ni peso cambia. Seguro en esta dirección: el peso sobre lo invertido es ≥ que sobre
     // el total.
-    if (k === 'stable' || k === 'balanced' || k === 'solid' || k === 'excellent') {
-      const top = Number(h2 && h2.topInvPct), lim = (typeof _AURIX_FACT_MATERIAL !== 'undefined' && _AURIX_FACT_MATERIAL) ? Number(_AURIX_FACT_MATERIAL.concentrationPct) : NaN;
-      if (!Number.isFinite(top) || !Number.isFinite(lim) || top >= lim) return t('rep_v_watch');
-    }
+    // 5.ª pasada: en las bandas ≥ 60 la Salud de Intelligence dice «repartidas, sin una posición dominante» —ahí
+    // «alta» sobreafirmaría—, así que con esa posición se nombra la AMPLITUD («Reparto amplio»), que no contradice
+    // ni a Salud ni a una etiqueta «Concentración elevada». Sin el dato nunca se afirma «alta».
+    const top = Number(h2 && h2.topInvPct), lim = (typeof _AURIX_FACT_MATERIAL !== 'undefined' && _AURIX_FACT_MATERIAL) ? Number(_AURIX_FACT_MATERIAL.concentrationPct) : NaN;
+    const known = Number.isFinite(top) && Number.isFinite(lim);
+    if (k === 'stable' && known && top >= lim) return t('rep_v_watch');
+    if ((k === 'balanced' || k === 'solid' || k === 'excellent') && (!known || top >= lim)) return t('rep_v_broad');
     return t('rep_v_' + k);
   }
   return label;

@@ -24,7 +24,7 @@ ok('una sola unidad: el nombre accesible del anillo dice «de 100», como el «/
 
 // Panel: la palabra del reparto, del MISMO owner y la MISMA banda que Intelligence.
 const DICT = { es: { intel_h_v_weak: 'Débil', intel_h_v_watch: 'A vigilar', intel_h_v_stable: 'Mejorable', intel_h_v_balanced: 'Equilibrada', intel_h_v_solid: 'Sólida', intel_h_v_excellent: 'Excelente',
-  rep_v_weak: 'Concentración muy alta', rep_v_watch: 'Concentración alta', rep_v_stable: 'Concentración media', rep_v_balanced: 'Concentración baja', rep_v_solid: 'Concentración muy baja', rep_v_excellent: 'Concentración muy baja' } };
+  rep_v_weak: 'Concentración muy alta', rep_v_watch: 'Concentración alta', rep_v_stable: 'Concentración media', rep_v_balanced: 'Concentración baja', rep_v_solid: 'Concentración muy baja', rep_v_excellent: 'Concentración muy baja', rep_v_broad: 'Reparto amplio' } };
 let chip = null;
 try {
   const c = { String, Object, Number, lang: 'es', t: k => DICT.es[k], _AURIX_FACT_MATERIAL: { concentrationPct: 25 } };
@@ -41,9 +41,14 @@ ok('Panel: cada palabra del vocabulario canónico tiene su nivel (sin posición 
 // certificado: nunca «baja» junto a un «X concentra el 38 %» de Intelligence.
 // REVIEW (4.ª pasada) · y con una inversión ≥ 25 % Intelligence dice «Concentración elevada» (etiqueta de Salud,
 // mismo dato y umbral): el Panel dice «alta», también en la banda media.
-ok('REVIEW · con una inversión ≥ 25 % (o sin el dato) ⇒ «Concentración alta», nunca «media» ni «baja»',
-  !!chip && chip({ label: 'Equilibrada', topInvPct: 38 }) === 'Concentración alta' && chip({ label: 'Sólida', topInvPct: 25 }) === 'Concentración alta'
-  && chip({ label: 'Mejorable', topInvPct: 30 }) === 'Concentración alta' && chip({ label: 'Equilibrada' }) === 'Concentración alta');
+// 5.ª pasada · en las bandas ≥ 60 Salud dice «repartidas, sin una posición dominante»: con esa posición se
+// nombra la amplitud («Reparto amplio»); sin el dato, nunca «alta».
+ok('REVIEW · banda media con una inversión ≥ 25 % ⇒ «Concentración alta» (como «Concentración elevada» de Salud)',
+  !!chip && chip({ label: 'Mejorable', topInvPct: 30 }) === 'Concentración alta');
+ok('REVIEW · banda ≥ 60 con una inversión ≥ 25 % ⇒ «Reparto amplio», nunca «baja» ni «alta»',
+  !!chip && chip({ label: 'Equilibrada', topInvPct: 38 }) === 'Reparto amplio' && chip({ label: 'Sólida', topInvPct: 25 }) === 'Reparto amplio');
+ok('REVIEW · sin el dato de la mayor inversión nunca se afirma «alta»',
+  !!chip && chip({ label: 'Mejorable' }) === 'Concentración media' && chip({ label: 'Equilibrada' }) === 'Reparto amplio');
 ok('Panel: un hecho que ya es una frase («Dos inversiones», «Todo en liquidez») va solo, sin prefijo', !!chip && chip({ label: 'Dos inversiones' }) === 'Dos inversiones');
 ok('el chip del Panel usa ese owner (y sigue leyendo `_intccHealthScore`)',
   /\? _aurixRepartoChip\(h2\)/.test(app) && /h2 = \(typeof _intccHealthScore === 'function'\) \? _intccHealthScore\(snap\) : null;/.test(app));
@@ -55,7 +60,7 @@ ok('Marketing (punto 7) · «Concentración muy alta / alta / media / baja / muy
   /rep_v_weak:\s+'Concentración muy alta'/.test(app) && /rep_v_watch:\s+'Concentración alta'/.test(app) && /rep_v_stable:\s+'Concentración media'/.test(app)
   && /rep_v_balanced:\s+'Concentración baja'/.test(app) && /rep_v_solid:\s+'Concentración muy baja'/.test(app)
   && /rep_v_weak:\s+'Very high concentration'/.test(app) && /rep_v_balanced:\s+'Low concentration'/.test(app) && /rep_v_solid:\s+'Very low concentration'/.test(app)
-  && !/rep_v_\w+:\s+'Reparto /.test(app));
+  && !/rep_v_(?!broad)\w+:\s+'Reparto /.test(app));
 
 // Cierre 17M · ninguna forma del Panel juzga («mejorable», «equilibrado», «sólido», «excelente»): todas dicen nivel.
 ok('cierre · el chip explica el dato que lo determina, nombrando su universo (sin liquidez), en título y lector',
