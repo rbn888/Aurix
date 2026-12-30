@@ -61,6 +61,31 @@ async function search(o, q) {
   ok('sin errores de página', !o.errs.length, o.errs.slice(0, 2).join(' | '));
   await o.ctx.close();
 }
+// 4 · Cierre P07 — cambiar la consulta deprisa: la respuesta de la consulta ANTERIOR llega tarde (y su
+// proveedor ignora la cancelación). No puede pintarse encima de la vigente ni volver tras borrar.
+{
+  const o = await env.open({ lang: LANG, watchlist: ['XAU'] });
+  await o.p.waitForTimeout(400); await o.ev(`currentMarketTab='watchlist'; switchTab('market')`); await o.p.waitForTimeout(1500);
+  const short = TX.q.slice(0, 2);
+  // La respuesta tardía trae resultados REALES de otra consulta («btc»): si se pintara, se vería Bitcoin.
+  await o.ev(`(function(){ try { _mktDiscCache.clear(); } catch(_){} var orig = searchAllAssets; window.__late = 0;
+    searchAllAssets = async function(q, signal, f){ if (String(q).trim().toLowerCase() === ${JSON.stringify(short)}) {
+      var r = await orig('btc', undefined, f); await new Promise(function(res){ setTimeout(res, 1800); }); window.__late++; return r; }
+      return orig(q, signal, f); }; })()`);
+  await o.p.fill('#marketSearchInput', short); await o.p.waitForTimeout(700);   // sale la petición de «or»
+  await o.p.fill('#marketSearchInput', TX.q); await o.p.waitForTimeout(3000);   // «oro» resuelve; «or» llega a los 1,8 s
+  // Un repintado cualquiera posterior (un tic de precios, volver a la pestaña) tampoco puede sacarla.
+  await o.ev(`renderCurrentMarketView()`); await o.p.waitForTimeout(300);
+  const late = await o.ev(`window.__late`);
+  const st = await o.ev(`({ stale: /Bitcoin|BTC/.test(document.getElementById('marketList').innerText), heads: ${HEADS}, q: document.getElementById('marketSearchInput').value })`);
+  ok('la respuesta tardía de la consulta anterior llegó de verdad (la prueba tiene sentido)', late >= 1, String(late));
+  ok('y no se pinta encima de la consulta vigente', !st.stale && st.q === TX.q && st.heads[0] === TX.all, JSON.stringify(st));
+  await o.p.fill('#marketSearchInput', ''); await o.p.waitForTimeout(800);
+  const cl = await o.ev(`({ stale: false, heads: ${HEADS}, rows: document.querySelectorAll('#marketList .market-row').length })`);
+  ok('al borrar se restaura Seguimiento, sin resultados ni rótulos de búsqueda', !cl.stale && !cl.heads.length && cl.rows >= 1, JSON.stringify(cl));
+  ok('sin errores de página', !o.errs.length, o.errs.slice(0, 2).join(' | '));
+  await o.ctx.close();
+}
 await env.close();
 console.log(`\n${fail ? '✗ FAIL' : '✓ PASS'}  ${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
