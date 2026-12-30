@@ -35517,3 +35517,7 @@ body.aurix-skeleton #totalValue.skeleton::after { display: none; }   /* una sola
 .dar-section-note { margin: 4px 0 0; font-size: 12px; line-height: 1.45; color: var(--text-dim, #7C8393); }
 .dar-section-note.is-warn { color: var(--aurix-warning, #e9a857); }
 .dar-section--stable-out { margin-top: 8px; }
+
+/* v957 · frame antiguo restaurado: la curva un punto más tenue hasta que llega el dato nuevo (mismo tratamiento
+   que los minigráficos de Mercado). Sin animación: el cambio al dato fresco es el repintado normal. */
+.wsc-stale .wsc-line, .wsc-stale .wsc-area, .wsc-stale path[class*="line"] { opacity: .72; }

@@ -33,16 +33,16 @@ function world(endAgoMs, opts) {
   const c = world(3 * 36e5), e = c._aurixChartLkgRestore('24h');
   ok('2 · un frame de hace 3 h YA NO se descarta: se restaura (antes: esqueleto vacío hasta la red)', !!e && e.points.length === 3);
   ok('2b · …marcado como antiguo, con su antigüedad', e._aurixLkgStale === true && e._aurixLkgEndAgeMs === 3 * 36e5);
-  ok('2c · la cifra dice su antigüedad: «· datos de hace 3 h»', /datos de hace 3 h/.test(c._aurixStaleAgeSuffix(e)), c._aurixStaleAgeSuffix(e));
+  ok('2c · la cifra dice su antigüedad: «· datos de hace 3 h»', /datos de hace 3\u202Fh/.test(c._aurixStaleAgeSuffix(e)), c._aurixStaleAgeSuffix(e));
   ok('2d · línea, cifra y color siguen siendo los del MISMO frame (nada se recalcula)', e.returnPct === 2 && e.color === 'up' && e.points[2].value === 102);
 }
 {
   const c = world(45 * 60000); c._AURIX_24H_ENDPOINT_FRESH_MS = 30 * 60000; const e = c._aurixChartLkgRestore('24h');
-  ok('3 · minutos: «datos de hace 45 min»', /hace 45 min/.test(c._aurixStaleAgeSuffix(e)));
+  ok('3 · minutos: «datos de hace 45 min»', /hace 45\u202Fmin/.test(c._aurixStaleAgeSuffix(e)));
   const d = world(3 * 864e5), f = d._aurixChartLkgRestore('24h');
-  ok('3b · días: «datos de hace 3 días»', /hace 3 días/.test(d._aurixStaleAgeSuffix(f)));
+  ok('3b · días: «datos de hace 3 d»', /hace 3\u202Fd/.test(d._aurixStaleAgeSuffix(f)));
   const g = world(3 * 36e5, { lang: 'en' }), h = g._aurixChartLkgRestore('24h');
-  ok('3c · en inglés: «data from 3 h ago»', /data from 3 h ago/.test(g._aurixStaleAgeSuffix(h)));
+  ok('3c · en inglés: «data from 3 h ago»', /data from 3\u202Fh ago/.test(g._aurixStaleAgeSuffix(h)));
 }
 {
   ok('4 · la caducidad por rango sigue mandando (más viejo que su máximo ⇒ no se restaura)', world(3 * 36e5, { expired: true })._aurixChartLkgRestore('24h') === null);
@@ -50,6 +50,7 @@ function world(endAgoMs, opts) {
 }
 { const i = app.indexOf('async function initPortfolioData('), b = app.slice(i, i + 4000);
   ok('6 · el historial del servidor se pide en paralelo con la fila de la cuenta (no tras el reintento de 2 s)', b.indexOf("_aurixHydrateBackendSnapshots('auth')") > 0 && b.indexOf("_aurixHydrateBackendSnapshots('auth')") < b.indexOf('await loadPortfolioFromBackend')); }
+ok('7 · el frame antiguo se pinta un punto más tenue (escritorio y móvil) hasta el dato nuevo', (app.match(/classList\.toggle\('wsc-stale', !!emg\._aurixLkgStale\)/g) || []).length === 2 && /\.wsc-stale \.wsc-line[^{]*\{ opacity: \.72; \}/.test(fs.readFileSync(path.join(__dirname, '..', 'styles.css'), 'utf8')));
 ok('5 · la cifra visible lleva el aviso (el pintor usa el badge con el sufijo)', /_aurixEmergencyBadgeText\(emg\) \+ \(\(typeof _aurixStaleAgeSuffix === 'function'\) \? _aurixStaleAgeSuffix\(emg\) : ''\) \+ '<\/span>'/.test(app));
 ok('5b · textos en español e inglés', /chartDataAge: a => `datos de hace \$\{a\}`/.test(app) && /chartDataAge: a => `data from \$\{a\} ago`/.test(app));
 console.log(`\n${fail ? '✗ FAIL' : '✓ PASS'}  ${pass} passed, ${fail} failed`);

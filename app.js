@@ -53889,7 +53889,8 @@ function _aurixStaleAgeSuffix(emg) {
   try {
     if (!emg || !emg._aurixLkgStale || !Number.isFinite(emg._aurixLkgEndAgeMs) || typeof t !== 'function') return '';
     const m = Math.max(1, Math.round(emg._aurixLkgEndAgeMs / 60000)), en = (typeof lang !== 'undefined' && lang === 'en');
-    const a = m < 60 ? m + ' min' : (m < 48 * 60 ? Math.round(m / 60) + ' h' : Math.round(m / 1440) + (en ? ' days' : ' días'));
+    // Mismo formato que los minigráficos de Mercado: número, espacio fino (U+202F) y unidad («3 h», «45 min», «2 d»).
+    const a = m < 60 ? m + '\u202Fmin' : (m < 48 * 60 ? Math.round(m / 60) + '\u202Fh' : Math.round(m / 1440) + '\u202Fd');
     return '<span class="wsc-metric-since wsc-metric-age"><span class="wsc-metric-since-sep"> · </span>' + t('chartDataAge')(a) + '</span>';
   } catch (_) { return ''; }
 }
@@ -59289,6 +59290,8 @@ function _wscPaintEmergency(changeEl, hostEl, opts) {
       });
     }
   } catch (_) {}
+  // v957 · frame antiguo restaurado ⇒ la curva un punto más tenue hasta que llega el dato nuevo (igual que Mercado).
+  try { hostEl.classList.toggle('wsc-stale', !!emg._aurixLkgStale); } catch (_) {}
   try { _aurixRecordRender('desktopChart', { chartHash: emg.chartHash, producerHash: emg.chartHash }); } catch (_) {}
   return true;
 }
@@ -59931,6 +59934,7 @@ function renderAurixMobileLiteChart(range, token) {
           _aurixMobChartMeta = { range: r, deltaPct: emg.returnPct, up: tone !== 'down' };
         } catch (_) { _aurixMobChartPts = null; }
         try { _aurixInitMobileChartInspector(); } catch (_) {}
+        try { host.classList.toggle('wsc-stale', !!emg._aurixLkgStale); } catch (_) {}   // v957 · idem escritorio
         try { _aurixRecordRender('mobileChart', { chartHash: emg.chartHash, producerHash: emg.chartHash }); } catch (_) {}
         return;
       } catch (e) { try { console.log('[UI][EMERGENCY_CHART] mobile fell back to legacy:', (e && e.message) || e); } catch (_) {} }
