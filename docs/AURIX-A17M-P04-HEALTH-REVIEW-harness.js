@@ -27,7 +27,7 @@ const DICT = { es: { intel_h_v_weak: 'Débil', intel_h_v_watch: 'A vigilar', int
   rep_v_weak: 'Concentración muy alta', rep_v_watch: 'Concentración alta', rep_v_stable: 'Concentración media', rep_v_balanced: 'Concentración baja', rep_v_solid: 'Concentración muy baja', rep_v_excellent: 'Concentración muy baja', rep_v_broad: 'Reparto amplio' } };
 let chip = null;
 try {
-  const c = { String, Object, Number, lang: 'es', t: k => DICT.es[k], _AURIX_FACT_MATERIAL: { concentrationPct: 25 } };
+  const c = { String, Object, Number, Math, lang: 'es', t: k => DICT.es[k], _AURIX_FACT_MATERIAL: { concentrationPct: 25 } };
   vm.createContext(c);
   vm.runInContext(fnSrc('_aurixRepartoChip') + '\nthis.C = _aurixRepartoChip;', c);
   chip = c.C;
@@ -49,6 +49,14 @@ ok('REVIEW · banda ≥ 60 con una inversión ≥ 25 % ⇒ «Reparto amplio», n
   !!chip && chip({ label: 'Equilibrada', topInvPct: 38 }) === 'Reparto amplio' && chip({ label: 'Sólida', topInvPct: 25 }) === 'Reparto amplio');
 ok('REVIEW · sin el dato de la mayor inversión nunca se afirma «alta»',
   !!chip && chip({ label: 'Mejorable' }) === 'Concentración media' && chip({ label: 'Equilibrada' }) === 'Reparto amplio');
+// 3.ª pasada (Marketing) · mismo criterio de umbral que el hecho «X concentra el N %» (peso redondeado a entero)
+// y `null` no es 0.
+ok('Marketing 3.ª · frontera 24,5–25 sin liquidez: 24,7 ⇒ nunca «baja» (el hecho diría «concentra el 25 %»)',
+  !!chip && chip({ label: 'Equilibrada', topInvPct: 24.7 }) === 'Reparto amplio' && chip({ label: 'Equilibrada', topInvPct: 24.5 }) === 'Reparto amplio'
+  && chip({ label: 'Mejorable', topInvPct: 24.6 }) === 'Concentración alta' && chip({ label: 'Equilibrada', topInvPct: 24.4 }) === 'Concentración baja'
+  && chip({ label: 'Mejorable', topInvPct: 24.4 }) === 'Concentración media');
+ok('Marketing 3.ª · topInvPct null ⇒ sin el dato: «Reparto amplio» (banda alta) / «Concentración media» (media), nunca «baja»',
+  !!chip && chip({ label: 'Equilibrada', topInvPct: null }) === 'Reparto amplio' && chip({ label: 'Sólida', topInvPct: null }) === 'Reparto amplio' && chip({ label: 'Mejorable', topInvPct: null }) === 'Concentración media');
 ok('Panel: un hecho que ya es una frase («Dos inversiones», «Todo en liquidez») va solo, sin prefijo', !!chip && chip({ label: 'Dos inversiones' }) === 'Dos inversiones');
 ok('el chip del Panel usa ese owner (y sigue leyendo `_intccHealthScore`)',
   /\? _aurixRepartoChip\(h2\)/.test(app) && /h2 = \(typeof _intccHealthScore === 'function'\) \? _intccHealthScore\(snap\) : null;/.test(app));

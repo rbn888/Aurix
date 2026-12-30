@@ -101160,7 +101160,13 @@ function _aurixRepartoChip(h2) {
     // 5.ª pasada: en las bandas ≥ 60 la Salud de Intelligence dice «repartidas, sin una posición dominante» —ahí
     // «alta» sobreafirmaría—, así que con esa posición se nombra la AMPLITUD («Reparto amplio»), que no contradice
     // ni a Salud ni a una etiqueta «Concentración elevada». Sin el dato nunca se afirma «alta».
-    const top = Number(h2 && h2.topInvPct), lim = (typeof _AURIX_FACT_MATERIAL !== 'undefined' && _AURIX_FACT_MATERIAL) ? Number(_AURIX_FACT_MATERIAL.concentrationPct) : NaN;
+    // 3.ª pasada (Marketing) · UN criterio con el hecho «X concentra el N %»: ése dispara con el peso REDONDEADO
+    // a entero (`snap.topInvestedAsset.pctTotal`, sobre el total) ≥ 25, así que aquí también se redondea (24,7 ⇒
+    // 25 ⇒ no «baja»). El peso sobre lo invertido es ≥ que sobre el total: si el hecho dispara, esto también.
+    // Y `null` no es 0: sin el dato, nunca «baja» ni «alta».
+    const raw = h2 ? h2.topInvPct : null;
+    const top = (raw === null || raw === undefined || raw === '') ? NaN : Math.round(Number(raw));
+    const lim = (typeof _AURIX_FACT_MATERIAL !== 'undefined' && _AURIX_FACT_MATERIAL) ? Number(_AURIX_FACT_MATERIAL.concentrationPct) : NaN;
     const known = Number.isFinite(top) && Number.isFinite(lim);
     if (k === 'stable' && known && top >= lim) return t('rep_v_watch');
     if ((k === 'balanced' || k === 'solid' || k === 'excellent') && (!known || top >= lim)) return t('rep_v_broad');
