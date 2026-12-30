@@ -89,3 +89,21 @@ test('finiquito en México (LFT arts. 76, 79, 80 y 87)', () => {
   // vacaciones vencidas se suman enteras
   assert.equal(r2(v(p.calcular(500, 0, 3, 0, 6, 0, 15, 25), 'Vacaciones')), 3000);
 });
+
+// A24 · plantilla de seguimiento de inversiones: el CSV se importa en Aurix con la misma cabecera que el ejemplo oficial.
+import { readFileSync } from 'node:fs';
+import { hojasSeguimiento, POSICIONES_EJEMPLO } from './descargas.mjs';
+test('plantilla de seguimiento: cabecera del importador, fórmulas y ejemplo', () => {
+  const dir = new URL('../../landing/herramientas/descargas/', import.meta.url);
+  const cab = f => readFileSync(new URL(f, dir), 'utf8').replace(/^﻿/, '').split(/\r?\n/)[0];
+  assert.equal(cab('seguimiento-inversiones-excel.csv'), cab('ejemplo-importacion-aurix.csv'));   // ISIN;Nombre;Cantidad;Precio de compra;Moneda;Fecha
+  const [pos, apo, evo] = hojasSeguimiento();
+  assert.deepEqual(pos.filas[0].slice(0, 6).map(c => c.t), cab('ejemplo-importacion-aurix.csv').split(';'));
+  assert.equal(pos.filas[1][7].f, 'IF(OR(C2="",D2=""),"",C2*D2)');            // coste
+  assert.equal(pos.filas[1][9].f, 'IF(OR(H2="",I2=""),"",I2-H2)');            // ganancia
+  assert.match(evo.filas[2][3].f, /B3-B2-C3/);                                  // cambio sin contar aportaciones
+  assert.match(apo.filas.at(-5)[2].f, /SUMIF\(B2:B101,"Aportación",C2:C101\)/);
+  // ejemplo (comprobado también recalculando el .xlsx en Numbers): coste 1.230, valor 1.302,50, ganancia 72,50 (5,89 %)
+  const [, , cant, compra, , , actual] = POSICIONES_EJEMPLO[0];
+  assert.equal(r2(cant * compra), 1230); assert.equal(r2(cant * actual), 1302.5); assert.equal(r2((cant * actual - cant * compra) / (cant * compra) * 100), 5.89);
+});

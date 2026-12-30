@@ -74,7 +74,7 @@ function guardar(ruta, contenido) {
 const FAMILIAS = {
   a: new Set('meses-de-autonomia gastos-irregulares-anuales calendario-vencimientos interes-compuesto ahorro-mensual-para-una-meta fondo-de-emergencia tasa-de-ahorro capital-jubilacion aportacion-mensual-fondo-indexado regla-del-72 regla-del-4 interes-simple-vs-compuesto dinero-parado-inflacion proyeccion-ahorro-afore pension-jubilacion-2026 control-gastos-mensuales ingresos-y-gastos-personales presupuesto-50-30-20 ahorrar-en-soles-o-dolares'.split(' ')),
   b: new Set('rebalanceo-varias-posiciones concentracion-cartera que-movio-tu-cartera comision-compras-periodicas solapamiento-fondos exposicion-indirecta peso-inversion-cartera sumar-mismo-etf-dos-brokeres rebalanceo-dos-activos patrimonio-neto patrimonio-neto-personal msci-world-sp500 fondo-indexado-o-etf comparar-comisiones-brokers coste-comision-fondo aurix-excel-kubera-getquin comisiones-brokers-apps-inversion-latinoamerica registro-dividendos'.split(' ')),
-  c: new Set('efecto-divisa-inversion recuperar-una-caida diario-decisiones-inversion cierre-mensual-cartera rentabilidad-real rentabilidad-anualizada precio-medio-compra dividendo-bruto-neto dividendos-estados-unidos-w8ben ganancia-venta-acciones-fondos isr-dividendos-y-acciones-en-bolsa retencion-dividendos-persona-natural ganancia-acciones-articulo-107-2026-2027 rendimiento-cedears-pesos-dolares intereses-netos-deposito rentabilidad-letras-tesoro letra-deposito-cuenta-remunerada tin-tae-cuenta-remunerada rendimiento-cetes cetes-pagare-cuenta-rendimiento rendimiento-cdt cdt-o-cuenta-de-ahorros plazo-fijo-tradicional-o-uva deposito-a-plazo-uf-o-pesos deposito-o-fondo-mutuo interes-deposito-a-plazo garantia-depositos-plazo-fijo impuesto-intereses-depositos-renta-segunda retencion-isr-intereses-capital retencion-rendimientos-uvt-2026'.split(' '))
+  c: new Set('seguimiento-inversiones-excel efecto-divisa-inversion recuperar-una-caida diario-decisiones-inversion cierre-mensual-cartera rentabilidad-real rentabilidad-anualizada precio-medio-compra dividendo-bruto-neto dividendos-estados-unidos-w8ben ganancia-venta-acciones-fondos isr-dividendos-y-acciones-en-bolsa retencion-dividendos-persona-natural ganancia-acciones-articulo-107-2026-2027 rendimiento-cedears-pesos-dolares intereses-netos-deposito rentabilidad-letras-tesoro letra-deposito-cuenta-remunerada tin-tae-cuenta-remunerada rendimiento-cetes cetes-pagare-cuenta-rendimiento rendimiento-cdt cdt-o-cuenta-de-ahorros plazo-fijo-tradicional-o-uva deposito-a-plazo-uf-o-pesos deposito-o-fondo-mutuo interes-deposito-a-plazo garantia-depositos-plazo-fijo impuesto-intereses-depositos-renta-segunda retencion-isr-intereses-capital retencion-rendimientos-uvt-2026'.split(' '))
 };
 const PRESTAMOS = /hipotec|prestamo|credito|coche|renting|revolving|bola-de-nieve|alquil|vivienda|tae-prestamo|tcea|cat-credito|cae-credito|cuotas-sin|ratio-endeudamiento|plan-pagar-deudas|limites-tae|tir-vs-tin|diferencia-tin|convertir-(tin|tna|tea)|tasa-mensual|itp-|refinanciacion|precalificacion|que-es-ter/;
 const familiaDe = slug => ['a','b','c'].find(f => FAMILIAS[f].has(slug)) || (PRESTAMOS.test(slug) ? 'd' : 'e');
@@ -448,7 +448,9 @@ const hermanas = [
  // A23 · herramientas nuevas: liquidación ↔ prima y cesantías; honorarios ↔ sueldo líquido.
  ['T16','T8'], ['T17','T4'],
  // A24 · finiquito ↔ aguinaldo proporcional (México).
- ['T18','T6']
+ ['T18','T6'],
+ // A24 · plantilla de seguimiento ↔ registro de dividendos y patrimonio neto personal.
+ ['T-9','T-5','T-4']
 ];
 // AUR-032 · enlace contextual desde las páginas de comisiones de brókeres hacia «reunir dos brókeres».
 const CONTEXTO = {
@@ -525,7 +527,7 @@ function tabla(t) {
 }
 const inicio = [['Aurix','/'],['Herramientas',hub]];
 function descargar(p) {
-  return '<section class="panel"><h2>Descarga la plantilla</h2><p>El archivo de Excel contiene las fórmulas y se puede importar a Google Sheets. El CSV sirve para registrar datos.</p><div class="actions">'+[[p.descarga,'Descargar Excel'],[p.csv,'Descargar CSV']].map(([f,t],i)=>{
+  return '<section class="panel"><h2>Descarga la plantilla</h2><p>'+esc(p.textoDescarga||'El archivo de Excel contiene las fórmulas y se puede importar a Google Sheets. El CSV sirve para registrar datos.')+'</p><div class="actions">'+[[p.descarga,'Descargar Excel'],[p.csv,'Descargar CSV']].map(([f,t],i)=>{
     if (!/^[a-z0-9-]+\.(xlsx|csv)$/.test(f) || !existsSync(join(landing,hub,'descargas',f))) throw Error('Falta descarga: '+f);
     return '<a '+(i===0?'class="action" ':'')+'download href="'+hub+'descargas/'+f+'">'+t+'</a>';
   }).join('')+'</div></section>';

@@ -75,3 +75,69 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const q = v => '"' + String(v).replace(/"/g, '""') + '"';
   writeFileSync(destino + 'diario-decisiones-inversion.csv', '﻿' + [cab.filter(c => c !== 'Días hasta revisar').map(q).join(','), [...ej, '', ''].map(q).join(',')].join('\r\n') + '\r\n');
 }
+
+// ── A24 · Seguimiento de inversiones (posiciones, aportaciones y evolución). Las columnas A–F de «Posiciones» y el CSV
+// tienen EXACTAMENTE la cabecera que lee el importador de Aurix (como ejemplo-importacion-aurix.csv): ISIN, Nombre,
+// Cantidad, Precio de compra, Moneda, Fecha. Datos de ejemplo ficticios (los mismos ETF del ejemplo de importación).
+export const POSICIONES_EJEMPLO = [
+  ['IE00B4L5Y983', 'iShares Core MSCI World UCITS ETF', 12.5, 98.40, 'EUR', '2026-03-02', 104.20],
+  ['IE00B5BMR087', 'iShares Core S&P 500 UCITS ETF', 3, 540.10, 'EUR', '2026-06-15', 562.30],
+];
+export const APORTACIONES_EJEMPLO = [['2026-03-02', 'Aportación', 1230, 'Compra del ETF MSCI World'], ['2026-06-15', 'Aportación', 1620.30, 'Compra del ETF S&P 500']];
+export function hojasSeguimiento() {
+  const N = 50, tot = N + 3;   // filas 2–51 para posiciones, total en la 53
+  const pos = [];
+  for (let i = 0; i < N; i++) {
+    const r = i + 2, e = POSICIONES_EJEMPLO[i];
+    pos.push([e ? {t: e[0]} : null, e ? {t: e[1]} : null, e ? {v: e[2], s: 2} : null, e ? {v: e[3], s: 2} : null, e ? {t: e[4]} : null, e ? {t: e[5]} : null, e ? {v: e[6], s: 2} : null,
+      {f: `IF(OR(C${r}="",D${r}=""),"",C${r}*D${r})`, s: 2},
+      {f: `IF(OR(C${r}="",G${r}=""),"",C${r}*G${r})`, s: 2},
+      {f: `IF(OR(H${r}="",I${r}=""),"",I${r}-H${r})`, s: 2},
+      {f: `IF(OR(J${r}="",H${r}=0),"",J${r}/H${r}*100)`, s: 2},
+      {f: `IF(OR(I${r}="",$I$${tot}=0),"",I${r}/$I$${tot}*100)`, s: 2}]);
+  }
+  const posiciones = {nombre: 'Posiciones', anchos: [16, 34, 11, 15, 9, 12, 14, 14, 14, 17, 15, 17], filas: [
+    [B('ISIN'), B('Nombre'), B('Cantidad'), B('Precio de compra'), B('Moneda'), B('Fecha'), B('Precio actual'), B('Coste'), B('Valor actual'), B('Ganancia o pérdida'), B('% sobre el coste'), B('Peso en la cartera (%)')],
+    ...pos, [],
+    [B('Total'), null, null, null, null, null, null, {f: `SUM(H2:H${N + 1})`, s: 3}, {f: `SUM(I2:I${N + 1})`, s: 3}, {f: `SUM(J2:J${N + 1})`, s: 3}, {f: `IF(H${tot}=0,"",J${tot}/H${tot}*100)`, s: 3}, null],
+    [],
+    ['Escribe todas las posiciones en la misma moneda, o conviértelas antes: los totales suman importes y no convierten divisas.'],
+    ['Precio actual: el último precio o valor liquidativo que consultes. La hoja no se actualiza sola.'],
+    ['Para pasar tus posiciones a Aurix: guarda esta hoja como CSV y súbela en la app (Añadir → Añadir activo → «¿Tienes muchos? Impórtalos desde Excel o CSV»). Aurix lee las columnas ISIN, Nombre, Cantidad, Precio de compra, Moneda y Fecha.'],
+    ['Datos de las filas 2 y 3: ficticios.'],
+  ]};
+  const NA = 100, apo = [];
+  for (let i = 0; i < NA; i++) { const e = APORTACIONES_EJEMPLO[i]; apo.push(e ? [{t: e[0]}, {t: e[1]}, {v: e[2], s: 2}, {t: e[3]}] : [null, null, null, null]); }
+  const aportaciones = {nombre: 'Aportaciones', anchos: [12, 14, 14, 40], filas: [
+    [B('Fecha (AAAA-MM-DD)'), B('Tipo (Aportación o Retirada)'), B('Importe'), B('Nota')], ...apo, [],
+    [B('Aportado'), null, {f: `SUMIF(B2:B${NA + 1},"Aportación",C2:C${NA + 1})`, s: 3}],
+    [B('Retirado'), null, {f: `SUMIF(B2:B${NA + 1},"Retirada",C2:C${NA + 1})`, s: 3}],
+    [B('Neto aportado'), null, {f: `C${NA + 3}-C${NA + 4}`, s: 3}],
+    [],
+    ['Anota solo el dinero que entra o sale de tus inversiones desde fuera. Un traspaso entre tus propias cuentas no se anota.'],
+  ]};
+  const meses = ['2027-01', '2027-02', '2027-03', '2027-04', '2027-05', '2027-06', '2027-07', '2027-08', '2027-09', '2027-10', '2027-11', '2027-12'];
+  const R = `Aportaciones!$A$2:$A$${NA + 1}`, T = `Aportaciones!$B$2:$B$${NA + 1}`, I = `Aportaciones!$C$2:$C$${NA + 1}`;
+  const evo = meses.map((m, i) => {
+    const r = i + 3;
+    return [{t: m}, null,
+      {f: `SUMPRODUCT((LEFT(${R},7)=A${r})*(${T}="Aportación")*${I})-SUMPRODUCT((LEFT(${R},7)=A${r})*(${T}="Retirada")*${I})`, s: 2},
+      {f: `IF(OR(B${r}="",B${r - 1}=""),"",B${r}-B${r - 1}-C${r})`, s: 2}];
+  });
+  const evolucion = {nombre: 'Evolución', anchos: [22, 22, 26, 28], filas: [
+    [B('Mes'), B('Valor de la cartera al final del mes'), B('Aportaciones netas del mes'), B('Cambio sin contar aportaciones')],
+    [{t: 'Valor inicial (31-12-2026)'}, null, null, null],
+    ...evo, [],
+    [B('Año'), null, {f: 'SUM(C3:C14)', s: 3}, {f: 'SUM(D3:D14)', s: 3}],
+    [],
+    ['Escribe el valor de la cartera al acabar cada mes (el de «Valor actual» de Posiciones, ese día). Las aportaciones netas salen de la hoja Aportaciones por el mes de su fecha.'],
+    ['Cambio sin contar aportaciones = valor del mes − valor del mes anterior − aportaciones netas del mes. Es una variación en dinero, no una rentabilidad porcentual.'],
+  ]};
+  return [posiciones, aportaciones, evolucion];
+}
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  writeFileSync(destino + 'seguimiento-inversiones-excel.xlsx', libro(hojasSeguimiento()));
+  const n = v => typeof v === 'number' ? String(v).replace('.', ',') : v;
+  writeFileSync(destino + 'seguimiento-inversiones-excel.csv', '﻿' + ['ISIN;Nombre;Cantidad;Precio de compra;Moneda;Fecha', ...POSICIONES_EJEMPLO.map(e => e.slice(0, 6).map(n).join(';'))].join('\r\n') + '\r\n');
+  console.log('Seguimiento de inversiones escrito.');
+}
