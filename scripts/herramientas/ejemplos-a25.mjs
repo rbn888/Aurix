@@ -14,11 +14,11 @@ const valorDe = (filas, etiqueta) => {
 export const EJEMPLOS = {
   'cae-credito-consumo': {
     titulo: 'Tres cotizaciones comparadas con esta calculadora',
-    nota: 'Las tres son para recibir alrededor de 2.000.000 CLP. Cambia solo lo que indica cada cotización.',
+    nota: 'Las tres parten de la cotización A. B cambia solo los gastos iniciales; C cambia el plazo y, con él, la cuota.',
     casos: [['A · recibes 2.000.000 y pagas 24 cuotas de 100.000', [2000000, 100000, 24]],
-      ['B · recibes 1.950.000 (50.000 de gastos iniciales) y pagas 24 cuotas de 98.000', [1950000, 98000, 24]],
-      ['C · recibes 2.000.000 y pagas 36 cuotas de 72.000', [2000000, 72000, 36]]],
-    columnas: [['Cotización'], ['CAE estimada', r => valorDe(r, 'CAE estimada'), '%'], ['Total de las cuotas', r => valorDe(r, 'Costo total del crédito en cuotas'), 'dinero'],
+      ['B · recibes 1.950.000 (50.000 de gastos iniciales) y pagas las mismas 24 cuotas de 100.000', [1950000, 100000, 24]],
+      ['C · recibes 2.000.000 y lo devuelves en 36 cuotas de 72.000', [2000000, 72000, 36]]],
+    columnas: [['Cotización'], ['CAE estimada', r => valorDe(r, 'CAE estimada'), 'pct2'], ['Total de las cuotas', r => valorDe(r, 'Costo total del crédito en cuotas'), 'dinero'],
       ['Costo sobre lo recibido', r => valorDe(r, 'Costo sobre el monto líquido'), 'dinero']],
     articulo: [
       ['¿Buscas el CAE de estudios?', 'En Chile, «CAE» también es el Crédito con Aval del Estado, que financia estudios de educación superior. Esta calculadora no lo simula: estima la carga anual equivalente de un crédito de consumo a partir de lo que recibes y de lo que pagas.'],
@@ -26,22 +26,22 @@ export const EJEMPLOS = {
   },
   'tcea-prestamo-cuotas-fijas': {
     titulo: 'Tres cronogramas comparados con esta calculadora',
-    nota: 'Los tres son para recibir alrededor de S/ 5.000. Cambia solo lo que indica cada cronograma.',
-    casos: [['A · recibes S/ 5.000 y pagas 12 cuotas de S/ 460', [5000, 460, 12]],
-      ['B · recibes S/ 4.900 (S/ 100 de comisión inicial) y pagas 12 cuotas de S/ 450', [4900, 450, 12]],
-      ['C · recibes S/ 5.000 y pagas 24 cuotas de S/ 255', [5000, 255, 24]]],
-    columnas: [['Cronograma'], ['Costo efectivo anual estimado', r => valorDe(r, 'Costo efectivo anual estimado'), '%'], ['Total de las cuotas', r => valorDe(r, 'Total de las cuotas'), 'dinero'],
+    nota: 'Los tres parten del cronograma A. B cambia solo la comisión inicial; C cambia el plazo y, con él, la cuota.',
+    casos: [['A · recibes PEN 5,000 y pagas 12 cuotas de PEN 460', [5000, 460, 12]],
+      ['B · recibes PEN 4,900 (PEN 100 de comisión inicial) y pagas las mismas 12 cuotas de PEN 460', [4900, 460, 12]],
+      ['C · recibes PEN 5,000 y lo devuelves en 24 cuotas de PEN 255', [5000, 255, 24]]],
+    columnas: [['Cronograma'], ['Costo efectivo anual estimado', r => valorDe(r, 'Costo efectivo anual estimado'), 'pct2'], ['Total de las cuotas', r => valorDe(r, 'Total de las cuotas'), 'dinero'],
       ['Costo sobre lo recibido', r => valorDe(r, 'Diferencia frente al monto recibido'), 'dinero']],
     articulo: [
       ['Qué datos necesitas', 'Del cronograma y de la hoja resumen: el monto que recibes después de los gastos iniciales, la cuota total con seguros y gastos, y el número de cuotas. Si tu entidad informa otra TCEA, puede deberse a cuotas con días distintos entre fechas o a un seguro que cambia cada mes: esta estimación supone cuotas iguales cada mes.']]
   },
   'cat-credito-cuotas-fijas': {
     titulo: 'Tres ofertas comparadas con esta calculadora',
-    nota: 'Las tres son para recibir alrededor de 10,000 MXN. Cambia solo lo que indica cada oferta.',
+    nota: 'Las tres parten de la oferta A, en MXN. B cambia solo la comisión por apertura; C cambia el plazo y, con él, el pago.',
     casos: [['A · recibes 10,000 y pagas 12 mensualidades de 980', [10000, 980, 12]],
-      ['B · recibes 9,700 (300 de comisión por apertura) y pagas 12 mensualidades de 960', [9700, 960, 12]],
-      ['C · recibes 10,000 y pagas 18 mensualidades de 690', [10000, 690, 18]]],
-    columnas: [['Oferta'], ['CAT estimado sin IVA', r => valorDe(r, 'Costo efectivo anual estimado'), '%'], ['Total de los pagos', r => valorDe(r, 'Total de las cuotas'), 'dinero'],
+      ['B · recibes 9,700 (300 de comisión por apertura) y pagas las mismas 12 mensualidades de 980', [9700, 980, 12]],
+      ['C · recibes 10,000 y lo devuelves en 18 mensualidades de 690', [10000, 690, 18]]],
+    columnas: [['Oferta'], ['CAT estimado sin IVA', r => valorDe(r, 'Costo efectivo anual estimado'), 'pct2'], ['Total de los pagos', r => valorDe(r, 'Total de las cuotas'), 'dinero'],
       ['Costo sobre lo recibido', r => valorDe(r, 'Diferencia frente al monto recibido'), 'dinero']],
     articulo: [
       ['Qué datos necesitas', 'El monto que recibes después de la comisión por apertura, el pago mensual completo sin IVA y el número de pagos. El resultado es una estimación para comparar: el CAT oficial de cada oferta lo informa la institución, y puede ser otro si hay fechas irregulares o cargos extraordinarios.']]
@@ -50,9 +50,9 @@ export const EJEMPLOS = {
     titulo: 'Tres tasas convertidas con esta calculadora',
     nota: 'La segunda columna es la TEM equivalente. La tercera muestra el error de dividir la TEA entre 12.',
     casos: [['TEA del 12 %', [12]], ['TEA del 20 %', [20]], ['TEA del 40 %', [40]]],
-    columnas: [['Tasa'], ['TEM equivalente', r => valorDe(r, 'Tasa efectiva mensual'), '%'], ['TEA dividida entre 12 (no es la TEM)', (r, [tea]) => tea / 12, '%']],
+    columnas: [['Tasa'], ['TEM equivalente', r => valorDe(r, 'Tasa efectiva mensual'), 'pct2'], ['TEA dividida entre 12 (no es la TEM)', (r, [tea]) => tea / 12, 'pct2']],
     articulo: [
-      ['No dividas la TEA entre 12', 'Dividir la TEA entre 12 da una tasa mensual mayor que la equivalente, porque no tiene en cuenta que cada mes genera intereses sobre los intereses del mes anterior. Para comprobar una TEM, capitalízala doce veces: (1 + 0,9489 %)^12 − 1 = 12 %.']]
+      ['No dividas la TEA entre 12', 'Dividir la TEA entre 12 da una tasa mensual mayor que la equivalente, porque no tiene en cuenta que cada mes genera intereses sobre los intereses del mes anterior. Para comprobar una TEM, capitalízala doce veces: (1 + 0.9489 %)^12 − 1 = 12 %.']]
   },
   'prima-de-servicios-y-cesantias': {
     titulo: 'Tres casos calculados con esta calculadora',

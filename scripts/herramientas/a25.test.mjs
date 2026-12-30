@@ -30,17 +30,14 @@ test('coche: el texto coincide con la tabla (250 € frente a 100 €; 14.440 �
   assert.ok(h.includes('de unos 14.440 € a unos 8.176 €'));
 });
 
-test('usura: enero 2027 = 1,5 × 18,93 y el margen nunca sale mayor que el real', () => {
+test('usura: enero 2027 = 1,5 × 18,93 redondeado como el máximo publicado de diciembre, y márgenes coherentes', () => {
   const h = leer('co/fiscalidad/tasa-usura-consumo-diciembre-2026');
   const f = eval(h.match(/activar\((ea => \[[\s\S]*?\]\])/)[1]);
-  assert.equal(f(0)[0][1], 28.395);
-  for (let ea = 0; ea <= 40; ea = Math.round((ea + 0.005) * 1000) / 1000) {
-    const m = f(ea)[1][1];
-    assert.ok(m <= 28.395 - ea + 1e-9, 'margen mayor que el real con ' + ea);
-    assert.ok(28.395 - ea - m < 0.01 + 1e-9, 'margen demasiado bajo con ' + ea);
-    if (ea > 28.395 + 1e-9) assert.ok(m < 0, 'no avisa de que supera el máximo con ' + ea);
-  }
-  assert.ok(h.includes('Resolución 2148 de 2026'));
+  assert.equal(Math.round(1.5 * 18.93 * 100) / 100, 28.40); assert.equal(Math.round(1.5 * 19.51 * 100) / 100, 29.27);   // misma regla los dos meses
+  assert.equal(f(0)[0][1], 28.40); assert.equal(f(0)[2][1], 29.27);
+  assert.equal(f(28.40)[1][1], 0); assert.equal(f(28.41)[1][1], -0.01); assert.equal(f(29.27)[3][1], 0); assert.equal(f(25)[1][1], 3.4);
+  for (let c = 0; c <= 4000; c++) { const ea = c / 100; assert.equal(f(ea)[1][1] < 0, ea > 28.40); assert.equal(f(ea)[3][1] < 0, ea > 29.27); }
+  assert.ok(h.includes('Resolución 2148 de 2026') && h.includes('1,5 × 18,93 = 28,395'));
 });
 
 test('los pilotos A13 no cambian', () => {

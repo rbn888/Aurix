@@ -34,9 +34,9 @@ def tir(neto, pago, n):   # tasa mensual que iguala el valor actual de las cuota
         lo, hi = (r, hi) if va > neto else (lo, r)
     return (lo + hi) / 2
 
-for ruta, casos, anual in [('cl/calculadoras/cae-credito-consumo', [(2000000, 100000, 24), (1950000, 98000, 24), (2000000, 72000, 36)], lambda r: 12 * r),
-                           ('pe/calculadoras/tcea-prestamo-cuotas-fijas', [(5000, 460, 12), (4900, 450, 12), (5000, 255, 24)], lambda r: (1 + r) ** 12 - 1),
-                           ('mx/calculadoras/cat-credito-cuotas-fijas', [(10000, 980, 12), (9700, 960, 12), (10000, 690, 18)], lambda r: (1 + r) ** 12 - 1)]:
+for ruta, casos, anual in [('cl/calculadoras/cae-credito-consumo', [(2000000, 100000, 24), (1950000, 100000, 24), (2000000, 72000, 36)], lambda r: 12 * r),
+                           ('pe/calculadoras/tcea-prestamo-cuotas-fijas', [(5000, 460, 12), (4900, 460, 12), (5000, 255, 24)], lambda r: (1 + r) ** 12 - 1),
+                           ('mx/calculadoras/cat-credito-cuotas-fijas', [(10000, 980, 12), (9700, 980, 12), (10000, 690, 18)], lambda r: (1 + r) ** 12 - 1)]:
     dec = 0 if ruta.startswith('cl') else 2
     for fila, (neto, pago, n) in zip(tabla(ruta), casos):
         neto, pago = D(neto), D(pago)
@@ -59,13 +59,15 @@ for fila, (sueldo, otros, entrada) in zip(tabla('es/calculadoras/coche-segun-sue
     fin = disp * (1 - (1 + i) ** -48) / i
     cmp('cuota disponible', fila[1], disp, 2); cmp('precio máximo', fila[2], entrada + fin, 2)
 
-# Usura de enero de 2027: 1,5 × 18,93 (Res. SFC 2148 de 2026, art. 1)
+# Usura de enero de 2027: 1,5 × 18,93 (Res. SFC 2148 de 2026, art. 1) redondeado a 2 decimales, la misma regla que da el
+# máximo publicado de diciembre (1,5 × 19,51 = 29,265 → 29,27)
+q = lambda x: x.quantize(D('0.01'), rounding=ROUND_HALF_UP)
+assert q(D('1.5') * D('19.51')) == D('29.27') and q(D('1.5') * D('18.93')) == D('28.40')
 h = re.sub(r'\s', ' ', html.unescape(open(f'{L}/co/fiscalidad/tasa-usura-consumo-diciembre-2026/index.html', encoding='utf-8').read()))
-assert D('1.5') * D('18.93') == D('28.395') and '28,395 % EA' in h and '18,93 % EA' in h; ok += 1
+assert '18,93 % EA' in h and '28,40 % EA' in h; ok += 1
 dd = dict(re.findall(r'<dt>([^<]+)</dt><dd>([^<]+)</dd>', h))
-from decimal import ROUND_FLOOR
-m = num(dd['Margen hasta el máximo de enero (negativo si lo supera)'])
-assert m == (D('28.395') - 25).quantize(D('0.01'), rounding=ROUND_FLOOR), m; ok += 1   # a la baja: nunca más margen del que hay
-cmp('mensual enero', dd['Equivalente mensual vencido del máximo de enero'], 100 * ((1 + D('0.28395')) ** (D(1) / 12) - 1), 2)
+cmp('margen enero (25 %)', dd['Margen hasta el máximo de enero (negativo si lo supera)'], D('28.40') - 25, 2)
+cmp('margen diciembre (25 %)', dd['Margen hasta el máximo de diciembre'], D('29.27') - 25, 2)
+cmp('mensual enero', dd['Equivalente mensual vencido del máximo de enero'], 100 * ((1 + D('0.284')) ** (D(1) / 12) - 1), 2)
 print(f'verificación independiente A25: {ok}/{ok + fallos} cifras iguales')
 sys.exit(1 if fallos else 0)
