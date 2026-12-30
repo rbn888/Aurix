@@ -5554,6 +5554,7 @@ const T = {
     fxHeroApprox:    ' · valor aproximado',   // estado breve y neutro (≥768 px); el detalle está en Ajustes
     fxBadgeApprox:   'Variación aproximada mientras se actualiza el tipo de cambio.',
     chartReturnSince: d => `desde ${d}`,
+    chartDataAge: a => `datos de hace ${a}`,
     chartRet24Label: 'Rentabilidad 24 h',
     chartDataSince: d => `Datos desde el ${d}`,
     rangeNoMoreHistory: 'Disponible cuando haya más historia',
@@ -9816,6 +9817,7 @@ const T = {
     fxHeroApprox:    ' · approximate value',
     fxBadgeApprox:   'Approximate change while the exchange rate updates.',
     chartReturnSince: d => `since ${d}`,
+    chartDataAge: a => `data from ${a} ago`,
     chartRet24Label: '24 h return',
     chartDataSince: d => `Data since ${d}`,
     rangeNoMoreHistory: 'Available once there is more history',
@@ -39110,7 +39112,12 @@ function _aurixChartLkgRestore(range) {
     // estado de carga hasta el frame definitivo (sin esperas nuevas: es el camino sin LKG de siempre).
     const _fresh = (typeof _AURIX_24H_ENDPOINT_FRESH_MS === 'number') ? _AURIX_24H_ENDPOINT_FRESH_MS : 90 * 60000;
     const _endTs = emg.points[emg.points.length - 1].ts;
-    if (!(Date.now() - _endTs <= _fresh)) return null;
+    // v957 · LA ÚLTIMA SERIE VÁLIDA SE ENSEÑA, CON SU ANTIGÜEDAD. Antes, un frame cuyo último punto tenía más de
+    // 90 min no se restauraba: quien volvía a la app al cabo de unas horas veía el esqueleto vacío hasta la red. Ahora
+    // se pinta el MISMO frame (su línea, su cifra y su color, coherentes entre sí) declarado como antiguo
+    // («· datos de hace 3 h») y la lectura fresca lo sustituye entero al llegar. Sigue vigente la caducidad por rango
+    // (`_WSC_LASTGOOD_MAX_AGE`) y el sello de cuenta y divisa; nunca se presenta como el dato de ahora.
+    if (!(Date.now() - _endTs <= _fresh)) { emg._aurixLkgStale = true; emg._aurixLkgEndAgeMs = Date.now() - _endTs; }
     emg._aurixLkgRestored = true;
     emg._aurixLkgAgeMs = Date.now() - rec.ts;
     return emg;
@@ -53870,7 +53877,16 @@ function _aurixEmergencyBadgeHtml(emg) {
       if (typeof l === 'string' && l && l !== 'chartRangeReturn') lab = '<span class="wsc-metric-lab">' + (tag ? tag + ' · ' : '') + l + '</span>';
     }
   } catch (_) { lab = ''; }
-  return lab + '<span class="wsc-metric-val">' + _aurixEmergencyBadgeText(emg) + '</span>';
+  return lab + '<span class="wsc-metric-val">' + _aurixEmergencyBadgeText(emg) + ((typeof _aurixStaleAgeSuffix === 'function') ? _aurixStaleAgeSuffix(emg) : '') + '</span>';
+}
+// v957 · antigüedad de un frame restaurado que no es de ahora: «· datos de hace 3 h».
+function _aurixStaleAgeSuffix(emg) {
+  try {
+    if (!emg || !emg._aurixLkgStale || !Number.isFinite(emg._aurixLkgEndAgeMs) || typeof t !== 'function') return '';
+    const m = Math.max(1, Math.round(emg._aurixLkgEndAgeMs / 60000)), en = (typeof lang !== 'undefined' && lang === 'en');
+    const a = m < 60 ? m + ' min' : (m < 48 * 60 ? Math.round(m / 60) + ' h' : Math.round(m / 1440) + (en ? ' days' : ' días'));
+    return '<span class="wsc-metric-since wsc-metric-age"><span class="wsc-metric-since-sep"> · </span>' + t('chartDataAge')(a) + '</span>';
+  } catch (_) { return ''; }
 }
 function _aurixEmergencyBadgeTone(emg, fallback) {
   const r24 = (typeof _aurixBadgeRet24 === 'function') ? _aurixBadgeRet24(emg) : null;
