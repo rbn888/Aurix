@@ -548,7 +548,7 @@ for (const p of catalogo) {
     util ? articulo : '',
     p.extra || '',
     p.enlaces ? '<section class="panel"><h2>Siguiente paso</h2><div class="actions">'+p.enlaces.map(([u,t])=>'<a class="action" href="'+esc(u)+'">'+esc(t)+' →</a>').join('')+'</div></section>' : '',
-    p.tabla ? '<section class="compara"><h2>Qué comparar</h2>'+tabla(p.tabla)+'</section>' : '',
+    p.tabla ? '<section class="compara"><h2>'+esc(p.tabla.titulo||'Qué comparar')+'</h2>'+(p.tabla.nota?'<p class="small">'+esc(p.tabla.nota)+'</p>':'')+tabla(p.tabla)+'</section>' : '',
     util ? '' : articulo,
     !util && ctx ? '<section class="panel"><p><a href="'+rutaDe(ctx)+'">'+esc(CONTEXTO[p.slug][1])+' →</a></p></section>' : '',
     util && profundo ? '<section class="article"><h2>Para entenderlo mejor</h2>'+profundo+'</section>' : '',
