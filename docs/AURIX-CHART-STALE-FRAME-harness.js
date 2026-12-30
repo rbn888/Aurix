@@ -51,6 +51,7 @@ function world(endAgoMs, opts) {
 { const i = app.indexOf('async function initPortfolioData('), b = app.slice(i, i + 4000);
   ok('6 · el historial del servidor se pide en paralelo con la fila de la cuenta (no tras el reintento de 2 s)', b.indexOf("_aurixHydrateBackendSnapshots('auth')") > 0 && b.indexOf("_aurixHydrateBackendSnapshots('auth')") < b.indexOf('await loadPortfolioFromBackend')); }
 ok('7 · el frame antiguo se pinta un punto más tenue (escritorio y móvil) hasta el dato nuevo', (app.match(/classList\.toggle\('wsc-stale', !!emg\._aurixLkgStale\)/g) || []).length === 2 && /\.wsc-stale \.wsc-line[^{]*\{ opacity: \.72; \}/.test(fs.readFileSync(path.join(__dirname, '..', 'styles.css'), 'utf8')));
+ok('8 · la ruta antigua del gráfico ya no vacía la cifra que pinta el motor (destello en blanco de 17 ms)', (app.match(/if \(!\(typeof _aurixEmergencyChartOn === 'function' && _aurixEmergencyChartOn\(\)\)\) chartChangeEl\.textContent = '';/g) || []).length === 2);
 ok('5 · la cifra visible lleva el aviso (el pintor usa el badge con el sufijo)', /_aurixEmergencyBadgeText\(emg\) \+ \(\(typeof _aurixStaleAgeSuffix === 'function'\) \? _aurixStaleAgeSuffix\(emg\) : ''\) \+ '<\/span>'/.test(app));
 ok('5b · textos en español e inglés', /chartDataAge: a => `datos de hace \$\{a\}`/.test(app) && /chartDataAge: a => `data from \$\{a\} ago`/.test(app));
 console.log(`\n${fail ? '✗ FAIL' : '✓ PASS'}  ${pass} passed, ${fail} failed`);

@@ -64817,7 +64817,8 @@ function updateChart(animate = false) {
     // it in that transient state; flat-baseline / real history takes over once
     // value + history are available.
     const genuinelyEmpty = !(Array.isArray(assets) && assets.length > 0);
-    chartChangeEl.textContent = '';
+    // v957 · la cifra visible la pinta el motor del gráfico: vaciarla aquí la dejaba en blanco un instante (parpadeo).
+    if (!(typeof _aurixEmergencyChartOn === 'function' && _aurixEmergencyChartOn())) chartChangeEl.textContent = '';
     _setChartNoData(chartNoDataEl, genuinelyEmpty ? 'empty' : 'hide');
     if (!_aurixDashDesktop) _aurixSetChartSkin('desktop', genuinelyEmpty ? 'empty' : 'loading');
     if (!_aurixDashMobile)  _aurixSetChartSkin('mobile',  genuinelyEmpty ? 'empty' : 'loading');
@@ -64873,7 +64874,8 @@ function updateChart(animate = false) {
     // the legacy canvas reads as loading, not as insufficient history. updateChart
     // re-runs once ready and converges to the line/building automatically.
     const _low = _aurixChartDataReady() ? 'low' : 'hide';
-    chartChangeEl.textContent = '';
+    // v957 · la cifra visible la pinta el motor del gráfico: vaciarla aquí la dejaba en blanco un instante (parpadeo).
+    if (!(typeof _aurixEmergencyChartOn === 'function' && _aurixEmergencyChartOn())) chartChangeEl.textContent = '';
     _setChartNoData(chartNoDataEl, _low);
     if (!_aurixDashDesktop) _aurixSetChartSkin('desktop', _low === 'low' ? 'building' : 'loading');
     if (!_aurixDashMobile)  _aurixSetChartSkin('mobile',  _low === 'low' ? 'building' : 'loading');

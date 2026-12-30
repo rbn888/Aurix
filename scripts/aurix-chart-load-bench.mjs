@@ -75,7 +75,10 @@ const OBSERVER = `(function(){
     var h = hostEl(), bd = badgeEl(); if (!h) return null;
     var line = h.querySelector('.wsc-line, path.mcl-line, polyline, path[class*=line]');
     var d = line ? (line.getAttribute('d') || line.getAttribute('points') || '') : '';
-    var has = !!line && d.length > 60 && h.offsetParent !== null;
+    // La pantalla de arranque (#bootLoader) tapa todo mientras está: una línea debajo de ella NO se ve.
+    var bl = document.getElementById('bootLoader'), covered = false;
+    try { if (bl && bl.isConnected) { var cs = getComputedStyle(bl); covered = cs.display !== 'none' && cs.visibility !== 'hidden' && Number(cs.opacity) > 0.05 && !bl.hidden; } } catch(_){}
+    var has = !!line && d.length > 60 && h.offsetParent !== null && !covered;
     var stroke = ''; try { if (line) stroke = getComputedStyle(line).stroke || ''; } catch(_){}
     // Sólo texto que SE VE: un elemento con opacidad ~0 (p. ej. el aviso que aparece a los 12 s) no cuenta.
     var vis = function(el){ for (var e = el; e && e !== document.body; e = e.parentElement) { var cs = getComputedStyle(e); if (cs.display === 'none' || cs.visibility === 'hidden' || Number(cs.opacity) < 0.05) return false; } return true; };
@@ -139,9 +142,14 @@ async function runOnce(sc) {
   if (sc.cpu) await cdp.send('Emulation.setCPUThrottlingRate', { rate: sc.cpu });
   if (sc.net) await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: 150, downloadThroughput: 1.6e6 / 8, uploadThroughput: 750e3 / 8 });
   await p.goto(URL0, { waitUntil: 'commit' });
-  await p.waitForTimeout(sc.net ? 30000 : (sc.lat.portfolio_snapshots ? 14000 : 10000));
+  const WAIT = sc.net ? 30000 : (sc.lat.portfolio_snapshots ? 14000 : 10000);
+  // SHOTS=carpeta: captura del gráfico a 1,5 s (lo primero que se ve) y al final (dato fresco).
+  const shotHero = async (tag) => { if (!process.env.SHOTS) return; const sel = sc.w < 768 ? '.mobile-slide-chart' : '.hero-right'; const el = await p.$(sel); if (el) await el.screenshot({ path: `${process.env.SHOTS}/${sc.key}_${tag}.png` }).catch(() => {}); };
+  if (process.env.SHOTS) { const T1 = Number(process.env.SHOT1 || 1500); await p.waitForTimeout(T1); await shotHero('1-primero'); await p.waitForTimeout(WAIT - T1); await shotHero('2-final'); }
+  else await p.waitForTimeout(WAIT);
   const st = await p.evaluate(() => window.__BENCH ? window.__BENCH.states : []);
   await ctx.close();
+  if (process.env.DUMP) console.log(sc.key, JSON.stringify(st.map(s => [s.t, s.line ? 'línea' : '—', s.badge, s.stroke.slice(0, 18)])));   // DUMP=1: secuencia de estados visibles
   const firstLine = st.find(s => s.line);
   const final = st.length ? st[st.length - 1] : null;
   const finalAt = final && final.line ? (st.find(s => s.line && s.shape === final.shape && s.badge === final.badge) || final).t : null;
