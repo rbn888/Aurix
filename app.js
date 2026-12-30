@@ -82471,10 +82471,13 @@ function _intv10UnitsHtml(esc) {
   const priv = (typeof _aurixPrivOn === 'function') && _aurixPrivOn();
   const M = (typeof _AURIX_PRIV_MASK !== 'undefined') ? _AURIX_PRIV_MASK : '•••••';
   const num = (v, dec) => priv ? M : _intv10Num(v, dec);
+  // Cierre 17M (P08) — la COTIZACIÓN pública (1 bitcoin, una participación del S&P) no es un dato personal y
+  // sigue visible con «Ocultar importes», con el formateador público de Mercado; sin el modo, como siempre.
+  const pub = (usd) => (priv && typeof safePriceIn === 'function') ? safePriceIn(usd, 'USD') : formatBase(toBase(usd, 'USD'));
   if (px) {
     if (px.gold) { const oz = tot / px.gold; tiles.push({ id: 'gold', ico: '◆', big: num(oz, oz < 10 ? 2 : 1), unit: _intv4T('intv10_gold_u'), sub: _intv4T('intv10_gold_s', num(oz * 31.1035, 0)) }); }
-    if (px.btc)  { const b = tot / px.btc;  tiles.push({ id: 'btc', ico: '₿', big: num(b, b < 1 ? 3 : 2), unit: _intv4T('intv10_btc_u'), sub: _intv4T('intv10_btc_s', formatBase(toBase(px.btc, 'USD'))) }); }
-    if (px.spy)  { const n = tot / px.spy;  tiles.push({ id: 'spy', ico: '▲', big: num(n, n < 1000 ? 1 : 0), unit: _intv4T('intv10_spy_u'), sub: _intv4T('intv10_px', formatBase(toBase(px.spy, 'USD'))) }); }
+    if (px.btc)  { const b = tot / px.btc;  tiles.push({ id: 'btc', ico: '₿', big: num(b, b < 1 ? 3 : 2), unit: _intv4T('intv10_btc_u'), sub: _intv4T('intv10_btc_s', pub(px.btc)) }); }
+    if (px.spy)  { const n = tot / px.spy;  tiles.push({ id: 'spy', ico: '▲', big: num(n, n < 1000 ? 1 : 0), unit: _intv4T('intv10_spy_u'), sub: _intv4T('intv10_px', pub(px.spy)) }); }
     if (!tiles.length) return '';
   }
   const body = px
