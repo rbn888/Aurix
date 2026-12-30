@@ -15663,6 +15663,36 @@ function _aurixFlowDuplicateIds(list) {
       if (twins.some(u => Number(u.ts) === origin)) out.add(String(f.id));
     }
   } catch (_) {}
+  try { _aurixFlowExactTwinIds(list, out); } catch (_) {}
+  return out;
+}
+// A16 · GEMELAS DEMOSTRABLES, Y SÓLO ÉSAS. Antes de v929 el backfill subía sus flujos derivados a `capital_flows` SIN
+// `source`; un dispositivo que no los creó los adopta como «del usuario» y el par de arriba no los ve. Una compra es un
+// lote y UN flujo con su mismo instante (`_ledgerTrade` lo comparte con el lote desde CAPTURE-1), así que, si en el
+// instante EXACTO de un lote de compra hay más flujos de compra que lotes, los que sobran son gemelas de esa compra: se
+// conserva el que lleva `recordedAt` (sólo lo escribe un acto del usuario) y, a igualdad, el de `flow_id` menor; el
+// resto sale del CONSUMO (nada se borra). Lo que no se puede demostrar —otro instante, sin procedencia, un lote que ya
+// no está— se conserva como antes. NUNCA por importe: una aportación periódica fija es otra compra del mismo importe.
+function _aurixFlowExactTwinIds(list, out) {
+  const pool = (typeof assets !== 'undefined' && Array.isArray(assets)) ? assets : null;
+  if (!pool || !pool.length) return out;
+  const groups = new Map();
+  for (const f of (list || [])) {
+    if (!f || out.has(String(f.id)) || _aurixFlowIsDerived(f) || f.kind !== 'asset_add' || !f.assetId || !Number.isFinite(Number(f.ts))) continue;
+    const k = String(f.assetId) + '|' + Number(f.ts);
+    if (!groups.has(k)) groups.set(k, []);
+    groups.get(k).push(f);
+  }
+  groups.forEach(flows => {
+    if (flows.length < 2) return;
+    const a = pool.find(x => x && String(x.id) === String(flows[0].assetId));
+    if (!a || !Array.isArray(a.transactions)) return;
+    const ts = Number(flows[0].ts);
+    const lots = a.transactions.filter(t => t && String(t.type || '').toLowerCase() === 'buy' && t.opening !== true && Number(t.ts) === ts).length;
+    if (lots < 1 || flows.length <= lots) return;
+    const ranked = flows.slice().sort((x, y) => (Number.isFinite(Number(y.recordedAt)) - Number.isFinite(Number(x.recordedAt))) || (String(x.id) < String(y.id) ? -1 : 1));
+    ranked.slice(lots).forEach(f => out.add(String(f.id)));
+  });
   return out;
 }
 // Informe de sólo lectura: cuántas filas se excluyen del consumo y por qué. Lo
