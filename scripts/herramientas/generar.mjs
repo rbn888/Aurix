@@ -429,7 +429,11 @@ const hermanas = [
  // AUR-031 · peso, precio medio y rebalanceo se enlazan entre sí (dos enlaces entrantes como mínimo para Peso).
  ['I21','I8','I9','I22'],
  // Org. 10 · familias nuevas.
- ['I9','I25','I26','I27'], ['E12','E20','T13','T14'], ['T-1','T13','T14','E21'], ['I1','F20','F5'], ['I28','I27','X1'], ['T11','T15','I27']
+ ['I9','I25','I26','I27'], ['E12','E20','T13','T14'], ['T-1','T13','T14','E21'], ['I1','F20','F5'], ['I28','I27','X1'], ['T11','T15','I27'],
+ // A23 · relaciones con sentido para páginas con demanda y ningún enlace contextual entrante: el sueldo líquido se
+ // calcula con la UTM; el coche según sueldo depende del sueldo neto y del préstamo; el crédito de vehículo tiene como
+ // tope la usura; la prima suele ir a un CDT o a una cuenta de ahorros.
+ ['T4','F14'], ['P4','P1','T1'], ['P8','F11'], ['T8','D11']
 ];
 // AUR-032 · enlace contextual desde las páginas de comisiones de brókeres hacia «reunir dos brókeres».
 const CONTEXTO = {
@@ -484,12 +488,19 @@ const CONTEXTO = {
 function continuacion(destino, [, texto, nota]) {
   return '<section class="panel continua" aria-label="Siguiente cálculo"><p class="eyebrow">Siguiente cálculo</p><p><a class="action" href="'+rutaDe(destino)+'">'+esc(texto)+' →</a></p>'+(nota?'<p class="small">'+esc(nota)+'</p>':'')+'</section>';
 }
+const PILOTOS_A13 = new Set(['calcular-cuatro-por-mil', 'interes-deposito-a-plazo', 'solapamiento-fondos']);
 function relacionadas(p) {
   const explicitas = (p.relacionados||[]).map(id=>porId.get(id)).filter(Boolean);
   const lecturas = catalogo.filter(q=>q.calculadoraId && p.ids.includes(q.calculadoraId));
   const afines = hermanas.filter(g=>p.ids.some(id=>g.includes(id))).flatMap(g=>g.map(id=>porId.get(id))).filter(Boolean);
   const vecinas = catalogo.filter(q=>q.grupo===p.grupo && (!q.pais || q.pais===p.pais));
-  return [...new Set([...lecturas,...explicitas,...afines,...vecinas])].filter(q=>q!==p && (!q.pais || !p.pais || p.pais===q.pais)).slice(0,3);
+  // A23 · cuatro relacionados (antes tres): con tres, los huecos se llenaban siempre con las mismas páginas y otras no
+  // recibían ningún enlace. Las páginas de los pilotos A13 conservan sus tres hasta su revisión.
+  const lista = [...new Set([...lecturas,...explicitas,...afines,...vecinas])].filter(q=>q!==p && (!q.pais || !p.pais || p.pais===q.pais));
+  if (PILOTOS_A13.has(p.slug)) return lista.slice(0,3);
+  // El cuarto hueco no apunta a un piloto: un enlace nuevo hacia él alteraría su medición.
+  const cuarto = lista.slice(3).find(q => !PILOTOS_A13.has(q.slug));
+  return cuarto ? [...lista.slice(0,3), cuarto] : lista.slice(0,3);
 }
 
 const editorial = (bloques=[]) => bloques.map(([h,t])=>'<h3>'+esc(h)+'</h3><p>'+esc(t)+'</p>').join('\n');
