@@ -202,6 +202,9 @@ console.log('\n6 — El almacenamiento no puede crecer sin límite:');
   LS = {}; const S = mkSandbox();
   const MAX = cval(S, '_AURIX_MKT_SNAP_MAX'), MAXB = cval(S, '_AURIX_MKT_SNAP_MAX_BYTES');
   const OVER = MAX + 80;
+  // Reloj de la prueba: 1 ms por captura. Con el reloj real, varias capturas caen en el mismo milisegundo y el
+  // desempate de la poda LRU (por savedAt) depende de la carga de la máquina: 6.3 fallaba 1 de cada ~60 veces.
+  { let t = Date.now(); S.Date = class extends Date { static now() { return (t += 1); } }; }
   for (let i = 0; i < OVER; i++) S._aurixMktSnapshotCapture({ symbol: 'SYM' + i, type: 'stock', currency: 'USD', current_price: 10 + i }, '24h', ENTRY());
   const stored = JSON.parse(LS['aurix.market.snapshots.v1']).entries;
   // Acotado por lo PRIMERO que se alcance: el número de registros o la cota de bytes (con todos los periodos
