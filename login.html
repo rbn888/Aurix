@@ -321,6 +321,17 @@
     .lg-lang-btn:focus-visible { outline: 2px solid #8fb6ff; outline-offset: 2px; }
 
     @media (prefers-reduced-motion: reduce) { body::after { animation: none; } }
+    /* v956 · Pulido del acceso (Pulir aplicación, 30-12): foco claro en el correo y el código, botón inactivo
+       legible (antes era el azul al 42 %, gris y apagado) y el selector de idioma con el mismo cristal discreto. */
+    .auth-input:focus, .auth-input:focus-visible { border-color: #5c9cff; background: rgba(255,255,255,.055); box-shadow: 0 0 0 3px rgba(77,141,255,.30); }
+    .auth-btn { transition: filter 160ms ease, transform 120ms ease, box-shadow 160ms ease; }
+    @media (hover: hover) { .auth-btn:not(:disabled):hover { filter: brightness(1.07); box-shadow: 0 14px 30px -12px rgba(74,130,240,.95); } }
+    .auth-btn:not(:disabled):active { transform: scale(0.985); }
+    .auth-btn:disabled { opacity: 1; color: rgba(214,224,245,.62); background: linear-gradient(180deg, rgba(255,255,255,.07), rgba(255,255,255,.025));
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.06); border: 1px solid rgba(165,196,255,.16); cursor: default; }
+    .lg-lang { background: linear-gradient(180deg, rgba(255,255,255,.07), rgba(255,255,255,.02)); box-shadow: inset 0 1px 0 rgba(255,255,255,.06);
+      -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+    @media (prefers-reduced-motion: reduce) { .auth-btn { transition: none; } }
   </style>
 </head>
 <body>
