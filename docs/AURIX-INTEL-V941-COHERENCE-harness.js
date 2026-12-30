@@ -62,7 +62,7 @@ function ctxWith(extra) {
   // RE-DECIDIDO (Salud V3, 23-12): «sólo liquidez» ya no es una variante de `single_position`
   // detectada al leer: es el estado PROPIO `no_investments` del motor (ver AURIX-INTEL-HEALTH-V3).
   const H = ctxWith({ _AURIX_AI_AVAIL: { AVAILABLE: 'a' }, _AURIX_AI_LABEL: { DOMINANT_POSITION: 'd', CONCENTRATED: 'c' } });
-  vm.runInContext(fnSrc('_intccHealthReading') + '\nthis.R = _intccHealthReading;', H);
+  vm.runInContext(fnSrc('_aurixTopConcentrated') + '\n' + fnSrc('_intccHealthReading') + '\nthis.R = _intccHealthReading;', H);
   const r = H.R({ band: 'no_investments' }, null);
   ok('Salud sobre efectivo: «Aún no hay inversiones que repartir», sin «Concentración elevada»', r.read === 'intv941_h_read_allcash' && r.tags.length === 0, JSON.stringify(r));
   ok('una sola INVERSIÓN sigue siendo concentración', H.R({ band: 'single_position' }, null).read === 'intv19_h_read_single');

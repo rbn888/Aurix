@@ -6493,6 +6493,7 @@ const T = {
     intv19_h_read_few:     'Tus inversiones dependen sobre todo de pocas posiciones.',
     intv19_h_read_uneven:  'Tus inversiones aún dependen de algunas posiciones principales.',
     intv19_h_read_spread:  'Tus inversiones están repartidas, sin una posición dominante.',
+    intv19_h_read_spread_top: p => `Tus inversiones están repartidas, pero la mayor pesa el ${p}\u202f% de lo invertido.`,
     intv19_h_read_single:  'Todas tus inversiones están en una sola posición.',
     intv943_h_read_fund:   'Un fondo ya reparte por dentro; Aurix no ve su contenido, así que no lo juzga.',
     intv941_h_read_allcash: 'Aún no hay inversiones que repartir.',
@@ -10720,6 +10721,7 @@ const T = {
     intv19_h_read_few:     'Your investments rely mostly on a few positions.',
     intv19_h_read_uneven:  'Your investments still lean on a few main positions.',
     intv19_h_read_spread:  'Your investments are spread, with no dominant position.',
+    intv19_h_read_spread_top: p => `Your investments are spread, but the largest is ${p}% of what you've invested.`,
     intv19_h_read_single:  'All your investments are in a single position.',
     intv943_h_read_fund:   'A fund already spreads inside; Aurix cannot see its holdings, so it does not judge it.',
     intv941_h_read_allcash: 'No investments to spread yet.',
@@ -78291,17 +78293,29 @@ function _intv7PendingReasonKey(reason) {
 // nada más: cero umbrales nuevos, cero segunda fórmula, ni activos ni cifras (las
 // publica Factores). La concentración sólo etiqueta los estados que ya dicen que
 // el peso no está repartido, para que la etiqueta no pueda contradecir al estado.
+// UN JUICIO DE CONCENTRACIÓN PARA TODA LA APP (30-12). Titular, Salud y Panel juzgaban con reglas distintas
+// (cartera con liquidez frente a lo invertido; peso exacto frente a redondeado; y la banda alta decía «sin una
+// posición dominante» con una del 38 %). Owner único: universo = lo INVERTIDO (el de Salud V3, que no se mueve
+// al ingresar o retirar efectivo) y criterio = la mayor inversión ≥ `_AURIX_FACT_MATERIAL.concentrationPct`
+// comparada sobre la cifra que se ENSEÑA (redondeada a entero: nunca «concentrada» con un 24 % visible ni
+// «repartida» con un 25 %). El hecho «X concentra el N %» (sobre el total, redondeado) no puede disparar sin
+// él: el peso sobre lo invertido es ≥ que sobre el total. `null` = sin el dato (no se inventa).
+function _aurixTopConcentrated(score) {
+  const raw = score ? score.topInvPct : null;
+  if (raw === null || raw === undefined || raw === '' || !Number.isFinite(Number(raw))) return null;
+  // Mismo respaldo que tenía la Salud (`|| 25`) para llamadores sin la constante.
+  const lim = ((typeof _AURIX_FACT_MATERIAL !== 'undefined' && _AURIX_FACT_MATERIAL && Number(_AURIX_FACT_MATERIAL.concentrationPct)) || 25);
+  return Math.round(Number(raw)) >= lim;
+}
 function _intccHealthReading(score, intel) {
   const band = score && score.band;
   const lbl = intel && intel.model && intel.model.concentration
     && intel.model.concentration.availability === _AURIX_AI_AVAIL.AVAILABLE
     ? intel.model.concentration.semanticLabel : null;
-  // SALUD V3 · «Concentración elevada» se mide en el MISMO universo que el anillo: la mayor
-  // inversión pesa el 25 % o más DE LO INVERTIDO (el umbral de materialidad, declarado sobre
-  // lo invertido). Así ninguna parte de Salud se mueve al ingresar o retirar efectivo. Sin ese
-  // dato (llamadores puros), la etiqueta del modelo, sólo si su mayor posición es una inversión.
-  const concentrated = (score && Number.isFinite(score.topInvPct))
-    ? score.topInvPct >= ((typeof _AURIX_FACT_MATERIAL !== 'undefined' && _AURIX_FACT_MATERIAL.concentrationPct) || 25)
+  // SALUD V3 · «Concentración elevada» en el MISMO universo que el anillo, con el owner único. Sin el dato
+  // (llamadores puros), la etiqueta del modelo, sólo si su mayor posición es una inversión.
+  const own = _aurixTopConcentrated(score);
+  const concentrated = (own !== null) ? own
     : ((lbl === _AURIX_AI_LABEL.DOMINANT_POSITION || lbl === _AURIX_AI_LABEL.CONCENTRATED)
        && !(score && score.concOnInvestment === false));
   const MAP = {
@@ -78310,7 +78324,11 @@ function _intccHealthReading(score, intel) {
     // veces. Queda la de concentración si el modelo la certifica; si no, la de la banda.
     weight_in_few:   { read: 'intv19_h_read_few',    tags: [concentrated ? 'intv19_h_tag_conc' : 'intv19_h_tag_div'] },
     weight_uneven:   { read: 'intv19_h_read_uneven', tags: [concentrated ? 'intv19_h_tag_conc' : 'intv19_h_tag_improve'] },
-    weight_spread:   { read: 'intv19_h_read_spread', tags: ['intv19_h_tag_balanced'] },
+    // La banda alta admite una posición ≥ 25 % (38 % + cola larga ⇒ anillo 60): entonces NO dice «sin una
+    // posición dominante»; dice que está repartida y cuánto pesa la mayor, con la etiqueta de concentración.
+    weight_spread:   own === true
+      ? { read: 'intv19_h_read_spread_top', readArg: Math.round(Number(score.topInvPct)), tags: ['intv19_h_tag_conc'] }
+      : { read: 'intv19_h_read_spread', tags: ['intv19_h_tag_balanced'] },
     single_position: { read: 'intv19_h_read_single', tags: ['intv19_h_tag_conc'] },
     two_positions:   { read: 'intv19_h_read_two',    tags: ['intv19_h_tag_div'] },
     no_investments:  { read: 'intv941_h_read_allcash', tags: [] },
@@ -78319,7 +78337,7 @@ function _intccHealthReading(score, intel) {
   // SALUD V3 · fondos: un fondo reparte por dentro; ni «Concentración elevada» ni juicio.
   if (score && score.fundLimited) m = { read: 'intv943_h_read_fund', tags: [] };
   const tags = m.tags.filter(Boolean).map(k => _intv4T(k)).filter(Boolean).slice(0, 2);
-  return { code: MAP[band] ? band : 'insufficient', read: _intv4T(m.read) || '', tags: tags };
+  return { code: MAP[band] ? band : 'insufficient', read: (m.readArg != null ? _intv4T(m.read, m.readArg) : _intv4T(m.read)) || '', tags: tags };
 }
 function _intccHealthReadHtml(score, intel, esc) {
   const e = esc || _intccEsc;
@@ -80823,7 +80841,8 @@ function _intv21HeroTags(ctx) {
     // SALUD V3 · con fondos en «una» o «pocas» inversiones no se afirma concentración, y sin
     // inversiones (sólo liquidez) tampoco: la etiqueta no puede contradecir a Salud.
     if (ctx.score && (ctx.score.fundLimited || band === 'no_investments')) lvl = null;
-    else if (band === 'weight_in_few' || band === 'single_position' || (top1 != null && top1 >= 25)) lvl = 'high';
+    // Juicio único (`_aurixTopConcentrated`, sobre lo invertido); antes, el peso sobre la cartera CON liquidez.
+    else if (band === 'weight_in_few' || band === 'single_position' || _aurixTopConcentrated(ctx.score) === true) lvl = 'high';
     else if (band === 'weight_uneven') lvl = 'moderate';
     else if (band === 'weight_spread') lvl = 'low';
     if (lvl) cand.push({ id: 'tag_conc', dim: 'concentration', sig: lvl, critical: lvl === 'high', target: 'drivers',
@@ -101309,12 +101328,10 @@ function _aurixRepartoChip(h2) {
     // a entero (`snap.topInvestedAsset.pctTotal`, sobre el total) ≥ 25, así que aquí también se redondea (24,7 ⇒
     // 25 ⇒ no «baja»). El peso sobre lo invertido es ≥ que sobre el total: si el hecho dispara, esto también.
     // Y `null` no es 0: sin el dato, nunca «baja» ni «alta».
-    const raw = h2 ? h2.topInvPct : null;
-    const top = (raw === null || raw === undefined || raw === '') ? NaN : Math.round(Number(raw));
-    const lim = (typeof _AURIX_FACT_MATERIAL !== 'undefined' && _AURIX_FACT_MATERIAL) ? Number(_AURIX_FACT_MATERIAL.concentrationPct) : NaN;
-    const known = Number.isFinite(top) && Number.isFinite(lim);
-    if (k === 'stable' && known && top >= lim) return t('rep_v_watch');
-    if ((k === 'balanced' || k === 'solid' || k === 'excellent') && (!known || top >= lim)) return t('rep_v_broad');
+    // Juicio único de concentración (`_aurixTopConcentrated`): el mismo que el titular y la Salud.
+    const conc = _aurixTopConcentrated(h2);
+    if (k === 'stable' && conc === true) return t('rep_v_watch');
+    if ((k === 'balanced' || k === 'solid' || k === 'excellent') && conc !== false) return t('rep_v_broad');
     return t('rep_v_' + k);
   }
   return label;

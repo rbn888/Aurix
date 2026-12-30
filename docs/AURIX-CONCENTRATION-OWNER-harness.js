@@ -37,9 +37,9 @@ ok('Salud lee el owner (no su propia comparación)', /_aurixTopConcentrated\(sco
 ok('titular (etiqueta de concentración) lee el owner, no el peso sobre la cartera con liquidez',
   /_aurixTopConcentrated\(ctx\.score\)/.test(fnSrc('_intv21HeroTags') || '') && !/top1 >= 25/.test(fnSrc('_intv21HeroTags') || ''));
 ok('Panel (chip) lee el owner', /_aurixTopConcentrated\(h2\)/.test(fnSrc('_aurixRepartoChip') || ''));
-ok('ES/EN de la lectura nueva con el peso', /intv19_h_read_spread_top: p => `Tus inversiones están repartidas, pero la mayor pesa el \$\{p\} % de lo invertido\.`/.test(app)
+ok('ES/EN de la lectura nueva con el peso', /intv19_h_read_spread_top: p => `Tus inversiones están repartidas, pero la mayor pesa el \$\{p\}\\u202f% de lo invertido\.`/.test(app)
   && /intv19_h_read_spread_top: p => `Your investments are spread, but the largest is \$\{p\}% of what you've invested\.`/.test(app));
-ok('sin umbral nuevo: el owner usa `_AURIX_FACT_MATERIAL.concentrationPct`', !!own && /_AURIX_FACT_MATERIAL/.test(own) && !/\b2[0-9]\b/.test(own.replace(/concentrationPct/g, '')));
+ok('sin umbral nuevo: el owner usa `_AURIX_FACT_MATERIAL.concentrationPct` (respaldo 25, el que ya tenía Salud)', !!own && /_AURIX_FACT_MATERIAL\.concentrationPct/.test(own) && (own.match(/\b\d{2}\b/g) || []).every(n => n === '25'));
 
 console.log('\n' + (fail ? '✗ FAIL' : '✓ PASS') + '  ' + pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);

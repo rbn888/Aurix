@@ -29,7 +29,7 @@ let chip = null;
 try {
   const c = { String, Object, Number, Math, lang: 'es', t: k => DICT.es[k], _AURIX_FACT_MATERIAL: { concentrationPct: 25 } };
   vm.createContext(c);
-  vm.runInContext(fnSrc('_aurixRepartoChip') + '\nthis.C = _aurixRepartoChip;', c);
+  vm.runInContext(fnSrc('_aurixTopConcentrated') + '\n' + fnSrc('_aurixRepartoChip') + '\nthis.C = _aurixRepartoChip;', c);
   chip = c.C;
 } catch (e) { chip = null; }
 // RE-DECIDIDO (cierre 17M, 30-12, orden de Rubén + Marketing punto 7): el índice es UN eje (HHI de los pesos
