@@ -29468,7 +29468,12 @@ function _wsMseKpiOf(d) {
       }
     }
     // Interés compuesto: el capital final con su horizonte; aportado y crecimiento, al abrir.
-    if (p.type === 'compound_growth' && Number(res.years) > 0) k = Object.assign({}, k, { sub: yearsL(res.years) });
+    // El horizonte: lo guardado si lo tiene; si no, el plazo que el propio documento declaró
+    // (`results` del compuesto no guarda los años).
+    if (p.type === 'compound_growth') {
+      const yrs = Number(res.years) > 0 ? Number(res.years) : Number(p.inputs && p.inputs.years);
+      if (yrs > 0) k = Object.assign({}, k, { sub: yearsL(yrs) });
+    }
     // Préstamos: la cuota y su frecuencia (el motor es mensual); el coste del crédito, al abrir.
     if (p.type === 'loan_simulation') k = Object.assign({}, k, { sub: t('wsmse_s_monthly') });
     // Escenarios: la diferencia B − A con su signo y el horizonte común de las dos.
