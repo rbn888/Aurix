@@ -28,22 +28,28 @@ test('pensión: escala de 2027 (LGSS, DT 9.ª) y de 2026, con su límite', () =>
 });
 
 test('liquidación laboral en Colombia: prima, cesantías, intereses y vacaciones', () => {
-  const p = de(regiones, 'T16'), r = p.calcular(2000000, 294254, 180, 360, 360);
+  const p = de(regiones, 'T16'), r = p.calcular(2000000, 0, 294254, 180, 360, 360);
   assert.equal(r2(v(r, 'Prima')), 1147127);                 // 2.294.254 × 180 ÷ 360
   assert.equal(r2(v(r, 'Cesantías')), 2294254);             // un mes por año
   assert.equal(r2(v(r, 'Intereses')), 275310.48);           // 12 % anual
   assert.equal(r2(v(r, 'Vacaciones')), 1000000);            // 15 días de salario por año, sin auxilio
   assert.equal(r2(v(r, 'Total')), 4716691.48);
   // fracción de año: 90 días
-  const f = p.calcular(2000000, 294254, 90, 90, 90);
+  const f = p.calcular(2000000, 0, 294254, 90, 90, 90);
   assert.equal(r2(v(f, 'Prima')), 573563.5); assert.equal(r2(v(f, 'Cesantías')), 573563.5);
-  assert.equal(r2(v(f, 'Intereses')), 17206.91); assert.equal(r2(v(f, 'Vacaciones')), 250000);
+  assert.equal(r2(v(f, 'Intereses')), 17206.91);   // 17.206,905: se redondea a la mitad hacia arriba al céntimo (solo al mostrar) assert.equal(r2(v(f, 'Vacaciones')), 250000);
   // auxilio solo hasta dos mínimos de 2027 (3.855.492 COP)
-  assert.doesNotThrow(() => p.calcular(3855492, 294254, 180, 360, 360));
-  assert.throws(() => p.calcular(3855493, 294254, 180, 360, 360), /no corresponde auxilio/);
-  assert.equal(r2(v(p.calcular(5000000, 0, 180, 360, 360), 'Prima')), 2500000);
+  assert.doesNotThrow(() => p.calcular(3855492, 0, 294254, 180, 360, 360));
+  assert.throws(() => p.calcular(3855493, 0, 294254, 180, 360, 360), /no corresponde auxilio/);
+  assert.equal(r2(v(p.calcular(5000000, 0, 0, 180, 360, 360), 'Prima')), 2500000);
   // sin días, nada
-  assert.equal(v(p.calcular(2000000, 294254, 0, 0, 0), 'Total'), 0);
+  assert.equal(v(p.calcular(2000000, 0, 294254, 0, 0, 0), 'Total'), 0);
+  // salario integral (art. 132 CST, 13 × 1.927.746 = 25.060.698): solo vacaciones
+  const integral = p.calcular(25060698, 1, 0, 180, 360, 360);
+  assert.equal(v(integral, 'Prima'), 0); assert.equal(v(integral, 'Cesantías'), 0); assert.equal(v(integral, 'Intereses'), 0);
+  assert.equal(r2(v(integral, 'Vacaciones')), 12530349); assert.equal(r2(v(integral, 'Total')), 12530349);
+  assert.throws(() => p.calcular(25060697, 1, 0, 180, 360, 360), /13 salarios mínimos/);
+  assert.equal(r2(v(p.calcular(25060698, 0, 0, 180, 360, 360), 'Prima')), 12530349);   // ordinario con salario alto: sí hay prima
 });
 
 test('boleta de honorarios en Chile: retención por año de emisión, bruto ↔ líquido', () => {
