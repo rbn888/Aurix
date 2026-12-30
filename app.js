@@ -8035,7 +8035,7 @@ const T = {
     wsrecv_search:      'Buscar cobro…',
     wsrecv_no_results:  'Sin resultados.',
     wsrecv_overdue_badge: n => n === 1 ? '1 vencido' : `${n} vencidos`,
-    wsx_next_recv: 'Próximo cobro', wsx_goal_progress: 'Progreso', wsx_goals_done: '{d} de {n} conseguidos', wsx_goals_monthly: 'apartas {v} al mes', wsx_goals_next: 'el siguiente, {name} hacia {y}', wsx_jrn_year: 'En {y}', wsx_jrn_closed_one: 'en 1 operación cerrada', wsx_jrn_closed_n: 'en {n} operaciones cerradas', wsx_jrn_open_one: '1 operación abierta', wsx_jrn_open_n: '{n} operaciones abiertas', wsx_goals_n: '{n} objetivos', wsx_goal_left: 'Faltan {v}', wsx_goal_eta: 'hacia {y}', wsx_goal_reached: 'Objetivo conseguido', wsx_in_years: 'a {n} años', wsx_props_one: '1 inmueble', wsx_props_n: '{n} inmuebles', wsx_updated: 'Actualizado {t}', wsx_due_today: 'hoy', wsx_due_tomorrow: 'mañana', wsx_due_in: 'en {n} días',
+    wsx_next_recv: 'Próximo cobro', wsx_next_recv_in: 'Próximo cobro {d}', wsx_goal_progress: 'Progreso', wsx_goals_done: '{d} de {n} conseguidos', wsx_goals_monthly: '{v} al mes', wsx_goals_next: 'siguiente: {name} ({y})', wsx_jrn_year: 'En {y}', wsx_jrn_closed_one: '1 cerrada', wsx_jrn_closed_n: '{n} cerradas', wsx_jrn_open_one: '1 abierta', wsx_jrn_open_n: '{n} abiertas', wsx_goals_n: '{n} objetivos', wsx_goal_left: 'faltan {v}', wsx_goal_eta: 'hacia {y}', wsx_goal_reached: 'Objetivo conseguido', wsx_in_years: 'a {n} años', wsx_props_one: '1 inmueble', wsx_props_n: '{n} inmuebles', wsx_updated: 'Actualizado {t}', wsx_due_today: 'hoy', wsx_due_tomorrow: 'mañana', wsx_due_in: 'en {n} días',
     wsrecv_unit:        'registros',
     wsrecv_kpi_pending: 'Pendiente total',
     wsrecv_kpi_collected:'Cobrado',
@@ -11889,7 +11889,7 @@ const T = {
     wsrecv_search:      'Search receivable…',
     wsrecv_no_results:  'No results.',
     wsrecv_overdue_badge: n => `${n} overdue`,
-    wsx_next_recv: 'Next payment due', wsx_goal_progress: 'Progress', wsx_goals_done: '{d} of {n} reached', wsx_goals_monthly: 'you set aside {v} a month', wsx_goals_next: 'next up, {name} by {y}', wsx_jrn_year: 'In {y}', wsx_jrn_closed_one: 'on 1 closed trade', wsx_jrn_closed_n: 'on {n} closed trades', wsx_jrn_open_one: '1 open trade', wsx_jrn_open_n: '{n} open trades', wsx_goals_n: '{n} goals', wsx_goal_left: '{v} to go', wsx_goal_eta: 'by {y}', wsx_goal_reached: 'Goal reached', wsx_in_years: 'over {n} years', wsx_props_one: '1 property', wsx_props_n: '{n} properties', wsx_updated: 'Updated {t}', wsx_due_today: 'today', wsx_due_tomorrow: 'tomorrow', wsx_due_in: 'in {n} days',
+    wsx_next_recv: 'Next payment due', wsx_next_recv_in: 'Next payment {d}', wsx_goal_progress: 'Progress', wsx_goals_done: '{d} of {n} reached', wsx_goals_monthly: '{v} a month', wsx_goals_next: 'next: {name} ({y})', wsx_jrn_year: 'In {y}', wsx_jrn_closed_one: '1 closed', wsx_jrn_closed_n: '{n} closed', wsx_jrn_open_one: '1 open', wsx_jrn_open_n: '{n} open', wsx_goals_n: '{n} goals', wsx_goal_left: '{v} to go', wsx_goal_eta: 'by {y}', wsx_goal_reached: 'Goal reached', wsx_in_years: 'over {n} years', wsx_props_one: '1 property', wsx_props_n: '{n} properties', wsx_updated: 'Updated {t}', wsx_due_today: 'today', wsx_due_tomorrow: 'tomorrow', wsx_due_in: 'in {n} days',
     wsrecv_unit:        'records',
     wsrecv_kpi_pending: 'Total pending',
     wsrecv_kpi_collected:'Collected',
@@ -29607,21 +29607,19 @@ function _renderWorkspaceHome(metrics) {
           if (gp.prog.state === 'reached') return t('wsx_goal_reached');
           const parts = [];
           if (gp.prog.remaining != null) parts.push(String(t('wsx_goal_left')).replace('{v}', _wsgMoney(gp.g, gp.prog.remaining)));
-          if (gp.prog.etaYear) parts.push(String(t('wsx_goal_eta')).replace('{y}', String(gp.prog.etaYear)));
           if (parts.length) return parts.join(' · ');
         }
         if (it.docs.length === 1 && it.docs[0].kind === 'workspace') {
           const p = _ws4Projects().find(x => x && x.id === it.docs[0].id);
           if (p && p.type === 'receivables_app') {
             const nd = _wsRecvNextDue(calculateReceivables(p.inputs && p.inputs.items));
-            if (nd) return t('wsx_next_recv') + ' · ' + _wsDateShort(nd.iso) + ' (' + _wsDueInText(nd.days) + ')';
+            if (nd) return String(t('wsx_next_recv_in')).replace('{d}', _wsDueInText(nd.days));
           }
           if (p && p.type === 'scenario_compare' && p.results && Number(p.results.years) > 0)
             return String(t('wsx_in_years')).replace('{n}', String(p.results.years));
           if (p && p.type === 'real_estate_portfolio') {
             const r = calculateRealEstatePortfolio(p.inputs && p.inputs.properties);
-            if (r.count) return String(t(r.count === 1 ? 'wsx_props_one' : 'wsx_props_n')).replace('{n}', String(r.count))
-              + (r.valueTotal > 0 ? ' · ' + t('wspl_m_value').toLowerCase() + ' ' + _wsMoneyIn(r.valueTotal, _wsDocCurrencyOf(p)) : '');
+            if (r.count) return String(t(r.count === 1 ? 'wsx_props_one' : 'wsx_props_n')).replace('{n}', String(r.count));
           }
         }
         const ts = it.docs[0].ts;
@@ -34830,7 +34828,8 @@ function _wsJrnYearHtml(res) {
   const parts = [];
   if (inYear.length && inYear.length < closed.length) {
     const pl = inYear.reduce((a, x) => a + (Number(x.pl) || 0), 0);
-    parts.push(`<b class="${pl >= 0 ? 'is-pos' : 'is-neg'}">${esc((pl > 0 ? '+' : pl < 0 ? '−' : '') + _wsJrnMoney(Math.abs(pl), res.currency))}</b> <i>${esc(String(t(inYear.length === 1 ? 'wsx_jrn_closed_one' : 'wsx_jrn_closed_n')).replace('{n}', String(inYear.length)))}</i>`);
+    parts.push(`<b class="${pl >= 0 ? 'is-pos' : 'is-neg'}">${esc((pl > 0 ? '+' : pl < 0 ? '−' : '') + _wsJrnMoney(Math.abs(pl), res.currency))}</b>`);
+    parts.push(esc(String(t(inYear.length === 1 ? 'wsx_jrn_closed_one' : 'wsx_jrn_closed_n')).replace('{n}', String(inYear.length))));
   }
   if (open) parts.push(esc(String(t(open === 1 ? 'wsx_jrn_open_one' : 'wsx_jrn_open_n')).replace('{n}', String(open))));
   if (!parts.length) return '';
