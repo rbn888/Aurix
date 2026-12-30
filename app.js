@@ -30123,7 +30123,11 @@ function _wsbUseMineHtml() {
   if (v == null) return '';
   const priv = typeof _aurixPrivOn === 'function' && _aurixPrivOn();
   const label = priv ? t('wsb_use_mine') : String(t('wsb_use_mine_v') || '').replace('{v}', _wsbMoney(v));
-  return `<button type="button" class="wsx-mine" data-wsb-use-mine><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3 3 7-7"/></svg>${_intccEsc(label)}</button>`;
+  // Cierre 17M §2 — la marca ✓ es de una selección EFECTIVA: la base es la que el usuario tomó así y se está
+  // viendo. Antes de pulsar, con una cifra tecleada o con la base oculta, el botón no dice «en uso».
+  const p = _wsbParams();
+  const on = p.baseFrom === 'portfolio' && p.baseFromUser === true && !_wsbBaseMasked(p);
+  return `<button type="button" class="wsx-mine${on ? ' is-on' : ''}" data-wsb-use-mine aria-pressed="${on ? 'true' : 'false'}">${on ? '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3 3 7-7"/></svg>' : ''}${_intccEsc(label)}</button>`;
 }
 function _wsbUseMine() {
   const v = _wsbMineValue();
@@ -30493,6 +30497,12 @@ function _wsbParamInput(el) {
   _wsbParamsSet(patch);
   const root = document.querySelector('.wsh-sb');
   if (!root) return;
+  // Cierre 17M §2 — al teclear, la base pasa a ser MANUAL: fuera la línea «Total del Panel · fecha» y la marca
+  // de «Usar mi patrimonio» (el botón se sustituye; el campo que se edita no se toca).
+  if (k === 'baseManual' && patch.baseFrom === null) {
+    try { const at = root.querySelector('[data-wsb-base-at]'); if (at) at.remove(); } catch (_) {}
+    try { const b = root.querySelector('[data-wsb-use-mine]'); if (b) b.outerHTML = _wsbUseMineHtml(); } catch (_) {}
+  }
   const cmp = _wsbCompare(_wsbScenarios());
   const grid = root.querySelector('[data-wsb-cards]');
   if (grid) grid.innerHTML = _wsbCardsHtml(cmp);
@@ -33689,7 +33699,8 @@ function _wsMyWealthChipHtml(field, ccy) {
   // A17M · P01 — la cifra NO viaja en un atributo: con «Ocultar cantidades» seguía en el DOM. Se vuelve a
   // calcular al pulsar, con las mismas condiciones (`ccy` en `data-wsx-mine-ccy` cuando el formulario la trae).
   return `<button type="button" class="wsx-mine" data-wsx-mine="${esc(field)}"${ccy ? ` data-wsx-mine-ccy="${esc(String(ccy))}"` : ''}>`
-    + `<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3 3 7-7"/></svg>${esc(String(t('wsx_mine')).replace('{v}', _wsMoneyIn(v, ccy || _wsDocCcy())))}</button>`;
+    // Cierre 17M §2 — sin marca ✓: es una acción de un solo uso (rellena el campo), nunca un estado «en uso».
+    + `${esc(String(t('wsx_mine')).replace('{v}', _wsMoneyIn(v, ccy || _wsDocCcy())))}</button>`;
 }
 if (typeof document !== 'undefined' && document.addEventListener) {
   document.addEventListener('click', e => {

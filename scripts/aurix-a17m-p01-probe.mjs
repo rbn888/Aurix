@@ -18,8 +18,8 @@ const ok = (n, c, x) => { if (c) { pass++; console.log('  ✓ ' + n); } else { f
 const { s, url } = await serve(); const b = await ENGINE.launch();
 console.log(`A17M · P01 — Escenarios y «Ocultar cantidades» (${ENGINE.name()}, ${LANG})\n`);
 
-async function scenario({ priv, legacySeed = false, w = 390 }) {
-  const { ctx, p, errs, ev } = await page(b, url, { w, lang: LANG, premium: true });
+async function scenario({ priv, legacySeed = false, w = 390, premium = true }) {
+  const { ctx, p, errs, ev } = await page(b, url, { w, lang: LANG, premium });
   // Precios del fixture fijos y valoración completa: así existe un total que se podría filtrar.
   await ev(`(function(){ try{ lastRefreshAt = Date.now(); }catch(_){}
     ${legacySeed ? `try{ localStorage.setItem(_WSB_PARAMS_KEY, JSON.stringify({ currency: String(baseCurrency).toUpperCase(), baseManual: String(Math.round(investableValueBase()*100)/100), baseFrom: 'portfolio', baseFromAt: Date.now() - 86400000 })); }catch(_){}` : `try{ localStorage.removeItem(_WSB_PARAMS_KEY); }catch(_){}`}
@@ -132,6 +132,73 @@ const DUMP = `(function(){ var root = document.querySelector('.wsh-sb'); if(!roo
   const kept = await ev(`(document.querySelector('[data-wsb-param="baseManual"]')||{}).value || ''`);
   ok('y lo que el usuario tomó así se conserva al volver', needles(total.v).some(n => kept.includes(n) || kept.replace(/\./g, '').includes(n)), JSON.stringify(kept));
   void hit;
+  await ctx.close();
+}
+// 7 · Cierre §2 — la marca ✓ de «Usar mi patrimonio» se reserva para una selección EFECTIVA: antes de
+// pulsar, ni marca ni estado pulsado; después, marca y aria-pressed="true". Lo mismo con el modo privado.
+const CHECK = 'M3 8.5l3 3 7-7';
+for (const priv of [false, true]) {
+  const { ctx, p, ev } = await scenario({ priv });
+  const st = () => ev(`(function(){ var b = document.querySelector('[data-wsb-use-mine]'); return b ? { check: b.innerHTML.indexOf('${CHECK}') >= 0, pressed: b.getAttribute('aria-pressed') } : null; })()`);
+  const s0 = await st();
+  ok(`${priv ? 'privado' : 'visible'}: antes de pulsar, «Usar mi patrimonio» no lleva marca ni está pulsado`, !!s0 && !s0.check && s0.pressed === 'false', JSON.stringify(s0));
+  await ev(`(function(){ var b = document.querySelector('[data-wsb-use-mine]'); if (b) b.click(); })()`); await p.waitForTimeout(250);
+  const s1 = await st();
+  ok(`${priv ? 'privado' : 'visible'}: tras pulsar, lleva la marca y aria-pressed="true"`, !!s1 && s1.check && s1.pressed === 'true', JSON.stringify(s1));
+  if (!priv) {
+    // Ocultar: la base deja de verse, así que la marca tampoco dice «en uso» sobre algo que no se ve.
+    await ev(`aurixTogglePrivate()`); await p.waitForTimeout(300);
+    const s2 = await st();
+    ok('al ocultar, la marca se retira con la cifra', !!s2 && !s2.check && s2.pressed === 'false', JSON.stringify(s2));
+    // Teclear una cifra propia: origen manual, sin marca.
+    await ev(`aurixTogglePrivate()`); await p.waitForTimeout(300);
+    await ev(`(function(){ var i = document.querySelector('[data-wsb-param="baseManual"]'); i.focus(); i.value = '12345'; i.dispatchEvent(new Event('input', { bubbles: true })); i.blur(); })()`); await p.waitForTimeout(300);
+    const s3 = await st();
+    ok('una base tecleada a mano es origen manual: sin marca', !!s3 && !s3.check && s3.pressed === 'false', JSON.stringify(s3));
+    const at = await ev(`!!document.querySelector('[data-wsb-base-at]')`);
+    ok('y deja de decir «Total del Panel · fecha» (manual distinto de vinculado)', at === false, String(at));
+    const kept = await ev(`(function(){ aurixTogglePrivate(); aurixTogglePrivate(); return (document.querySelector('[data-wsb-param="baseManual"]')||{}).value || ''; })()`);
+    ok('ocultar y mostrar conserva la cifra manual sin reinyectar el saldo del Panel', /12\.?345/.test(kept), JSON.stringify(kept));
+  }
+  await ctx.close();
+}
+// 8 · El atajo de las demás herramientas tampoco lleva la marca antes de usarse.
+{
+  const { ctx, p, ev } = await scenario({ priv: false });
+  await ev(`(function(){ switchTab('workspace'); _wsOpenTool('compound'); })()`); await p.waitForTimeout(400);
+  const chip = await ev(`(function(){ var b = document.querySelector('[data-wsx-mine]'); return b ? b.innerHTML : null; })()`);
+  ok('Interés compuesto: el atajo «Usar mi cartera» no lleva la marca ✓ antes de usarse', !!chip && chip.indexOf(CHECK) < 0, String(chip).slice(0, 160));
+  await ctx.close();
+}
+// 9 · Cierre §2 — Free y el paso Premium → Free con el simulador abierto. Con el ojo cerrado se busca la cifra
+// en TODO el documento (el Panel también va enmascarado): texto, valores de campos y atributos.
+const DUMP_DOC = `(function(){ var parts = [document.body.innerText];
+  document.querySelectorAll('input,textarea').forEach(function(i){ parts.push('value=' + i.value); });
+  document.querySelectorAll('*').forEach(function(e){ for (var k = 0; k < e.attributes.length; k++) { var a = e.attributes[k]; if (/^(aria-|title|alt|data-|value)/.test(a.name)) parts.push(a.name + '=' + a.value); } });
+  return parts.join('\\n'); })()`;
+{
+  const { ctx, p, ev, errs, total } = await scenario({ priv: true, premium: false });
+  const doc = await ev(DUMP_DOC);
+  const h = needles(total.v).filter(n => doc.includes(n));
+  ok('Free + ojo cerrado: Escenarios no deja la cifra del Panel en ningún sitio del documento', !h.length, h.join(' | '));
+  ok('Free: sin errores de consola', !errs.length, errs.slice(0, 2).join(' | '));
+  void p;
+  await ctx.close();
+}
+{
+  const { ctx, p, ev, total } = await scenario({ priv: false, premium: true });
+  await ev(`(function(){ var b = document.querySelector('[data-wsb-use-mine]'); if (b) b.click(); })()`); await p.waitForTimeout(250);
+  await ev(`aurixTogglePrivate()`); await p.waitForTimeout(200);
+  await ev(`(function(){ var f = Object.create(null); _AURIX_ENT_CANON.forEach(function(k){ f[k] = false; });
+    _aurixEnt = { loaded: true, loading: false, error: null, plan: 'free', status: 'none', source: 'default', validUntil: null, features: f, sources: Object.create(null), fetchedAt: Date.now() };
+    try { _aurixEntApplyToUi(f); } catch (_) {} try { document.dispatchEvent(new CustomEvent('aurix:entitlements-changed')); } catch (_) {} })()`);
+  await p.waitForTimeout(800);
+  const doc = await ev(DUMP_DOC);
+  const h = needles(total.v).filter(n => doc.includes(n));
+  ok('Premium → Free con Escenarios abierto y el ojo cerrado: la cifra no aparece en el documento', !h.length, h.join(' | '));
+  await ev(`(function(){ try { history.back(); } catch (_) {} })()`); await p.waitForTimeout(600);
+  const doc2 = await ev(DUMP_DOC).catch(() => '');
+  ok('y tras Atrás tampoco', !needles(total.v).some(n => doc2.includes(n)));
   await ctx.close();
 }
 await b.close(); s.close();

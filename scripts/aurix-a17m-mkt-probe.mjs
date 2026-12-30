@@ -96,6 +96,40 @@ const CELL = sym => `(function(){ var r = [].slice.call(document.querySelectorAl
   ok('serie de hoy: curva sin rótulo', !!b && b.chart && b.text === '', JSON.stringify(b));
   await o.ctx.close();
 }
+// 6 · Cierre §1 — RETORNO con serie previa: una visita anterior dejó la caché; la siguiente abre con la red
+// CAÍDA. La curva sale en el primer pintado, sin pasar por «cargando» ni por «no disponible», y se conserva.
+{
+  const o1 = await env.open({ w: W, lang: LANG, histMs: 80 });
+  await o1.p.waitForTimeout(400); await o1.ev(`switchTab('market')`);
+  await waitCell(o1, 'MSFT', c => c.chart);
+  let store = null; for (let i = 0; i < 40 && !store; i++) { await o1.p.waitForTimeout(250); store = await o1.ev(`localStorage.getItem('aurix.market.snapshots.v1')`); }
+  await o1.ctx.close();
+  ok('primera visita sin caché: deja series guardadas', !!store && JSON.parse(store).entries.length > 0, String(store).slice(0, 60));
+  const o = await env.open({ w: W, lang: LANG, histMs: 80, snapStore: store, hist: () => ({ status: 503 }) });
+  await o.p.waitForTimeout(400);
+  const seen = await o.ev(`new Promise(res => { var st = []; function tick(t){ var c = document.querySelector('#marketList .market-row[data-symbol="MSFT"] .col-chart'); if (c) st.push(c.querySelector('canvas,.aurix-chart-host') ? 'curva' : (c.getAttribute('data-mkt-state') || 'vacío')); if (st.length > 90) return res(st); requestAnimationFrame(tick); } switchTab('market'); requestAnimationFrame(tick); })`);
+  const first = seen.find(x => x !== 'vacío');
+  ok('retorno con serie previa y red caída: la curva sale en el primer pintado', first === 'curva', seen.slice(0, 8).join(','));
+  ok('y nunca pasa por «cargando» ni «no disponible»', !seen.some(x => x === 'loading' || x === 'unavailable'), [...new Set(seen)].join(','));
+  await o.p.waitForTimeout(2500);
+  const c = await o.ev(CELL('MSFT'));
+  ok('tras fallar el refresco, la serie válida se conserva (sin curva ficticia ni estado de error encima)', !!c && c.chart && c.state !== 'unavailable', JSON.stringify(c));
+  await o.ctx.close();
+}
+// 7 · Cierre §1 — refresco en la MISMA visita con una serie válida visible y la red fallando: se conserva.
+{
+  let fail503 = false;
+  const o = await env.open({ w: W, lang: LANG, histMs: 80, hist: () => fail503 ? { status: 503 } : null });
+  await o.p.waitForTimeout(400); await o.ev(`switchTab('market')`);
+  const c0 = await waitCell(o, 'MSFT', c => c.chart);
+  ok('serie válida visible antes del refresco', !!c0 && c0.chart, JSON.stringify(c0));
+  fail503 = true;
+  await o.ev(`(function(){ _marketHistoryCache.forEach(function(e){ if (e) e.ts = 1; }); renderCurrentMarketView(); })()`);
+  await o.p.waitForTimeout(2500);
+  const c1 = await o.ev(CELL('MSFT'));
+  ok('refresco fallido: la curva sigue y no se sustituye por «no disponible»', !!c1 && c1.chart && c1.state !== 'unavailable', JSON.stringify(c1));
+  await o.ctx.close();
+}
 await env.close();
 console.log(`\n${fail ? '✗ FAIL' : '✓ PASS'}  ${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
