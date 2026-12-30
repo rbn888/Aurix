@@ -32,6 +32,14 @@ const porPagina = {
     'Qué monto tienes': 'El bruto es el total de la boleta. El líquido es lo que recibes después de la retención.',
     'Año de emisión de la boleta': 'Cuenta el año en que emites la boleta, no el del trabajo: 15,25 % en 2026 y 16 % en 2027.'
   },
+  'finiquito-prima-vacacional-mexico': {
+    'Salario diario en MXN': 'Tu salario diario. Si cobras al mes, divide el sueldo mensual entre 30.',
+    'Años de servicio cumplidos': 'Los años completos que llevas trabajando para este patrón. Con 2 años cumplidos estás en tu tercer año de servicio.',
+    'Días trabajados desde tu último aniversario': 'Los días transcurridos desde que cumpliste tu último año de servicio hasta el último día de trabajo.',
+    'Días trabajados en el año': 'Los días desde el 1 de enero (o desde que entraste, si fue este año) hasta tu último día de trabajo.',
+    'Días de aguinaldo': 'La ley fija al menos 15 días al año; tu contrato puede dar más.',
+    'Prima vacacional': 'La ley fija al menos un 25 % del salario de tus vacaciones; tu contrato puede dar más.'
+  },
   'pension-jubilacion-2026': {'Año en que te jubilas': 'El año en que se reconoce tu pensión. En 2027 hacen falta 37 años cotizados para el 100 % y el límite es de 3.481 € al mes.'},
   // A08-04 · la referencia de tasas de Perú junto al campo, no sólo en las fuentes.
   'interes-deposito-a-plazo': {'TEA o TREA de la oferta': 'La tasa anual que te ofrece la entidad. Puedes consultar y comparar la TREA de cada entidad en «Compara y elige» de la SBS del Perú.'}

@@ -62,3 +62,22 @@ test('boleta de honorarios en Chile: retención por año de emisión, bruto ↔ 
   }
   assert.throws(() => p.calcular(0, 1000, 2028), /2026 o 2027/);
 });
+
+test('finiquito en México (LFT arts. 76, 79, 80 y 87)', () => {
+  const p = de(regiones, 'T18');
+  const r = p.calcular(500, 10, 2, 180, 0, 180, 15, 25);
+  assert.equal(v(r, 'Salario pendiente'), 5000);
+  assert.equal(r2(v(r, 'Aguinaldo')), 3698.63);                 // 500 × 15 × 180 ÷ 365
+  assert.equal(v(r, 'Días de vacaciones'), 16);                  // tercer año de servicio
+  assert.equal(r2(v(r, 'Vacaciones')), 3945.21);                 // 500 × 16 × 180 ÷ 365
+  assert.equal(r2(v(r, 'Prima vacacional')), 986.3);             // 25 %
+  assert.equal(r2(v(r, 'Finiquito')), 13630.14);
+  // escala del art. 76: 12, 14, 16, 18, 20 y desde el sexto año +2 por cada cinco
+  const dias = anios => v(p.calcular(500, 0, anios, 0, 0, 0, 15, 25), 'Días de vacaciones');
+  assert.deepEqual([0, 1, 2, 3, 4, 5, 9, 10, 14, 15, 19].map(dias), [12, 14, 16, 18, 20, 22, 22, 24, 24, 26, 26]);
+  // año completo: 12 días de vacaciones, 25 % de prima y 15 días de aguinaldo
+  const anio = p.calcular(500, 0, 0, 365, 0, 365, 15, 25);
+  assert.equal(r2(v(anio, 'Vacaciones')), 6000); assert.equal(r2(v(anio, 'Prima vacacional')), 1500); assert.equal(r2(v(anio, 'Aguinaldo')), 7500);
+  // vacaciones vencidas se suman enteras
+  assert.equal(r2(v(p.calcular(500, 0, 3, 0, 6, 0, 15, 25), 'Vacaciones')), 3000);
+});

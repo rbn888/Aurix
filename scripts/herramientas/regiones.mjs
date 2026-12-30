@@ -697,3 +697,30 @@ agregar('CL', ['T17'], 'boleta-de-honorarios-chile', 'Calculadora de boleta de h
 paginas.at(-1).edicion = '30 de diciembre de 2026';
 paginas.at(-1).relacionados = ['T4'];
 
+// ── A24 · Herramienta nueva · Finiquito y prima vacacional en México ────────────────────────────────────────────────
+// Ley Federal del Trabajo, texto vigente (Cámara de Diputados, última reforma DOF 14-05-2026), leído en el PDF oficial:
+// art. 76 (vacaciones: 12 días el primer año, +2 por año hasta 20; desde el sexto año, +2 por cada cinco), art. 79
+// (proporcionales si la relación termina antes del año), art. 80 (prima vacacional, al menos 25 % del salario de las
+// vacaciones) y art. 87 (aguinaldo, al menos 15 días, proporcional al tiempo trabajado). Importes brutos (antes de ISR). No
+// incluye prima de antigüedad (art. 162) ni indemnización por despido: dependen de cómo termina la relación.
+agregar('MX', ['T18'], 'finiquito-prima-vacacional-mexico', 'Calculadora de finiquito y prima vacacional en México', 'Ingresos',
+  'Calcula tu finiquito: salario pendiente, aguinaldo y vacaciones proporcionales y prima vacacional, con los días de la Ley Federal del Trabajo.',
+  'Aguinaldo proporcional = salario diario × días de aguinaldo (al menos 15) × días trabajados en el año ÷ 365 (art. 87). Vacaciones = salario diario × (días de vacaciones del año de servicio en curso × días trabajados desde tu último aniversario ÷ 365 + días vencidos sin disfrutar) (arts. 76 y 79). Los días del año en curso salen de tu antigüedad: 12 el primer año, 14 el segundo, 16 el tercero, 18 el cuarto, 20 el quinto y, desde el sexto, 2 más por cada cinco años (22 del sexto al décimo). Prima vacacional = vacaciones × porcentaje (al menos 25 %, art. 80). Son importes brutos, antes de ISR. No incluye la prima de antigüedad ni la indemnización por despido, que dependen de cómo termina la relación laboral.',
+  ['Cámara de Diputados · Ley Federal del Trabajo (texto vigente)','https://www.diputados.gob.mx/LeyesBiblio/pdf/LFT.pdf'],
+  [dinero('Salario diario en MXN', 500), ['Días de salario pendientes de pago', 10, 0, 31, 1], ['Años de servicio cumplidos', 2, 0, 60, 1], ['Días trabajados desde tu último aniversario', 180, 0, 365, 1], ['Días de vacaciones vencidas sin disfrutar', 0, 0, 200, 1], ['Días trabajados en el año (desde el 1 de enero)', 180, 0, 365, 1], ['Días de aguinaldo (mínimo 15)', 15, 15, 90, 1], ['Prima vacacional (%)', 25, 25, 100, 0.01]],
+  (salario, pendientes, anios, diasAniversario, vencidas, diasAnio, diasAguinaldo, prima) => {
+    // Art. 76: días de vacaciones del año de servicio n (1 = primer año).
+    const diasVacaciones = n => n <= 5 ? 12 + 2 * (n - 1) : 20 + 2 * Math.ceil((n - 5) / 5);
+    const salarioPendiente = salario * pendientes;
+    const aguinaldo = salario * diasAguinaldo * diasAnio / 365;
+    const diasVac = diasVacaciones(anios + 1) * diasAniversario / 365 + vencidas;
+    const vacaciones = salario * diasVac;
+    const primaVacacional = vacaciones * prima / 100;
+    return [['Finiquito bruto', salarioPendiente + aguinaldo + vacaciones + primaVacacional, 'dinero'], ['Salario pendiente', salarioPendiente, 'dinero'], ['Aguinaldo proporcional', aguinaldo, 'dinero'], ['Vacaciones proporcionales', vacaciones, 'dinero'], ['Prima vacacional', primaVacacional, 'dinero'], ['Días de vacaciones que te corresponden este año de servicio', diasVacaciones(anios + 1), 'días']];
+  },
+  [['Finiquito o liquidación', 'El finiquito es lo que siempre te corresponde al terminar, también si renuncias: salario pendiente, aguinaldo, vacaciones y prima vacacional proporcionales. La liquidación añade la indemnización y, en su caso, la prima de antigüedad cuando hay despido injustificado.'],
+   ['De dónde sacar los días', 'Tu antigüedad está en tu contrato o en la constancia que el patrón debe entregarte cada año (art. 81). Los días desde tu último aniversario son los transcurridos desde la fecha en que cumpliste el último año de servicio.'],
+   ['Antes de firmar', 'Revisa el desglose del finiquito con tus recibos de nómina. Si tienes dudas, la Procuraduría Federal de la Defensa del Trabajo (PROFEDET) asesora gratis.']]);
+paginas.at(-1).edicion = '30 de diciembre de 2026';
+paginas.at(-1).relacionados = ['T6'];
+
