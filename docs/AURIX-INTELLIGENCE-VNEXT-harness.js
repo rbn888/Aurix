@@ -437,7 +437,7 @@ console.log('\n§10 · Question engine: responder no abre otra pregunta:');
   // Modelo mínimo con DOS preguntas elegibles a la vez: concentración dominante
   // (prioridad 0,9) y objetivo (0,55). Es el escenario del defecto reportado.
   const MODEL = { concentration: { availability: AV, semanticLabel: 'dominant_position',
-      topContributor: { name: 'MSFT', pct: 60 } },   // juicio único (30-12): la pregunta exige el peso de ESA inversión
+      topContributor: { name: 'MSFT', pct: 60 }, topWeightPctRaw: 60 },   // juicio único (30-12): la pregunta exige el peso de ESA inversión
     liquidity: { availability: AV, cashPct: 7, changePp: null },
     diversification: { availability: AV }, structure: { availability: AV },
     evolution: { availability: AV } };
@@ -512,7 +512,7 @@ console.log('\n§5/§14–16 · «Tu evolución»: estabilidad sólo con compara
   const INTEL = (o) => ({ model: {
     concentration: (o && o.conc === null) ? { availability: 'unavailable' }
       : { availability: AV, topWeightPct: 31, top3Pct: 77,
-          topContributor: { name: 'Microsoft', pct: 31 } },
+          topContributor: { name: 'Microsoft', pct: 31 }, topWeightPctRaw: 31 },
     liquidity: (o && o.liq === null) ? { availability: 'unavailable' }
       : { availability: AV, cashPct: 7, changePp: null },
   }, context: { fields: {} } });
@@ -682,7 +682,7 @@ console.log('\n§9 · Explora: preguntas con el contexto de la cuenta:');
   const AV = 'available';
   const INTEL = (o) => ({ model: {
     concentration: Object.assign({ availability: AV, topWeightPct: 31, top3Pct: 77,
-      topContributor: { name: 'Microsoft', pct: 31 } }, (o && o.conc) || {}),
+      topContributor: { name: 'Microsoft', pct: 31 }, topWeightPctRaw: 31 }, (o && o.conc) || {}),
     liquidity: Object.assign({ availability: AV, cashPct: 7, changePp: null }, (o && o.liq) || {}),
     evolution: Object.assign({ availability: 'unavailable' }, (o && o.ev) || {}),
   } });
@@ -767,7 +767,7 @@ console.log('\n§3 · Explora: cada par pregunta/respuesta es una unidad:');
   const AV = 'available';
   const INTEL = (o) => ({ model: {
     concentration: Object.assign({ availability: AV, topWeightPct: 31, top3Pct: 77,
-      topContributor: { name: 'Microsoft', pct: 31 } }, (o && o.conc) || {}),
+      topContributor: { name: 'Microsoft', pct: 31 }, topWeightPctRaw: 31 }, (o && o.conc) || {}),
     liquidity: Object.assign({ availability: AV, cashPct: 4, changePp: null }, (o && o.liq) || {}),
     evolution: { availability: 'unavailable' },
   } });

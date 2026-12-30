@@ -37,10 +37,10 @@ function div(list) {
 ok('Salud trata «todo en liquidez» como valorado (sigue a no_investments, no a coverage_limited)',
   /const divOk = !!\(div && \(div\.status === _AURIX_FACT_STATUS\.AVAILABLE \|\| div\.allLiquidity === true\)\);/.test(app));
 ok('concOnInvestment compara con el peso sobre lo invertido', /Math\.abs\(conc\.topWeightPct - mix\.topInvPct\) < 0\.05/.test(app));
-ok('un solo predicado de liquidez también en el snapshot', /if \(a && !_aurixIsLiquidityAsset\(a\) && v > topInvUsd\)/.test(app));
+ok('un solo predicado de liquidez también en el snapshot', /const _liq = \(typeof _aurixIsLiquidityAsset === 'function'\) \? _aurixIsLiquidityAsset\(a\)/.test(app) && /if \(a && !_liq && v > topInvUsd\)/.test(app));
 ok('pregunta y descubrimientos juzgan con el juicio único sobre lo invertido', (app.match(/_aurixTopConcentrated\(\{ topInvPct: c\.topWeightPctRaw \}\) === true/g) || []).length >= 2);
 ok('textos: «inversiones» y la base «de lo invertido / tu dinero invertido», nunca «posiciones» ni «diversificación efectiva»',
-  /intel_d_apparent:\s+\(pos, eff\) => `Tienes \$\{pos\} inversiones, pero tu dinero invertido/.test(app) && /intv5_eff_desc: \(n, eff\) => `Tienes \$\{n\} inversiones;/.test(app)
+  /intel_d_apparent:\s+\(pos, eff\) => `Tienes \$\{pos\} inversiones, pero tu dinero invertido/.test(app) && /intv5_eff_desc: \(n, eff\) => `Tienes \$\{n\} inversiones;[^`]*iguales\.`/.test(app)
   && /intel_d_conc_rising:\s+pct => `Tu mayor inversión ha pasado a pesar el \$\{pct\}\\u202f% de lo invertido/.test(app) && !/intv4_(f|w)_eff:[^\n]*diversificación efectiva/.test(app));
 
 // Memoria: el cambio de método no se anuncia como cambio en la cartera.
@@ -55,7 +55,7 @@ ok('textos: «inversiones» y la base «de lo invertido / tu dinero invertido»,
     a.changeCount === 0 && a.seen[0].firstSeenAt === 1 && a.seen[0].observations === 10, JSON.stringify(a.changesSinceLastObservation));
   const b = c.M(ins, null, Object.assign({ universeV: 'invested_1' }, old), 3);
   ok('mismo universo: un cambio REAL de lectura sí se anuncia', b.changeCount === 1 && b.changesSinceLastObservation[0].kind === 'reading_changed', JSON.stringify(b.changesSinceLastObservation)); }
-ok('el registro guardado sella el universo', /universeV: _AURIX_DIV_UNIVERSE_V,/.test(app));
+ok('el registro guardado sella el universo', /universeV: \(typeof _AURIX_DIV_UNIVERSE_V !== 'undefined'\) \? _AURIX_DIV_UNIVERSE_V : 'invested_1',/.test(app));
 // REVIEW · ninguna línea base del método anterior sobrevive (degradada o no observada) para volver como «ha cambiado».
 { const mem = fnSrc('_aurixIntelMemory');
   const c = { Math, Number, Map, Set, Array, Object, _AURIX_AI_AVAIL: { AVAILABLE: 'available' }, _AURIX_INTEL_STALE_MS: 45 * 864e5, _AURIX_INTEL_MEM_MAX_ENTRIES: 50,

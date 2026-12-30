@@ -7160,7 +7160,7 @@ const T = {
     intv4_gap_position_fx_attribution: 'Aurix no guarda el tipo de cambio del día de la compra, así que no puede separar qué parte del resultado es divisa.',
     intv4_f_top1: (name, pct) => `${name} concentra el ${pct}\u202f% de tu cartera`,
     intv4_f_top3: pct => `Tus tres mayores posiciones suman el ${pct}\u202f%`,
-    intv4_f_eff: (n, eff) => `Tienes ${n} inversiones, pero por cómo está repartido tu dinero invertido equivalen a unas ${eff} con el mismo peso`,
+    intv4_f_eff: (n, eff) => `Tienes ${n} inversiones, pero por cómo está repartido tu dinero invertido equivalen a unas ${eff} iguales`,
     // por qué importa (por raíz causal — una sola vez por historia)
     intv4_why_top_position: 'Cuanto más peso tiene una sola posición, más depende tu patrimonio de lo que le pase a ella.',
     intv4_why_effective_holdings: 'Contar posiciones no mide diversificación: lo que importa es cómo se reparte el peso entre ellas.',
@@ -7246,7 +7246,7 @@ const T = {
     // ── SPEC INT.05 · el módulo ESTRUCTURA que ocupa el hueco del radar ────────
     intv5_structure_title: 'Estructura',
     intv5_eff_label: 'Diversificación efectiva',
-    intv5_eff_desc: (n, eff) => `Tienes ${n} inversiones; por cómo está repartido tu dinero invertido equivalen a unas ${eff} con el mismo peso.`,
+    intv5_eff_desc: (n, eff) => `Tienes ${n} inversiones; por cómo está repartido tu dinero invertido equivalen a unas ${eff} iguales.`,
     intv5_structure_pending: 'Aurix necesita poder valorar todas tus posiciones para medir tu diversificación efectiva.',
     // Etiquetas SIN artículo: las de `intv4_cat_*` llevan artículo porque se
     // interpolan en frases ("tu exposición a la cripto"), y como rótulo suelto de
@@ -43292,7 +43292,7 @@ function _aurixIsLiquidityAsset(a) {
 function _aurixEffectiveDiversification() {
   const out = { status: _AURIX_FACT_STATUS.UNAVAILABLE_SOURCE, reason: 'no_source',
     positions: 0, hhi: null, effectiveN: null, topWeightPct: null, topWeightPctRaw: null, allLiquidity: false,
-    universe: _AURIX_DIV_UNIVERSE_V, denominator: 'invested_value_usd', unit: 'positions' };
+    universe: (typeof _AURIX_DIV_UNIVERSE_V !== 'undefined') ? _AURIX_DIV_UNIVERSE_V : 'invested_1', denominator: 'invested_value_usd', unit: 'positions' };
   try {
     if (typeof investableAssets !== 'function' || typeof assetValueUSD !== 'function') return out;
     const list = investableAssets();
@@ -43305,7 +43305,8 @@ function _aurixEffectiveDiversification() {
       const v = assetValueUSD(a);
       if (!Number.isFinite(v)) { out.status = _AURIX_FACT_STATUS.LOW_CONFIDENCE; out.reason = 'unvalued_position'; return out; }
       if (v <= 0) continue;                                   // a closed / zero position is not a weight
-      if (_aurixIsLiquidityAsset(a)) { liqSeen = true; continue; }   // valorada, pero la liquidez no es un peso del reparto
+      if ((typeof _aurixIsLiquidityAsset === 'function') ? _aurixIsLiquidityAsset(a)
+          : (!!a && (a.type === 'cash' || (typeof _aurixIsStableCash === 'function' && _aurixIsStableCash(a))))) { liqSeen = true; continue; }   // valorada, pero la liquidez no es un peso del reparto
       vals.push(v); total += v;
     }
     if (!(total > 0) || vals.length < 1) {
@@ -47593,7 +47594,8 @@ function _aurixIntelMemory(insights, dispersion, stored, now) {
   // (`_AURIX_DIV_UNIVERSE_V`). Un registro guardado con el universo anterior no se compara: esas lecturas retoman
   // su referencia en silencio (conservan primera observación y recuento) en vez de anunciar «ha cambiado» por el
   // método. Se comprueba en la COMPARACIÓN, no sólo al guardar (que ocurre cada 30 min).
-  const universeReset = hadHistory && !!stored && stored.universeV !== _AURIX_DIV_UNIVERSE_V;
+  const _UV = (typeof _AURIX_DIV_UNIVERSE_V !== 'undefined') ? _AURIX_DIV_UNIVERSE_V : 'invested_1';
+  const universeReset = hadHistory && !!stored && stored.universeV !== _UV;
   const UNIVERSE_IDS = new Set(['ai_concentration_top_position', 'ai_diversification_spread']);
   const live = (insights || []).filter(i => i.availability === _AURIX_AI_AVAIL.AVAILABLE);
   const seen = [], changes = [];
@@ -47676,7 +47678,7 @@ function _aurixIntelCommitMemory(memory, dispersion, now, env) {
     observedAt: Number.isFinite(now) ? now : Date.now(),
     dispersion: Number.isFinite(dispersion && dispersion.value) ? dispersion.value : null,
     dispersionV: (dispersion && dispersion.version) || null,
-    universeV: _AURIX_DIV_UNIVERSE_V,   // ver `_aurixIntelMemory`: sin él, el método nuevo se compararía con el viejo
+    universeV: (typeof _AURIX_DIV_UNIVERSE_V !== 'undefined') ? _AURIX_DIV_UNIVERSE_V : 'invested_1',   // ver `_aurixIntelMemory`: sin él, el método nuevo se compararía con el viejo
     seen: (memory && memory.seen ? memory.seen : []).map(e => ({
       id: e.id, dimension: e.dimension, label: e.label,
       // Aditivo: sin esto, una cobertura que cae no se puede distinguir de una
@@ -47723,7 +47725,8 @@ function _aurixIntelDiscoveries(model, memory, ctx) {
       // Juicio único · sólo si la mayor INVERSIÓN cruza el umbral de lo invertido, y con la cifra sobre lo invertido
       // (cobertura completa): el respaldo del snapshot es sobre el total y el texto dice «de lo invertido».
       && c.coverage === _AURIX_AI_COVERAGE.SUFFICIENT
-      && _aurixTopConcentrated({ topInvPct: c.topWeightPctRaw }) === true) {
+      && ((typeof _aurixTopConcentrated === 'function') ? _aurixTopConcentrated({ topInvPct: c.topWeightPctRaw }) === true
+          : (Number.isFinite(c.topWeightPctRaw) && c.topWeightPctRaw >= _AURIX_FACT_MATERIAL.concentrationPct))) {
     add({ id: 'disc_concentration_rising', dimension: _AURIX_AI_DIM.CONCENTRATION,
       // Juicio único · la cifra es la de la mayor INVERSIÓN sobre lo invertido (la misma que la puerta y la Salud);
       // el texto declara su base («de lo invertido»).
@@ -47842,7 +47845,8 @@ function _aurixIntelQuestions(model, ctx, limit, policy) {
       && c.topContributor && c.topContributor.name
       // Juicio único · se pregunta por una INVERSIÓN sólo si ESA pesa ≥ umbral de lo invertido (el mismo juicio que
       // Salud y el titular). El modelo ya mide sobre lo invertido: una cuenta de efectivo no puede disparar nada.
-      && _aurixTopConcentrated({ topInvPct: c.topWeightPctRaw }) === true) {
+      && ((typeof _aurixTopConcentrated === 'function') ? _aurixTopConcentrated({ topInvPct: c.topWeightPctRaw }) === true
+          : (Number.isFinite(c.topWeightPctRaw) && c.topWeightPctRaw >= _AURIX_FACT_MATERIAL.concentrationPct))) {
     q.push({ id: 'q_concentration_intent', field: 'concentration_intent',
       trigger: 'top_position_weight',
       subject: (c.topContributor && c.topContributor.name) || null,
@@ -100537,7 +100541,9 @@ function _aurixHealthSnapshot() {
   for (const a of assets) {
     const v = (typeof assetValueUSD === 'function') ? assetValueUSD(a) : 0;
     if (v > topUsd) { topUsd = v; topRef = a; }
-    if (a && !_aurixIsLiquidityAsset(a) && v > topInvUsd) {   // el mismo predicado de liquidez que el reparto
+    const _liq = (typeof _aurixIsLiquidityAsset === 'function') ? _aurixIsLiquidityAsset(a)
+      : (!!a && (a.type === 'cash' || (typeof _aurixIsStableCash === 'function' && _aurixIsStableCash(a))));
+    if (a && !_liq && v > topInvUsd) {   // el mismo predicado de liquidez que el reparto
       topInvUsd = v; topInvRef = a;
     }
     if (typeof a.change24h === 'number') {

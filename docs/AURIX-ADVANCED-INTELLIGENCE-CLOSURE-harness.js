@@ -1089,7 +1089,7 @@ console.log('\n§9 · preguntas contextuales');
   const M = (o) => Object.assign({
     // Juicio único (30-12): la pregunta exige el peso de ESA inversión como evidencia (el modelo real lo trae).
     concentration: { availability: 'available', semanticLabel: 'dominant_position',
-      topContributor: { name: 'Bitcoin', pct: 60 } },
+      topContributor: { name: 'Bitcoin', pct: 60 }, topWeightPctRaw: 60 },   // reparto sobre lo invertido (30-12): el modelo trae el exacto
     liquidity: { availability: 'available', cashPct: 12, changePp: null, semanticLabel: 'stable' },
     diversification: { availability: 'available' },
     structure: { availability: 'available' },
