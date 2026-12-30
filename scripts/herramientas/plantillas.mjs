@@ -6,6 +6,8 @@ function plantilla(id, slug, titulo, resumen, metodo, fuente, articulo) {
     descarga: slug + '.xlsx', csv: slug + '.csv' };
 }
 
+const conTexto = (p, textoDescarga) => Object.assign(p, {textoDescarga});
+
 export default [
   plantilla('T-1', 'control-gastos-mensuales', 'Plantilla de control de gastos mensuales en Excel',
     'Registra cada gasto y compara lo que llevas gastado este mes con tu presupuesto por categoría.',
@@ -56,6 +58,16 @@ export default [
       ['Qué gastos incluir', 'Anota lo que tendrías que seguir pagando si tus ingresos bajasen, como vivienda, alimentación, suministros, transporte y salud. Convierte gastos anuales en una media mensual. Decide cuántos meses quieres cubrir según tu situación.'],
       ['Cómo actualizar la reserva', 'Si gastas 900 al mes y eliges cuatro meses de cobertura, la meta es 3.600. Con 1.500 disponibles te faltan 2.100. Aportando 175 cada mes, la alcanzarías en 12 meses, siempre que los gastos se mantengan y no hagas retiradas.']
     ]),
+  // A24 · la que más encaja con quien usaría Aurix («excel inversiones personales / fondos indexados / rentabilidad»):
+  // su hoja de posiciones y su CSV usan la cabecera del importador de Aurix, así que se puede pasar a la app tal cual.
+  conTexto(plantilla('T-9', 'seguimiento-inversiones-excel', 'Plantilla de Excel para seguir tus inversiones',
+    'Lleva en una hoja tus acciones, ETF y fondos: coste, valor actual, ganancia, peso de cada posición, aportaciones y evolución mes a mes.',
+    'Coste = cantidad × precio de compra. Valor actual = cantidad × precio actual. Ganancia = valor − coste, y su porcentaje se calcula sobre el coste. El peso es el valor de cada posición sobre el total. En «Evolución», el cambio sin contar aportaciones es el valor del mes menos el del mes anterior menos el dinero que aportaste o retiraste ese mes. Los totales suman importes de la misma moneda y no convierten divisas; los precios no se actualizan solos.',
+    ['CNMV · Guías para el inversor', 'https://www.cnmv.es/Portal/Inversor/Guias.aspx'], [
+      ['Cómo empezar', 'En «Posiciones» escribe una fila por inversión: el ISIN, el nombre, la cantidad, el precio medio de compra, la moneda y la fecha. Añade el precio actual cuando lo consultes. En «Aportaciones» anota cada vez que metes o sacas dinero, y en «Evolución», el valor de tu cartera al acabar cada mes.'],
+      ['Ejemplo', 'Con 12,5 participaciones de un ETF compradas a 98,40 y un precio actual de 104,20, el coste es 1.230,00, el valor 1.302,50 y la ganancia 72,50 (un 5,89 % sobre el coste). Si en enero aportas 100 y retiras 30 y la cartera pasa de 2.852,65 a 2.950, el cambio sin contar aportaciones es 27,35.'],
+      ['De la hoja a Aurix', 'Las columnas de «Posiciones» coinciden con las que lee el importador de Aurix (ISIN, Nombre, Cantidad, Precio de compra, Moneda y Fecha). Guarda esa hoja como CSV y súbela en la app: verás tus posiciones con precios actualizados, sin rellenar el precio a mano cada mes.'],
+    ]), 'El Excel trae las fórmulas y se abre también en Google Sheets o Numbers. El CSV tiene el formato que importa Aurix: si lo subes en la app, verás tus posiciones con precios actualizados.'),
   plantilla('T-8', 'checklist-compra-vivienda', 'Checklist para comprar vivienda con documentos y gastos',
     'Organiza los documentos, las comprobaciones y el efectivo necesario para comprar una vivienda. Asigna responsables y compara gastos previstos y confirmados.',
     'El efectivo total a aportar es el precio menos la financiación, más los gastos del comprador. Cada gasto confirmado sustituye su estimación. Los anticipos a cuenta del precio y los gastos ya pagados reducen lo pendiente.',
