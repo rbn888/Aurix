@@ -9427,14 +9427,14 @@ const T = {
     // the dashboard teaser line (display only; Health Score logic unchanged).
     teaserHealthState:           l => `Salud: ${l}`,
     // 17M · P04 — el chip del Panel habla del REPARTO (texto de Marketing: «Reparto mejorable»).
-    rep_v_weak:                  'Reparto muy concentrado',   // 17M · Marketing, 30-12
-    rep_v_watch:                 'Reparto concentrado',
-    rep_v_stable:                'Reparto algo concentrado',   // 17M · cierre: mide SÓLO concentración ⇒ niveles descriptivos
-    // REVIEW · el índice mide DISPERSIÓN: arriba se nombra la amplitud del reparto, no «poco concentrado» (una
-    // posición del 38 % con una cola larga puntúa ≥ 60 y seguiría siendo una concentración certificada).
-    rep_v_balanced:              'Reparto amplio',
-    rep_v_solid:                 'Reparto muy amplio',
-    rep_v_excellent:             'Reparto muy amplio',
+    rep_v_weak:                  'Concentración muy alta',   // 17M · Marketing, 30-12
+    rep_v_watch:                 'Concentración alta',
+    rep_v_stable:                'Concentración media',   // 17M · cierre: mide SÓLO concentración ⇒ niveles descriptivos
+    // Cierre 17M · decisión de Marketing (punto 7) sobre §3 de Rubén: el índice es UN eje (HHI de los pesos
+    // invertidos), así que se nombra por NIVEL DE CONCENTRACIÓN de muy alta a muy baja; el «por qué» dice el dato.
+    rep_v_balanced:              'Concentración baja',
+    rep_v_solid:                 'Concentración muy baja',
+    rep_v_excellent:             'Concentración muy baja',
     // REVIEW · el universo del índice es lo INVERTIDO (sin liquidez): la frase lo dice.
     rep_why_one:                 'Sin contar la liquidez, todo está en una sola inversión.',
     rep_why_eff:                 (n, e) => `Sin contar la liquidez, tus ${n} inversiones pesan como unas ${e} iguales.`,
@@ -13187,12 +13187,12 @@ const T = {
     compositionClose:            'Close',
     compositionCenterSub:        'Portfolio',
     teaserHealthState:           l => `Health: ${l}`,
-    rep_v_weak:                  'Very concentrated breakdown',   // 17M · Marketing, 30-12
-    rep_v_watch:                 'Concentrated breakdown',
-    rep_v_stable:                'Somewhat concentrated breakdown',   // 17M · cierre
-    rep_v_balanced:              'Broad breakdown',
-    rep_v_solid:                 'Very broad breakdown',
-    rep_v_excellent:             'Very broad breakdown',
+    rep_v_weak:                  'Very high concentration',   // 17M · Marketing, 30-12
+    rep_v_watch:                 'High concentration',
+    rep_v_stable:                'Moderate concentration',   // 17M · cierre
+    rep_v_balanced:              'Low concentration',
+    rep_v_solid:                 'Very low concentration',
+    rep_v_excellent:             'Very low concentration',
     rep_why_one:                 'Leaving cash aside, everything is in a single investment.',
     rep_why_eff:                 (n, e) => `Leaving cash aside, your ${n} investments weigh like about ${e} equal ones.`,
     teaserHealthSolid:           'Solid health',
