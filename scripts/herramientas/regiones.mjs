@@ -423,12 +423,18 @@ agregar('CO', ['F10'], 'retencion-rendimientos-uvt-2026', 'Retención sobre rend
   (interes, retencion) => [['Retención estimada', interes * retencion / 100, 'dinero'], ['Rendimiento después de retener', interes * (1 - retencion / 100), 'dinero'], ['Rendimiento bruto en UVT de 2026', interes / 52374, 'UVT']],
   [['Cómo leer un certificado', 'Distingue el capital devuelto del interés o descuento generado. Confirma la clasificación del producto con la entidad antes de trasladar a otro instrumento la tarifa observada en un CDT.']]);
 
+// A25 · Enero de 2027: Resolución SFC 2148 de 29-12-2026, art. 1 (leída en el PDF oficial): interés bancario corriente de
+// consumo y ordinario del 18,93 % EA entre el 1 y el 31 de enero de 2027. La usura es 1,5 veces ese interés (art. 884 del
+// Código de Comercio): 28,395 % EA, sin redondear al alza. Diciembre (Res. 1908, 19,51 % y máximo publicado 29,27 %) vale
+// hasta el 31-12. La URL no cambia.
 agregar('CO', ['F11'], 'tasa-usura-consumo-diciembre-2026', 'Tasa de usura para crédito de consumo en Colombia en diciembre de 2026', 'Fiscalidad',
   'Compara la tasa EA de consumo y ordinario con el máximo publicado para diciembre de 2026.',
-  'La Superintendencia Financiera certificó un interés bancario corriente del 19,51 % EA para el mes y publicó un máximo de 29,27 % EA para consumo y ordinario. La comparación numérica requiere la misma modalidad, vigencia y periodicidad. Consulta la certificación de la fecha de tu operación.',
+  'La Superintendencia Financiera certificó un interés bancario corriente del 19,51 % EA para diciembre de 2026, con un máximo publicado de 29,27 % EA para consumo y ordinario hasta el 31 de diciembre. Para enero de 2027 certificó un 18,93 % EA (Resolución 2148 de 2026): el máximo es 1,5 veces esa tasa: 28,395 % EA entre el 1 y el 31 de enero (el resultado lo muestra redondeado a 28,4 %, y el margen se redondea a la baja para no mostrar nunca más margen del que hay). Usa el mes de la fecha de tu operación; la comparación requiere la misma modalidad y periodicidad.',
   ['Superfinanciera · Resolución 1908 de 2026 y límites para diciembre','https://www.superfinanciera.gov.co/publicaciones/10116342/superfinanciera-certifica-el-interes-bancario-corriente/'],
   [tasa('Tasa efectiva anual de consumo y ordinario (%)', 25, 0, 1000)],
-  ea => [['Máximo de diciembre de 2026', 29.27, '% EA'], ['Margen hasta el máximo (negativo si lo supera)', 29.27 - ea, 'puntos porcentuales'], ['Equivalente mensual vencido del máximo', 100 * Math.expm1(Math.log1p(0.2927) / 12), '%']]);
+  ea => [['Máximo de enero de 2027 (del 1 al 31 de enero)', 28.395, '% EA'], ['Margen hasta el máximo de enero (negativo si lo supera)', Math.floor((28.395 - ea) * 100 + 1e-7) / 100, 'puntos porcentuales'], ['Máximo de diciembre de 2026 (hasta el 31 de diciembre)', 29.27, '% EA'], ['Margen hasta el máximo de diciembre', 29.27 - ea, 'puntos porcentuales'], ['Equivalente mensual vencido del máximo de enero', 100 * Math.expm1(Math.log1p(0.28395) / 12), '%']]);
+paginas.at(-1).edicion = '30 de diciembre de 2026';
+paginas.at(-1).fuentesExtra = [['Superfinanciera · Resolución 2148 de 2026, interés bancario corriente de enero de 2027','https://www.superfinanciera.gov.co/publicaciones/10115976/resoluciones-2026/']];
 
 agregar('CO', ['F12'], 'retencion-dividendos-persona-natural', 'Retención de dividendos para personas naturales residentes en Colombia', 'Fiscalidad',
   'Estima la retención sobre dividendos nacionales según la tabla del artículo 242 y las UVT del año 2026.',

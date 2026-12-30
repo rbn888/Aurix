@@ -192,7 +192,7 @@ for (const [slug, d] of Object.entries(comparadores)) {
 
 // Pestaña más corta (≤ 60 caracteres, Google corta a partir de ~65) para páginas cuyo H1 es largo; el H1 no cambia.
 const TITULO_CORTO = {
-  'tasa-usura-consumo-diciembre-2026': 'Tasa de usura en Colombia, diciembre de 2026 | Aurix',
+  'tasa-usura-consumo-diciembre-2026': 'Tasa de usura en Colombia: diciembre 2026 y enero 2027 | Aurix',   // A25 · enero: Res. SFC 2148
   'retencion-rendimientos-uvt-2026': 'Retención sobre rendimientos y UVT 2026 en Colombia | Aurix',
   'retencion-dividendos-persona-natural': 'Retención de dividendos en Colombia: personas naturales',
   'ganancias-renta-financiera-personas-humanas': 'Ganancias y renta financiera en Argentina 2026 | Aurix',
