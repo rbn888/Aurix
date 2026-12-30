@@ -95492,7 +95492,7 @@ function _aurixMktSnapKey(identityKey, range) { return range === _AURIX_MKT_SNAP
 // cubrir la pantalla agregada completa (~240 × ~1,1 KB ≈ 264 KB, holgado bajo el límite), y el
 // límite de bytes pasa a imponerse RECORTANDO (ver _aurixMktSnapshotStoreWrite), que es lo que
 // debe hacer un presupuesto. Ni un dato nuevo, ni una serie inventada, ni un owner financiero.
-const _AURIX_MKT_SNAP_MAX     = 480;            // vista agregada × periodos usados; los bytes son el límite real
+const _AURIX_MKT_SNAP_MAX     = 300;            // la vista agregada en 24H + margen para otros periodos; cabe en los bytes
 const _AURIX_MKT_SNAP_MAX_AGE = 24 * 3600 * 1000;
 const _AURIX_MKT_SNAP_MAX_PTS = 120;            // cota dura por registro (una serie 24h trae ~47)
 const _AURIX_MKT_SNAP_MAX_BYTES = 512 * 1024;   // cota dura del almacén completo
@@ -95566,9 +95566,12 @@ function _aurixMktSnapshotStoreValidate(rec, now) {
 }
 
 // LRU por savedAt: lo más reciente sobrevive. El almacén no puede crecer sin límite.
+// MERCADO · MINIGRÁFICOS — 24H va DELANTE: es el periodo con el que se abre Mercado, y recorrer «Todo» en
+// 7D no puede expulsar las curvas que se pintan al abrir. El recorte por bytes corta por el final.
 function _aurixMktSnapshotStorePrune(list) {
   const out = (Array.isArray(list) ? list : []).slice();
-  out.sort((a, b) => (b.savedAt || 0) - (a.savedAt || 0));
+  const first = r => (r && r.range === _AURIX_MKT_SNAP_RANGE) ? 0 : 1;
+  out.sort((a, b) => (first(a) - first(b)) || ((b.savedAt || 0) - (a.savedAt || 0)));
   return out.slice(0, _AURIX_MKT_SNAP_MAX);
 }
 

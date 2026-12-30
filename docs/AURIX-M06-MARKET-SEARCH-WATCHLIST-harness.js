@@ -55,11 +55,11 @@ function section(t) { console.log('\n' + t); }
 
 const CONSTS = ['_AURIX_MKT_SNAP_KEY', '_AURIX_MKT_SNAP_SCHEMA', '_AURIX_MKT_SNAP_RANGE',
   '_AURIX_MKT_SNAP_MAX', '_AURIX_MKT_SNAP_MAX_AGE', '_AURIX_MKT_SNAP_MAX_PTS',
-  '_AURIX_MKT_SNAP_MAX_BYTES', '_AURIX_MKT_SNAP_WRITE_MS', '_MKT_HISTORY_RANGE_MAP'];
+  '_AURIX_MKT_SNAP_MAX_BYTES', '_AURIX_MKT_SNAP_WRITE_MS', '_MKT_HISTORY_RANGE_MAP', '_AURIX_MKT_SNAP_MAX_AGE_BY_RANGE'];
 const FNS = ['normalizeSymbol', '_mktHistoryCacheKey', '_mktHistoryCacheUsable', '_mktHistorySeriesStamp',
   '_aurixMktSnapStorage', '_aurixMktSnapshotIdentity', '_aurixMktSnapshotStoreValidate',
   '_aurixMktSnapshotStorePrune', '_aurixMktSnapshotStoreRead', '_aurixMktSnapshotStoreWrite',
-  '_aurixMktSnapshotStoreSchedule', '_aurixMktSnapshotCapture', '_aurixMktSnapshotRestore'];
+  '_aurixMktSnapshotStoreSchedule', '_aurixMktSnapshotCapture', '_aurixMktSnapshotRestore', '_aurixMktSnapKey'];
 
 // Almacén de verdad-suficiente con la MISMA API que AurixRuntime.storage.local.
 function makeStorage() {
@@ -276,9 +276,17 @@ section('C — la forma de la sparkline SÓLO puede venir de una serie real:');
   ok('C.2 ni una serie vacía o de un solo punto (un fallo no se guarda como dato)',
      B.capture(item('EMP'), { ts: NOW, series: [], meta: null, changePct: null }) === false &&
      B.capture(item('ONE'), { ts: NOW, series: series(1, 100, 0), meta: {}, changePct: null }) === false);
-  ok('C.3 el rango persistido es SÓLO el de la fila (no se mezclan temporalidades)',
-     B.G('_aurixMktSnapshotCapture')(item('TF'), '7d', entryFor('TF')) === false &&
-     B.G('_AURIX_MKT_SNAP_RANGE') === '24h');
+  // RE-DECIDIDO (MERCADO · MINIGRÁFICOS): antes sólo se persistía 24H y esta línea lo fijaba. Ahora cada
+  // periodo guarda su última serie real en SU registro; lo que no puede pasar es MEZCLARLAS.
+  ok('C.3 cada periodo se persiste en su propio registro y nunca se mezclan temporalidades',
+     (() => {
+       const B2 = boot(); const it = item('TF');
+       const ok7 = B2.G('_aurixMktSnapshotCapture')(it, '7d', entryFor('TF')) === true;
+       const ok24 = B2.G('_aurixMktSnapshotCapture')(it, '24h', entryFor('TF')) === true;
+       const recs = Array.from(B2.G('_aurixMktSnapshotStoreRead')().values());
+       return ok7 && ok24 && recs.length === 2 && recs.map(r => r.range).sort().join(',') === '24h,7d' &&
+              recs.every(r => r.changePeriod === r.range) && B2.G('_AURIX_MKT_SNAP_RANGE') === '24h';
+     })());
   ok('C.4 la restauración conserva el instante REAL de obtención (`asOf`), no el de restaurar',
      (() => {
        const B2 = boot(); const it = item('AOF');
@@ -325,7 +333,7 @@ section('D — navegación, refresco silencioso y fallo del proveedor:');
   ok('D.2 la fila NACE con su estado final cuando la serie ya está en memoria',
      /const _chartCls  = _quoteNA \? 'col-chart--none' : \(_histHasSeries \? '' : 'col-chart--preview'\);/.test(app));
   ok('D.3 el barrido de gráficos es SELECTIVO: una serie idéntica no se repinta',
-     /if \(stamp !== 'none' && cell\.dataset\.sparkStamp === stamp && _mktSparkCellHasChart\(cell\)\) keep\.add\(k\);/.test(app) &&
+     /if \(stamp !== 'none' && cell\.dataset\.sparkStamp === stamp && _mktSparkCellHasChart\(cell\)( && _mktSparkCaptionMatches\(cell, [^)]*\)\))?\) keep\.add\(k\);/.test(app) &&
      /if \(keep\.has\(cell\.dataset\.sparkKey \|\| ''\)\) return;/.test(app));
   ok('D.4 un fallo temporal del proveedor CONSERVA el dato válido anterior',
      /_AURIX_MKT_DS\.STALE/.test(app) && /_mktHistoryApplyToRow\(item, range, prevEntry, (?:gen|applyGen)\);/.test(app));   // PERF dedupe: generación de pintado
