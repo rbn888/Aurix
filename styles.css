@@ -35733,7 +35733,8 @@ html body .gs-input-wrap:has(> #globalSearchInput:focus-visible) > #globalSearch
    3 · La hoja de liquidez con el azul marino de las demás hojas (conserva su filo verde de identidad).
    ════════════════════════════════════════════════════════════════════════════════════════════════ */
 :root { --ax-focus: #5c9cff; --ax-focus-halo: rgba(77,141,255,0.30); }
-html body input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=hidden]):not([type=file]):focus-visible,
+/* El buscador global ya pinta su anillo en el contenedor (v956 · .gs-input-wrap): se excluye para no duplicarlo. */
+html body input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=hidden]):not([type=file]):not(#globalSearchInput):focus-visible,
 html body textarea:focus-visible,
 html body select:focus-visible {
   outline: none !important;
