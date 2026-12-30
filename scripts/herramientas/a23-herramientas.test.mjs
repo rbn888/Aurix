@@ -37,7 +37,9 @@ test('liquidación laboral en Colombia: prima, cesantías, intereses y vacacione
   // fracción de año: 90 días
   const f = p.calcular(2000000, 0, 294254, 90, 90, 90);
   assert.equal(r2(v(f, 'Prima')), 573563.5); assert.equal(r2(v(f, 'Cesantías')), 573563.5);
-  assert.equal(r2(v(f, 'Intereses')), 17206.91);   // 17.206,905: se redondea a la mitad hacia arriba al céntimo (solo al mostrar) assert.equal(r2(v(f, 'Vacaciones')), 250000);
+  // 17.206,905: se redondea a la mitad hacia arriba al céntimo (solo al mostrar).
+  assert.equal(r2(v(f, 'Intereses')), 17206.91);
+  assert.equal(r2(v(f, 'Vacaciones')), 250000);
   // auxilio solo hasta dos mínimos de 2027 (3.855.492 COP)
   assert.doesNotThrow(() => p.calcular(3855492, 0, 294254, 180, 360, 360));
   assert.throws(() => p.calcular(3855493, 0, 294254, 180, 360, 360), /no corresponde auxilio/);
