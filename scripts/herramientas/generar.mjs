@@ -196,7 +196,13 @@ const TITULO_CORTO = {
   'ganancias-renta-financiera-personas-humanas': 'Ganancias y renta financiera en Argentina 2026 | Aurix',
   'presupuesto-con-precalificacion-infonavit-fovissste': 'Presupuesto de vivienda con Infonavit o FOVISSSTE | Aurix',
   'convertir-tea-a-tem': 'Convertir TEA a TEM en Perú: tasa efectiva mensual | Aurix',   // A22 · antes 38 caracteres
-  'uit-y-remuneracion-minima-2026': 'UIT 2027 (S/ 5.700), UIT 2026 y RMV en Perú | Aurix',
+  // A23 · títulos a partir de las consultas reales de Search Console (14–28 dic 2026, filtradas por URL).
+  'uit-y-remuneracion-minima-2026': 'Remuneración mínima vital (RMV) y UIT 2027 en Perú | Aurix',   // «rmv diciembre 2026»
+  'prima-de-servicios-y-cesantias': 'Calculadora de prima, cesantías e intereses en Colombia | Aurix',   // «calculadora de cesantías (e intereses)»
+  'cae-credito-consumo': 'Calculadora de CAE (carga anual equivalente) en Chile | Aurix',   // «simulador cae» también es el Crédito con Aval del Estado
+  'cuota-credito-vehiculo-colombia': 'Simulador de crédito de vehículo nuevo o usado en Colombia',   // «simulador crédito vehículo usado»
+  'credito-automotriz-mexico': 'Simulador y cotizador de crédito automotriz en México | Aurix',   // «cotizador crédito automotriz»
+  'credito-hipotecario-mexico': 'Simulador de crédito hipotecario en México | Aurix',   // «simulador credito hipotecario mexico»
   'coche-segun-sueldo': 'Qué coche puedo comprar según mi sueldo: calculadora | Aurix',   // A23 · autocompletado: «qué coche puedo comprar», «calculadora coche según sueldo»   // A23 · «uit 2027» es lo más buscado
 };
 // A22 · plan orgánico, punto 1: páginas en la primera página de Google (posición 7–10, 14–19 dic) sin clics. Solo cambia
@@ -206,7 +212,7 @@ const DESCRIPCION = {
   'cae-credito-consumo': 'Calcula la CAE y el costo total de tu crédito de consumo con el monto líquido, la cuota y el número de cuotas. Gratis, sin registrarte y con ejemplo.',
   'tcea-prestamo-cuotas-fijas': 'Calcula la TCEA de tu préstamo con el monto neto, la cuota del cronograma y el número de cuotas, y entiende en qué se diferencia de la TEA. Gratis.',
   'prima-de-servicios-y-cesantias': 'Calcula tu prima de servicios, cesantías e intereses con tu base mensual, incluido el auxilio de transporte de 2027, y los días trabajados. Gratis.',
-  'uit-y-remuneracion-minima-2026': 'La UIT 2027 es de S/ 5.700 (Decreto Supremo 325-2026-EF). Convierte UIT de 2027 o de 2026 y la RMV vigente a soles al instante. Gratis.',
+  'uit-y-remuneracion-minima-2026': 'La RMV es de S/ 1.230 desde octubre de 2026 y la UIT 2027, de S/ 5.700. Convierte RMV o UIT a soles al instante, con la norma oficial enlazada.',
   'convertir-uvr-a-pesos': 'Convierte UVR a pesos y pesos a UVR con el valor de la fecha que indiques (Banco de la República). Útil para créditos de vivienda en UVR. Gratis.',
   'convertir-tea-a-tem': 'Convierte una TEA en TEM con la fórmula TEM = (1 + TEA)^(1/12) − 1, para comparar créditos o depósitos en Perú. Gratis, al instante y con ejemplo.',
   'cat-credito-cuotas-fijas': 'Estima el CAT de tu crédito con el monto que recibes, el pago mensual y el número de pagos. Referencia: Banco de México. Gratis y sin registrarte.',
