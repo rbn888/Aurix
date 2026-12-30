@@ -158,7 +158,7 @@ for (const priv of [false, true]) {
     const at = await ev(`!!document.querySelector('[data-wsb-base-at]')`);
     ok('y deja de decir «Total del Panel · fecha» (manual distinto de vinculado)', at === false, String(at));
     const kept = await ev(`(function(){ aurixTogglePrivate(); aurixTogglePrivate(); return (document.querySelector('[data-wsb-param="baseManual"]')||{}).value || ''; })()`);
-    ok('ocultar y mostrar conserva la cifra manual sin reinyectar el saldo del Panel', /12\.?345/.test(kept), JSON.stringify(kept));
+    ok('ocultar y mostrar conserva la cifra manual sin reinyectar el saldo del Panel', /12[.,]?345/.test(kept), JSON.stringify(kept));
   }
   await ctx.close();
 }

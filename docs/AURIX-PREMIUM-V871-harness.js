@@ -124,7 +124,9 @@ console.log('\nB — herramientas y plantillas arrancan desde la cartera:');
   ctx.lastRefreshAt = 1764614400000; ctx.investableValueBase = () => 0; ctx.seed();
   ok('sin total valorado se sigue pidiendo la base (no inventa un cero)', ctx.base().known === false);
   ok('la procedencia viaja con el documento y se retira si el usuario cambia la cifra',
-     /'baseFrom', 'baseFromAt'/.test(app) && /if \(!\(p\.inputs && p\.inputs\.baseFrom === 'portfolio'\)\) \{ patch\.baseFrom = null; patch\.baseFromAt = null; \}/.test(fnSrc('_wsbOpenDoc')) && /patch\.baseFrom = null; patch\.baseFromAt = null;/.test(fnSrc('_wsbParamInput')) && /_wsbSeedBaseFromPortfolio\(\);/.test(fnSrc('_renderScenarioBuilder')));
+     /'baseFrom', 'baseFromAt'/.test(app) && /if \(!\(p\.inputs && p\.inputs\.baseFrom === 'portfolio'\)\) \{ patch\.baseFrom = null; patch\.baseFromAt = null;( patch\.baseFromUser = null;)? \}/.test(fnSrc('_wsbOpenDoc'))
+     // A17M · P01 — el documento guardado fue el acto del usuario: su base del Panel vale (`baseFromUser`).
+     && /else patch\.baseFromUser = true;/.test(fnSrc('_wsbOpenDoc')) && /patch\.baseFrom = null; patch\.baseFromAt = null;/.test(fnSrc('_wsbParamInput')) && /_wsbSeedBaseFromPortfolio\(\);/.test(fnSrc('_renderScenarioBuilder')));
   ok('el supuesto dice de dónde sale la base y de qué día', /cmp\.base\.source === 'portfolio' \? String\(t\('wsb_asm_base_portfolio'\)/.test(app) && /\{d\}/.test(val('es', 'wsb_asm_base_portfolio')) && !!val('es', 'wsb_asm_base_portfolio') && !!val('en', 'wsb_asm_base_portfolio'));
 
   const cx = { ready: [], rec: null, _AURIX_CMP_STATE_KEY: 'k' };
