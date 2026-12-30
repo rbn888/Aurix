@@ -35018,6 +35018,12 @@ body.aurix-skeleton #totalValue.skeleton::after { display: none; }   /* una sola
 .imp-fields input { width: 100%; min-width: 0; height: 40px; padding: 0 10px; border-radius: 10px; font: inherit; font-size: 16px; font-variant-numeric: tabular-nums;
   color: #fff; background: rgba(4,8,18,0.6); border: 1px solid rgba(165,196,255,0.2); }
 .imp-fields input:focus { outline: none; border-color: rgba(143,179,255,0.8); }
+/* Cuentas de origen: cuenta del archivo y qué es cada saldo. */
+.imp-acct { display: grid; gap: 6px; margin: 4px 0 12px; font-size: 13px; color: var(--text-secondary, #c6ccd8); }
+.imp-acct input, .imp-mode select { width: 100%; min-width: 0; height: 40px; padding: 0 10px; border-radius: 10px; font: inherit; font-size: 16px;
+  color: #fff; background: rgba(4,8,18,0.6); border: 1px solid rgba(165,196,255,0.2); }
+.imp-acct input:focus, .imp-mode select:focus { outline: none; border-color: rgba(143,179,255,0.8); }
+.imp-mode { display: grid; gap: 4px; margin-top: 8px; font-size: 12px; color: var(--text-tertiary, #9097a6); }
 .imp-fields input[aria-invalid] { border-color: rgba(255,140,120,0.8); }
 .imp-note { margin: 0; font-size: 12.5px; line-height: 1.5; color: var(--text-tertiary, #9097a6); text-wrap: pretty; }
 .imp-note.is-warn { color: #f0c98a; }
