@@ -8035,6 +8035,7 @@ const T = {
     wsrecv_search:      'Buscar cobro…',
     wsrecv_no_results:  'Sin resultados.',
     wsrecv_overdue_badge: n => n === 1 ? '1 vencido' : `${n} vencidos`,
+    wsx_next_recv: 'Próximo cobro', wsx_goal_progress: 'Progreso', wsx_goals_done: '{d} de {n} conseguidos', wsx_goals_monthly: 'apartas {v} al mes', wsx_goals_next: 'el siguiente, {name} hacia {y}', wsx_jrn_year: 'En {y}', wsx_jrn_closed_one: 'en 1 operación cerrada', wsx_jrn_closed_n: 'en {n} operaciones cerradas', wsx_jrn_open_one: '1 operación abierta', wsx_jrn_open_n: '{n} operaciones abiertas', wsx_goals_n: '{n} objetivos', wsx_goal_left: 'Faltan {v}', wsx_goal_eta: 'hacia {y}', wsx_goal_reached: 'Objetivo conseguido', wsx_in_years: 'a {n} años', wsx_props_one: '1 inmueble', wsx_props_n: '{n} inmuebles', wsx_updated: 'Actualizado {t}', wsx_due_today: 'hoy', wsx_due_tomorrow: 'mañana', wsx_due_in: 'en {n} días',
     wsrecv_unit:        'registros',
     wsrecv_kpi_pending: 'Pendiente total',
     wsrecv_kpi_collected:'Cobrado',
@@ -11888,6 +11889,7 @@ const T = {
     wsrecv_search:      'Search receivable…',
     wsrecv_no_results:  'No results.',
     wsrecv_overdue_badge: n => `${n} overdue`,
+    wsx_next_recv: 'Next payment due', wsx_goal_progress: 'Progress', wsx_goals_done: '{d} of {n} reached', wsx_goals_monthly: 'you set aside {v} a month', wsx_goals_next: 'next up, {name} by {y}', wsx_jrn_year: 'In {y}', wsx_jrn_closed_one: 'on 1 closed trade', wsx_jrn_closed_n: 'on {n} closed trades', wsx_jrn_open_one: '1 open trade', wsx_jrn_open_n: '{n} open trades', wsx_goals_n: '{n} goals', wsx_goal_left: '{v} to go', wsx_goal_eta: 'by {y}', wsx_goal_reached: 'Goal reached', wsx_in_years: 'over {n} years', wsx_props_one: '1 property', wsx_props_n: '{n} properties', wsx_updated: 'Updated {t}', wsx_due_today: 'today', wsx_due_tomorrow: 'tomorrow', wsx_due_in: 'in {n} days',
     wsrecv_unit:        'records',
     wsrecv_kpi_pending: 'Total pending',
     wsrecv_kpi_collected:'Collected',
@@ -28503,6 +28505,7 @@ function _wsSavedItemHtml(o) {
     +       '<span aria-hidden="true">&#8943;</span></button>'
     +   '</span>'
     +   '<span class="wssi-chev" aria-hidden="true"></span>'
+    +   (Number.isFinite(o.progress) ? '<span class="wssi-prog' + (o.progress >= 100 ? ' is-done' : '') + '" aria-hidden="true"><i style="width:' + Math.max(0, Math.min(100, o.progress)) + '%"></i></span>' : '')
     + '</summary>'
     + '<div class="wssi-body">' + (o.body || '') + '</div>'
     + '</details>';
@@ -29537,16 +29540,34 @@ function _renderWorkspaceHome(metrics) {
     const toolList = colItems(_WS_TOOL_RENDER, 'tool');
 
     // El metadato de la CAPACIDAD dice lo demostrable: si está fijada y cuántos documentos tiene.
+    // Con UN documento, el recuento («1 documento») no informa: se sustituye por su contexto.
     const mseMeta = it => [it.fav ? t('wsmse2_fav') : '',
-      it.docs.length ? String(t(it.docs.length === 1 ? 'wsmse2_docs_one' : 'wsmse2_docs_n')).replace('{n}', String(it.docs.length)) : '']
+      it.docs.length > 1 ? String(t(it.docs[0].kind === 'goal' ? 'wsx_goals_n' : 'wsmse2_docs_n')).replace('{n}', String(it.docs.length)) : '',
+      (typeof mseCtx === 'function' ? mseCtx(it) : '') || (it.docs.length === 1 ? t('wsmse2_docs_one') : '')]
       .filter(Boolean).join(' · ');
     // LA CIFRA QUE IMPORTA DE UN DOCUMENTO, en la propia tarjeta: con un solo documento la
     // capacidad ES ese documento, así que su lectura principal (lo que queda del presupuesto, lo
     // pendiente de cobro, el flujo de los inmuebles…) sale del MISMO motor que «Tus planes»
     // (`_wsPlanMetrics`), en la divisa del documento y sólo si es cierta. Con varios, ninguna:
     // la tarjeta no puede afirmar la cifra de uno representando a todos.
+    // El OBJETIVO más reciente: su progreso, del mismo motor que la superficie de Objetivos.
+    const mseGoal = it => {
+      try {
+        const d = it.docs[0];
+        if (!d || d.kind !== 'goal') return null;
+        const g = _wsgGoals().find(x => x && x.id === d.id);
+        if (!g) return null;
+        const prog = calculateGoalProgress(g, _ws4Real().wealth);
+        return (prog && prog.target > 0) ? { g, prog } : null;
+      } catch (_) { return null; }
+    };
     const mseKpi = it => {
       try {
+        // Objetivos: con uno, «Progreso 25 %»; con varios, el nombre del más reciente y su progreso
+        // (la etiqueta dice de cuál es, así que no se afirma la cifra de uno por todos).
+        const gp = mseGoal(it);
+        if (gp) return { k: it.docs.length === 1 ? t('wsx_goal_progress') : (gp.g.name || t('wsg_type_' + (gp.g.type || 'free'))),
+          v: gp.prog.pct + ((typeof lang !== 'undefined' && lang === 'en') ? '%' : '\u202f%'), tone: gp.prog.state === 'reached' ? 'pos' : '' };
         if (it.docs.length !== 1 || it.docs[0].kind !== 'workspace') return null;
         const p = _ws4Projects().find(x => x && x.id === it.docs[0].id);
         if (!p) return null;
@@ -29559,14 +29580,53 @@ function _renderWorkspaceHome(metrics) {
             return { k: t('wsjrn_sum_net'), v: (np > 0 ? '+' : np < 0 ? '−' : '') + _wsMoneyIn(Math.abs(np), r.currency), tone: np > 0 ? 'pos' : np < 0 ? 'neg' : '' };
           }
         }
+        // Escenarios: la DIFERENCIA que guardó la comparación (no se recalcula con supuestos de hoy).
+        if (p.type === 'scenario_compare') {
+          const r = p.results || {};
+          if (Number.isFinite(Number(r.diff))) return { k: t('wsb2_diff_short'), v: (r.diff > 0 ? '+' : r.diff < 0 ? '−' : '') + _wsPlanMoney(Math.abs(r.diff), _wsDocCurrencyOf(p)), tone: r.diff > 0 ? 'pos' : r.diff < 0 ? 'neg' : '' };
+        }
         const ms = _wsPlanMetrics(p);
         if (!ms.length) return null;
-        // En Cobros manda lo PENDIENTE (lo que aún te deben); lo cobrado es historia.
-        let k = p.type === 'receivables_app' ? (ms.find(x => x.k === t('wspl_m_pending')) || ms[0]) : ms[0];
+        // En Cobros manda lo PENDIENTE (lo que aún te deben); lo cobrado es historia. En Inmobiliario,
+        // el FLUJO MENSUAL (lo que te deja cada mes) cuando hay rentas o costes declarados.
+        let k = p.type === 'receivables_app' ? (ms.find(x => x.k === t('wspl_m_pending')) || ms[0])
+          : p.type === 'real_estate_portfolio' ? (ms.find(x => x.k === t('wspl_m_cashflow')) || ms[0]) : ms[0];
         // …y en ámbar si parte de lo pendiente ya está vencido (el mismo aviso que dentro).
         if (k && p.type === 'receivables_app' && ms.some(x => x.tone === 'warn')) k = Object.assign({}, k, { tone: 'warn' });
         return k && k.v && k.v !== '—' ? k : null;
       } catch (_) { return null; }
+    };
+    // EL CONTEXTO de la cifra, en la línea de debajo: lo siguiente que toca (próximo cobro), cuánto
+    // falta (objetivos), de qué periodo o base es (escenarios, inmuebles) o, si no hay nada de eso,
+    // cuándo se tocó por última vez — que es lo que ayuda a retomar un documento.
+    const mseCtx = it => {
+      try {
+        if (!it.docs.length) return '';
+        const gp = mseGoal(it);
+        if (gp) {
+          if (gp.prog.state === 'reached') return t('wsx_goal_reached');
+          const parts = [];
+          if (gp.prog.remaining != null) parts.push(String(t('wsx_goal_left')).replace('{v}', _wsgMoney(gp.g, gp.prog.remaining)));
+          if (gp.prog.etaYear) parts.push(String(t('wsx_goal_eta')).replace('{y}', String(gp.prog.etaYear)));
+          if (parts.length) return parts.join(' · ');
+        }
+        if (it.docs.length === 1 && it.docs[0].kind === 'workspace') {
+          const p = _ws4Projects().find(x => x && x.id === it.docs[0].id);
+          if (p && p.type === 'receivables_app') {
+            const nd = _wsRecvNextDue(calculateReceivables(p.inputs && p.inputs.items));
+            if (nd) return t('wsx_next_recv') + ' · ' + _wsDateShort(nd.iso) + ' (' + _wsDueInText(nd.days) + ')';
+          }
+          if (p && p.type === 'scenario_compare' && p.results && Number(p.results.years) > 0)
+            return String(t('wsx_in_years')).replace('{n}', String(p.results.years));
+          if (p && p.type === 'real_estate_portfolio') {
+            const r = calculateRealEstatePortfolio(p.inputs && p.inputs.properties);
+            if (r.count) return String(t(r.count === 1 ? 'wsx_props_one' : 'wsx_props_n')).replace('{n}', String(r.count))
+              + (r.valueTotal > 0 ? ' · ' + t('wspl_m_value').toLowerCase() + ' ' + _wsMoneyIn(r.valueTotal, _wsDocCurrencyOf(p)) : '');
+          }
+        }
+        const ts = it.docs[0].ts;
+        return ts ? String(t('wsx_updated')).replace('{t}', _wsRelTime(ts)) : '';
+      } catch (_) { return ''; }
     };
     const mseKpiHtml = it => {
       const k = mseKpi(it);
@@ -31784,6 +31844,24 @@ function _wsFundModal(goalId) {
 }
 
 var _wsgNewOpen = false, _wsgNewCollapse = false;
+// LA LECTURA DE CONJUNTO de los objetivos: cuántos llevas conseguidos, cuánto apartas al mes entre
+// todos y cuál es el siguiente que se cumple. La suma de aportaciones sólo si todos están en la misma
+// moneda (sumar monedas distintas no es una cifra); el siguiente, por el MISMO motor de cada tarjeta.
+function _wsgOverviewHtml(goals, real) {
+  if (!goals || goals.length < 2) return '';
+  const esc = _intccEsc;
+  const rows = goals.map(st => { const g = _wsgWorking[st.id] || st; return { g, p: calculateGoalProgress(g, real && real.wealth) }; });
+  const done = rows.filter(r => r.p.state === 'reached').length;
+  const ccys = Array.from(new Set(rows.map(r => _wsgCcy(r.g) || '')));
+  const parts = [esc(String(t('wsx_goals_done')).replace('{d}', String(done)).replace('{n}', String(rows.length)))];
+  if (ccys.length === 1) {
+    const m = rows.filter(r => r.p.state !== 'reached').reduce((a, r) => a + Math.max(0, _wsNum(r.g.monthly)), 0);
+    if (m > 0) parts.push(esc(String(t('wsx_goals_monthly')).replace('{v}', _wsgMoney(rows[0].g, m))));
+  }
+  const next = rows.filter(r => r.p.state !== 'reached' && r.p.etaYear).sort((a, b) => a.p.etaYear - b.p.etaYear)[0];
+  if (next) parts.push(esc(String(t('wsx_goals_next')).replace('{name}', next.g.name || t('wsg_type_' + (next.g.type || 'free'))).replace('{y}', String(next.p.etaYear))));
+  return `<p class="wsx-next wsg-overview"><span class="wsx-next-v">${parts.join(' · ')}</span></p>`;
+}
 function _renderGoals() {
   // El estado del desplegable «Nuevo objetivo» sobrevive a un repintado… salvo justo después de crear:
   // un formulario vacío abierto no aporta nada (cierre de utilidad · B7), se vuelve a «+ Nuevo».
@@ -31883,6 +31961,7 @@ function _renderGoals() {
       name: g.name,
       meta: _wsSubIfDistinct(g.name, t('wsg_type_' + g.type)),
       kpis: kpis,
+      progress: (prog && prog.target > 0) ? prog.pct : null,
       open: (_wsgAskDash === g.id) || !!_wsgDirty[g.id],
       cls: 'wsg-card',
       body: inner,
@@ -31899,6 +31978,7 @@ function _renderGoals() {
   const listCard = goals.length ? `
       <section class="wsh-card wsg-list-card">
         <header class="wsh-head"><h3 class="wsh-title">${esc(t('wsg_list_title'))}</h3></header>
+        ${_wsgOverviewHtml(goals, real)}
         ${/* PILA, no rejilla. Con la primitiva plegada las instancias son FILAS, y en una rejilla
               de tres columnas las plegadas se estiraban a la altura de la abierta: una fila de
               56 px quedaba como una caja de 750 px vacía. Lo destapó la captura. */''}
@@ -34737,6 +34817,25 @@ function _wsJrnChartHtml(res) {
   return `<svg class="wsjrn-chart-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(t('wsjrn_chart_title') + ': ' + words)}"><line class="wsjrn-axis" x1="${padX}" y1="${midY}" x2="${W - padX}" y2="${midY}"/>${bars}</svg>`;
 }
 
+// EL AÑO EN CURSO: el resultado de las operaciones CERRADAS este año (por su fecha de cierre), y
+// cuántas siguen abiertas. Es la lectura recurrente («¿cómo voy este año?») y la que se declara a
+// Hacienda por años. Sólo con una divisa (la suma de monedas distintas no es de ninguna), y sólo si
+// el año dice algo distinto del total: si todo se cerró este año, repetiría la cifra de arriba.
+function _wsJrnYearHtml(res) {
+  if (!res || res.currencyMixed) return '';
+  const esc = _intccEsc, y = String(new Date().getFullYear());
+  const closed = (res.list || []).filter(x => !x.open);
+  const inYear = closed.filter(x => String(x.sellDate || '').slice(0, 4) === y);
+  const open = (res.list || []).filter(x => x.open && Number(x.qty) > 0).length;
+  const parts = [];
+  if (inYear.length && inYear.length < closed.length) {
+    const pl = inYear.reduce((a, x) => a + (Number(x.pl) || 0), 0);
+    parts.push(`<b class="${pl >= 0 ? 'is-pos' : 'is-neg'}">${esc((pl > 0 ? '+' : pl < 0 ? '−' : '') + _wsJrnMoney(Math.abs(pl), res.currency))}</b> <i>${esc(String(t(inYear.length === 1 ? 'wsx_jrn_closed_one' : 'wsx_jrn_closed_n')).replace('{n}', String(inYear.length)))}</i>`);
+  }
+  if (open) parts.push(esc(String(t(open === 1 ? 'wsx_jrn_open_one' : 'wsx_jrn_open_n')).replace('{n}', String(open))));
+  if (!parts.length) return '';
+  return `<p class="wsx-next wsjrn-year"><span class="wsx-next-k">${esc(String(t('wsx_jrn_year')).replace('{y}', y))}</span><span class="wsx-next-v">${parts.join(' · ')}</span></p>`;
+}
 function _wsJrnSummaryHtml(res) {
   const esc = _intccEsc;
   const hasClosed = res.closedCount > 0;
@@ -34771,6 +34870,7 @@ function _wsJrnSummaryHtml(res) {
               corte a mitad de dato. */''}
         <div class="wstool-res-cell"><span class="wstool-res-v wsjrn-sum-best">${esc(best)}</span><span class="wstool-res-k">${esc(t('wsjrn_sum_best'))}</span></div>
       </div>
+      ${_wsJrnYearHtml(res)}
     </div>`;
 }
 
@@ -35950,6 +36050,41 @@ function _wsRecvAct(act, id) {
 }
 function _wsRecvCancel() { const id = _wsRecvEditId; _wsRecvEditId = null; _wsRecvDraft = _wsRecvNewDraft(); _wsRecvRerender(); if (id) _wsFocusInView('[data-wsrecv-card="' + id + '"]', null); }
 
+// EL PRÓXIMO COBRO: de lo que aún no está cobrado y vence HOY o más adelante, el que vence antes.
+// Lo vencido ya tiene su aviso propio; esto responde «¿qué me toca cobrar ahora?». Sin fechas
+// declaradas no hay próximo cobro (null), no un vencimiento inventado.
+function _wsRecvNextDue(r) {
+  const today = _wsRecvTodayIso();
+  let best = null;
+  ((r && r.list) || []).forEach(x => {
+    if (!x || x.status === 'cobrado' || !(x.pendingAmount > _WSRECV_EPS)) return;
+    const iso = _wsRecvParseDate(x.dueDate);
+    if (!iso || iso < today) return;
+    if (!best || iso < best.iso) best = { item: x, iso };
+  });
+  if (!best) return null;
+  const [y, m, d] = best.iso.split('-').map(Number);
+  const due = new Date(y, m - 1, d), now = new Date();
+  best.days = Math.round((due - new Date(now.getFullYear(), now.getMonth(), now.getDate())) / 86400000);
+  return best;
+}
+function _wsDateShort(iso) {
+  const [y, m, d] = String(iso).split('-').map(Number);
+  try {
+    return new Date(y, m - 1, d).toLocaleDateString((typeof lang !== 'undefined' && lang === 'en') ? 'en-GB' : 'es-ES',
+      { day: 'numeric', month: 'short', year: y === new Date().getFullYear() ? undefined : 'numeric' }).replace('.', '');
+  } catch (_) { return iso; }
+}
+function _wsDueInText(days) {
+  return days <= 0 ? t('wsx_due_today') : days === 1 ? t('wsx_due_tomorrow') : String(t('wsx_due_in')).replace('{n}', String(days));
+}
+function _wsRecvNextDueHtml(r) {
+  const nd = _wsRecvNextDue(r);
+  if (!nd) return '';
+  const esc = _intccEsc, who = nd.item.personOrCompany || nd.item.concept || '';
+  return `<p class="wsx-next${nd.days <= 7 ? ' is-soon' : ''}"><span class="wsx-next-k">${esc(t('wsx_next_recv'))}</span>`
+    + `<span class="wsx-next-v">${who ? `<b>${esc(who)}</b> · ` : ''}${esc(_wsDateShort(nd.iso))} <i>(${esc(_wsDueInText(nd.days))})</i> · <b>${esc(_wsMoney(nd.item.pendingAmount))}</b></span></p>`;
+}
 function _wsRecvSummaryHtml(r) {
   const esc = _intccEsc;
   return `
@@ -35964,6 +36099,7 @@ function _wsRecvSummaryHtml(r) {
             `Math.round(null)` es 0 y publicaba «0% cobrado» sobre facturas sin
             importe. El mismo hunk, dos líneas. */''}
       <div class="wsrecv-sumbar-row"><span class="wsrecv-sumbar-lbl">${esc(r.porcentajeCobrado == null ? t('wstool_bud_na') : Math.round(r.porcentajeCobrado) + ((typeof lang !== 'undefined' && lang === 'en') ? '%' : '\u202f%'))} ${esc(t('wsrecv_kpi_collected').toLowerCase())} · ${r.count} ${esc(t('wsrecv_unit'))}</span>${r.numeroVencidos ? `<span class="wsrecv-overdue-badge">${esc(t('wsrecv_overdue_badge')(r.numeroVencidos))}</span>` : ''}</div>
+      ${_wsRecvNextDueHtml(r)}
     </div>`;
 }
 const _WSRECV_ICON = {
