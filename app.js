@@ -29326,11 +29326,12 @@ function _wsTplEntry(cat) {
     });
     return;
   }
-  // El modal de ELECCIÓN que ya existe (`_wsChoiceModal`): mismas opciones, Cancelar incluido.
+  // El modal de ELECCIÓN que ya existe (`_wsChoiceModal`): mismas opciones, Cancelar incluido. Con
+  // documentos guardados crear es «Crear otro», con uno o con varios (cierre 17M: decía «Crear nuevo»).
   _wsChoiceModal({
     title: _wsTypeLabel(_WS_CAT_DOCTYPE[cat]) || '', text: String(t('wscap_has_docs')).replace('{n}', String(docs.length)),
     options: [
-      { label: t('wscap_new'), primary: true, run: () => _wsCapOpenDoc(cat, _WS_NEW_DOC, 'templates') },
+      { label: t('wscap_new_other'), primary: true, run: () => _wsCapOpenDoc(cat, _WS_NEW_DOC, 'templates') },
       { label: t('wscap_open_saved'), run: () => _wsOpenSavedPick(docs, { title: t('wscap_open_saved'), limit: 5, last: cat,
           onPick: d => { if (d && d.id) _wsCapOpenDoc(cat, d.id, 'templates'); } }) },
     ],
