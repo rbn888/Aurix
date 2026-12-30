@@ -5394,8 +5394,9 @@ const T = {
     imp_mode_traspaso: (q, from, acct) => `Traspaso: mover ${q} de «${from}» a «${acct}» (no es una compra)`,
     imp_mode_equal:   acct => `El saldo de «${acct}» ya es este: no cambia nada.`,
     imp_mode_ops:     (q, acct) => `Sumar estas operaciones (${q}) a «${acct}»`,
-    imp_mode_hist:    (acct, n, to) => n === 1 ? `Es el historial completo de «${acct}»: añadir su operación nueva, a su precio (saldo final ${to})` : `Es el historial completo de «${acct}»: añadir sus ${n} operaciones nuevas, cada una a su precio (saldo final ${to})`,
-    imp_mode_hist_aprox: (acct, from, to) => `Es el historial completo de «${acct}», pero cambian operaciones antiguas: ajustar su saldo de ${from} a ${to} con un coste APROXIMADO`,
+    imp_mode_hist:    (acct, n, to) => n === 1 ? `Es el historial completo de «${acct}»: añadir la operación nueva, a su precio. Saldo final: ${to}.` : `Es el historial completo de «${acct}»: añadir las ${n} operaciones nuevas, cada una a su precio. Saldo final: ${to}.`,
+    imp_mode_hist_aprox: (acct, from, to) => `Es el historial completo de «${acct}», pero cambian operaciones antiguas: ajustar el saldo de ${from} a ${to} con un coste aproximado.`,
+    imp_mode_aprox_note: 'Coste aproximado: el archivo cambia operaciones antiguas.',
     imp_mode_down:    'El saldo baja: sale a precio de coste, sin beneficio ni pérdida. Si fue una venta, regístrala como venta para que cuente su precio.',
     imp_undo:         'Deshacer la última importación',
     imp_undone:       'Importación deshecha: tu cartera vuelve a estar como antes.',
@@ -9773,8 +9774,9 @@ const T = {
     imp_mode_traspaso: (q, from, acct) => `Transfer: move ${q} from “${from}” to “${acct}” (not a purchase)`,
     imp_mode_equal:   acct => `The balance of “${acct}” is already this: nothing changes.`,
     imp_mode_ops:     (q, acct) => `Add these operations (${q}) to “${acct}”`,
-    imp_mode_hist:    (acct, n, to) => n === 1 ? `It is the full history of “${acct}”: add its new operation, at its price (final balance ${to})` : `It is the full history of “${acct}”: add its ${n} new operations, each at its price (final balance ${to})`,
-    imp_mode_hist_aprox: (acct, from, to) => `It is the full history of “${acct}”, but older operations changed: adjust its balance from ${from} to ${to} at an APPROXIMATE cost`,
+    imp_mode_hist:    (acct, n, to) => n === 1 ? `This is the full history of “${acct}”: add the new operation at its own price. Final balance: ${to}.` : `This is the full history of “${acct}”: add the ${n} new operations, each at its own price. Final balance: ${to}.`,
+    imp_mode_hist_aprox: (acct, from, to) => `This is the full history of “${acct}”, but older operations changed: adjust the balance from ${from} to ${to} at an approximate cost.`,
+    imp_mode_aprox_note: 'Approximate cost: the file changes older operations.',
     imp_mode_down:    'The balance goes down: it leaves at cost, with no gain or loss. If it was a sale, record it as a sale so its price counts.',
     imp_undo:         'Undo the last import',
     imp_undone:       'Import undone: your portfolio is back as it was.',
@@ -103767,6 +103769,7 @@ function _impRenderReview() {
         </div>
         ${it.modes ? `<label class="imp-mode"><span>${escHtml(t('imp_mode_label'))}</span><select data-imp-mode>${it.mode ? '' : `<option value="" selected>${escHtml(t('imp_mode_pick'))}</option>`}${it.modes.map(m => `<option value="${m}"${m === it.mode ? ' selected' : ''}>${escHtml(_impModeText(it, m, _aurixAcctKey(st.acct)))}</option>`).join('')}</select></label>` : ''}
         ${it.acctEqual ? `<div class="imp-note">${escHtml(t('imp_mode_equal')(_aurixAcctKey(st.acct)))}</div>` : ''}
+        ${it.mode === 'saldo' && it.opsFile && it.hist && !it.hist.exact && it.qtyEdit == null ? `<div class="imp-note is-warn">${escHtml(t('imp_mode_aprox_note'))}</div>` : ''}
         ${(it.mode === 'saldo' || it.mode === 'adopt') && !(it.opsFile && it.hist && it.hist.exact && it.qtyEdit == null) && +((it.qtyEdit != null ? it.qtyEdit : it.qty) - (it.mode === 'saldo' ? (it.acctMine || 0) : (it.acctUntag || 0))).toFixed(8) < 0 ? `<div class="imp-note is-warn">${escHtml(t('imp_mode_down'))}</div>` : ''}
         ${it.date ? `<div class="imp-note">${escHtml(t('imp_since')(new Date(it.date + 'T12:00:00').toLocaleDateString(lang === 'en' ? 'en-GB' : 'es-ES', { day: 'numeric', month: 'short', year: 'numeric' })))}</div>` : ''}
         ${notes.length ? `<div class="imp-note${it.warnPx || it.owned || it.incomplete || it.ambQty || it.ccyAssumed || it.dup || it.ambId || it.sameAs || it.ccyOtherHeld ? ' is-warn' : ''}">${escHtml(notes.join(' · '))}</div>` : ''}

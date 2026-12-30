@@ -333,8 +333,14 @@ function caso(nombre, esperado, T, extra) {
     const T2 = tab(); await impOps(T2, B5, 'A');
     const j = await impOps(T2, 'Compra,ETF-1,Fondo ficticio,10.5,80,EUR,2026-10-01\nCompra,ETF-1,Fondo ficticio,2.5,100,EUR,2026-11-01\nCompra,ETF-1,Fondo ficticio,1,200,EUR,2026-12-01', 'A', 'saldo'); const r = st(T2);
     const tx = JSON.parse(T2.run('JSON.stringify(assets[0].transactions.slice(-1)[0])'));
-    caso('QC · se corrige una operación ANTIGUA (10 → 10,5 a 80) y entra 1 a 200: no es exacto, se dice APROXIMADO, no entra solo, y el coste es el real (1.290)', 14, T2,
-      { ok: def.mode === null && !def.on && j.hist && !j.hist.exact && /APROXIMADO/.test(j.text) && tx.approx === true && Math.abs(r.cost - 1290) < 1e-6, why: JSON.stringify({ def, j, r, tx }) }); }
+    caso('QC · se corrige una operación ANTIGUA (10 → 10,5 a 80) y entra 1 a 200: no es exacto, se dice «aproximado» (y con aviso), no entra solo, y el coste es el real (1.290)', 14, T2,
+      { ok: def.mode === null && !def.on && j.hist && !j.hist.exact && /coste aproximado/.test(j.text) && tx.approx === true && Math.abs(r.cost - 1290) < 1e-6, why: JSON.stringify({ def, j, r, tx }) }); }
+  { const T = tab(); await impOps(T, B5, 'A'); await new Promise(r => setTimeout(r, 5));
+    await T.load('ops.csv', HO + 'Compra,ETF-1,Fondo ficticio,10.5,80,EUR,2026-10-01\nCompra,ETF-1,Fondo ficticio,2.5,100,EUR,2026-11-01');
+    T.run('_aurixImp.acct = "A"; _impApplyAcct(_aurixImp); _aurixImp.items[0].mode = "saldo"; _impRenderReview()');
+    const h = T.html(), aviso = /imp-note is-warn">Coste aproximado: el archivo cambia operaciones antiguas\./.test(h);
+    T.run('_aurixImp.items[0].mode = null; _impRenderReview()'); const sin = !/Coste aproximado/.test(T.html());
+    ok('C', 'QC · en la revisión, elegido el modo aproximado, sale el aviso con el estilo de aviso de la pantalla (y no antes de elegirlo)', aviso && sin, JSON.stringify({ aviso, sin })); }
   { const T = tab(); await impOps(T, B5, 'A'); await impOps(T, B5 + '\nCompra,ETF-1,Fondo ficticio,1,200,EUR,2026-12-01', 'A', 'saldo');
     const d = JSON.parse(T.run('JSON.stringify(assets[0].transactions.slice(-1)[0].execDate)'));
     ok('C', 'la compra nueva del historial lleva la fecha de SU fila (2026-12-01), no la de la primera compra', d === '2026-12-01', JSON.stringify(d)); }
