@@ -37,6 +37,7 @@
     html, body { background:#040507; margin:0; color-scheme:dark; }
   
     /* v895 · P1-3 */
+    .lg-code-hint { margin: 8px 0 2px; text-align: left; font-size: 12.5px; }
     .auth-legal { margin: 10px 0 0; font-size: 12px; line-height: 1.45; color: rgba(220,230,250,0.6); text-align: center; }
     .auth-legal a { color: rgba(170,200,255,0.95); text-decoration: underline; text-underline-offset: 2px; }
 </style>
@@ -366,7 +367,10 @@
         <label class="auth-title auth-field-label" for="email" data-i18n="lg.signin">Tu correo electrónico</label>
         <input id="email" type="email" class="auth-input"
                placeholder="correo electrónico" data-i18n-ph="lg.emailPh"
-               autocomplete="email">
+               autocomplete="email" aria-describedby="auth-error">
+        <!-- Cierre 17M · P15 — en el alta (su subtítulo no lo dice) se avisa de cómo se entra; en el acceso recurrente
+             ya lo dice el subtítulo y no se repite. -->
+        <p id="lgCodeHint" class="otp-hint lg-code-hint" data-i18n="lg.codeHint" hidden>Te enviaremos un código por correo</p>
         <button id="auth-submit" class="auth-btn" data-i18n="lg.sendCode">Enviar código</button>
         <p id="auth-error" class="auth-error"></p>
         <!-- v895 · P1-3 (auditoría 07-12): confianza en el registro — qué se acepta al continuar, con enlace. -->
@@ -780,6 +784,7 @@
         'lg.privateBeta': 'Beta privada',
         'lg.err.email': 'Introduce un email válido',
         'lg.err.emailFormat': 'Revisa el correo: debe tener la forma nombre@dominio.com',
+        'lg.codeHint': 'Te enviaremos un código por correo',
         'lg.err.otpFormat': 'Introduce un código válido (6-8 dígitos).',
         'lg.legalPre': 'Al continuar aceptas las', 'lg.legalTerms': 'Condiciones', 'lg.legalAnd': 'y la', 'lg.legalPrivacy': 'Política de privacidad',
         'lg.err.rate': 'Demasiados intentos. Espera unos segundos.',
@@ -823,6 +828,7 @@
         'lg.privateBeta': 'Private Beta',
         'lg.err.email': 'Enter a valid email',
         'lg.err.emailFormat': 'Check your email: it should look like name@domain.com',
+        'lg.codeHint': "We'll send you a code by email",
         'lg.err.otpFormat': 'Enter a valid code (6–8 digits).',
         'lg.legalPre': 'By continuing you accept the', 'lg.legalTerms': 'Terms', 'lg.legalAnd': 'and the', 'lg.legalPrivacy': 'Privacy policy',
         'lg.err.rate': 'Too many attempts. Please wait a few seconds.',
@@ -901,7 +907,7 @@
     function _lgSignupIntent() {
       try { const q = new URLSearchParams(location.search); const c = q.get('cta'); return !!c && c !== 'login'; } catch (_) { return false; }
     }
-    if (_lgSignupIntent()) { const _t = document.querySelector('.beta-access-label[data-i18n="lg.publicAccess"]'), _h = document.querySelector('.beta-hint[data-i18n="lg.publicHint"]'); if (_t) _t.setAttribute('data-i18n', 'lg.signupTitle'); if (_h) _h.setAttribute('data-i18n', 'lg.signupHint'); }
+    if (_lgSignupIntent()) { const _t = document.querySelector('.beta-access-label[data-i18n="lg.publicAccess"]'), _h = document.querySelector('.beta-hint[data-i18n="lg.publicHint"]'); if (_t) _t.setAttribute('data-i18n', 'lg.signupTitle'); if (_h) _h.setAttribute('data-i18n', 'lg.signupHint'); const _c = document.getElementById('lgCodeHint'), _e = document.getElementById('email'); if (_c) { _c.hidden = false; if (_e) _e.setAttribute('aria-describedby', 'lgCodeHint auth-error'); } }
     applyLoginI18n();
     setLoginLang(LOGIN_LANG);
 
@@ -1345,8 +1351,7 @@
       if (!v || _isValidEmail(v)) return;
       errorEl.style.color = 'var(--red)';
       errorEl.innerText = tL('lg.err.emailFormat');
-      emailEl.setAttribute('aria-invalid', 'true');
-      emailEl.setAttribute('aria-describedby', 'auth-error');
+      emailEl.setAttribute('aria-invalid', 'true');   // el mensaje ya está asociado al campo (aria-describedby en el marcado)
     }
     function _lgEmailFormatClear() {
       const v = emailEl.value.trim();

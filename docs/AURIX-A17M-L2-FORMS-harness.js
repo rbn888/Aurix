@@ -25,5 +25,10 @@ ok('…y son contenedor de esa área (position: relative)', /\.modal--sm :is\(\.
 ok('en táctil, las filas de origen se separan lo justo para que las áreas no se pisen', /@media \(pointer: coarse\)\s*\{\s*\.liq-source-row\s*\{\s*row-gap:\s*1[4-9]px/.test(css));
 ok('una sola acción primaria por formulario (un único .btn-submit en cada uno)', ['reduceForm', 'addForm', 'liquidityForm', 'txForm'].every(id => {
   const i = html.indexOf('id="' + id + '"'), j = html.indexOf('</form>', i); return (html.slice(i, j).match(/class="btn-submit/g) || []).length === 1; }));
+// Cierre 17M §4 — secundarios compactos: las dos monedas de liquidez ya no se reparten todo el ancho (comparativa A/B/C);
+// el segmentado Compra/Venta conserva su carril completo y la acción principal no se estrecha.
+const cur = /\.modal--sm \.type-toggle:has\(\.liq-btn\)\s*\{([^}]*)\}\s*\.modal--sm \.liq-btn\s*\{([^}]*)\}/.exec(css);
+ok('monedas de liquidez compactas (sin flex: 1 a todo el ancho)', cur && /justify-content:\s*flex-start/.test(cur[1]) && /flex:\s*0 0 auto/.test(cur[2]) && /min-width:\s*\d+px/.test(cur[2]));
+ok('el segmentado Compra/Venta y la acción principal no se estrechan', !/#txTypeToggle \.type-btn\s*\{[^}]*flex:\s*0 0 auto/.test(css) && !/\.modal--sm \.btn-submit[^{]*\{[^}]*width:\s*auto/.test(css));
 console.log('\n' + pass + ' passed, ' + fail + ' failed');
 if (fail) process.exit(1);

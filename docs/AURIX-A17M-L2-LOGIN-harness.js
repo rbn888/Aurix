@@ -37,5 +37,10 @@ ok('la lógica del OTP no cambia: shouldCreateUser sigue igual en envío y reenv
 // Sin subir versiones: el número del acceso sigue siendo el que publicó main (version.json.loginhtml); lo sube quien publica.
 const vj = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'version.json'), 'utf8'));
 ok('sin subir versiones del acceso (AURIX_LOGIN_BUILD = version.json.loginhtml de main)', new RegExp('var AURIX_LOGIN_BUILD = ' + vj.loginhtml + ';').test(login), vj.loginhtml);
+// Cierre 17M (revisión de Rubén, P15): «Te enviaremos un código por correo» donde falte, y el error asociado al campo.
+ok('«Te enviaremos un código por correo» / «We\'ll send you a code by email»', both('lg.codeHint', 'Te enviaremos un código por correo', "We'll send you a code by email"));
+ok('el aviso del código acompaña al alta (cuyo subtítulo no lo dice) y no se repite en el acceso recurrente',
+  /id="lgCodeHint"[^>]*data-i18n="lg\.codeHint"[^>]*hidden/.test(login) && /if \(_lgSignupIntent\(\)\) \{[^}]*lgCodeHint[^}]*hidden = false/.test(login));
+ok('el campo de correo lleva SIEMPRE asociado su mensaje de error (aria-describedby en el marcado)', /<input id="email"[^>]*aria-describedby="auth-error"/.test(login));
 console.log('\n' + pass + ' passed, ' + fail + ' failed');
 if (fail) process.exit(1);

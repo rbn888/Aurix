@@ -5,7 +5,7 @@ import path from 'node:path';
 import { pw, setRoot, seedUser, ctxFor } from './a17m-lib.mjs';
 const [ROOT, LABEL, SHOTS, ENG] = [path.resolve(process.argv[2]), process.argv[3], path.resolve(process.argv[4]), process.argv[5] || 'chromium']; setRoot(ROOT);
 const b = await pw[ENG].launch(); const out = {};
-const txt = p => p.evaluate(() => ({ t: document.querySelector('.beta-access-label').textContent.trim(), h: document.querySelector('.beta-hint').textContent.trim(), btn: document.getElementById('auth-submit').innerText.trim(), inputs: document.querySelectorAll('#authSection input').length }));
+const txt = p => p.evaluate(() => ({ t: document.querySelector('.beta-access-label').textContent.trim(), h: document.querySelector('.beta-hint').textContent.trim(), btn: document.getElementById('auth-submit').innerText.trim(), inputs: document.querySelectorAll('#authSection input').length, avisoCodigo: (() => { const e = document.getElementById('lgCodeHint'); return e && !e.hidden && e.getClientRects().length ? e.textContent.trim() : null; })(), describedby: document.getElementById('email').getAttribute('aria-describedby') }));
 for (const [w, h, tag] of [[390, 844, '390'], [1440, 900, '1440']]) {
   for (const [q, name] of [['?lang=es', 'recurrente-es'], ['?lang=en', 'recurrente-en'], ['?lang=es&cta=hero', 'alta-es'], ['?lang=en&cta=hero', 'alta-en'], ['?lang=es&cta=login', 'login-es']]) {
     const { c } = await ctxFor(b, { w, h, dpr: 2, mobile: w < 768 }); const p = await c.newPage();

@@ -35653,3 +35653,7 @@ html body .gs-input-wrap:has(> #globalSearchInput:focus-visible) > #globalSearch
 .settings-actions--danger-zone { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--border-default, rgba(255,255,255,0.08)); }
 .imp-title:focus { outline: none; }
 .imp-title:focus-visible { outline: 2px solid var(--border-focus); outline-offset: 4px; border-radius: 6px; }
+/* Cierre 17M §4 — las dos monedas de liquidez, compactas como las píldoras de origen (comparativa A/B/C local); el segmentado Compra/Venta y la acción principal no cambian. */
+.modal--sm .type-toggle:has(.liq-btn) { justify-content: flex-start; } .modal--sm .liq-btn { flex: 0 0 auto; min-width: 104px; }
+/* Cierre 17M · P13 — con el teclado abierto el pie fijo de la revisión (.imp-actions, sticky) tapaba el campo enfocado: la hoja reserva su alto al desplazar. */
+.rec-sheet.imp-sheet { scroll-padding-bottom: 96px; }
