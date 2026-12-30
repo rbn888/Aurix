@@ -35,10 +35,10 @@ const FNS = ['_aurixMktSnapStorage', '_aurixMktSnapshotIdentity', '_aurixMktSnap
   '_aurixMktSnapshotStorePrune', '_aurixMktSnapshotStoreRead', '_aurixMktSnapshotStoreWrite',
   '_aurixMktSnapshotStoreSchedule', '_aurixMktSnapshotCapture', '_aurixMktSnapshotRestore',
   '_mktHistorySeriesStamp', '_mktHistoryCacheKey', '_mktHistoryCacheFresh', '_mktHistoryCacheUsable',
-  'normalizeSymbol'];
+  'normalizeSymbol', '_aurixMktSnapKey'];
 const CONSTS = ['_AURIX_MKT_SNAP_KEY', '_AURIX_MKT_SNAP_SCHEMA', '_AURIX_MKT_SNAP_RANGE',
   '_AURIX_MKT_SNAP_MAX', '_AURIX_MKT_SNAP_MAX_AGE', '_AURIX_MKT_SNAP_MAX_PTS',
-  '_AURIX_MKT_SNAP_MAX_BYTES', '_AURIX_MKT_SNAP_WRITE_MS'];
+  '_AURIX_MKT_SNAP_MAX_BYTES', '_AURIX_MKT_SNAP_WRITE_MS', '_AURIX_MKT_SNAP_MAX_AGE_BY_RANGE'];
 const missingFn = FNS.filter(n => !fnSource(n)), missingC = CONSTS.filter(n => !constLine(n));
 ok('0.1 el owner es un bloque único y extraíble del bundle', !missingFn.length && !missingC.length, missingFn.concat(missingC).join(','));
 
@@ -110,8 +110,12 @@ console.log('\n2 — Escritura (sólo snapshots reales, sólo ante diferencia):'
   ok('2.4 una repetición idéntica NO reescribe', S._aurixMktSnapshotCapture(ITEM, '24h', ENTRY()) === false);
   const e2 = ENTRY(); e2.series = series(47, 200);
   ok('2.5 una serie distinta SÍ se persiste', S._aurixMktSnapshotCapture(ITEM, '24h', e2) === true);
-  ok('2.6 un rango que no es el de la fila NO se persiste (nada de 7d/30d/1y/all)',
-     S._aurixMktSnapshotCapture(ITEM, '7d', ENTRY()) === false && S._aurixMktSnapshotCapture(ITEM, '1y', ENTRY()) === false);
+  // MERCADO · MINIGRÁFICOS (re-decide la 2.6, que fijaba «nada de 7d/30d/1y/all»): cada periodo guarda su
+  // última serie real en SU registro, sin pisar el de 24H; un rango desconocido sigue sin persistirse.
+  ok('2.6 cada periodo se persiste en su propio registro; un rango desconocido no',
+     S._aurixMktSnapshotCapture(ITEM, '7d', ENTRY()) === true && S._aurixMktSnapshotCapture(ITEM, '1y', ENTRY()) === true &&
+     S._aurixMktSnapshotCapture(ITEM, '5y', ENTRY()) === false &&
+     JSON.parse(LS['aurix.market.snapshots.v1']).entries.map(e => e.range).sort().join(',') === '1y,24h,7d');
   ok('2.7 un resultado vacío/de error NO se persiste',
      S._aurixMktSnapshotCapture(ITEM, '24h', { ts: NOW, series: [], meta: null, changePct: null }) === false);
   const syn = ENTRY(); syn.meta.isSynthetic = true;
@@ -200,7 +204,10 @@ console.log('\n6 — El almacenamiento no puede crecer sin límite:');
   const OVER = MAX + 80;
   for (let i = 0; i < OVER; i++) S._aurixMktSnapshotCapture({ symbol: 'SYM' + i, type: 'stock', currency: 'USD', current_price: 10 + i }, '24h', ENTRY());
   const stored = JSON.parse(LS['aurix.market.snapshots.v1']).entries;
-  ok('6.1 el almacén queda acotado al máximo declarado (' + OVER + ' capturados → MAX)', stored.length === MAX, stored.length + '/' + MAX);
+  // Acotado por lo PRIMERO que se alcance: el número de registros o la cota de bytes (con todos los periodos
+  // en el almacén, la de bytes suele llegar antes; el recorte es LRU en los dos casos).
+  ok('6.1 el almacén queda acotado (' + OVER + ' capturados → ≤ MAX y bajo la cota de bytes)',
+     stored.length <= MAX && stored.length >= 220 && LS['aurix.market.snapshots.v1'].length < MAXB, stored.length + '/' + MAX);
   // M.06 · BLOQUE 8 — EL TOPE ERA 40 Y UNA SOLA PANTALLA YA NO CABÍA. Los catálogos visibles por
   // pestaña son cripto ~43, acciones ~54, fondos/ETF ~68, índices ~31, y «Todo» agrega cinco de
   // ellas; con poda LRU, recorrer una lista de 60 filas expulsaba la serie de las primeras ~20
@@ -211,11 +218,11 @@ console.log('\n6 — El almacenamiento no puede crecer sin límite:');
   // producción (47 puntos): 240 registros ≈ 319 KB de los 512 KB de cota dura.
   // Su ejecución y su no-vacuidad viven en AURIX-M06-MARKET-SEARCH-WATCHLIST.
   ok('6.2 el tope cabe el catálogo visible más grande Y la vista agregada', MAX >= 220, 'MAX=' + MAX);
-  ok('6.3 la poda es LRU: sobrevive lo más reciente',
-     stored.every(r => r.savedAt >= Math.min(...stored.map(x => x.savedAt))) && stored.length === MAX);
+  ok('6.3 la poda es LRU: sobreviven exactamente los capturados más recientes',
+     stored.every(r => +String(r.identityKey).replace(/^.*\|SYM/, '') >= OVER - stored.length));
   const bytes = LS['aurix.market.snapshots.v1'].length;
   ok('6.4 el tamaño real se mantiene por debajo de la cota dura', bytes < MAXB, bytes + ' B < ' + MAXB + ' B');
-  ok('6.5 la memoria no diverge del almacén tras podar', S._aurixMktSnapshotStoreRead().size === MAX);
+  ok('6.5 la memoria no diverge del almacén tras podar', S._aurixMktSnapshotStoreRead().size === stored.length);
   ok('6.6 un almacén gigantesco se descarta sin parsearlo', (() => { LS['aurix.market.snapshots.v1'] = 'x'.repeat(600 * 1024); const S2 = mkSandbox(); return S2._aurixMktSnapshotStoreRead().size === 0; })());
 }
 
@@ -246,7 +253,7 @@ console.log('\n8 — No cambia la red ni degrada lo restaurado:');
   const rv = fnSource('renderCurrentMarketView') || '';
   const f1 = fnSource('_mktHistoryFetchOne') || '';
   ok('8.1 la restauración ocurre ANTES de construir el HTML (si no, la fila nacería en esqueleto)',
-     /_aurixMktSnapshotRestore\(data\)/.test(rv) && rv.indexOf('_aurixMktSnapshotRestore') < rv.indexOf('let html'));
+     /_aurixMktSnapshotRestore\(data[,)]/.test(rv) && rv.indexOf('_aurixMktSnapshotRestore') < rv.indexOf('let html'));
   ok('8.2 la restauración NO vive en el bootstrap ni en el arranque',
      !/_aurixMktSnapshotRestore/.test(fnSource('renderMarket') || '') && (appCode.match(/_aurixMktSnapshotRestore\(/g) || []).length === 2);
   ok('8.3 la escritura tiene un único punto: tras un dato real recién llegado',
@@ -282,6 +289,37 @@ console.log('\n9 — La fila restaurada nace completa (contrato P0 intacto):');
      !!ent && Array.isArray(ent.series) && ent.series.length >= 2 && S2._mktHistoryCacheUsable(ent) === true);
   ok('9.4 la lectura del almacén se memoiza (una sola vez por sesión)',
      /if \(_aurixMktSnapCache\) return _aurixMktSnapCache;/.test(fnSource('_aurixMktSnapshotStoreRead')));
+}
+
+// ── 9. Periodos: cada uno lo suyo, su caducidad, y la clave de 24H de siempre ──
+console.log('\n9 — Periodos (7D/1M/1A/Todo) — última serie válida por periodo:');
+{
+  LS = {}; const S = mkSandbox();
+  const e7 = ENTRY(); e7.series = series(84, 7200000);
+  S._aurixMktSnapshotCapture(ITEM, '24h', ENTRY()); S._aurixMktSnapshotCapture(ITEM, '7d', e7);
+  const recs = JSON.parse(LS['aurix.market.snapshots.v1']).entries;
+  const r7 = recs.find(r => r.range === '7d');
+  ok('9.1 el registro de 7D declara su periodo y su variación es de ESE periodo', !!r7 && r7.changePeriod === '7d' && r7.series.length === 84);
+  const S2 = mkSandbox();
+  ok('9.2 se restaura sólo en su periodo', S2._aurixMktSnapshotRestore([ITEM], '7d') === 1 && !!S2._marketHistoryCache.get('AAPL|7d') && !S2._marketHistoryCache.get('AAPL|24h'));
+  ok('9.3 la serie de 7D no se pinta como la de 24H (ni al revés)',
+     S2._marketHistoryCache.get('AAPL|7d').series.length === 84 && mkSandbox()._aurixMktSnapshotRestore([ITEM]) === 1);
+  ok('9.4 lo restaurado en 7D es usable pero no fresco ⇒ se actualiza detrás',
+     S2._mktHistoryCacheUsable(S2._marketHistoryCache.get('AAPL|7d')) && !S2._mktHistoryCacheFresh(S2._marketHistoryCache.get('AAPL|7d'), '7d'));
+  const old24 = JSON.parse(LS['aurix.market.snapshots.v1']); old24.entries.forEach(e => { e.savedAt -= 2 * 86400000; e.asOf -= 2 * 86400000; });
+  LS['aurix.market.snapshots.v1'] = JSON.stringify(old24);
+  const S3 = mkSandbox();
+  ok('9.5 caducidad por periodo: a 2 días se descarta el de 24H y se conserva el de 7D',
+     S3._aurixMktSnapshotRestore([ITEM]) === 0 && S3._aurixMktSnapshotRestore([ITEM], '7d') === 1);
+  { LS = {}; const P = mkSandbox();
+    for (let i = 0; i < 60; i++) P._aurixMktSnapshotCapture({ symbol: 'D' + i, type: 'stock', currency: 'USD', current_price: 5 + i }, '24h', ENTRY());
+    const big = ENTRY(); big.series = series(110, 1);
+    for (let i = 0; i < 900; i++) P._aurixMktSnapshotCapture({ symbol: 'W' + i, type: 'stock', currency: 'USD', current_price: 7 + i }, '7d', big);
+    const st = JSON.parse(LS['aurix.market.snapshots.v1']).entries;
+    ok('9.7 recorrer otro periodo no expulsa las curvas de 24H (las que se pintan al abrir)',
+       st.filter(r => r.range === '24h').length === 60 && st.some(r => r.range === '7d'), st.filter(r => r.range === '24h').length + ' de 60'); }
+  ok('9.6 la clave de 24H no cambia (lo ya guardado por la versión anterior sigue valiendo)',
+     S._aurixMktSnapKey('X', '24h') === 'X' && S._aurixMktSnapKey('X', '7d') !== 'X');
 }
 
 console.log(`\nRESULT: ${fail ? 'FAIL ✗' : 'PASS ✓'}  (${pass} passed, ${fail} failed)`);

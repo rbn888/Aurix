@@ -30,7 +30,8 @@ export async function setup({ engine = chromium, assets = PORTFOLIO } = {}) {
   const b = await engine.launch();
   const p0 = await (await b.newContext()).newPage();
   await p0.goto(url, { waitUntil: 'domcontentloaded' });
-  await p0.waitForFunction("typeof convertToNewModel==='function' && typeof _AURIX_ENT_CANON!=='undefined'", null, { timeout: 60000 });
+  // Sondeo con evaluate (CDP): waitForFunction con texto compila en la página y la CSP sin 'unsafe-eval' lo bloquea.
+  for (let k = 0; k < 300 && !(await p0.evaluate("typeof convertToNewModel==='function' && typeof _AURIX_ENT_CANON!=='undefined'").catch(() => false)); k++) await p0.waitForTimeout(200);
   const { model, canon } = await p0.evaluate(P => ({ model: convertToNewModel(P), canon: [..._AURIX_ENT_CANON] }), assets);
   await p0.context().close();
   const UID = '11111111-2222-3333-4444-555555555555';

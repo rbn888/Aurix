@@ -5841,6 +5841,8 @@ const T = {
     mkt_watch_off:   n => `Dejar de seguir ${n}`,
     mkt_close_sheet: 'Cerrar ficha',
     mkt_hist_loading:     'Cargando histórico',
+    mkt_hist_age:         'Hace {d}',
+    mkt_hist_days_short:  'd',
     mkt_hist_na:          'Histórico no disponible',
     mkt_hist_no_intraday: 'Sin serie intradía',
     mkt_hist_daily:       'Valor diario',
@@ -10172,6 +10174,8 @@ const T = {
     mkt_watch_off:   n => `Unwatch ${n}`,
     mkt_close_sheet: 'Close details',
     mkt_hist_loading:     'Loading history',
+    mkt_hist_age:         '{d} ago',
+    mkt_hist_days_short:  'd',
     mkt_hist_na:          'History unavailable',
     mkt_hist_no_intraday: 'No intraday series',
     mkt_hist_daily:       'Daily value',
@@ -62863,7 +62867,7 @@ function _aurixSparkMountAll(container, _isRetry) {
     const k = cell.dataset.sparkKey || '';
     if (!k || !_aurixMarketSpark.has(k)) return;
     const stamp = _mktHistorySeriesStamp(_mktHistoryEntryForCell(cell));
-    if (stamp !== 'none' && cell.dataset.sparkStamp === stamp && _mktSparkCellHasChart(cell)) keep.add(k);
+    if (stamp !== 'none' && cell.dataset.sparkStamp === stamp && _mktSparkCellHasChart(cell) && _mktSparkCaptionMatches(cell, _mktHistoryEntryForCell(cell))) keep.add(k);
   });
   _aurixMarketSpark.forEach((ctrl, k) => {
     if (keep.has(k)) return;
@@ -70626,7 +70630,7 @@ function renderCurrentMarketView() {
   // esqueleto y a corregirse después: justo lo que P0 eliminó.
   // Es LAZY respecto al arranque: sólo se ejecuta al renderizar Market, nunca en el bootstrap,
   // y la lectura del almacén se memoiza una sola vez por sesión.
-  try { _aurixMktSnapshotRestore(data); } catch (_) {}
+  try { _aurixMktSnapshotRestore(data, _mktHistoryAdapterRange()); } catch (_) {}
 
   // SPEC 3.3 — warm the first-viewport icons before we paint the list (no-op
   // when not searching; search composes its own slice further down). Fire-and-
@@ -72690,7 +72694,27 @@ function _mktSparkSetState(cell, state) {
 // la fila): una serie de valor liquidativo diario es «Valor diario» —el periodo real, sin rótulo
 // intradía—; una serie cuyo último punto es de otro día es la sesión anterior: «Cierre anterior · fecha y
 // hora», para que la variación de hoy no parezca la de esa curva. Diaria = mediana entre puntos ≥ 20 h.
+// MERCADO · MINIGRÁFICOS — una curva GUARDADA (restaurada del disco) que aún espera su actualización dice
+// de cuándo es: «Hace 3 h». Sólo pasado el TTL de su periodo (y nunca por debajo de 30 min), que es
+// cuando la red ya debería haberla renovado; en cuanto llega el dato nuevo, el rótulo se va.
+function _mktSparkAgeText(ms) {
+  const m = Math.max(1, Math.round(ms / 60000));
+  const d = m < 60 ? (m + '\u202fmin') : (m < 48 * 60 ? (Math.round(m / 60) + '\u202fh') : (Math.round(m / 1440) + '\u202f' + (t('mkt_hist_days_short') || 'd')));
+  return String(t('mkt_hist_age') || '{d}').replace('{d}', d);
+}
 function _mktSparkCaptionOf(entry, tf) {
+  const cap = _mktSparkCaptionOfData(entry, tf);
+  if (cap) return cap;
+  try {
+    if (!entry || !entry.meta || entry.meta.restored !== true || !entry.ts) return null;
+    if (!Array.isArray(entry.series) || entry.series.length < 2) return null;
+    const range = _MKT_HISTORY_RANGE_MAP[tf || '24H'] || '24h';
+    const age = Date.now() - entry.ts;
+    if (!(age >= Math.max(30 * 60e3, _MKT_HISTORY_TTL[range] || 0))) return null;
+    return { kind: 'stale', parts: [_mktSparkAgeText(age)] };
+  } catch (_) { return null; }
+}
+function _mktSparkCaptionOfData(entry, tf) {
   try {
     if ((tf || '24H') !== '24H' || !entry || !Array.isArray(entry.series) || entry.series.length < 2) return null;
     const ts = entry.series.map(p => Number(p && (p.time ?? p.t))).filter(Number.isFinite);
@@ -72708,6 +72732,11 @@ function _mktSparkCaptionOf(entry, tf) {
 }
 // Alto de la curva cuando lleva rótulo: lo justo para que curva + rótulo quepan en el alto de siempre
 // (70×28 en móvil, con el rótulo en dos líneas; 172×34 en escritorio, en una).
+// Misma serie pero otro rótulo (la curva guardada ya se confirmó): hay que volver a montarla sin él.
+function _mktSparkCaptionMatches(cell, entry) {
+  const want = _mktSparkCaptionOf(entry, cell && cell.dataset.sparkTf);
+  return (cell.getAttribute('data-mkt-caption') || '') === ((want && want.kind) || '');
+}
 function _mktSparkCaptionHeight(cell) { return (cell && cell.clientWidth < 120) ? 16 : 22; }
 function _mktSparkCaptionApply(cell, cap) {
   if (!cell) return;
@@ -95628,7 +95657,13 @@ function _mktHistoryAdaptersReady() {
    ══════════════════════════════════════════════════════════════════════════════════════════ */
 const _AURIX_MKT_SNAP_KEY     = 'aurix.market.snapshots.v1';
 const _AURIX_MKT_SNAP_SCHEMA  = 1;
-const _AURIX_MKT_SNAP_RANGE   = '24h';          // sólo el rango del mini gráfico de la fila
+const _AURIX_MKT_SNAP_RANGE   = '24h';          // el rango de la fila al abrir (clave sin sufijo, compatible)
+// MERCADO · MINIGRÁFICOS — la última serie VÁLIDA se guarda en CADA periodo, no sólo en 24H: cambiar a
+// 7D/1M/1A/Todo o volver a abrir la app pinta al instante la curva real que ya se descargó, con su
+// antigüedad, y la cola la actualiza detrás. La caducidad de seguridad crece con el periodo: una curva
+// de un año de hace una semana sigue siendo esa curva; una de 24 h de anteayer, no.
+const _AURIX_MKT_SNAP_MAX_AGE_BY_RANGE = Object.freeze({ '24h': 24 * 3600e3, '7d': 3 * 86400e3, '30d': 7 * 86400e3, '1y': 30 * 86400e3, 'all': 30 * 86400e3 });
+function _aurixMktSnapKey(identityKey, range) { return range === _AURIX_MKT_SNAP_RANGE ? identityKey : identityKey + '@' + range; }
 // M.06 · BLOQUE 8 — LA CACHÉ SE DESALOJABA A SÍ MISMA DENTRO DE UNA SOLA VISITA.
 // El tope era 40 registros y el catálogo visible de UNA pestaña ya lo supera: cripto ~43,
 // acciones ~54, fondos/ETF ~68, índices ~31; y la pestaña «Todo» agrega cinco de ellas. La poda
@@ -95644,7 +95679,7 @@ const _AURIX_MKT_SNAP_RANGE   = '24h';          // sólo el rango del mini gráf
 // cubrir la pantalla agregada completa (~240 × ~1,1 KB ≈ 264 KB, holgado bajo el límite), y el
 // límite de bytes pasa a imponerse RECORTANDO (ver _aurixMktSnapshotStoreWrite), que es lo que
 // debe hacer un presupuesto. Ni un dato nuevo, ni una serie inventada, ni un owner financiero.
-const _AURIX_MKT_SNAP_MAX     = 240;            // cubre la vista agregada; los bytes son el límite real
+const _AURIX_MKT_SNAP_MAX     = 300;            // la vista agregada en 24H + margen para otros periodos; cabe en los bytes
 const _AURIX_MKT_SNAP_MAX_AGE = 24 * 3600 * 1000;
 const _AURIX_MKT_SNAP_MAX_PTS = 120;            // cota dura por registro (una serie 24h trae ~47)
 const _AURIX_MKT_SNAP_MAX_BYTES = 512 * 1024;   // cota dura del almacén completo
@@ -95686,11 +95721,11 @@ function _aurixMktSnapshotStoreValidate(rec, now) {
     if (rec.schemaVersion !== _AURIX_MKT_SNAP_SCHEMA) return false;
     if (typeof rec.identityKey !== 'string' || rec.identityKey.length < 3 || rec.identityKey.length > 200) return false;
     if (typeof rec.cacheSymbol !== 'string' || !rec.cacheSymbol) return false;
-    if (rec.range !== _AURIX_MKT_SNAP_RANGE) return false;
+    if (!Object.prototype.hasOwnProperty.call(_AURIX_MKT_SNAP_MAX_AGE_BY_RANGE, rec.range)) return false;
     if (typeof rec.asOf !== 'number' || !Number.isFinite(rec.asOf) || rec.asOf <= 0) return false;
     if (typeof rec.savedAt !== 'number' || !Number.isFinite(rec.savedAt)) return false;
     if (rec.asOf > now + 60000 || rec.savedAt > now + 60000) return false;      // futuro ⇒ corrupto
-    if ((now - rec.savedAt) > _AURIX_MKT_SNAP_MAX_AGE) return false;            // caducidad de seguridad
+    if ((now - rec.savedAt) > (_AURIX_MKT_SNAP_MAX_AGE_BY_RANGE[rec.range] || _AURIX_MKT_SNAP_MAX_AGE)) return false;   // caducidad de seguridad
     if (rec.isSynthetic === true || rec.isDecorative === true) return false;    // nunca dato inventado
     if (typeof rec.source !== 'string' || !rec.source || rec.source === 'synthetic') return false;
     if (rec.price != null && !Number.isFinite(rec.price)) return false;
@@ -95718,9 +95753,12 @@ function _aurixMktSnapshotStoreValidate(rec, now) {
 }
 
 // LRU por savedAt: lo más reciente sobrevive. El almacén no puede crecer sin límite.
+// MERCADO · MINIGRÁFICOS — 24H va DELANTE: es el periodo con el que se abre Mercado, y recorrer «Todo» en
+// 7D no puede expulsar las curvas que se pintan al abrir. El recorte por bytes corta por el final.
 function _aurixMktSnapshotStorePrune(list) {
   const out = (Array.isArray(list) ? list : []).slice();
-  out.sort((a, b) => (b.savedAt || 0) - (a.savedAt || 0));
+  const first = r => (r && r.range === _AURIX_MKT_SNAP_RANGE) ? 0 : 1;
+  out.sort((a, b) => (first(a) - first(b)) || ((b.savedAt || 0) - (a.savedAt || 0)));
   return out.slice(0, _AURIX_MKT_SNAP_MAX);
 }
 
@@ -95745,7 +95783,7 @@ function _aurixMktSnapshotStoreRead() {
   const now = Date.now();
   for (const rec of parsed.entries) {
     if (!_aurixMktSnapshotStoreValidate(rec, now)) continue;   // una entrada mala no tira las demás
-    _aurixMktSnapCache.set(rec.identityKey, rec);
+    _aurixMktSnapCache.set(_aurixMktSnapKey(rec.identityKey, rec.range), rec);
   }
   return _aurixMktSnapCache;
 }
@@ -95772,7 +95810,7 @@ function _aurixMktSnapshotStoreWrite() {
     // La poda vuelve a la caché en memoria DESPUÉS de saber qué se escribe de verdad: hacerlo
     // antes dejaba memoria y almacén divergiendo justo en el camino de fallo, contradiciendo el
     // invariante que este propio comentario declara.
-    _aurixMktSnapCache = new Map(entries.map(r => [r.identityKey, r]));
+    _aurixMktSnapCache = new Map(entries.map(r => [_aurixMktSnapKey(r.identityKey, r.range), r]));
     return st.set(_AURIX_MKT_SNAP_KEY, payload);
   } catch (_) { return false; }   // cuota llena / storage caído ⇒ Market sigue funcionando igual
 }
@@ -95849,7 +95887,8 @@ function _aurixMktMetricsMark(kind, entry, tf) {
       s.first = dt;
       s.src = (entry && entry.ts && entry.ts < s.wall) ? 'cache' : 'network';
       let cap = null; try { cap = _mktSparkCaptionOf(entry, tf); } catch (_) {}
-      s.age = cap === 'previous' ? 'previous' : (cap === 'daily' ? 'daily' : 'today');
+      const kd = cap && cap.kind;
+      s.age = kd === 'previous' ? 'previous' : (kd === 'daily' ? 'daily' : (kd === 'stale' ? 'stale' : 'today'));
     }
     if (kind === 'net' && s.refresh == null) s.refresh = dt;
     if (kind === 'error') s.errors++;
@@ -95896,7 +95935,7 @@ try {
 // ESCRITURA — sólo ante un snapshot REAL y sólo si aporta diferencia.
 function _aurixMktSnapshotCapture(item, range, entry) {
   try {
-    if (range !== _AURIX_MKT_SNAP_RANGE) return false;                 // sólo el rango de la fila
+    if (!Object.prototype.hasOwnProperty.call(_AURIX_MKT_SNAP_MAX_AGE_BY_RANGE, range)) return false;
     if (!entry || !Array.isArray(entry.series) || entry.series.length < 2) return false;  // nada de errores ni vacíos
     const meta = entry.meta || {};
     if (meta.isSynthetic === true || meta.isDecorative === true) return false;
@@ -95905,7 +95944,7 @@ function _aurixMktSnapshotCapture(item, range, entry) {
     const stamp = _mktHistorySeriesStamp(entry);
     if (stamp === 'none') return false;
     const store = _aurixMktSnapshotStoreRead();
-    const prev  = store.get(identityKey);
+    const prev  = store.get(_aurixMktSnapKey(identityKey, range));
     const price = Number(item && (item.current_price ?? item.price));
     const change = Number(entry.changePct);
     // Sin diferencia real (misma serie, mismo precio, misma variación) ⇒ no se reescribe nada.
@@ -95931,7 +95970,7 @@ function _aurixMktSnapshotCapture(item, range, entry) {
       price: Number.isFinite(price) ? price : null,
       currency: (item && item.currency && /^[A-Z]{3}$/.test(String(item.currency).toUpperCase())) ? String(item.currency).toUpperCase() : 'USD',
       change: Number.isFinite(change) ? change : null,
-      changePeriod: '24h',
+      changePeriod: range,
       series,
       valuesCurrency: (meta.currency && /^[A-Z]{3}$/.test(String(meta.currency).toUpperCase())) ? String(meta.currency).toUpperCase() : 'USD',
       source: String(meta.source || 'history'),
@@ -95946,7 +95985,7 @@ function _aurixMktSnapshotCapture(item, range, entry) {
       seriesStamp: stamp,
     };
     if (!_aurixMktSnapshotStoreValidate(rec, now)) return false;      // no se persiste lo que no se podría restaurar
-    store.set(identityKey, rec);
+    store.set(_aurixMktSnapKey(identityKey, range), rec);
     _aurixMktSnapshotStoreSchedule();
     return true;
   } catch (_) { return false; }
@@ -95955,7 +95994,8 @@ function _aurixMktSnapshotCapture(item, range, entry) {
 // RESTAURACIÓN — lazy, al entrar en Market (nunca en el critical path del bootstrap).
 // Hidrata `_marketHistoryCache` con el `ts` ORIGINAL, de modo que la entrada queda
 // usable-pero-no-fresca: P0 la pinta al instante y la cola de 3 la refresca en silencio.
-function _aurixMktSnapshotRestore(items) {
+function _aurixMktSnapshotRestore(items, range) {
+  range = range || _AURIX_MKT_SNAP_RANGE;
   let restored = 0;
   try {
     if (!Array.isArray(items) || !items.length) return 0;
@@ -95966,11 +96006,11 @@ function _aurixMktSnapshotRestore(items) {
       if (!item || !item.symbol) continue;
       const identityKey = _aurixMktSnapshotIdentity(item);
       if (!identityKey) continue;
-      const rec = store.get(identityKey);
+      const rec = store.get(_aurixMktSnapKey(identityKey, range));
       // Identidad EXACTA o nada: jamás se pinta el listing de otro activo.
-      if (!rec || !_aurixMktSnapshotStoreValidate(rec, now)) continue;
-      const key = _mktHistoryCacheKey(item, _AURIX_MKT_SNAP_RANGE);
-      if (!key || key !== `${rec.cacheSymbol}|${_AURIX_MKT_SNAP_RANGE}`) continue;
+      if (!rec || rec.range !== range || !_aurixMktSnapshotStoreValidate(rec, now)) continue;
+      const key = _mktHistoryCacheKey(item, range);
+      if (!key || key !== `${rec.cacheSymbol}|${range}`) continue;
       if (_marketHistoryCache.has(key)) continue;      // lo vivo en memoria siempre manda
       _marketHistoryCache.set(key, {
         ts: rec.asOf,                                   // ← el instante REAL, no el de restauración
@@ -96126,7 +96166,7 @@ function _mktHistoryApplyToRow(item, range, entry, gen) {
     // MARKET-FIRST-PAINT-P0 — si esta celda ya muestra ESTA misma serie, no se desmonta ni se
     // vuelve a crear el controlador: un refresco que no trae diferencia no puede provocar un
     // repintado visible del mini gráfico.
-    if (sparkCell && sparkCell.dataset.sparkStamp && sparkCell.dataset.sparkStamp === _mktHistorySeriesStamp(entry) && _mktSparkCellHasChart(sparkCell)) {
+    if (sparkCell && sparkCell.dataset.sparkStamp && sparkCell.dataset.sparkStamp === _mktHistorySeriesStamp(entry) && _mktSparkCellHasChart(sparkCell) && _mktSparkCaptionMatches(sparkCell, entry)) {
       return;
     }
     if (sparkCell && entry.series && entry.series.length >= 2 &&
