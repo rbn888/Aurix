@@ -90545,6 +90545,7 @@ document.querySelectorAll('#bottomNav .item[data-tab]').forEach(el => {
 document.querySelectorAll('#bottomNav .item[data-tab]').forEach(el => {
   el.setAttribute('role', 'button');
   el.tabIndex = 0;
+  if (el.classList.contains('active')) el.setAttribute('aria-current', 'page');   // la actual, ya al arrancar
   el.addEventListener('keydown', e => {
     if (e.key !== 'Enter' && e.key !== ' ') return;
     e.preventDefault();
