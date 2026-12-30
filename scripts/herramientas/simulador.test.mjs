@@ -82,3 +82,23 @@ test('la otra convención: 12.000 al 12 % un año, efectiva 13.440,00 y nominal 
   // el ejemplo publicado (5.000 + 150 al mes, 4 %, 10 años): la línea existe y la diferencia es positiva
   assert.ok(otraConvencion(proyectar({capital: 5000, aporte: 150, tasa: 4, meses: 120})).dif > 0);
 });
+
+// A24 · aportación al principio de mes (anticipada): por defecto sigue al final y no cambia ninguna cifra publicada.
+test('aportación al principio o al final del mes', () => {
+  const fin = proyectar({capital: 5000, aporte: 150, tasa: 4, meses: 120});
+  assert.equal(r2(fin.saldo), '29405.61');                       // ejemplo publicado, intacto
+  assert.equal(fin.momento, 'final');
+  const ini = proyectar({capital: 5000, aporte: 150, tasa: 4, meses: 120, momento: 'inicio'});
+  const i = mensualDe(4, 'efectiva');
+  let s = 5000; for (let m = 0; m < 120; m++) s = (s + 150) * (1 + i);   // mes a mes: aporta y luego rinde
+  assert.ok(Math.abs(ini.saldo - s) < 1e-6);
+  assert.ok(ini.saldo > fin.saldo);
+  assert.equal(r2(ini.saldo - fin.saldo), r2(150 * (Math.pow(1 + i, 120) - 1) / i * i));   // cada aportación rinde un mes más
+  // la pregunta inversa confirma: la cuota anticipada es menor y alcanza la meta
+  const cuota = proyectar({modo: 'cuota', capital: 0, tasa: 5, meses: 60, meta: 10000, momento: 'inicio'});
+  assert.ok(saldoTras(60, mensualDe(5, 'efectiva'), 0, cuota.aporte, true) >= 10000 - 1e-6);
+  assert.ok(cuota.aporte < proyectar({modo: 'cuota', capital: 0, tasa: 5, meses: 60, meta: 10000}).aporte);
+  // con tasa 0 da lo mismo
+  assert.equal(proyectar({capital: 0, aporte: 100, tasa: 0, meses: 12, momento: 'inicio'}).saldo, 1200);
+  assert.throws(() => proyectar({momento: 'mitad'}), /cuándo aportas/);
+});
