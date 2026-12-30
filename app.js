@@ -29416,9 +29416,14 @@ function _wsMseKpiOf(d) {
       const trades = (p.inputs && p.inputs.trades) || [];
       const r = calculateTradeJournal(trades);
       const iso = s => (typeof s === 'string' && /^\d{4}-\d{2}-\d{2}/.test(s)) ? s.slice(0, 10) : '';
-      if (r.totalsPublishable && r.closedCount > 0 && Number.isFinite(r.netProfit)) {
+      // «Definido y completo» (revisión financiera, pasada 2): el periodo sale de las fechas de venta y
+      // la fecha de cierre es opcional; con UN cierre sin fecha el periodo no cubre el neto, así que no
+      // se publica neto con periodo: va el recuento con la última operación.
+      const closedL = (r.list || []).filter(x => x.status !== 'open');
+      const allDated = closedL.length > 0 && closedL.every(x => !!iso(x.sellDate));
+      if (r.totalsPublishable && r.closedCount > 0 && Number.isFinite(r.netProfit) && allDated) {
         const np = r.netProfit;
-        const ds = (r.list || []).filter(x => x.status !== 'open').map(x => iso(x.sellDate)).filter(Boolean).sort();
+        const ds = closedL.map(x => iso(x.sellDate)).sort();
         const a = ds.length ? monthL(ds[0].slice(0, 7)) : '', b = ds.length ? monthL(ds[ds.length - 1].slice(0, 7)) : '';
         const per = !a ? '' : a === b ? a : a + ' – ' + b;
         return { k: t('wsjrn_sum_net'), v: (np > 0 ? '+' : np < 0 ? '−' : '') + _wsMoneyIn(Math.abs(np), r.currency), tone: np > 0 ? 'pos' : np < 0 ? 'neg' : '',

@@ -375,6 +375,11 @@ console.log('\nD · Diario: neto realizado con periodo y moneda; si no, recuento
   X.journal = [{ asset: 'ACME', buy: 10, sell: 12, qty: 10, fee: 0, currency: 'EUR', sellDate: '2026-03-10' }, { asset: 'BETA', buy: 20, sell: 25, qty: 4, fee: 0, currency: 'USD', sellDate: '2026-04-10' }];
   k = X.run(`_wsMseKpi([{ id: 'j', kind: 'workspace', name: 'Diario' }])`);
   ok(`D.${L}.3 Diario con divisas mezcladas: no suma EUR y USD; recuento`, k && k.v === '2' && !/[+−]/.test(k.v), JSON.stringify(k));
+  // Revisión financiera, pasada 2: un cierre SIN fecha hace el periodo incompleto.
+  X.journal = [{ asset: 'ACME', buy: 10, sell: 20, qty: 10, fee: 0, currency: 'EUR', buyDate: '2026-02-01', sellDate: '2026-03-10' },
+               { asset: 'BETA', buy: 10, sell: 60, qty: 10, fee: 0, currency: 'EUR', buyDate: '2026-04-01' }];
+  k = X.run(`_wsMseKpi([{ id: 'j', kind: 'workspace', name: 'Diario' }])`);
+  ok(`D.${L}.4 Diario con un cierre sin fecha: ni neto con periodo (+600 · mar 2026) ni periodo parcial; recuento y última operación`, k && k.v === '2' && !/600|100/.test(k.v + k.sub) && /2026/.test(k.sub), JSON.stringify(k));
 });
 
 console.log('\n' + (fail ? 'FAIL' : 'PASS') + ' — ' + pass + ' passed, ' + fail + ' failed');
