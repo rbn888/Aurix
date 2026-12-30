@@ -16083,6 +16083,7 @@ async function _aurixCapitalFlowsPull() {
     const _knownDerived = (typeof _aurixKnownDerivedIds === 'function') ? _aurixKnownDerivedIds() : new Set();
     try { local.forEach(f => { if (f && (f.source === 'tx-backfill' || f.source === 'inferred')) _knownDerived.add(String(f.id)); }); } catch (_) {}
     let changed = 0;
+    const _undel = [];
     for (const r of data) {
       const remote = {
         id: String(r.flow_id), ts: new Date(r.ts).getTime(), kind: String(r.kind),
@@ -16114,13 +16115,28 @@ async function _aurixCapitalFlowsPull() {
       // y un cliente atrasado no puede resucitar el importe antiguo.
       if (!cur) { local.push(remote); byId.set(remote.id, remote); changed++; }
       else if ((Number(remote.revision) || 1) > (Number(cur.revision) || 1)) {
-        Object.assign(cur, remote);
-        // Una revisión MAYOR sin lápida y con la marca explícita de la reversión de un saneo (`retime_reason =
-        // 'dup_saneo_revertido'`) es una restauración: la lápida local también se quita. Sin la marca no se toca, para
-        // no perder un borrado del usuario que aún no ha subido. (`Object.assign` nunca borraba la lápida local.)
-        if (!r.deleted_at && cur.deletedAt != null && r.retime_reason === 'dup_saneo_revertido') delete cur.deletedAt;
-        changed++;
+        // Una revisión MAYOR sin lápida sobre una lápida LOCAL sólo se aplica con la marca explícita de la reversión de un
+        // saneo (`retime_reason = 'dup_saneo_revertido'`); se decide después del bucle, porque la marca puede no venir
+        // en este select (la columna de procedencia aún sin probar en esta sesión). Sin la marca no se toca NADA —ni la
+        // lápida ni la revisión—, para no perder un borrado del usuario sin subir y para volver a evaluarla después.
+        if (!r.deleted_at && cur.deletedAt != null) { _undel.push({ cur, remote, r }); continue; }
+        Object.assign(cur, remote); changed++;
       }
+    }
+    if (_undel.length) {
+      let marks = null;
+      if (_undel.every(x => 'retime_reason' in x.r)) marks = new Map(_undel.map(x => [String(x.r.flow_id), x.r.retime_reason]));
+      else {
+        // Lectura LIGERA sólo de la marca, para esas filas. Si la columna no existe o falla, no hay marca: se conserva todo.
+        try {
+          const ids = _undel.map(x => String(x.r.flow_id));
+          const res = await supabaseClient.from('capital_flows').select('flow_id, retime_reason').eq('user_id', currentUser.id).in('flow_id', ids);
+          if (res && !res.error && Array.isArray(res.data)) marks = new Map(res.data.map(m => [String(m.flow_id), m.retime_reason]));
+        } catch (_) { marks = null; }
+      }
+      _undel.forEach(x => {
+        if (marks && marks.get(String(x.r.flow_id)) === 'dup_saneo_revertido') { Object.assign(x.cur, x.remote); delete x.cur.deletedAt; changed++; }
+      });
     }
     if (changed) _aurixSaveCapitalFlows(local);
     // Empujar lo que sólo existe aquí (dispositivo que operó sin red, o backfill).

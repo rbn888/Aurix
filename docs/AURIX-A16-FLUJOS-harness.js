@@ -22,16 +22,23 @@ let pass = 0, fail = 0;
 function ok(n, c, x) { if (c) { pass++; console.log('  ✓ ' + n); } else { fail++; console.log('  ✗ ' + n + (x ? '  →  ' + x : '')); } }
 
 const T = Date.UTC(2026, 9, 15, 10), D = 864e5;
-function tab(rows, assetsSeed, localSeed) {
+function tab(rows, assetsSeed, localSeed, opts) {
+  const prov = (opts && opts.prov) || 'yes', recCol = (opts && opts.rec) || 'unknown';
   const ctx = { console, JSON, Math, Number, String, Object, Array, Date, Map, Set, Promise, isNaN };
   vm.createContext(ctx);
   vm.runInContext(`
     var STORE = {}; var localStorage = { getItem: k => (k in STORE ? STORE[k] : null), setItem: (k, v) => { STORE[k] = String(v); }, removeItem: k => { delete STORE[k]; } };
     var window = {}; var currentUser = { id: 'u1' }; var assets = ${JSON.stringify(assetsSeed)};
-    var _aurixFlowIntentColumn = 'unknown', _aurixFlowRecordedColumn = 'unknown', _aurixFlowProvColumn = 'yes', _aurixCapitalFlowsIncomplete = true;
+    var _aurixFlowIntentColumn = 'unknown', _aurixFlowRecordedColumn = ${JSON.stringify(recCol)}, _aurixFlowProvColumn = ${JSON.stringify(prov)}, _aurixCapitalFlowsIncomplete = true;
     var ROWS = ${JSON.stringify(rows)};
-    function _q() { const q = { select() { return q; }, eq() { return q; }, lte() { return q; }, order() { return q; },
-      limit() { const d = q.__done ? [] : ROWS; q.__done = true; return Promise.resolve({ data: d, error: null, count: ROWS.length }); } }; return q; }
+    // Servidor falso que, como el de verdad, devuelve SÓLO las columnas pedidas (y filtra por .in).
+    var SELECTS = [];
+    function _q() { let cols = null, ids = null, done = false;
+      const proj = rs => rs.filter(r => !ids || ids.includes(r.flow_id)).map(r => { if (!cols) return r; const o = {}; cols.forEach(c => { if (c in r) o[c] = r[c]; }); return o; });
+      const q = { select(c) { cols = String(c || '*') === '*' ? null : String(c).split(',').map(x => x.trim()); SELECTS.push(cols); return q; }, eq() { return q; }, lte() { return q; }, order() { return q; },
+        in(col, v) { ids = v.map(String); return q; },
+        limit() { const d = done ? [] : proj(ROWS); done = true; return Promise.resolve({ data: d, error: null, count: ROWS.length }); },
+        then(res, rej) { return Promise.resolve({ data: proj(ROWS), error: null }).then(res, rej); } }; return q; }
     var supabaseClient = { from() { return _q(); } };
     var PUSHED = []; async function _aurixCapitalFlowsPush(l) { PUSHED.push(...l); return true; }
     function _aurixIntelScheduleRefresh() {}
@@ -53,17 +60,18 @@ const sum = l => +l.reduce((s, f) => s + f[1], 0).toFixed(2);
 (async () => {
   console.log('AURIX-A16-FLUJOS · ' + path.relative(process.cwd(), APP) + '\n');
 
-  const caso = async (n, rows, lots, want, wantN, extra) => { const P = pos(lots); if (extra) Object.assign(P[0], extra); const c = await consumed(tab(rows, P)); ok(n, sum(c) === want && (wantN == null || c.length === wantN), JSON.stringify(c)); };
+  const caso = async (n, rows, lots, want, wantN, extra, op) => { const P = pos(lots); if (extra) Object.assign(P[0], extra); const c = await consumed(tab(rows, P, null, op)); ok(n, sum(c) === want && (wantN == null || c.length === wantN), JSON.stringify(c)); };
+  const REC = { rec: 'yes' };   // la columna recorded_at ya probada en la sesión (si no, el pull no la pide)
   const b = (ts, o) => Object.assign(buy(ts), o || {});
 
   console.log('X · gemelas DEMOSTRABLES: en el instante exacto de un lote hay más flujos que lotes Y los que se conservan son justo los que llevan recordedAt');
   await caso('X1 · lote T con su flujo (1.000) y una gemela en el MISMO instante (1.087), SIN recordedAt en ninguno: no hay prueba de cuál es el del usuario ⇒ se conservan los dos (2.087, como la base)', [row(T, 1000), row(T, 1087)], [buy(T)], 2087, 2);
   await caso('X1m · el caso del revisor: usuario 999 y gemela 1.087, sin recordedAt ⇒ los dos (2.086); nunca se queda la gemela por el orden del texto', [row(T, 999), row(T, 1087)], [buy(T)], 2086, 2);
-  await caso('X2 · la que lleva recordedAt (acto del usuario) es la que se conserva: 1.087', [row(T, 1000), row(T, 1087, { recorded_at: new Date(T).toISOString() })], [buy(T)], 1087, 1);
-  await caso('X3m · el del usuario (999) lleva recordedAt y la gemela (1.087) no ⇒ se queda el 999 en TODOS los dispositivos', [row(T, 999, { recorded_at: new Date(T).toISOString() }), row(T, 1087)], [buy(T)], 999, 1);
+  await caso('X2 · la que lleva recordedAt (acto del usuario) es la que se conserva: 1.087', [row(T, 1000), row(T, 1087, { recorded_at: new Date(T).toISOString() })], [buy(T)], 1087, 1, null, REC);
+  await caso('X3m · el del usuario (999) lleva recordedAt y la gemela (1.087) no ⇒ se queda el 999 en TODOS los dispositivos', [row(T, 999, { recorded_at: new Date(T).toISOString() }), row(T, 1087)], [buy(T)], 999, 1, null, REC);
   await caso('X5 · tres flujos en el instante de un lote, sin recordedAt: se conservan los tres (3.177, como la base)', [row(T, 1000), row(T, 1087), row(T, 1090)], [buy(T)], 3177, 3);
-  await caso('X5r · tres flujos y sólo el del usuario con recordedAt: queda ése (1.000)', [row(T, 1000, { recorded_at: new Date(T).toISOString() }), row(T, 1087), row(T, 1090)], [buy(T)], 1000, 1);
-  await caso('X6 · empate: dos con recordedAt para un lote ⇒ no se decide, se conservan todos (2.087)', [row(T, 1000, { recorded_at: new Date(T).toISOString() }), row(T, 1087, { recorded_at: new Date(T + 1).toISOString() })], [buy(T)], 2087, 2);
+  await caso('X5r · tres flujos y sólo el del usuario con recordedAt: queda ése (1.000)', [row(T, 1000, { recorded_at: new Date(T).toISOString() }), row(T, 1087), row(T, 1090)], [buy(T)], 1000, 1, null, REC);
+  await caso('X6 · empate: dos con recordedAt para un lote ⇒ no se decide, se conservan todos (2.087)', [row(T, 1000, { recorded_at: new Date(T).toISOString() }), row(T, 1087, { recorded_at: new Date(T + 1).toISOString() })], [buy(T)], 2087, 2, null, REC);
 
   console.log('G · lo que NO se puede demostrar se conserva como antes (verdes ya sobre e14d8663: guardas)');
   await caso('X3 · dos lotes en el mismo instante y sus dos flujos: se conservan los dos (2.087)', [row(T, 1000), row(T, 1087)], [buy(T), buy(T)], 2087, 2);
@@ -115,6 +123,25 @@ const sum = l => +l.reduce((s, f) => s + f[1], 0).toFixed(2);
       ok('SA8 · una lápida local más nueva que el servidor (envío fallido) se REENVÍA en el pull', pushed.some(x => x[0] === gem.flow_id && x[1] === 2 && x[2]), JSON.stringify(pushed)); }
     ok('SA5 · reversión A (exacta en el servidor, revisión 1) en un móvil que ya bajó la lápida: no le llega (declarado)', await ver([user, gem], conLapida) === 1000);
     ok('SA6 · una lápida local más NUEVA que el servidor no se pierde (revisión local mayor)', await ver([user, Object.assign({}, gem, { revision: 2 })], [adop[0], Object.assign({}, adop[1], { deletedAt: T + 9 * D, revision: 3 })]) === 1000); }
+
+  // Auditoría de Marketing (2.ª pasada): en el ARRANQUE la columna de procedencia aún es 'unknown', el select principal
+  // NO pide retime_reason y el servidor falso sólo devuelve lo pedido. La marca de la reversión tiene que llegar igual.
+  await caso('X2b · lo mismo con la columna recorded_at AÚN SIN PROBAR: no llega la marca ⇒ se conservan los dos (2.087, como la base)', [row(T, 1000), row(T, 1087, { recorded_at: new Date(T).toISOString() })], [buy(T)], 2087, 2);
+  console.log('SB · reversión del saneo con la columna de procedencia aún sin probar (arranque)');
+  { const user = row(T, 1000, { recorded_at: new Date(T).toISOString() }), gem = row(T + 40000, 1087);
+    const adop0 = { id: user.flow_id, ts: T, kind: 'asset_add', amountUSD: 1000, assetId: 'p', revision: 1, source: 'user', recordedAt: T };
+    const lap = Object.assign({ id: gem.flow_id, ts: T + 40000, kind: 'asset_add', amountUSD: 1087, assetId: 'p', source: 'user' }, { deletedAt: T + 9 * D, revision: 2 });
+    const t9 = tab([user, Object.assign({}, gem, { revision: 3, retime_reason: 'dup_saneo_revertido' })], pos([buy(T)]), [adop0, lap], { prov: 'unknown' });
+    const c9 = await consumed(t9);
+    ok('SB1 · columna sin probar: la marca llega con una lectura aparte y el móvil vuelve a 2.087', sum(c9) === 2087, JSON.stringify(c9));
+    const t10 = tab([user, Object.assign({}, gem, { revision: 3 })], pos([buy(T)]), [adop0, lap], { prov: 'unknown' });
+    const c10 = await consumed(t10);
+    const rev10 = JSON.parse(t10.R(`JSON.stringify(_aurixLoadCapitalFlowsRaw().find(f => f.id === ${JSON.stringify(gem.flow_id)}).revision)`));
+    ok('SB2 · sin la marca se conserva la lápida (1.000) Y NO se adopta la revisión del servidor (sigue en 2)', sum(c10) === 1000 && rev10 === 2, JSON.stringify([c10, rev10]));
+    t10.R(`ROWS[1] = Object.assign({}, ROWS[1], { revision: 4, retime_reason: 'dup_saneo_revertido' })`);
+    await t10.R('_aurixCapitalFlowsPull()');
+    const c10b = JSON.parse(t10.R("JSON.stringify(_aurixLoadCapitalFlows().filter(f => f.kind === 'asset_add').map(f => [f.id, f.amountUSD]))"));
+    ok('SB3 · y si después llega la reversión con su marca, el siguiente pull la aplica: 2.087', sum(c10b) === 2087, JSON.stringify(c10b)); }
 
   console.log('\n' + pass + ' passed, ' + fail + ' failed');
   if (fail) process.exitCode = 1;
