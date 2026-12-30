@@ -314,7 +314,8 @@ ok('E.1 primera observación: no hay historia y todo es NUEVO',
 ok('E.1b …y NO se anuncia ningún cambio: sin observación previa no hay «desde entonces»',
   first.memory.changeCount === 0 && first.now.state !== 'material_change');
 // Salud V3 · la referencia de dispersión va versionada (una V2 no se compara: ver AURIX-INTEL-HEALTH-V3).
-const storedMem = { observedAt: 1000, dispersion: first.dispersion.value, dispersionV: 3, seen: first.memory.seen.map(e =>
+// Reparto sobre lo invertido (30-12): la memoria guardada por ESTA versión lleva su sello de universo.
+const storedMem = { observedAt: 1000, dispersion: first.dispersion.value, dispersionV: 3, universeV: 'invested_1', seen: first.memory.seen.map(e =>
   ({ id: e.id, dimension: e.dimension, label: e.label, firstSeenAt: e.firstSeenAt,
      lastSeenAt: e.lastSeenAt, observations: e.observations })) };
 const second = run(P.concentr, { memory: storedMem });
@@ -371,7 +372,8 @@ ok('F.2 la dicotomía capital-vs-mercado NO se publica como descubrimiento',
   !run(P.bigInflow).discoveries.some(d => d.code === 'level_rose_on_capital_not_return'),
   JSON.stringify(run(P.bigInflow).discoveries.map(d => d.code)));
 ok('F.3 concentración CRECIENTE sólo si la memoria lo sostiene',
-  (() => { const prev = { observedAt: 1, dispersion: 90, seen: [{ id: 'ai_concentration_top_position',
+  // 30-12 · memoria grabada por ESTA versión (sello de universo): un cambio real sí se anuncia.
+  (() => { const prev = { observedAt: 1, dispersion: 90, universeV: 'invested_1', seen: [{ id: 'ai_concentration_top_position',
       dimension: 'concentration', label: 'balanced', firstSeenAt: 1, lastSeenAt: 1, observations: 2 }] };
     const r = run(P.concentr, { memory: prev });
     return r.discoveries.some(d => d.code === 'concentration_crossed_upward'); })());
@@ -406,7 +408,7 @@ ok('F.7 lo que PERSISTE sigue siendo señal interna y NO se publica como patrón
     seen: first.memory.seen.map(e => ({ id: e.id, dimension: e.dimension, label: e.label,
       firstSeenAt: 1, lastSeenAt: 1, observations: 6 })) } }).discoveries || []).map(d => d.code)));
 ok('F.8 varios cambios menores a la vez son un hecho conjunto',
-  (() => { const prev = { observedAt: 1, dispersion: first.dispersion.value, seen: [
+  (() => { const prev = { observedAt: 1, dispersion: first.dispersion.value, universeV: 'invested_1', seen: [
       { id: 'ai_concentration_top_position', dimension: 'concentration', label: 'balanced', firstSeenAt: 1, lastSeenAt: 1, observations: 2 },
       { id: 'ai_diversification_spread', dimension: 'diversification', label: 'spread_even', firstSeenAt: 1, lastSeenAt: 1, observations: 2 }] };
     return run(P.concentr, { memory: prev }).discoveries
@@ -914,7 +916,7 @@ group('O · presentación · ejecutada de verdad, en ES y EN');
     + fnSrc('_intv4RangeLabel') + '\n'
     // ÚLTIMO AJUSTE · los dos extremos de la deriva y su fecha: owners REALES.
     + ['_intv4PctPair', '_intv21Fixed', '_intv21Pct', '_aurixPctNum', '_intv4AsOf','_intv4IsCurrent','_intv4AsOfStale','_intv4TopIsLiquidity','_intccIsMonetary', '_intccDateTime'].map(n => fnSrc(n)).join('\n') + '\n'
-    + fnSrc('_intelDiscoveryText') + '\n' + fnSrc('_intelQuestionText') + '\n'
+    + fnSrc('_aurixEffText') + '\n' + fnSrc('_intelDiscoveryText') + '\n' + fnSrc('_intelQuestionText') + '\n'
     + fnSrc('_intv5Reading') + '\n'
     + 'globalThis.READ = _intv5Reading; globalThis.DT = _intelDiscoveryText;'
     + 'globalThis.QT = _intelQuestionText;', sb2);
@@ -1484,7 +1486,7 @@ group('U · superficies finales · Explora, prioridad, Memoria, cambios, descubr
   vm.runInContext(block('const _INTV4_BRIEF_MAX = 3;', '});')
     + '\n' + fnSrc('_aurixIntelRootsOf') + '\n' + fnSrc('_intv4T') + '\n' + fnSrc('_intv4Num')
     + '\nconst _AURIX_INTEL_DISC_MAX = 3;'
-    + '\n' + fnSrc('_intelDiscoveryText') + '\n' + fnSrc('_intv9DiscoveriesHtml')
+    + '\n' + fnSrc('_aurixEffText') + '\n' + fnSrc('_intelDiscoveryText') + '\n' + fnSrc('_intv9DiscoveriesHtml')
     + '\n' + fnSrc('_intv4MemoryDeclared') + '\n' + fnSrc('_intccEsc')
     + '\nglobalThis.DISC = _intv9DiscoveriesHtml; globalThis.DECL = _intv4MemoryDeclared;'
     + '\nglobalThis.ROOTS = _aurixIntelRootsOf; globalThis.BRIEF_MAX = _INTV4_BRIEF_MAX;'
@@ -1511,7 +1513,7 @@ group('U · superficies finales · Explora, prioridad, Memoria, cambios, descubr
     (() => { const h = sb3.DISC({ discoveries: [D('apparent_vs_effective_diversification', 'diversification')] },
         sb3._intccEsc, []);
       return /intv9-disc/.test(h) && /data-evidence="effective_holdings"/.test(h)
-        && h.includes('7 posiciones')
+        && h.includes('7 inversiones')   // 30-12: el reparto cuenta inversiones (sin liquidez)
         && !/intv9-disc-ev/.test(h)
         && !h.includes('Sobre datos de tu propia cartera'); })(),
     sb3.DISC({ discoveries: [D('apparent_vs_effective_diversification', 'diversification')] },

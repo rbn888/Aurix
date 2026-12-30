@@ -29,7 +29,7 @@ let chip = null;
 try {
   const c = { String, Object, Number, Math, lang: 'es', t: k => DICT.es[k], _AURIX_FACT_MATERIAL: { concentrationPct: 25 } };
   vm.createContext(c);
-  vm.runInContext(fnSrc('_aurixRepartoChip') + '\nthis.C = _aurixRepartoChip;', c);
+  vm.runInContext(fnSrc('_aurixTopConcentrated') + '\n' + fnSrc('_aurixRepartoChip') + '\nthis.C = _aurixRepartoChip;', c);
   chip = c.C;
 } catch (e) { chip = null; }
 // RE-DECIDIDO (cierre 17M, 30-12, orden de Rubén + Marketing punto 7): el índice es UN eje (HHI de los pesos
@@ -45,16 +45,19 @@ ok('Panel: cada palabra del vocabulario canónico tiene su nivel (sin posición 
 // nombra la amplitud («Reparto amplio»); sin el dato, nunca «alta».
 ok('REVIEW · banda media con una inversión ≥ 25 % ⇒ «Concentración alta» (como «Concentración elevada» de Salud)',
   !!chip && chip({ label: 'Mejorable', topInvPct: 30 }) === 'Concentración alta');
-ok('REVIEW · banda ≥ 60 con una inversión ≥ 25 % ⇒ «Reparto amplio», nunca «baja» ni «alta»',
-  !!chip && chip({ label: 'Equilibrada', topInvPct: 38 }) === 'Reparto amplio' && chip({ label: 'Sólida', topInvPct: 25 }) === 'Reparto amplio');
+// JUICIO ÚNICO (30-12) · la Salud ya no dice «sin una posición dominante» con una ≥ 25 %: las tres superficies
+// dicen concentración. «Reparto amplio» queda sólo para la banda alta SIN el dato.
+ok('juicio único · banda ≥ 60 con una inversión ≥ 25 % ⇒ «Concentración alta» (como titular y Salud)',
+  !!chip && chip({ label: 'Equilibrada', topInvPct: 38 }) === 'Concentración alta' && chip({ label: 'Sólida', topInvPct: 25 }) === 'Concentración alta');
 ok('REVIEW · sin el dato de la mayor inversión nunca se afirma «alta»',
   !!chip && chip({ label: 'Mejorable' }) === 'Concentración media' && chip({ label: 'Equilibrada' }) === 'Reparto amplio');
 // 3.ª pasada (Marketing) · mismo criterio de umbral que el hecho «X concentra el N %» (peso redondeado a entero)
 // y `null` no es 0.
-ok('Marketing 3.ª · frontera 24,5–25 sin liquidez: 24,7 ⇒ nunca «baja» (el hecho diría «concentra el 25 %»)',
-  !!chip && chip({ label: 'Equilibrada', topInvPct: 24.7 }) === 'Reparto amplio' && chip({ label: 'Equilibrada', topInvPct: 24.5 }) === 'Reparto amplio'
-  && chip({ label: 'Mejorable', topInvPct: 24.6 }) === 'Concentración alta' && chip({ label: 'Equilibrada', topInvPct: 24.4 }) === 'Concentración baja'
-  && chip({ label: 'Mejorable', topInvPct: 24.4 }) === 'Concentración media');
+// JUICIO ÚNICO (30-12) · un solo criterio con el hecho «X concentra el N %», ahora los dos sobre el valor EXACTO:
+// 24,7 % no es concentración en ninguna superficie (Factores enseña «24,7 %» y el hecho no dispara).
+ok('frontera con criterio exacto: 24,7 % ⇒ «baja»/«media»; 25 % ⇒ «alta», igual que el hecho',
+  !!chip && chip({ label: 'Equilibrada', topInvPct: 24.7 }) === 'Concentración baja' && chip({ label: 'Mejorable', topInvPct: 24.7 }) === 'Concentración media'
+  && chip({ label: 'Equilibrada', topInvPct: 25 }) === 'Concentración alta' && chip({ label: 'Mejorable', topInvPct: 25 }) === 'Concentración alta');
 ok('Marketing 3.ª · topInvPct null ⇒ sin el dato: «Reparto amplio» (banda alta) / «Concentración media» (media), nunca «baja»',
   !!chip && chip({ label: 'Equilibrada', topInvPct: null }) === 'Reparto amplio' && chip({ label: 'Sólida', topInvPct: null }) === 'Reparto amplio' && chip({ label: 'Mejorable', topInvPct: null }) === 'Concentración media');
 ok('Panel: un hecho que ya es una frase («Dos inversiones», «Todo en liquidez») va solo, sin prefijo', !!chip && chip({ label: 'Dos inversiones' }) === 'Dos inversiones');
@@ -72,7 +75,7 @@ ok('Marketing (punto 7) · «Concentración muy alta / alta / media / baja / muy
 
 // Cierre 17M · ninguna forma del Panel juzga («mejorable», «equilibrado», «sólido», «excelente»): todas dicen nivel.
 ok('cierre · el chip explica el dato que lo determina, nombrando su universo (sin liquidez), en título y lector',
-  /function _aurixRepartoWhy\(h2\)/.test(app) && /t\('rep_why_eff'\)\(n, _intv4Num\(e, 1\)\)/.test(app) && /t\('rep_why_one'\)/.test(app)
+  /function _aurixRepartoWhy\(h2\)/.test(app) && /t\('rep_why_eff'\)\(n, String\(Math\.round\(e\)\)\)/.test(app) && /t\('rep_why_one'\)/.test(app)
   && /rep_why_eff:\s+\(n, e\) => `Sin contar la liquidez/.test(app) && /rep_why_one:\s+'Sin contar la liquidez/.test(app)
   && /msgEl\.title = why \? state \+ ' · ' \+ why : state;/.test(app) && /id="aurixSignalWhy"/.test(require('fs').readFileSync(require('path').join(root, 'index.html'), 'utf8')));
 ok('REVIEW · el «por qué» se vacía al empezar cada pintado (no arrastra el de otra cuenta o estado)',

@@ -6363,18 +6363,19 @@ const T = {
     intel_sub_changed:     n => `${n} ${n === 1 ? 'lectura se ha movido' : 'lecturas se han movido'}. Las tienes detalladas abajo.`,
     intel_sub_history:     'Las conclusiones de evolución aparecerán solas en cuanto haya observaciones suficientes.',
     // Descubrimientos: cada uno nace de una RELACIÓN entre hechos, nunca de una causa inventada.
-    intel_d_apparent:      (pos, eff) => `Tienes ${pos} posiciones, pero tu peso se reparte como si tuvieras ${eff}.`,
+    // Marketing (30-12): UNA frase para el número equivalente; E entero y sin contraste (E ≥ N) no sale.
+    intel_d_apparent:      (n, eff) => `Tienes ${n} inversiones, pero por su peso es como si tuvieras unas ${eff}.`,
     intel_h_apparent_top3: (n, names, rest) => rest === 1 ? `${names[0]}, ${names[1]} y ${names[2]} pesan más que tu otra inversión.` : `${names[0]}, ${names[1]} y ${names[2]} pesan más que tus otras ${rest} inversiones juntas.`,
     intel_h_apparent:      n => `Tienes ${n} inversiones, pero tu dinero invertido se concentra en unas pocas.`,
     intv6_h_liquidity:     p => `El ${p} de tu cartera está en liquidez.`,
     intv941_h_allcash:     'Toda tu cartera está en liquidez',
     intv872_h_struct:      (n, p) => `${n} reúne el ${p} de tu cartera`,
-    intel_d_conc_rising:   pct => `Tu posición principal ha pasado a pesar el ${pct}\u202f% y ha cruzado el umbral de concentración.`,
+    intel_d_conc_rising:   pct => `Tu mayor inversión ya pesa el ${pct}\u202f% de lo invertido: una cuarta parte o más.`,   // Marketing 30-12 («o más»: el umbral incluye el 25 %)
     // A1 — «aportado» afirma INTENCIÓN (dinero nuevo desde fuera) y el ledger
     // sólo certifica MECANISMO: un `deposit` puede ser el registro de efectivo
     // que ya tenías. Se dice lo que se sabe: se registró liquidez.
     intel_d_capital:       'Tu patrimonio ha subido por la liquidez que registraste, no por rendimiento del mercado.',
-    intel_d_intent:        pct => `Dijiste que tu prioridad es preservar, y hoy una sola posición pesa el ${pct}\u202f%.`,
+    intel_d_intent:        pct => `Dijiste que tu prioridad es preservar, y hoy una sola inversión pesa el ${pct}\u202f% de lo invertido.`,
     intel_d_liq_need:      (win, a, b, asof) => `Dijiste que vas a necesitar liquidez. En ${win}, tu liquidez pasó del ${a} al ${b} de tu cartera${asof}.`,
     intel_d_combined:      n => `${n} lecturas se han movido a la vez. Por separado ninguna destacaba.`,
     // Preguntas: sólo cuando un hecho real las necesita, y siempre con su porqué.
@@ -6519,7 +6520,15 @@ const T = {
     // que ya calcula su modelo. Sin activos, sin cifras, sin tecnicismos.
     intv19_h_read_few:     'Tus inversiones dependen sobre todo de pocas posiciones.',
     intv19_h_read_uneven:  'Tus inversiones aún dependen de algunas posiciones principales.',
+    // Textos de Marketing (30-12): una posición o dos (≥ 25 % de lo invertido cada una); paréntesis sólo si la
+    // cifra sobre toda la cartera (la de Factores) es distinta.
+    intv19_h_read_uneven_top: (n, p, q) => `Tus inversiones dependen mucho de una posición: ${n} pesa el ${p} de lo invertido${q ? ` (el ${q} de toda tu cartera)` : ''}.`,
+    intv19_h_read_uneven_topn: (n, p, q) => `Tus inversiones dependen mucho de pocas posiciones: ${n} pesa el ${p} de lo invertido${q ? ` (el ${q} de toda tu cartera)` : ''}.`,
+    intv19_h_read_uneven_top2: (a, x, b, y) => `Tus inversiones dependen mucho de dos posiciones: ${a} pesa el ${x} y ${b} el ${y} de lo invertido.`,
     intv19_h_read_spread:  'Tus inversiones están repartidas, sin una posición dominante.',
+    intv19_h_top_fallback: 'tu mayor inversión',
+    intv19_h_read_spread_top: (n, p, q) => `${n} pesa el ${p} de lo invertido${q ? ` (el ${q} de toda tu cartera)` : ''}; el resto está repartido.`,
+    intv19_h_read_spread_top2: (a, x, b, y) => `${a} pesa el ${x} y ${b} el ${y} de lo invertido; el resto está repartido.`,
     intv19_h_read_single:  'Todas tus inversiones están en una sola posición.',
     intv943_h_read_fund:   'Un fondo ya reparte por dentro; Aurix no ve su contenido, así que no lo juzga.',
     intv941_h_read_allcash: 'Aún no hay inversiones que repartir.',
@@ -7179,7 +7188,7 @@ const T = {
     intv4_gap_position_fx_attribution: 'Aurix no guarda el tipo de cambio del día de la compra, así que no puede separar qué parte del resultado es divisa.',
     intv4_f_top1: (name, pct) => `${name} concentra el ${pct}\u202f% de tu cartera`,
     intv4_f_top3: pct => `Tus tres mayores posiciones suman el ${pct}\u202f%`,
-    intv4_f_eff: (n, eff) => `Tienes ${n} posiciones, pero por cómo están repartidas tu diversificación efectiva equivale a unas ${eff} posiciones igualmente ponderadas`,
+    intv4_f_eff: (n, eff) => `Tienes ${n} inversiones, pero por su peso es como si tuvieras unas ${eff}.`,
     // por qué importa (por raíz causal — una sola vez por historia)
     intv4_why_top_position: 'Cuanto más peso tiene una sola posición, más depende tu patrimonio de lo que le pase a ella.',
     intv4_why_effective_holdings: 'Contar posiciones no mide diversificación: lo que importa es cómo se reparte el peso entre ellas.',
@@ -7190,7 +7199,7 @@ const T = {
     intv4_why_wealth_level: 'El nivel es una afirmación sobre dónde estás, no sobre cómo has llegado.',
     intv4_why_data_coverage: 'Aurix prefiere explicarte un límite antes que darte una cifra que no pueda demostrar.',
     // descubrimientos
-    intv4_w_eff: (n, eff) => `Tienes ${n} posiciones, pero tu diversificación efectiva equivale a unas ${eff}`,
+    intv4_w_eff: (n, eff) => `Tienes ${n} inversiones, pero por su peso es como si tuvieras unas ${eff}.`,
     intv4_w_capital: (amt, pct) => `Tu patrimonio creció, pero no por rendimiento: registraste ${amt} de liquidez y tus inversiones rindieron un ${pct}\u202f%`,
     // Dos hechos INDEPENDIENTES, en dos frases: ningún «mientras» ni «ya» que
     // sugiera causa o alarma. Con la otra ventana certificada en dirección opuesta,
@@ -7216,7 +7225,7 @@ const T = {
     // no puede certificar —qué decisiones o qué mercado llevaron ahí— y la
     // respuesta hablaba de otra cosa. Se pregunta por lo que sí se puede
     // contestar: qué IMPLICA ese peso. El §3 lo pide por su nombre.
-    intv15_qc_concentration: (name, pct) => `${name} pesa el ${pct} de mi cartera: ¿qué implica esa concentración?`,
+    intv15_qc_concentration: (name, pct) => `${name} pesa el ${pct} de toda mi cartera: ¿qué implica esa concentración?`,
     intv15_qc_top3:   () => '¿Cuánto de mi patrimonio depende de mis tres mayores posiciones?',
     intv15_qc_liq_dir:   (pct) => `Mi liquidez es el ${pct}: ¿está aumentando o reduciéndose?`,
     intv15_qc_liq_level: (pct) => `¿Qué significa tener el ${pct} de mi patrimonio en liquidez?`,
@@ -7238,7 +7247,7 @@ const T = {
     intv16_ans_top3_lead: (n, names, pct) => `Tus ${n} mayores posiciones son ${names}, y juntas concentran el ${pct} de tu cartera.`,
     intv16_ans_top3_mean: 'Eso significa que el valor de tu cartera se mueve sobre todo con ellas. Es una afirmación sobre el PESO, no sobre el rendimiento: Aurix no puede repartir tu resultado entre posiciones, así que esto no dice cuánto aportó cada una.',
     // CONCENTRACIÓN. Misma disciplina: qué implica el peso, sin fingir atribución.
-    intv16_ans_conc_lead: (name, pct) => `${name} concentra el ${pct} de tu cartera, y es tu mayor posición individual.`,
+    intv16_ans_conc_lead: (name, pct) => `${name} pesa el ${pct} de toda tu cartera y es tu mayor inversión.`,   // N sobre toda la cartera (Factores)
     intv16_ans_conc_mean: 'A ese peso, lo que le pase a esa posición se nota en el conjunto más que cualquier otra cosa que tengas. Es una lectura de exposición: no dice si la decisión es buena ni cuánto riesgo asumes.',
     intv16_list_and: 'y',
     // ── CHECKPOINT E · «¿QUÉ PUEDE SABER AURIX DE MÍ?» ERA DEMASIADO VAGA ──
@@ -7265,7 +7274,7 @@ const T = {
     // ── SPEC INT.05 · el módulo ESTRUCTURA que ocupa el hueco del radar ────────
     intv5_structure_title: 'Estructura',
     intv5_eff_label: 'Diversificación efectiva',
-    intv5_eff_desc: (n, eff) => `Tienes ${n} posiciones; por cómo está repartido el peso equivalen a unas ${eff} igualmente ponderadas.`,
+    intv5_eff_desc: (n, eff) => `Tienes ${n} inversiones, pero por su peso es como si tuvieras unas ${eff}.`,
     intv5_structure_pending: 'Aurix necesita poder valorar todas tus posiciones para medir tu diversificación efectiva.',
     // Etiquetas SIN artículo: las de `intv4_cat_*` llevan artículo porque se
     // interpolan en frases ("tu exposición a la cripto"), y como rótulo suelto de
@@ -10628,15 +10637,15 @@ const T = {
     intel_sub_material:    n => `${n} ${n === 1 ? 'reading' : 'readings'} Aurix thinks deserve your attention, right below.`,
     intel_sub_changed:     n => `${n} ${n === 1 ? 'reading has' : 'readings have'} moved. They are detailed below.`,
     intel_sub_history:     'Evolution conclusions will appear on their own once there are enough observations.',
-    intel_d_apparent:      (pos, eff) => `You hold ${pos} positions, but your weight is spread as if you held ${eff}.`,
+    intel_d_apparent:      (n, eff) => `You hold ${n} investments, but by weight it's as if you had about ${eff}.`,
     intel_h_apparent_top3: (n, names, rest) => rest === 1 ? `${names[0]}, ${names[1]} and ${names[2]} outweigh your other investment.` : `${names[0]}, ${names[1]} and ${names[2]} outweigh your other ${rest} investments combined.`,
     intel_h_apparent:      n => `You hold ${n} investments, but your invested money sits in just a few.`,
     intv6_h_liquidity:     p => `${p} of your portfolio is in cash.`,
     intv941_h_allcash:     'All of your portfolio is in cash',
     intv872_h_struct:      (n, p) => `${n} holds ${p} of your portfolio`,
-    intel_d_conc_rising:   pct => `Your main position now weighs ${pct}% and has crossed the concentration threshold.`,
+    intel_d_conc_rising:   pct => `Your largest investment is now ${pct}% of what you've invested: a quarter or more.`,
     intel_d_capital:       'Your wealth rose on the cash you recorded, not on market return.',
-    intel_d_intent:        pct => `You said preserving is your priority, and today one position weighs ${pct}%.`,
+    intel_d_intent:        pct => `You said preserving is your priority, and today one investment is ${pct}% of what you've invested.`,
     intel_d_liq_need:      (win, a, b, asof) => `You said you will need liquidity. Over ${win}, your cash went from ${a} to ${b} of your portfolio${asof}.`,
     intel_d_combined:      n => `${n} readings moved at the same time. Individually none stood out.`,
     intel_q_conc_intent:   name => `Is your position in ${name} an exposure you chose on purpose?`,
@@ -10749,7 +10758,13 @@ const T = {
     intv18_health_measures: 'The score, from 0 to 100, measures how weight is spread across your positions: the higher, the better spread.',
     intv19_h_read_few:     'Your investments rely mostly on a few positions.',
     intv19_h_read_uneven:  'Your investments still lean on a few main positions.',
+    intv19_h_read_uneven_top: (n, p, q) => `Your investments rely heavily on one holding: ${n} is ${p} of what you've invested${q ? ` (${q} of your whole portfolio)` : ''}.`,
+    intv19_h_read_uneven_topn: (n, p, q) => `Your investments rely heavily on a few holdings: ${n} is ${p} of what you've invested${q ? ` (${q} of your whole portfolio)` : ''}.`,
+    intv19_h_read_uneven_top2: (a, x, b, y) => `Your investments rely heavily on two holdings: ${a} is ${x} and ${b} is ${y} of what you've invested.`,
     intv19_h_read_spread:  'Your investments are spread, with no dominant position.',
+    intv19_h_top_fallback: 'your largest investment',
+    intv19_h_read_spread_top: (n, p, q) => `${n} is ${p} of what you've invested${q ? ` (${q} of your whole portfolio)` : ''}; the rest is spread out.`,
+    intv19_h_read_spread_top2: (a, x, b, y) => `${a} is ${x} and ${b} is ${y} of what you've invested; the rest is spread out.`,
     intv19_h_read_single:  'All your investments are in a single position.',
     intv943_h_read_fund:   'A fund already spreads inside; Aurix cannot see its holdings, so it does not judge it.',
     intv941_h_read_allcash: 'No investments to spread yet.',
@@ -11255,7 +11270,7 @@ const T = {
     intv4_gap_position_fx_attribution: 'Aurix does not store the exchange rate on your purchase date, so it cannot separate the currency part of a result.',
     intv4_f_top1: (name, pct) => `${name} holds ${pct}% of your portfolio`,
     intv4_f_top3: pct => `Your three largest positions add up to ${pct}%`,
-    intv4_f_eff: (n, eff) => `You hold ${n} positions, but given how they are weighted your effective diversification is about ${eff} equally weighted positions`,
+    intv4_f_eff: (n, eff) => `You hold ${n} investments, but by weight it's as if you had about ${eff}.`,
     intv4_why_top_position: 'The more weight a single position carries, the more your wealth depends on what happens to it.',
     intv4_why_effective_holdings: 'Counting positions does not measure diversification: what matters is how the weight is spread across them.',
     intv4_why_category_mix: 'Your asset-class mix defines what your wealth is actually exposed to.',
@@ -11264,7 +11279,7 @@ const T = {
     intv4_why_external_capital: 'A cash movement changes the recorded level without anything having returned.',
     intv4_why_wealth_level: 'A level is a statement about where you are, not about how you got there.',
     intv4_why_data_coverage: 'Aurix would rather explain a limit than give you a figure it cannot prove.',
-    intv4_w_eff: (n, eff) => `You hold ${n} positions, but your effective diversification is about ${eff}`,
+    intv4_w_eff: (n, eff) => `You hold ${n} investments, but by weight it's as if you had about ${eff}.`,
     intv4_w_capital: (amt, pct) => `Your wealth grew, but not from return: you recorded ${amt} of cash and your investments returned ${pct}%`,
     intv4_w_liqconc: (win, a, b, top, asof) => `Over ${win}, cash went from ${a} to ${b} of your portfolio${asof || ''}. Your largest position weighs ${top}%`,
     intv4_w_liqconc_ctx: (win, a, b, win2, c, d, top, asof) => `Over ${win}, cash went from ${a} to ${b} of your portfolio; over ${win2}, from ${c} to ${d}${asof || ''}. Your largest position weighs ${top}%`,
@@ -11277,7 +11292,7 @@ const T = {
     intv4_q_q_structure: 'How is my wealth split today?',
     intv4_q_q_historical: 'Where is my wealth against its own history?',
     intv4_q_q_current_value: 'How much is my portfolio worth right now?',
-    intv15_qc_concentration: (name, pct) => `${name} is ${pct} of my portfolio: what does that concentration mean?`,
+    intv15_qc_concentration: (name, pct) => `${name} is ${pct} of my whole portfolio: what does that concentration mean?`,
     intv15_qc_top3:   () => 'How much of my wealth depends on my three largest positions?',
     intv15_qc_liq_dir:   (pct) => `My cash is ${pct}: is it rising or falling?`,
     intv15_qc_liq_level: (pct) => `What does holding ${pct} of my wealth in cash mean?`,
@@ -11289,7 +11304,7 @@ const T = {
     intv16_ans_liq_limit: 'Aurix counts here what you have recorded as cash. It cannot know whether that balance is locked, committed or otherwise restricted, so it does not automatically mean money available today.',
     intv16_ans_top3_lead: (n, names, pct) => `Your ${n} largest positions are ${names}, and together they hold ${pct} of your portfolio.`,
     intv16_ans_top3_mean: 'That means your portfolio value moves mainly with them. It is a statement about WEIGHT, not about return: Aurix cannot split your result across positions, so this does not say how much each one contributed.',
-    intv16_ans_conc_lead: (name, pct) => `${name} holds ${pct} of your portfolio, and it is your largest single position.`,
+    intv16_ans_conc_lead: (name, pct) => `${name} is ${pct} of your whole portfolio and your largest investment.`,
     intv16_ans_conc_mean: 'At that weight, whatever happens to that position shows in the whole more than anything else you hold. This is a reading of exposure: it does not say whether the decision is good or how much risk you are taking.',
     intv16_list_and: 'and',
     intv4_q_q_data_quality: 'How much of my wealth can Aurix analyse with the current data?',
@@ -11305,7 +11320,7 @@ const T = {
     // SPEC INT.05 — the STRUCTURE module that occupies the radar slot.
     intv5_structure_title: 'Structure',
     intv5_eff_label: 'Effective diversification',
-    intv5_eff_desc: (n, eff) => `You hold ${n} positions; given how the weight is spread they amount to about ${eff} equally weighted ones.`,
+    intv5_eff_desc: (n, eff) => `You hold ${n} investments, but by weight it's as if you had about ${eff}.`,
     intv5_structure_pending: 'Aurix needs to be able to value every position before it can measure your effective diversification.',
     // Standalone bar labels (the sentence forms carry articles in Spanish).
     // SPEC INT.06
@@ -43298,15 +43313,27 @@ function _aurixEpisodeOf(conceptId, signature) {
 // how weight is spread, NOT a recommendation and NOT a risk forecast.
 // Fail closed: if any investable position cannot be valued, no number is
 // produced — a partial denominator would silently overstate diversification.
+// UNIVERSO = LO INVERTIDO (30-12). Antes contaba la LIQUIDEZ (efectivo y stablecoins) como una posición más: la
+// misma cartera decía «13 inversiones» en el Panel y la Salud y «14 posiciones» aquí, con otro reparto, y una cuenta
+// de efectivo grande pasaba por «posición dominante». Ahora el reparto se mide sobre lo invertido, como Salud V3 y el
+// juicio único (`_aurixTopConcentrated`). La VALORACIÓN se sigue comprobando sobre TODO lo invertible (una
+// stablecoin sin precio sigue bloqueando: nunca un denominador parcial). Todo en liquidez es un resultado valorado
+// y distinguible (`allLiquidity`), no un fallo de cobertura.
+const _AURIX_DIV_UNIVERSE_V = 'invested_1';
+function _aurixIsLiquidityAsset(a) {
+  // Un solo predicado de liquidez para diversificación, snapshot y Factores (`_intv6IsLiquidity`).
+  if (typeof _intv6IsLiquidity === 'function') return _intv6IsLiquidity(a);
+  return !!a && (a.type === 'cash' || (typeof _aurixIsStableCash === 'function' && _aurixIsStableCash(a)));
+}
 function _aurixEffectiveDiversification() {
   const out = { status: _AURIX_FACT_STATUS.UNAVAILABLE_SOURCE, reason: 'no_source',
-    positions: 0, hhi: null, effectiveN: null, topWeightPct: null,
-    denominator: 'investable_value_usd', unit: 'positions' };
+    positions: 0, hhi: null, effectiveN: null, topWeightPct: null, topWeightPctRaw: null, allLiquidity: false,
+    universe: (typeof _AURIX_DIV_UNIVERSE_V !== 'undefined') ? _AURIX_DIV_UNIVERSE_V : 'invested_1', denominator: 'invested_value_usd', unit: 'positions' };
   try {
     if (typeof investableAssets !== 'function' || typeof assetValueUSD !== 'function') return out;
     const list = investableAssets();
     if (!Array.isArray(list) || !list.length) { out.reason = 'no_positions'; return out; }
-    let total = 0; const vals = [];
+    let total = 0, liqSeen = false; const vals = [];
     for (const a of list) {
       if (typeof _aurixUsableQuantity === 'function' && !Number.isFinite(_aurixUsableQuantity(a && a.qty))) {
         out.status = _AURIX_FACT_STATUS.LOW_CONFIDENCE; out.reason = 'unusable_quantity'; return out;
@@ -43314,9 +43341,14 @@ function _aurixEffectiveDiversification() {
       const v = assetValueUSD(a);
       if (!Number.isFinite(v)) { out.status = _AURIX_FACT_STATUS.LOW_CONFIDENCE; out.reason = 'unvalued_position'; return out; }
       if (v <= 0) continue;                                   // a closed / zero position is not a weight
+      if ((typeof _aurixIsLiquidityAsset === 'function') ? _aurixIsLiquidityAsset(a)
+          : (!!a && (a.type === 'cash' || (typeof _aurixIsStableCash === 'function' && _aurixIsStableCash(a))))) { liqSeen = true; continue; }   // valorada, pero la liquidez no es un peso del reparto
       vals.push(v); total += v;
     }
-    if (!(total > 0) || vals.length < 1) { out.reason = 'no_valued_positions'; return out; }
+    if (!(total > 0) || vals.length < 1) {
+      if (liqSeen) { out.allLiquidity = true; out.reason = 'no_investments'; return out; }
+      out.reason = 'no_valued_positions'; return out;
+    }
     let hhi = 0, maxW = 0;
     for (const v of vals) { const w = v / total; hhi += w * w; if (w > maxW) maxW = w; }
     if (!(hhi > 0) || !Number.isFinite(hhi)) { out.status = _AURIX_FACT_STATUS.LOW_CONFIDENCE; out.reason = 'hhi_not_finite'; return out; }
@@ -43325,6 +43357,7 @@ function _aurixEffectiveDiversification() {
     out.hhi = +hhi.toFixed(6);
     out.effectiveN = +(1 / hhi).toFixed(2);
     out.topWeightPct = +(maxW * 100).toFixed(2);
+    out.topWeightPctRaw = maxW * 100;                         // el juicio único compara el exacto
     return out;
   } catch (_) { out.status = _AURIX_FACT_STATUS.UNAVAILABLE_SOURCE; out.reason = 'error'; return out; }
 }
@@ -44840,10 +44873,13 @@ function _aurixFactLedger(opts) {
   // ── F · CONCENTRATION — top1 / top3, ONE root shared with diversification ─
   if (haveSnap) {
     const top1 = (snap.topInvestedAsset && snap.topInvestedAsset.pctTotal) || 0;
+    // Juicio único: dispara con el peso EXACTO ≥ umbral (antes, el redondeado: un 24,6 % salía «concentra el
+    // 25 %» mientras Factores enseñaba «24,6 %»). La cifra publicada sigue siendo la redondeada.
+    const top1Raw = (snap.topInvestedAsset && Number.isFinite(snap.topInvestedAsset.pctRaw)) ? snap.topInvestedAsset.pctRaw : top1;
     let drivers = null;
     try { drivers = (typeof buildPortfolioDrivers === 'function') ? buildPortfolioDrivers(snap) : null; } catch (_) { drivers = null; }
     const top3 = (drivers && Number.isFinite(drivers.pct)) ? drivers.pct : null;
-    if (top1 >= _AURIX_FACT_MATERIAL.concentrationPct) {
+    if (top1Raw >= _AURIX_FACT_MATERIAL.concentrationPct) {
       push({
         semanticKey: 'top_position_weight',
         family: _AURIX_FACT_FAMILY.CONCENTRATION,
@@ -45120,7 +45156,9 @@ function _aurixFactLedger(opts) {
       //      registraste», sin decir de cuánto patrimonio habla — y el peso ES la
       //      materialidad de este hecho y la razón por la que se publica. La banda
       //      2–25 % es la más común, no un borde.
-      const _top1Pct = Number((snap.topInvestedAsset && snap.topInvestedAsset.pctTotal) || 0);
+      // Juicio único: el MISMO valor exacto con el que dispara `top_position_weight` (si no, con un 24,7 % se
+      // callaba el peso creyendo que lo publicaba la concentración, que ya no dispara).
+      const _top1Pct = Number((snap.topInvestedAsset && (Number.isFinite(snap.topInvestedAsset.pctRaw) ? snap.topInvestedAsset.pctRaw : snap.topInvestedAsset.pctTotal)) || 0);
       const _isTop = (String(a.id) === String(_topId))
         && _top1Pct >= _AURIX_FACT_MATERIAL.concentrationPct;
       // CONCEPTO: esta posición. FIRMA: su nivel de severidad más el número de
@@ -46113,22 +46151,28 @@ function _aurixAiStructure(snap, weights) {
 function _aurixAiConcentration(snap, div, top3Pct) {
   const out = { dimension: _AURIX_AI_DIM.CONCENTRATION, availability: _AURIX_AI_AVAIL.UNAVAILABLE,
     coverage: _AURIX_AI_COVERAGE.UNAVAILABLE, reason: 'no_source',
-    topWeightPct: null, top3Pct: null, positions: null,
+    topWeightPct: null, topWeightPctRaw: null, top3Pct: null, positions: null,
     semanticLabel: _AURIX_AI_LABEL.INSUFFICIENT_EVIDENCE, dominant: null, topContributor: null };
   const fromDiv = !!(div && div.status === _AURIX_FACT_STATUS.AVAILABLE && Number.isFinite(div.topWeightPct));
   const fromSnap = !!(snap && snap.topInvestedAsset && Number.isFinite(Number(snap.topInvestedAsset.pctTotal)));
+  // Juicio único: el valor EXACTO (el mismo con el que dispara `top_position_weight`); el redondeado, sólo de respaldo.
+  const snapTopPct = (snap && snap.topInvestedAsset)
+    ? (Number.isFinite(snap.topInvestedAsset.pctRaw) ? snap.topInvestedAsset.pctRaw : Number(snap.topInvestedAsset.pctTotal)) : NaN;
   if (!fromDiv && !fromSnap) { out.reason = (div && div.reason) || 'no_positions'; return out; }
   // `_aurixEffectiveDiversification` es la fuente preferente: su denominador es
   // explícito (valor invertible) y falla cerrado si una posición no se puede
   // valorar, así que un top-weight suyo nunca sale de un total parcial.
   out.topWeightPct = fromDiv ? _aurixAiNum(div.topWeightPct)
-                             : _aurixAiNum(Number(snap.topInvestedAsset.pctTotal));
+                             : _aurixAiNum(snapTopPct);
+  // Exacto, para el juicio único. Con `div`, sobre lo invertido; el respaldo del snapshot es sobre el total
+  // invertible (siempre ≤ que sobre lo invertido: falla hacia NO afirmar concentración).
+  out.topWeightPctRaw = fromDiv ? (Number.isFinite(div.topWeightPctRaw) ? div.topWeightPctRaw : div.topWeightPct) : snapTopPct;
   out.positions = fromDiv ? _aurixAiNum(div.positions) : _aurixAiNum(Number(snap && snap.assetCount));
   out.top3Pct = _aurixAiNum(top3Pct);
   out.availability = _AURIX_AI_AVAIL.AVAILABLE;
   out.coverage = fromDiv ? _AURIX_AI_COVERAGE.SUFFICIENT : _AURIX_AI_COVERAGE.PARTIAL;
   out.reason = fromDiv ? '' : 'snapshot_fallback';
-  const w = out.topWeightPct;
+  const w = Number.isFinite(out.topWeightPctRaw) ? out.topWeightPctRaw : out.topWeightPct;   // juicio único: exacto
   out.semanticLabel = (w >= _AURIX_AI_DOMINANT_PCT) ? _AURIX_AI_LABEL.DOMINANT_POSITION
     : (w >= _AURIX_FACT_MATERIAL.concentrationPct) ? _AURIX_AI_LABEL.CONCENTRATED
     : _AURIX_AI_LABEL.BALANCED;
@@ -46136,7 +46180,7 @@ function _aurixAiConcentration(snap, div, top3Pct) {
   if (snap && snap.topInvestedAsset) {
     out.topContributor = { name: snap.topInvestedAsset.name || null,
       type: snap.topInvestedAsset.type || null,
-      pct: _aurixAiNum(Number(snap.topInvestedAsset.pctTotal)) };
+      pct: _aurixAiNum(snapTopPct) };
   }
   return out;
 }
@@ -46357,7 +46401,7 @@ function _aurixAiInsights(model, core) {
 
   const c = model.concentration;
   if (c.availability === _AURIX_AI_AVAIL.AVAILABLE && Number.isFinite(c.topWeightPct)) {
-    const material = c.topWeightPct >= _AURIX_FACT_MATERIAL.concentrationPct;
+    const material = (Number.isFinite(c.topWeightPctRaw) ? c.topWeightPctRaw : c.topWeightPct) >= _AURIX_FACT_MATERIAL.concentrationPct;   // exacto
     out.push(_aurixAiInsight({
       id: 'ai_concentration_top_position',
       dimension: _AURIX_AI_DIM.CONCENTRATION,
@@ -46366,7 +46410,7 @@ function _aurixAiInsights(model, core) {
         : material ? 'concentration_material' : 'concentration_balanced',
       evidence: ['effective_holdings', 'top_position_weight'].filter(k => !!factByKey(k)),
       confidence: 1, coverage: c.coverage, availability: c.availability,
-      currentValue: c.topWeightPct, unit: 'percent_of_investable',
+      currentValue: c.topWeightPct, unit: (c.coverage === _AURIX_AI_COVERAGE.SUFFICIENT) ? 'percent_of_invested' : 'percent_of_investable',   // base declarada: con `div`, lo invertido
       semanticLabel: c.semanticLabel, reasonCode: c.reason,
       fact: { semanticKey: 'top_position_weight', holder: c.topContributor },
       materiality: Math.min(1, c.topWeightPct / 100),
@@ -47399,7 +47443,8 @@ function _aurixIntelHealth(div, snap, model, ctx, mix0) {
       ? { available: true, n: Number(div.positions) || 0, effectiveN: div.effectiveN, liquidityW: 0, anyFund: false,
           topIsFund: false, topTotalPct: Number.isFinite(div.topWeightPct) ? div.topWeightPct : null } : null;
   }
-  const divOk = !!(div && div.status === _AURIX_FACT_STATUS.AVAILABLE);
+  // Todo en liquidez es un resultado VALORADO (0 inversiones), no un fallo de cobertura: sigue a `no_investments`.
+  const divOk = !!(div && (div.status === _AURIX_FACT_STATUS.AVAILABLE || div.allLiquidity === true));
   if (!divOk || uncertHere > 0 || !mix || !mix.available) {
     out.state = 'coverage_limited';
     out.reason = uncertHere > 0 ? 'uncertifiable_positions'
@@ -47443,8 +47488,9 @@ function _aurixIntelHealth(div, snap, model, ctx, mix0) {
       && (out.state === 'single_position' || out.state === 'two_positions' || out.state === 'weight_in_few');
     // «Concentración elevada» sale del modelo, cuyo `topWeightPct` cuenta la liquidez: sólo
     // vale para Salud si la posición mayor ES una inversión (si es efectivo, V3 no lo puntúa).
-    out.concOnInvestment = !!(conc && Number.isFinite(conc.topWeightPct) && Number.isFinite(mix.topTotalPct)
-      && Math.abs(conc.topWeightPct - mix.topTotalPct) < 0.05);
+    // El modelo de concentración mide ya sobre lo invertido: se compara con el peso sobre lo invertido.
+    out.concOnInvestment = !!(conc && Number.isFinite(conc.topWeightPct) && Number.isFinite(mix.topInvPct)
+      && Math.abs(conc.topWeightPct - mix.topInvPct) < 0.05);
   }
   // COBERTURA — baja la confianza, nunca sube el anillo.
   const structCoverage = (model && model.structure && model.structure.coverage) || null;
@@ -47464,7 +47510,7 @@ function _aurixIntelHealth(div, snap, model, ctx, mix0) {
       ? _AURIX_AI_AVAIL.AVAILABLE : _AURIX_AI_AVAIL.UNAVAILABLE, out.reason),
     comp('effective_holdings', out.effectiveN, 'positions',
       Number.isFinite(out.effectiveN) ? _AURIX_AI_AVAIL.AVAILABLE : _AURIX_AI_AVAIL.UNAVAILABLE),
-    comp('top_position', out.topWeightPct, 'percent_of_investable',
+    comp('top_position', out.topWeightPct, (conc && conc.coverage === _AURIX_AI_COVERAGE.SUFFICIENT) ? 'percent_of_invested' : 'percent_of_investable',
       Number.isFinite(out.topWeightPct) ? _AURIX_AI_AVAIL.AVAILABLE : _AURIX_AI_AVAIL.UNAVAILABLE,
       (conc && conc.reason) || ''),
     // La liquidez se publica como NIVEL y sin dirección: sin horizonte de gasto ni
@@ -47580,6 +47626,13 @@ function _aurixIntelMemory(insights, dispersion, stored, now) {
   // miró» sería fabricar un cambio que nadie observó — exactamente la falsa
   // urgencia que el SPEC prohíbe. Con historia, `insight_appeared` sí es un hecho.
   const hadHistory = prev.length > 0;
+  // CAMBIO DE MÉTODO ≠ CAMBIO EN TU CARTERA (30-12). Concentración y reparto pasaron a medirse sobre lo invertido
+  // (`_AURIX_DIV_UNIVERSE_V`). Un registro guardado con el universo anterior no se compara: esas lecturas retoman
+  // su referencia en silencio (conservan primera observación y recuento) en vez de anunciar «ha cambiado» por el
+  // método. Se comprueba en la COMPARACIÓN, no sólo al guardar (que ocurre cada 30 min).
+  const _UV = (typeof _AURIX_DIV_UNIVERSE_V !== 'undefined') ? _AURIX_DIV_UNIVERSE_V : 'invested_1';
+  const universeReset = hadHistory && !!stored && stored.universeV !== _UV;
+  const UNIVERSE_IDS = new Set(['ai_concentration_top_position', 'ai_diversification_spread']);
   const live = (insights || []).filter(i => i.availability === _AURIX_AI_AVAIL.AVAILABLE);
   const seen = [], changes = [];
   for (const ins of live) {
@@ -47602,7 +47655,11 @@ function _aurixIntelMemory(insights, dispersion, stored, now) {
     // la última lectura bien respaldada y no se emite nada; cuando vuelva a haber
     // evidencia se comparará contra ella, así que un dato que regrese igual seguirá
     // sin anunciar nada y un cambio REAL se anunciará una vez.
-    const degraded = !!p && _aurixIntelCoverageRank(ins.coverage) < _aurixIntelCoverageRank(p.coverage);
+    // Con otro método, ninguna línea base vieja sobrevive para estas lecturas: ni la degradada (que conservaría la
+    // etiqueta del método anterior) ni la no observada (abajo). Se guardan SIN etiqueta y la siguiente observación
+    // completa fija la referencia sin anunciar nada.
+    const resetHere = universeReset && UNIVERSE_IDS.has(ins.id);
+    const degraded = !!p && !resetHere && _aurixIntelCoverageRank(ins.coverage) < _aurixIntelCoverageRank(p.coverage);
     const label = degraded ? p.label : ins.semanticLabel;
     const entry = { id: ins.id, dimension: ins.dimension, label: label,
       coverage: degraded ? p.coverage : (ins.coverage || null),
@@ -47612,9 +47669,10 @@ function _aurixIntelMemory(insights, dispersion, stored, now) {
     entry.state = p ? 'persisting' : 'new';
     seen.push(entry);
     if (!hadHistory) continue;                                     // primera visita: nada que comparar
+    if (universeReset && UNIVERSE_IDS.has(ins.id)) continue;       // otro método: se retoma la referencia sin anunciar
     if (!p) changes.push({ kind: 'insight_appeared', id: ins.id, dimension: ins.dimension,
       label: ins.semanticLabel, reasonCode: '' });
-    else if (!degraded && p.label !== ins.semanticLabel) changes.push({ kind: 'reading_changed', id: ins.id,
+    else if (!degraded && p.label != null && p.label !== ins.semanticLabel) changes.push({ kind: 'reading_changed', id: ins.id,
       dimension: ins.dimension, from: p.label, to: ins.semanticLabel, reasonCode: '' });
   }
   const liveIds = new Set(live.map(i => i.id));
@@ -47629,7 +47687,8 @@ function _aurixIntelMemory(insights, dispersion, stored, now) {
     // dato que vuelva se reconoce como el mismo, y no se emite ningún cambio, así
     // que `changeCount` no puede subir por una desaparición. Si la lectura vuelve
     // sin cambiar, nadie se enterará — que es exactamente lo correcto.
-    seen.push(Object.assign({}, p, { state: 'unobserved', resolvedAt: null }));
+    seen.push(Object.assign({}, p, { state: 'unobserved', resolvedAt: null },
+      (universeReset && UNIVERSE_IDS.has(p.id)) ? { label: null, coverage: null } : {}));   // método anterior: sin línea base
   }
   if (Number.isFinite(dispersion && dispersion.value) && stored && Number.isFinite(stored.dispersion)
       && stored.dispersionV === 3 && dispersion.version === 3) {
@@ -47655,6 +47714,7 @@ function _aurixIntelCommitMemory(memory, dispersion, now, env) {
     observedAt: Number.isFinite(now) ? now : Date.now(),
     dispersion: Number.isFinite(dispersion && dispersion.value) ? dispersion.value : null,
     dispersionV: (dispersion && dispersion.version) || null,
+    universeV: (typeof _AURIX_DIV_UNIVERSE_V !== 'undefined') ? _AURIX_DIV_UNIVERSE_V : 'invested_1',   // ver `_aurixIntelMemory`: sin él, el método nuevo se compararía con el viejo
     seen: (memory && memory.seen ? memory.seen : []).map(e => ({
       id: e.id, dimension: e.dimension, label: e.label,
       // Aditivo: sin esto, una cobertura que cae no se puede distinguir de una
@@ -47697,8 +47757,15 @@ function _aurixIntelDiscoveries(model, memory, ctx) {
   const conc = (memory.changesSinceLastObservation || []).find(x => x.id === 'ai_concentration_top_position'
     && x.kind === 'reading_changed');
   if (conc && (conc.to === _AURIX_AI_LABEL.DOMINANT_POSITION || conc.to === _AURIX_AI_LABEL.CONCENTRATED)
-      && conc.from === _AURIX_AI_LABEL.BALANCED) {
+      && conc.from === _AURIX_AI_LABEL.BALANCED
+      // Juicio único · sólo si la mayor INVERSIÓN cruza el umbral de lo invertido, y con la cifra sobre lo invertido
+      // (cobertura completa): el respaldo del snapshot es sobre el total y el texto dice «de lo invertido».
+      && c.coverage === _AURIX_AI_COVERAGE.SUFFICIENT
+      && ((typeof _aurixTopConcentrated === 'function') ? _aurixTopConcentrated({ topInvPct: c.topWeightPctRaw }) === true
+          : (Number.isFinite(c.topWeightPctRaw) && c.topWeightPctRaw >= _AURIX_FACT_MATERIAL.concentrationPct))) {
     add({ id: 'disc_concentration_rising', dimension: _AURIX_AI_DIM.CONCENTRATION,
+      // Juicio único · la cifra es la de la mayor INVERSIÓN sobre lo invertido (la misma que la puerta y la Salud);
+      // el texto declara su base («de lo invertido»).
       code: 'concentration_crossed_upward', values: { from: conc.from, to: conc.to,
         topWeightPct: c.topWeightPct }, evidence: ['top_position_weight'], materiality: 0.85 });
   }
@@ -47711,8 +47778,13 @@ function _aurixIntelDiscoveries(model, memory, ctx) {
   // 4 · INTENCIÓN DECLARADA vs ESTRUCTURA OBSERVADA. Requiere contexto, y no
   // juzga: enuncia la distancia entre lo que el usuario dijo y lo que se mide.
   const goal = f.primary_goal && f.primary_goal.value;
+  // Juicio único · la posición dominante tiene que ser una INVERSIÓN (el máximo del modelo incluye la liquidez:
+  // con «preservar» y una cuenta de efectivo dominante se habría dicho que la estructura se aleja del objetivo,
+  // justo al revés). Se publica su peso, el mismo que el hecho y Factores.
   if (goal === 'preserve' && c.availability === _AURIX_AI_AVAIL.AVAILABLE
-      && c.semanticLabel === _AURIX_AI_LABEL.DOMINANT_POSITION) {
+      && c.semanticLabel === _AURIX_AI_LABEL.DOMINANT_POSITION
+      && c.coverage === _AURIX_AI_COVERAGE.SUFFICIENT   // el texto dice «de lo invertido»
+      && Number.isFinite(c.topWeightPctRaw) && c.topWeightPctRaw >= _AURIX_AI_DOMINANT_PCT) {
     add({ id: 'disc_intent_vs_structure', dimension: _AURIX_AI_DIM.CONCENTRATION,
       code: 'declared_goal_distant_from_observed_structure',
       values: { goal, topWeightPct: c.topWeightPct }, evidence: ['top_position_weight'],
@@ -47806,7 +47878,11 @@ function _aurixIntelQuestions(model, ctx, limit, policy) {
   if (!known.concentration_intent && c.availability === _AURIX_AI_AVAIL.AVAILABLE
       && (c.semanticLabel === _AURIX_AI_LABEL.DOMINANT_POSITION
        || c.semanticLabel === _AURIX_AI_LABEL.CONCENTRATED)
-      && c.topContributor && c.topContributor.name) {
+      && c.topContributor && c.topContributor.name
+      // Juicio único · se pregunta por una INVERSIÓN sólo si ESA pesa ≥ umbral de lo invertido (el mismo juicio que
+      // Salud y el titular). El modelo ya mide sobre lo invertido: una cuenta de efectivo no puede disparar nada.
+      && ((typeof _aurixTopConcentrated === 'function') ? _aurixTopConcentrated({ topInvPct: c.topWeightPctRaw }) === true
+          : (Number.isFinite(c.topWeightPctRaw) && c.topWeightPctRaw >= _AURIX_FACT_MATERIAL.concentrationPct))) {
     q.push({ id: 'q_concentration_intent', field: 'concentration_intent',
       trigger: 'top_position_weight',
       subject: (c.topContributor && c.topContributor.name) || null,
@@ -74720,12 +74796,18 @@ function _intccHealthScore(snap, drivers, intel) {   // eslint-disable-line no-u
     score:   h.ringPublishable ? h.ring : null,
     band:    h.state,
     // SALUD V3 · con un fondo/ETF entre «una» o «pocas» inversiones no hay juicio: tono neutro.
-    tone:    (h.ringPublishable && Number.isFinite(h.ring) && TONED_STATES.includes(h.state) && !h.fundLimited) ? scoreTone(h.ring) : 'neutral',
+    // REVIEW · si la palabra baja a la de la banda media (posición ≥ umbral en la banda alta), el color la sigue:
+    // nunca «Mejorable» en verde. El anillo y su cifra no cambian.
+    tone:    (h.ringPublishable && Number.isFinite(h.ring) && TONED_STATES.includes(h.state) && !h.fundLimited)
+      ? ((h.state === 'weight_spread' && _aurixTopConcentrated({ topInvPct: h.topInvPct }) === true) ? 'amber' : scoreTone(h.ring)) : 'neutral',
     fundLimited: !!h.fundLimited,
     positions: Number.isFinite(h.positions) ? h.positions : null,   // 17M · cierre: el dato que explica el nivel del Panel
     effectiveN: Number.isFinite(h.effectiveN) ? h.effectiveN : null,
     concOnInvestment: h.concOnInvestment !== false,
     topInvPct: Number.isFinite(h.topInvPct) ? h.topInvPct : null,
+    // Para explicar el juicio con la MISMA cifra que Factores (sobre toda la cartera) y su nombre.
+    topInvName: (snap && snap.topInvestedAsset && snap.topInvestedAsset.name) || null,
+    topTotPct: (snap && snap.topInvestedAsset && Number.isFinite(snap.topInvestedAsset.pctRaw)) ? snap.topInvestedAsset.pctRaw : null,
     liquidityW: Number.isFinite(h.liquidityW) ? h.liquidityW : null,
     metric:  h.metric,
     // `components` y `explain` SIGUEN publicándose: la metodología no se retira, se
@@ -74733,7 +74815,11 @@ function _intccHealthScore(snap, drivers, intel) {   // eslint-disable-line no-u
     // horizontal y comprimía Inteligencia en una columna estrecha — la composición
     // del hero dejaba de ser aceptable. Quien necesite auditar el índice lo tiene
     // en el contrato del owner y en el gate, no en una card que rompe el hero.
-    label:   t(h.fundLimited ? (h.state === 'single_position' ? 'intel_h_fund_single' : 'intel_h_fund_few') : (STATE_LABEL[h.state] || 'intel_h_coverage')),
+    // Juicio único · la banda alta con una posición ≥ umbral NO se llama «Equilibrada» (la lectura dice que la
+    // mayor pesa el N %): se nombra como la banda media. Mapeo de presentación; anillo, banda y tono intactos.
+    label:   t(h.fundLimited ? (h.state === 'single_position' ? 'intel_h_fund_single' : 'intel_h_fund_few')
+      : (h.state === 'weight_spread' && _aurixTopConcentrated({ topInvPct: h.topInvPct }) === true) ? 'intel_h_v_stable'
+      : (STATE_LABEL[h.state] || 'intel_h_coverage')),
     // ── CHECKPOINT B · EL LIMITADOR, DERIVADO Y NO CALCULADO ─────────────
     // Sale de `h` —la MISMA llamada que produjo la cifra—, así que no puede
     // desmentirla: son los términos del propio índice. Cero umbrales nuevos,
@@ -76052,7 +76138,7 @@ function _intv4FactText(fact) {
   if (k === 'top_position_weight')     return _intv4T('intv4_f_top1', v.name || '—', _intv4Num(fact.value, 0));
   if (k === 'top3_weight')             return _intv4T('intv4_f_top3', _intv4Num(fact.value, 0));
   // V7 · con una sola posición «equivale a 1 posición» no dice nada (y no concuerda): silencio.
-  if (k === 'effective_holdings')      return Number(v.positions) >= 2 ? _intv4T('intv4_f_eff', v.positions, _intv4Num(v.effectiveN, 1)) : '';
+  if (k === 'effective_holdings')      return _aurixEffText('intv4_f_eff', v);
   return '';                                                     // unmapped ⇒ silent
 }
 function _intv4WhyText(factOrRoot) {
@@ -76092,7 +76178,7 @@ function _intv4WhyText(factOrRoot) {
 function _intv4WowText(w) {
   if (!w || !w.semanticKey) return '';
   const v = w.values || {};
-  if (w.semanticKey === 'wow_nominal_vs_effective')            return _intv4T('intv4_w_eff', v.positions, _intv4Num(v.effectiveN, 1));
+  if (w.semanticKey === 'wow_nominal_vs_effective')            return _aurixEffText('intv4_w_eff', v);
   if (w.semanticKey === 'wow_growth_from_capital_not_return')  return _intv4T('intv4_w_capital', _intv4Money(Math.abs(v.capitalNet)), _intv4Num(v.returnPct, 2));
   if (w.semanticKey === 'wow_liquidity_down_while_concentrated') {
     // Sin ventana o sin extremos (un registro anterior a este contrato) no se
@@ -76610,11 +76696,13 @@ function _intv15ExploreLabel(q, core, intel) {
   const c = m.concentration, l = m.liquidity, ev = m.evolution;
   const pct = v => _aurixPctLabel(v);
   try {
+    // «de mi cartera» ⇒ la cifra sobre TODA la cartera (`topContributor.pct`, la de Factores y del hecho), no el
+    // peso sobre lo invertido que ya mide el modelo.
     if (q.id === 'q_concentration' && c && c.availability === AV
-        && Number.isFinite(c.topWeightPct)) {
-      const name = (c.topContributor && c.topContributor.name) ? String(c.topContributor.name) : null;
+        && c.topContributor && Number.isFinite(c.topContributor.pct)) {
+      const name = c.topContributor.name ? String(c.topContributor.name) : null;
       // Sin el NOMBRE la pregunta pierde su gracia y el genérico ya la cubre.
-      if (name) return _intv4T('intv15_qc_concentration', name, pct(c.topWeightPct)) || fallback;
+      if (name) return _intv4T('intv15_qc_concentration', name, pct(c.topContributor.pct)) || fallback;
     }
     // ── LA PREGUNTA NO PUEDE CONTESTARSE A SÍ MISMA ────────────────────────
     // Decía «¿Cuánto de mi patrimonio depende de mis tres mayores posiciones
@@ -76874,10 +76962,10 @@ function _intv16AnswerLead(q, core, intel) {
     }
     if (q.id === 'q_concentration') {
       const c = m.concentration;
-      if (!c || c.availability !== AV || !Number.isFinite(c.topWeightPct)) return out;
-      const name = (c.topContributor && c.topContributor.name) ? String(c.topContributor.name) : null;
+      if (!c || c.availability !== AV || !c.topContributor || !Number.isFinite(c.topContributor.pct)) return out;
+      const name = c.topContributor.name ? String(c.topContributor.name) : null;
       if (!name) return out;
-      out.push(_intv4T('intv16_ans_conc_lead', name, _aurixPctLabel(c.topWeightPct)));
+      out.push(_intv4T('intv16_ans_conc_lead', name, _aurixPctLabel(c.topContributor.pct)));   // sobre toda la cartera, como dice
       out.push(_intv4T('intv16_ans_conc_mean'));
       return out.filter(Boolean);
     }
@@ -77604,12 +77692,19 @@ function _intv4RecordShown(keys) {
 // afirmar atención y sabe distinguir «no ha cambiado nada» de «no puedo medirlo».
 // El contexto del usuario puede reordenar y cualificar el texto; no puede mover
 // ninguna cifra.
+// Número equivalente de inversiones (Marketing, 30-12): E redondeado al entero, y la frase no sale si E ≥ N
+// (no hay contraste que contar). Un solo owner para las cuatro superficies que lo dicen.
+function _aurixEffText(key, v) {
+  const n = Number(v && v.positions), e = Math.round(Number(v && v.effectiveN));
+  if (!(n >= 2) || !Number.isFinite(e) || e < 1 || e >= n) return '';
+  return _intv4T(key, n, String(e));
+}
 function _intelDiscoveryText(d) {
   if (!d) return '';
   const v = d.values || {};
   switch (d.code) {
     case 'apparent_vs_effective_diversification':
-      return _intv4T('intel_d_apparent', v.positions, _intv4Num(v.effectiveN, 1));
+      return _aurixEffText('intel_d_apparent', v);
     case 'concentration_crossed_upward':   return _intv4T('intel_d_conc_rising', _intv4Num(v.topWeightPct, 0));
     case 'level_rose_on_capital_not_return': return _intv4T('intel_d_capital');
     case 'declared_goal_distant_from_observed_structure':
@@ -78097,7 +78192,7 @@ function _intv5StructureHtml(core, esc) {
           </div>
           <div class="intv5-eff-text">
             <p class="intv5-eff-label">${esc(_intv4T('intv5_eff_label'))}</p>
-            <p class="intv5-eff-desc">${esc(_intv4T('intv5_eff_desc', eff.values.positions, _intv4Num(eff.values.effectiveN, 1)))}</p>
+            <p class="intv5-eff-desc">${esc(_aurixEffText('intv5_eff_desc', eff.values))}</p>
           </div>
         </div>` : `<p class="intcc-empty-body">${esc(_intv4T('intv5_structure_pending'))}</p>`}
       ${top1 ? `<p class="intv6-struct-dep" data-level-of="${esc(top1.semanticKey)}">${esc(_intv4FactText(top1))}</p>` : ''}
@@ -78366,26 +78461,76 @@ function _intv7PendingReasonKey(reason) {
 // nada más: cero umbrales nuevos, cero segunda fórmula, ni activos ni cifras (las
 // publica Factores). La concentración sólo etiqueta los estados que ya dicen que
 // el peso no está repartido, para que la etiqueta no pueda contradecir al estado.
+// UN JUICIO DE CONCENTRACIÓN PARA TODA LA APP (30-12). Titular, Salud y Panel juzgaban con reglas distintas
+// (cartera con liquidez frente a lo invertido; peso exacto frente a redondeado; y la banda alta decía «sin una
+// posición dominante» con una del 38 %). Owner único: universo = lo INVERTIDO (el de Salud V3, que no se mueve
+// al ingresar o retirar efectivo) y criterio = la mayor inversión ≥ `_AURIX_FACT_MATERIAL.concentrationPct`
+// sobre el valor EXACTO (el formato nunca cambia el veredicto: Factores enseña «24,6 %» y eso no es
+// concentración). El hecho «X concentra el N %» (sobre el total, también exacto) no puede disparar sin él: el
+// peso sobre lo invertido es ≥ que sobre el total. `null` = sin el dato (no se inventa).
+function _aurixTopConcentrated(score) {
+  const raw = score ? score.topInvPct : null;
+  if (raw === null || raw === undefined || raw === '' || !Number.isFinite(Number(raw))) return null;
+  // Mismo respaldo que tenía la Salud (`|| 25`) para llamadores sin la constante.
+  const lim = ((typeof _AURIX_FACT_MATERIAL !== 'undefined' && _AURIX_FACT_MATERIAL && Number(_AURIX_FACT_MATERIAL.concentrationPct)) || 25);
+  return Number(raw) >= lim;
+}
 function _intccHealthReading(score, intel) {
   const band = score && score.band;
   const lbl = intel && intel.model && intel.model.concentration
     && intel.model.concentration.availability === _AURIX_AI_AVAIL.AVAILABLE
     ? intel.model.concentration.semanticLabel : null;
-  // SALUD V3 · «Concentración elevada» se mide en el MISMO universo que el anillo: la mayor
-  // inversión pesa el 25 % o más DE LO INVERTIDO (el umbral de materialidad, declarado sobre
-  // lo invertido). Así ninguna parte de Salud se mueve al ingresar o retirar efectivo. Sin ese
-  // dato (llamadores puros), la etiqueta del modelo, sólo si su mayor posición es una inversión.
-  const concentrated = (score && Number.isFinite(score.topInvPct))
-    ? score.topInvPct >= ((typeof _AURIX_FACT_MATERIAL !== 'undefined' && _AURIX_FACT_MATERIAL.concentrationPct) || 25)
+  // SALUD V3 · «Concentración elevada» en el MISMO universo que el anillo, con el owner único. Sin el dato
+  // (llamadores puros), la etiqueta del modelo, sólo si su mayor posición es una inversión.
+  const own = _aurixTopConcentrated(score);
+  const concentrated = (own !== null) ? own
     : ((lbl === _AURIX_AI_LABEL.DOMINANT_POSITION || lbl === _AURIX_AI_LABEL.CONCENTRATED)
        && !(score && score.concOnInvestment === false));
+  // Explicar el juicio con el nombre y la MISMA cifra y formato que Factores (`_aurixPctLabel`); si la base de
+  // Factores (toda la cartera, con liquidez) da otra cifra, se dicen las dos: nunca dos números sin su base.
+  const topArgs = (() => {
+    if (own !== true) return null;
+    // REVIEW · nombre y cifra de toda la cartera se LEEN de Factores (`_intv6InvestedDrivers`: `getDisplayName` y
+    // la etiqueta que ya decidió, entera o a un decimal si sus filas no sumaban); la de lo invertido, con la
+    // misma precisión. Sin Factores (llamadores puros), el nombre y la cifra del snapshot.
+    const lab = (v) => (typeof _aurixPctLabel === 'function') ? _aurixPctLabel(v) : (Math.round(v) + '%');
+    let d = null, it = null;
+    try { d = (typeof _intv6InvestedDrivers === 'function') ? _intv6InvestedDrivers() : null; it = d && d.items && d.items[0]; } catch (_) { d = null; it = null; }
+    const pTot = it ? it.pctLabel : (Number.isFinite(Number(score.topTotPct)) ? lab(Number(score.topTotPct)) : null);
+    const dec = !!pTot && /\d[.,]\d/.test(pTot) && typeof _intv21Pct === 'function';
+    const fmtInv = (v) => dec ? _intv21Pct(v, 1) : lab(v);
+    const pInv = fmtInv(Number(score.topInvPct));
+    const name = (it && it.name) || score.topInvName || _intv4T('intv19_h_top_fallback');
+    // Marketing · si una SEGUNDA inversión también pesa ≥ umbral de lo invertido, se nombran las dos. Su peso
+    // sobre lo invertido sale de la fila de Factores (sobre toda la cartera) quitando la liquidez del mismo cálculo.
+    const liq = d && Number.isFinite(Number(d.liquidityPct)) ? Number(d.liquidityPct) : null;
+    const invOf = (row) => (row && liq != null && liq < 100 && Number.isFinite(Number(row.pctRaw))) ? Number(row.pctRaw) * 100 / (100 - liq) : NaN;
+    const it2 = d && d.items && d.items[1];
+    const inv2 = invOf(it2), inv3 = invOf(d && d.items && d.items[2]);
+    // REVIEW · «dos posiciones» sólo si son EXACTAMENTE dos: con una tercera también ≥ umbral (4 × 25 %, 30/30/30)
+    // se usa «pocas posiciones», sin contar (más abajo).
+    if (Number.isFinite(inv2) && _aurixTopConcentrated({ topInvPct: inv2 }) === true && _aurixTopConcentrated({ topInvPct: inv3 }) !== true) {
+      return { two: true, args: [name, pInv, it2.name, fmtInv(inv2)] };
+    }
+    // Tres o más ≥ umbral (30/30/30, 4 × 25 %): ni «una» ni «dos» — «pocas posiciones», sin contar.
+    const few = _aurixTopConcentrated({ topInvPct: inv2 }) === true && _aurixTopConcentrated({ topInvPct: inv3 }) === true;
+    return { two: false, few, args: [name, pInv, (pTot && pTot !== pInv) ? pTot : ''] };
+  })();
   const MAP = {
     // V6 · UNA señal por hecho: la lectura ya dice que el peso depende de pocas
     // posiciones; «Concentración elevada» y «Diversificación limitada» lo repetían dos
     // veces. Queda la de concentración si el modelo la certifica; si no, la de la banda.
     weight_in_few:   { read: 'intv19_h_read_few',    tags: [concentrated ? 'intv19_h_tag_conc' : 'intv19_h_tag_div'] },
-    weight_uneven:   { read: 'intv19_h_read_uneven', tags: [concentrated ? 'intv19_h_tag_conc' : 'intv19_h_tag_improve'] },
-    weight_spread:   { read: 'intv19_h_read_spread', tags: ['intv19_h_tag_balanced'] },
+    // Con el juicio único afirmando concentración, la lectura dice de dónde sale (la etiqueta del titular
+    // lleva a Factores, que mide sobre la cartera con liquidez): el peso y su base, «de lo invertido».
+    weight_uneven:   own === true
+      ? { read: topArgs.two ? 'intv19_h_read_uneven_top2' : topArgs.few ? 'intv19_h_read_uneven_topn' : 'intv19_h_read_uneven_top', readArgs: topArgs.args, tags: ['intv19_h_tag_conc'] }
+      : { read: 'intv19_h_read_uneven', tags: [concentrated ? 'intv19_h_tag_conc' : 'intv19_h_tag_improve'] },
+    // La banda alta admite una posición ≥ 25 % (38 % + cola larga ⇒ anillo 60): entonces NO dice «sin una
+    // posición dominante»; dice que está repartida y cuánto pesa la mayor, con la etiqueta de concentración.
+    weight_spread:   own === true
+      ? { read: topArgs.two ? 'intv19_h_read_spread_top2' : 'intv19_h_read_spread_top', readArgs: topArgs.args, tags: ['intv19_h_tag_conc'] }
+      : { read: 'intv19_h_read_spread', tags: ['intv19_h_tag_balanced'] },
     single_position: { read: 'intv19_h_read_single', tags: ['intv19_h_tag_conc'] },
     two_positions:   { read: 'intv19_h_read_two',    tags: ['intv19_h_tag_div'] },
     no_investments:  { read: 'intv941_h_read_allcash', tags: [] },
@@ -78394,7 +78539,7 @@ function _intccHealthReading(score, intel) {
   // SALUD V3 · fondos: un fondo reparte por dentro; ni «Concentración elevada» ni juicio.
   if (score && score.fundLimited) m = { read: 'intv943_h_read_fund', tags: [] };
   const tags = m.tags.filter(Boolean).map(k => _intv4T(k)).filter(Boolean).slice(0, 2);
-  return { code: MAP[band] ? band : 'insufficient', read: _intv4T(m.read) || '', tags: tags };
+  return { code: MAP[band] ? band : 'insufficient', read: (m.readArgs ? _intv4T(m.read, ...m.readArgs) : _intv4T(m.read)) || '', tags: tags };
 }
 function _intccHealthReadHtml(score, intel, esc) {
   const e = esc || _intccEsc;
@@ -80898,7 +81043,8 @@ function _intv21HeroTags(ctx) {
     // SALUD V3 · con fondos en «una» o «pocas» inversiones no se afirma concentración, y sin
     // inversiones (sólo liquidez) tampoco: la etiqueta no puede contradecir a Salud.
     if (ctx.score && (ctx.score.fundLimited || band === 'no_investments')) lvl = null;
-    else if (band === 'weight_in_few' || band === 'single_position' || (top1 != null && top1 >= 25)) lvl = 'high';
+    // Juicio único (`_aurixTopConcentrated`, sobre lo invertido); antes, el peso sobre la cartera CON liquidez.
+    else if (band === 'weight_in_few' || band === 'single_position' || _aurixTopConcentrated(ctx.score) === true) lvl = 'high';
     else if (band === 'weight_uneven') lvl = 'moderate';
     else if (band === 'weight_spread') lvl = 'low';
     if (lvl) cand.push({ id: 'tag_conc', dim: 'concentration', sig: lvl, critical: lvl === 'high', target: 'drivers',
@@ -100489,7 +100635,9 @@ function _aurixHealthSnapshot() {
   for (const a of assets) {
     const v = (typeof assetValueUSD === 'function') ? assetValueUSD(a) : 0;
     if (v > topUsd) { topUsd = v; topRef = a; }
-    if (a && a.type !== 'cash' && !(typeof _aurixIsStableCash === 'function' && _aurixIsStableCash(a)) && v > topInvUsd) {
+    const _liq = (typeof _aurixIsLiquidityAsset === 'function') ? _aurixIsLiquidityAsset(a)
+      : (!!a && (a.type === 'cash' || (typeof _aurixIsStableCash === 'function' && _aurixIsStableCash(a))));
+    if (a && !_liq && v > topInvUsd) {   // el mismo predicado de liquidez que el reparto
       topInvUsd = v; topInvRef = a;
     }
     if (typeof a.change24h === 'number') {
@@ -100511,6 +100659,8 @@ function _aurixHealthSnapshot() {
       ticker:   topInvRef.ticker || '',
       type:     topInvRef.type,
       pctTotal: Math.round((topInvUsd / totUSD) * 100),
+      // Juicio único de concentración: el umbral se compara sobre el valor EXACTO (el redondeo es sólo para leer).
+      pctRaw:   (topInvUsd / totUSD) * 100,
     };
   }
   if (bestRef && Number.isFinite(bestCh)) {
@@ -101395,12 +101545,12 @@ function _aurixRepartoChip(h2) {
     // a entero (`snap.topInvestedAsset.pctTotal`, sobre el total) ≥ 25, así que aquí también se redondea (24,7 ⇒
     // 25 ⇒ no «baja»). El peso sobre lo invertido es ≥ que sobre el total: si el hecho dispara, esto también.
     // Y `null` no es 0: sin el dato, nunca «baja» ni «alta».
-    const raw = h2 ? h2.topInvPct : null;
-    const top = (raw === null || raw === undefined || raw === '') ? NaN : Math.round(Number(raw));
-    const lim = (typeof _AURIX_FACT_MATERIAL !== 'undefined' && _AURIX_FACT_MATERIAL) ? Number(_AURIX_FACT_MATERIAL.concentrationPct) : NaN;
-    const known = Number.isFinite(top) && Number.isFinite(lim);
-    if (k === 'stable' && known && top >= lim) return t('rep_v_watch');
-    if ((k === 'balanced' || k === 'solid' || k === 'excellent') && (!known || top >= lim)) return t('rep_v_broad');
+    // Juicio único de concentración (`_aurixTopConcentrated`): el mismo que el titular y la Salud. Con él
+    // afirmando concentración, las bandas media y altas dicen «Concentración alta» (la Salud ya no dice «sin
+    // una posición dominante»: las tres superficies, una palabra). Sin el dato, la banda alta nombra la amplitud.
+    const conc = _aurixTopConcentrated(h2);
+    if ((k === 'stable' || k === 'balanced' || k === 'solid' || k === 'excellent') && conc === true) return t('rep_v_watch');
+    if ((k === 'balanced' || k === 'solid' || k === 'excellent') && conc === null) return t('rep_v_broad');
     return t('rep_v_' + k);
   }
   return label;
@@ -101413,7 +101563,7 @@ function _aurixRepartoWhy(h2) {
   if (h2.band === 'single_position') return t('rep_why_one');
   const n = Number(h2.positions), e = Number(h2.effectiveN);
   if (!(n >= 3) || !Number.isFinite(e)) return '';
-  try { return t('rep_why_eff')(n, _intv4Num(e, 1)); } catch (_) { return ''; }
+  try { return t('rep_why_eff')(n, String(Math.round(e))); } catch (_) { return ''; }   // entero, como Inteligencia (Marketing 30-12)
 }
 function renderAurixSignal() {
   const sec = document.getElementById('aurixSignal');

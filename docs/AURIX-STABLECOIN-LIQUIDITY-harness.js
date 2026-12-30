@@ -110,7 +110,9 @@ ok('REVIEW crítico · con stablecoin en la ventana se calla la ventana ENTERA (
   /_aurixStableEverHeld\(\)\) \{ out\.reason = 'stable_reclassified'; return out; \}/.test(win));
 ok('REVIEW · Evolución y «por qué cambió tu liquidez» usan la categoría económica (filas por activo)',
   (app.match(/typeof _aurixEconomicBucket === 'function'\) \? _aurixEconomicBucket\(x\.a\)|typeof _aurixEconomicBucket === 'function' \? _aurixEconomicBucket\(p\.a\)/g) || []).length === 2);
-ok('REVIEW · la «mayor inversión» del Core nunca es una stablecoin', /a\.type !== 'cash' && !\(typeof _aurixIsStableCash === 'function' && _aurixIsStableCash\(a\)\) && v > topInvUsd/.test(app));
+// RE-DECIDIDO (30-12): un solo predicado de liquidez (`_aurixIsLiquidityAsset`, que incluye las stablecoins).
+ok('REVIEW · la «mayor inversión» del Core nunca es una stablecoin', /const _liq = \(typeof _aurixIsLiquidityAsset === 'function'\) \? _aurixIsLiquidityAsset\(a\)/.test(app) && /if \(a && !_liq && v > topInvUsd\)/.test(app)
+  && /function _aurixIsLiquidityAsset\(a\)[\s\S]{0,300}_intv6IsLiquidity\(a\)/.test(app));
 ok('REVIEW · «categoría dominante» y Workspace cuentan la stablecoin en liquidez',
   (app.match(/_aurixIsStableCash\(a\)\) \? 'cash' : a\.type; byType\[k\]/g) || []).length === 2
   && /_aurixIsStableCash\(asset\)\) \? 'cash' : String\(asset\.type/.test(fnSrc('buildPortfolioExposure')));

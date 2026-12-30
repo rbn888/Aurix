@@ -311,7 +311,8 @@ console.log('\n4 · HHI / effective holdings are mathematically correct:');
   ok('4.5 the denominator is declared and excludes real estate',
     (() => { const c = makeCtx({ assets: four.concat([{ id: 're', type: 'real_estate', qty: 1, price: 900000 }]) });
              const d = run('_aurixEffectiveDiversification()', c);
-             return d.denominator === 'investable_value_usd' && d.positions === 4 && near(d.hhi, 0.25, 1e-6); })());
+             // RE-DECIDIDO (30-12): el reparto se mide sobre LO INVERTIDO; el denominador lo declara.
+             return d.denominator === 'invested_value_usd' && d.positions === 4 && near(d.hhi, 0.25, 1e-6); })());
   ok('4.6 an unusable quantity fails CLOSED (no partial denominator)',
     (() => { const c = makeCtx({ assets: four.concat([{ id: 'x', type: 'stock', qty: null, price: 100 }]) });
              const d = run('_aurixEffectiveDiversification()', c);
@@ -567,7 +568,7 @@ console.log('\n10 · Wow insights are traceable combinations of real facts:');
   const nominal = w.wowInsights.find(x => x.semanticKey === 'wow_nominal_vs_effective');
   ok('10.3 "many positions, few effective ones" is detected on a lopsided book', !!nominal);
   ok('10.4 …and states both real numbers',
-    nominal && nominal.values.positions === 12 && nominal.values.effectiveN > 0,
+    nominal && nominal.values.positions === 11 && nominal.values.effectiveN > 0,   // RE-DECIDIDO (30-12): 11 inversiones; la cuenta a12 es liquidez, no una posición del reparto
     nominal ? JSON.stringify(nominal.values) : 'absent');
   ok('10.5 every wow insight traces to ledger facts',
     w.wowInsights.every(x => (x.supportingKeys || []).every(k => w.ledger.facts.some(f => f.semanticKey === k))));

@@ -113,12 +113,13 @@ const realW = [29, 22, 18, 7, 5, 4, 4, 3, 2, 2, 2, 1.5, 1.5];
 // REVIEW · [medio] «Concentración elevada» del modelo (cuenta la liquidez) sólo si la mayor es una inversión.
 {
   const model = { concentration: { topWeightPct: 60 } };
-  const cashTop = base.H(DIV(5), SNAP(5), model, null, mixOf([10, 10, 10, 10], { liquidityW: 0.6, topTotalPct: 10 }));
-  const invTop = base.H(DIV(5), SNAP(5), model, null, mixOf([60, 10, 10, 10], { liquidityW: 0.1, topTotalPct: 60 }));
+  // RE-DECIDIDO (30-12): el modelo mide ya sobre lo invertido; se compara con el peso sobre lo invertido (topInvPct).
+  const cashTop = base.H(DIV(5), SNAP(5), model, null, mixOf([10, 10, 10, 10], { liquidityW: 0.6, topTotalPct: 10, topInvPct: 25 }));
+  const invTop = base.H(DIV(5), SNAP(5), model, null, mixOf([60, 10, 10, 10], { liquidityW: 0.1, topTotalPct: 54, topInvPct: 60 }));
   ok('60 % en efectivo + 4 acciones al 10 % ⇒ la concentración del modelo NO vale para Salud', cashTop.concOnInvestment === false && cashTop.state === 'weight_uneven', JSON.stringify([cashTop.state, cashTop.ring, cashTop.concOnInvestment]));
   ok('…y si la mayor ES una inversión, sí', invTop.concOnInvestment === true);
   const R = Object.assign({ Math, Number, String, Object, Array, _AURIX_AI_AVAIL: { AVAILABLE: 'available' }, _AURIX_AI_LABEL: { DOMINANT_POSITION: 'dominant_position', CONCENTRATED: 'concentrated' }, _intv4T: k => k, t: k => k });
-  vm.createContext(R); vm.runInContext(fnSrc('_intccHealthReading') + '\nthis.R = _intccHealthReading;', R);
+  vm.createContext(R); vm.runInContext(fnSrc('_aurixTopConcentrated') + '\n' + fnSrc('_intccHealthReading') + '\nthis.R = _intccHealthReading;', R);
   const intel = { model: { concentration: { availability: 'available', semanticLabel: 'dominant_position' } } };
   ok('la lectura no pone «Concentración elevada» cuando lo que pesa es el efectivo', R.R({ band: 'weight_uneven', concOnInvestment: false }, intel).tags.indexOf('intv19_h_tag_conc') === -1
     && R.R({ band: 'weight_uneven', concOnInvestment: true }, intel).tags.indexOf('intv19_h_tag_conc') !== -1);
