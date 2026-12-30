@@ -4,9 +4,10 @@
 // Importador REAL (del parser al alta), cierre y coste medio REALES; buscador, cotizaciones y almacén simulados.
 // Conciliación contable en cada caso: cantidad = Σ saldos por cuenta = Σ compras − Σ ventas; un flujo por lote de
 // compra o venta; un traspaso no mueve capital; recargar y un segundo intento no cambian nada; deshacer vuelve exacto.
-// SINCRONIZACIÓN REAL (auditoría de Marketing, 30-12): todo guardado pasa por `_aurixSyncUnion` REAL contra la copia
-// del servidor, recargar es leer el servidor, y «otro dispositivo» une su copia de ANTES con la del servidor. El
-// flujo de capital se valora a precio de MERCADO de la posición, como `_ledgerTrade`.
+// SINCRONIZACIÓN REAL (auditoría de Marketing, 30-12 y 31-12): todo guardado pasa por `_aurixUnionPrepare` REAL
+// (convertToNewModel → _aurixSyncUnion → convertFromNewToFlat y el recálculo del realizado al unir) contra la copia del
+// servidor, recargar es leer el servidor, y «otro dispositivo» une su copia de ANTES con la del servidor. El flujo de
+// capital se valora con `assetNativeValue` REAL (oro incluido) a precio de mercado, como `_ledgerTrade`.
 // ---- cabecera heredada de AURIX-IMPORT-TRUST-harness ----
 // Reproduce los 11 casos sintéticos del encargo con datos FICTICIOS contra el importador REAL de app.js (todo el
 // bloque, del parser al alta), con el buscador, las cotizaciones y el almacén simulados. Para cada caso registra
@@ -22,7 +23,9 @@ const i0 = app.indexOf('const _IMP_MAX_BYTES'), iC = app.indexOf('function _impC
 function braceSlice(s, i) { let k = s.indexOf('{', i), d = 0; for (; k < s.length; k++) { const c = s[k]; if (c === '{') d++; else if (c === '}') { d--; if (!d) { k++; break; } } } return s.slice(i, k); }
 // Ciclo de vida REAL de las posiciones (cerrada/abierta y a cuál va una compra), si existe en este app.js:
 // sustituye a los stubs de abajo (la última declaración gana).
-const life = ['isClosedAsset', '_reactivatePosition', '_aurixFindForBuy', '_aurixAssetClass', '_aurixTickerKey', '_aurixSameAssetIdentity', '_closePosition', '_aurixTxNativeAmount', '_aurixAvgCostReplay', 'syncQtyFromTransactions', 'syncCostBasisFromTransactions', '_aurixSyncTxKey', '_aurixRecordTxTombstone', '_aurixSyncNum', '_aurixSyncInstrumentKey', '_aurixSyncUnion'].map(n => { const i = app.indexOf('function ' + n + '('); return i < 0 ? '' : braceSlice(app, i); }).join('\n');
+const life = ['isClosedAsset', '_reactivatePosition', '_aurixFindForBuy', '_aurixAssetClass', '_aurixTickerKey', '_aurixSameAssetIdentity', '_closePosition', '_aurixTxNativeAmount', '_aurixAvgCostReplay', 'syncQtyFromTransactions', 'syncCostBasisFromTransactions', '_aurixSyncTxKey', '_aurixRecordTxTombstone', '_aurixSyncNum', '_aurixSyncInstrumentKey', '_aurixSyncUnion',
+  'convertToNewModel', 'convertFromNewToFlat', '_aurixSalvageHolding', '_aurixHoldingIsClosed', '_aurixUsableQuantity', '_aurixStructuralFingerprint', '_aurixContentFingerprint', '_aurixUnionPrepare',
+  'assetNativeValue', '_goldGrams', '_goldPurity', 'inferPriceSource', 'inferProviderId'].map(n => { const i = app.indexOf('function ' + n + '('); return i < 0 ? '' : braceSlice(app, i); }).join('\n');
 const block = app.slice(i0, iC) + braceSlice(app, iC) + '\n' + life;
 // Textos reales en español (bloque ES: primera aparición de cada clave imp_*).
 const esEnd = app.indexOf("imp_tpl_header", app.indexOf("imp_tpl_header") + 10);
@@ -48,8 +51,12 @@ function tab() {
   vm.createContext(cx);
   vm.runInContext(`
     var DICT = ${dictSrc};
-    var lang = 'es', baseCurrency = 'EUR', assets = [], LEDGER = [], TOASTS = [], STORE = null, SERVER = [], TOMBS = [], SERVER_TOMBS = [], JOURNAL = [], READY = true, NET = true, _AURIX_TX_PRICE_CONTRACT = 2;
-    var _AURIX_FX_PAIRS = { USD: 1 };
+    var lang = 'es', baseCurrency = 'EUR', assets = [], LEDGER = [], TOASTS = [], STORE = null, SERVER = { assets: [], holdings: [] }, TOMBS = [], SERVER_TOMBS = [], JOURNAL = [], READY = true, NET = true, _AURIX_TX_PRICE_CONTRACT = 2;
+    var _AURIX_FX_PAIRS = { USD: 1 }, OZ_TO_G = 31.1034768, OTHER = false;
+    const _PURITY_TABLE = { 10: 0.4167, 14: 0.5833, 18: 0.7500, 21: 0.8750, 22: 0.9167, 24: 1.0000 };
+    function liquidityNominal(a) { return Number(a.qty) || 0; }
+    function _aurixLegacyFallbackById() { return undefined; }
+    function _aurixReadAssetTombs() { return OTHER ? [] : TOMBS; }
     function t(k) { return k in DICT ? DICT[k] : k; }
     function escHtml(s) { return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
     function _aurixIsIsin(s) { return /^[A-Z]{2}[A-Z0-9]{9}[0-9]$/.test(String(s || '').toUpperCase().trim()); }
@@ -76,8 +83,9 @@ function tab() {
     function _reactivatePosition() {}
     function assetNativeValue(a) { return a.qty * a.price; }
     // Como _ledgerTrade: el flujo es el VALOR DE MERCADO de lo que entra o sale (asset.price); el coste, aparte.
-    function _ledgerTrade(a, side, qty, px, ts) { const kind = side === 'sell' ? 'asset_remove' : 'asset_add'; const mkt = Number(a.price) > 0 ? Number(a.price) : px;
-      LEDGER.push({ id: kind + ':' + a.id + ':' + ts, kind, ts, assetId: a.id, side, qty, px, value: +(qty * mkt).toFixed(8), cost: +(qty * px).toFixed(8) }); }
+    function _ledgerTrade(a, side, qty, px, ts) { const kind = side === 'sell' ? 'asset_remove' : 'asset_add';
+      const v = Number(a.price) > 0 ? assetNativeValue(Object.assign({}, a, { qty })) : qty * px;
+      LEDGER.push({ id: kind + ':' + a.id + ':' + ts, kind, ts, assetId: a.id, side, qty, px, value: +v.toFixed(8), cost: +(qty * px).toFixed(8) }); }
     function _aurixJournalAppend(type, assetId, payload) { JOURNAL.push({ type, assetId, payload }); }
     function _aurixLoadCapitalFlowsRaw() { return LEDGER; }
     function _aurixRevokeFlow(id) { const f = LEDGER.find(x => x.id === id); if (f && !f.deletedAt) { f.deletedAt = 1; f.revision = (f.revision || 1) + 1; } }
@@ -85,15 +93,12 @@ function tab() {
     function getFallbackData() { return null; }
     function _aurixWlAutoFollow() {}
     function _aurixRecordFunnelStep() {}
-    // Guardar = unir lo local con el servidor (la ÚNICA ruta de escritura de activos) y quedarse con el resultado.
+    // Guardar = la ruta REAL de la app: _aurixUnionPrepare (lo local con la fila del servidor) y adoptar su resultado.
     const clone = v => JSON.parse(JSON.stringify(v));
-    function toModel(flat, tombs) { return { deletedAssets: clone(tombs || []), assets: flat.map(a => { const c = Object.assign({}, a); delete c.transactions; delete c.deletedTx; return c; }),
-      holdings: flat.map(a => Object.assign({ id: a.id, asset_id: a.id, transactions: a.transactions || [], quantity: a.qty, costBasis: a.costBasis, realizedPnL: a.realizedPnL || 0 }, a.deletedTx ? { deletedTx: a.deletedTx } : {})) }; }
-    function fromModel(m) { const H = new Map(m.holdings.map(h => [h.asset_id, h])); return m.assets.map(c => { const h = H.get(c.id) || {};
-      const a = Object.assign({}, c, { transactions: h.transactions || [], qty: h.quantity, costBasis: h.costBasis, realizedPnL: h.realizedPnL || 0 });
-      if (h.deletedTx) a.deletedTx = h.deletedTx; if (h._needsRecompute) { syncQtyFromTransactions(a); syncCostBasisFromTransactions(a); } return a; }); }
-    function syncWith(localFlat, serverFlat, localTombs) { const r = _aurixSyncUnion(toModel(clone(localFlat), localTombs), toModel(clone(serverFlat), SERVER_TOMBS)); syncWith.tombs = r.deletedAssets; return fromModel(r); }
-    function save() { SERVER = syncWith(assets, SERVER, TOMBS); SERVER_TOMBS = syncWith.tombs; assets = clone(SERVER); STORE = JSON.stringify({ LEDGER }); }
+    function row() { return clone({ assets: SERVER.assets || [], holdings: SERVER.holdings || [], deleted_assets: SERVER_TOMBS }); }
+    function syncWith(localFlat, other) { OTHER = !!other; try { const p = _aurixUnionPrepare(row(), clone(localFlat)); syncWith.prep = p; return p.flat; } finally { OTHER = false; } }
+    function save() { const flat = syncWith(assets); const p = syncWith.prep; SERVER = clone(p.model); SERVER_TOMBS = clone(p.deletedAssets || []); TOMBS = clone(SERVER_TOMBS);
+      assets = clone(flat); STORE = JSON.stringify({ LEDGER }); }
     function render() {} function onPortfolioChange() {} function _flashAssetCard() {} function _flashCategoryCard() {}
     function _aurixRecClose() {}
     var window = {};
@@ -104,9 +109,9 @@ function tab() {
     function file(name, text) { return { name, size: text.length, arrayBuffer: async () => new TextEncoder().encode(text).buffer }; }
     async function load(name, text) { await _impHandleFile(file(name, text)); return _aurixImp; }
     function snap() { return JSON.parse(JSON.stringify({ pos: assets.map(a => ({ k: a.isin || a.ticker, qty: a.qty, cost: +(+a.costBasis).toFixed(6), lots: a.transactions.length })), flows: LEDGER.length })); }
-    function reload() { const s = JSON.parse(STORE || '{"LEDGER":[]}'); assets = clone(SERVER); LEDGER = s.LEDGER; return snap(); }
+    function reload() { const s = JSON.parse(STORE || '{"LEDGER":[]}'); assets = syncWith([], true); LEDGER = s.LEDGER; return snap(); }
     // Otro dispositivo que se quedó con la copia de ANTES abre la app: une su copia con la del servidor.
-    function otherDevice(prev) { return syncWith(prev, SERVER); }
+    function otherDevice(prev) { return syncWith(prev, true); }
     function html() { return BODY.innerHTML; }
     function state() { return _aurixImp; }
   `, cx);
@@ -253,7 +258,7 @@ function caso(nombre, esperado, T, extra) {
     const hecho = T.run(`aurixImportRevert(${JSON.stringify(lastId(T))})`) === true;
     ok('R', 'deshacer TRAS RECARGAR (la memoria se pierde, los datos no): vuelve exacto', hecho && economia(T) === antes, JSON.stringify({ hecho })); }
   { const T = tab(); await imp(T, '12.50', null); const antes = economia(T); await imp(T, '13.50', 'A', 'adopt');
-    const hecho = T.run(`assets = clone(SERVER); aurixImportRevert(_aurixLastImpId())`) === true;
+    const hecho = T.run(`assets = otherDevice([]); aurixImportRevert(_aurixLastImpId())`) === true;
     const vuelto = economia(T) === antes, dispo = T.run(ecoSrc(`otherDevice(${T.prev})`)) === economia(T), rec = (T.reload(), economia(T) === antes);
     ok('R', 'deshacer una atribución DESDE OTRO DISPOSITIVO: vuelve exacto, y la unión lo conserva (recargar y la copia vieja ven lo mismo)', hecho && vuelto && dispo && rec, JSON.stringify({ hecho, vuelto, dispo, rec })); }
   { const T = tab(); const e0 = economia(T); await imp(T, '12.50', 'A'); const e1 = economia(T); await imp(T, '7.75', 'B'); const e2 = economia(T); await imp(T, '20.25', 'B', 'traspaso');
@@ -261,13 +266,54 @@ function caso(nombre, esperado, T, extra) {
     const r2 = T.run('aurixImportRevert(_aurixLastImpId())') === true && economia(T) === e1;
     const r3 = T.run('aurixImportRevert(_aurixLastImpId())') === true && economia(T) === e0;
     ok('R', 'deshacer ENCADENADO (de la última hacia atrás: traspaso, B, A): cada paso vuelve exacto al anterior', r1 && r2 && r3, JSON.stringify({ r1, r2, r3 })); }
-  { const T = tab(); await imp(T, '12.50', 'A'); await new Promise(r => setTimeout(r, 30));
-    T.run('assets[0].transactions.push({ type: "buy", qty: 1, price: 100, ts: Date.now() }); assets[0].qty += 1');
+  for (const [n, dt] of [['de ahora', 0], ['con un reloj ATRASADO (instante anterior a la importación)', -864e5]]) {
+    const T = tab(); await imp(T, '12.50', 'A'); await new Promise(r => setTimeout(r, 5));
+    T.run(`assets[0].transactions.push({ type: "sell", qty: 1, price: 100, ts: Date.now() + (${dt}) }); assets[0].qty -= 1; save()`);
     const id = lastId(T);
-    ok('R', 'con una operación POSTERIOR en la posición no se ofrece deshacer (se calculó sobre ella) y no se toca nada', id === null && units(T) === 13.5, JSON.stringify({ id, u: units(T) })); }
+    ok('R', `con una operación posterior en la posición (${n}) no se ofrece deshacer y no se toca nada: se decide por los DATOS, no por el reloj`, id === null && units(T) === 11.5, JSON.stringify({ id, u: units(T) })); }
   { const T = tab(); await imp(T, '12.50', 'A'); await imp(T, '13.50', 'A'); T.run('JOURNAL.length = 0; aurixImportRevert(_aurixLastImpId())');
     const j = JSON.parse(T.run('JSON.stringify(JOURNAL.map(e => e.type))'));
     ok('R', 'la reversión queda apuntada en el diario (sólo añadir)', JSON.stringify(j) === '["import_revert"]', JSON.stringify(j)); }
+  console.log('Auditoría de Marketing, 4.ª pasada (31-12): historial a su precio, ventas del archivo, sellos, borrar un lote, oro');
+  const st = T => JSON.parse(T.run('JSON.stringify((() => { const a = assets[0]; return { q: a.qty, cost: +(+a.costBasis).toFixed(6), rpl: +(+(a.realizedPnL || 0)).toFixed(6), tx: a.transactions.map(x => [x.type, x.qty, +(+x.price).toFixed(6), x.realized == null ? null : +(+x.realized).toFixed(6)]), rp: _aurixAvgCostReplay(a, a.transactions) }; })())'));
+  const OH = 'Compra,ETF-1,Fondo ficticio,10,100,EUR,2026-10-01\nCompra,ETF-1,Fondo ficticio,2.5,100,EUR,2026-11-01';
+  { const T = tab(); await impOps(T, OH, 'A'); const i = await impOps(T, OH + '\nCompra,ETF-1,Fondo ficticio,1,200,EUR,2026-12-01', 'A', 'saldo'); const r = st(T);
+    caso('H1 · «historial completo» con una compra NUEVA de 1 a 200: entra a 200 (coste 1.450), no a la media del historial (1.357,41)', 13.5, T,
+      { ok: i.modes.includes('saldo') && Math.abs(r.cost - 1450) < 1e-6 && JSON.stringify(r.tx[r.tx.length - 1]) === '["buy",1,200,null]', why: JSON.stringify(r) }); }
+  { const T = tab(); await impOps(T, OH, 'A'); await impOps(T, OH + '\nVenta,ETF-1,Fondo ficticio,4,150,EUR,2026-12-01', 'A', 'saldo'); const r = st(T);
+    caso('H2 · «historial completo» con una VENTA de 4 a 150: es una venta con su precio y su realizado (+200), no una salida a coste', 8.5, T,
+      { ok: Math.abs(r.rpl - 200) < 1e-6 && Math.abs(r.rp.realized - 200) < 1e-6 && Math.abs(r.cost - 850) < 1e-6 && JSON.stringify(r.tx[r.tx.length - 1]) === '["sell",4,150,200]', why: JSON.stringify(r) }); }
+  { const T = tab(); await impOps(T, OH, 'A'); await impOps(T, OH + '\nCompra,ETF-1,Fondo ficticio,2,120,EUR,2026-12-01\nVenta,ETF-1,Fondo ficticio,1,150,EUR,2026-12-15', 'A', 'saldo'); const r = st(T);
+    caso('H1b · operaciones nuevas mixtas (compra 2 a 120 y venta 1 a 150): cada una a su precio; realizado a coste medio, como el formulario', 13.5, T,
+      { ok: JSON.stringify(r.tx.slice(-2).map(x => x.slice(0, 3))) === '[["buy",2,120],["sell",1,150]]' && Math.abs(r.rpl - (150 - 1490 / 14.5)) < 1e-6 && Math.abs(r.rp.realized - r.rpl) < 1e-6, why: JSON.stringify(r) }); }
+  { const T = tab(); await imp(T, '12.50', null);
+    const fut = Date.now() + 30 * 864e5;   // un lote de otro dispositivo con el reloj ADELANTADO un mes
+    T.run(`assets[0].transactions.push({ type: "buy", qty: 1, price: 100, ts: ${fut} }); assets[0].qty += 1; save()`);
+    await imp(T, '13.50', 'A', 'adopt');
+    const e = JSON.parse(T.run('JSON.stringify(assets[0].transactions.map(x => x.editedAt || 0))'));
+    ok('C', 'H3 · el sello de un lote atribuido es el suyo (ahora), nunca el instante adelantado de otro lote', e.every(v => v > 0 && v < fut - 864e5), JSON.stringify({ e, fut })); }
+  { const T = tab(); await imp(T, '12.50', 'A'); await imp(T, '12.50', 'B', 'traspaso'); await imp(T, '7.75', 'C');
+    await imp(T, '12.50', 'D', 'traspaso');   // B → D: B sólo tenía saldo RECIBIDO; se apunta en un lote ajeno (el último, de C)
+    const lotC = JSON.parse(T.run('JSON.stringify(assets[0].transactions.findIndex(x => x.acct === "C"))'));
+    const lleva = JSON.parse(T.run(`JSON.stringify((assets[0].transactions[${lotC}].acctOut || []).map(o => o.from + ">" + o.to))`));
+    // Se borra a mano el lote de C (como el botón de borrar operación): lápida, quitarlo y realojar sus traspasos.
+    T.run(`{ const a = assets[0]; _aurixRecordTxTombstone(a, a.transactions[${lotC}]); const rm = a.transactions.splice(${lotC}, 1)[0]; _aurixAcctOutRehome(a, rm); LEDGER.filter(f => f.ts === rm.ts && !f.deletedAt).forEach(f => _aurixRevokeFlow(f.id)); syncQtyFromTransactions(a); syncCostBasisFromTransactions(a); save(); }`);
+    const bal = balances(T); const f0 = flowsN(T); const i = await imp(T, '12.50', 'D');
+    caso('H5 · borrar a mano el lote que llevaba un traspaso AJENO (B→D): el traspaso no se pierde y reimportar D no vuelve a comprar', 12.5, T,
+      { ok: JSON.stringify(lleva) === '["B>D"]' && JSON.stringify(bal) === '[["D",12.5]]' && i && i.mode === 'saldo' && !i.on && flowsN(T) === f0, why: JSON.stringify({ lleva, bal, i }) }); }
+  { const T = tab(); await imp(T, '12.50', 'A'); await imp(T, '20', 'B', 'sumar'); await imp(T, '12.50', 'B', 'traspaso');
+    const lotA = JSON.parse(T.run('JSON.stringify(assets[0].transactions.findIndex(x => x.acct === "A"))'));
+    T.run(`{ const a = assets[0]; _aurixRecordTxTombstone(a, a.transactions[${lotA}]); const rm = a.transactions.splice(${lotA}, 1)[0]; _aurixAcctOutRehome(a, rm); LEDGER.filter(f => f.ts === rm.ts && !f.deletedAt).forEach(f => _aurixRevokeFlow(f.id)); syncQtyFromTransactions(a); syncCostBasisFromTransactions(a); save(); }`);
+    ok('C', 'H5b · borrar el lote PROPIO de la cuenta que traspasó: lo traspasado salía de esa cantidad y ya no existe (no se inventa un saldo negativo)', JSON.stringify(balances(T)) === '[["B",20]]', JSON.stringify(balances(T))); }
+  { const T = tab();
+    T.run(`assets.push({ id: 'oro1', name: 'Oro', ticker: 'XAU', type: 'commodity', karat: 18, goldUnit: 'g', qty: 100, price: 2000, assetCurrency: 'USD', costBasis: 4000,
+      transactions: [{ type: 'buy', qty: 100, price: 1800, ts: 1, pv: 2, pvPrice: 1800 }] }); save()`);
+    const g0 = T.run('JSON.stringify(assets.find(a => a.id === "oro1"))');
+    await imp(T, '12.50', 'A'); await imp(T, '13.50', 'A');
+    const g1 = T.run('JSON.stringify(assets.find(a => a.id === "oro1"))');
+    const v = JSON.parse(T.run('JSON.stringify(+assetNativeValue(Object.assign({}, assets.find(a => a.id === "oro1"), { qty: 1 })).toFixed(6))'));
+    ok('C', 'oro físico (18 k, gramos): una importación por cuenta no lo toca, sobrevive a la unión real, y se valora con assetNativeValue real (1 g = 2000 × 0,75 ÷ 31,10)',
+      g0 === g1 && Math.abs(v - 2000 * 0.75 / 31.1034768) < 1e-6 && units(T) === 13.5, JSON.stringify({ igual: g0 === g1, v })); }
   console.log('\n' + pass + ' passed, ' + fail + ' failed');
   if (fail) process.exitCode = 1;
 })().catch(e => { console.error(e); process.exit(2); });
