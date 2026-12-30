@@ -32251,7 +32251,11 @@ function _wsgOverviewHtml(goals, real) {
   const rows = goals.map(st => { const g = _wsgWorking[st.id] || st; return { g, p: calculateGoalProgress(g, real && real.wealth) }; });
   // v958 · revisión financiera de la v957 — un objetivo sin meta medible (sin importe, o FIRE sin tasa)
   // no es «no conseguido»: no cuenta en «X de N». Sin ninguno medible no hay lectura de conjunto.
-  const measurable = rows.filter(r => r.p.state !== 'no-data' && r.p.state !== 'needs-rate');
+  // Un objetivo LIGADO al patrimonio sin un patrimonio leído (`_ws4Real().hasReal`) no tiene progreso:
+  // el motor lo calcularía con 0 y saldría «no conseguido» o «siguiente» con un año inventado. Es «sin
+  // dato», la misma regla que la tarjeta de Mi espacio (17M).
+  const measurable = rows.filter(r => r.p.state !== 'no-data' && r.p.state !== 'needs-rate'
+    && !(r.g.mode === 'sync' && !(real && real.hasReal)));
   if (!measurable.length) return '';
   const done = measurable.filter(r => r.p.state === 'reached').length;
   const ccys = Array.from(new Set(rows.map(r => _wsgCcy(r.g) || '')));

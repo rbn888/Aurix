@@ -109,6 +109,11 @@ console.log('\n3 — Lectura de conjunto de los objetivos:');
   ];
   const ht = OV(tie, null);
   ok('3.3 con empate de año no se nombra «siguiente»', !/siguiente/.test(ht), ht);
+  const sync = [goals[0], { id: 's', name: 'Patrimonio', target: 50000, mode: 'sync', monthly: 100 }];
+  const hs = OV(sync, { wealth: 0, hasReal: false });
+  ok('3.5 un objetivo ligado al patrimonio SIN patrimonio leído no cuenta ni es «siguiente»', /0 de 1 conseguidos/.test(hs) && !/Patrimonio/.test(hs), hs);
+  const hr = OV(sync, { wealth: 60000, hasReal: true });
+  ok('3.6 con patrimonio leído sí cuenta', /1 de 2 conseguidos/.test(hr), hr);
   ok('3.4 sin ningún objetivo medible no se afirma «0 de 0»', !/0 de 0/.test(OV([goals[2], Object.assign({}, goals[2], { id: 'd' })], null)));
 }
 
