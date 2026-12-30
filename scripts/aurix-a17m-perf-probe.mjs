@@ -9,6 +9,10 @@
 // Condiciones:
 //   boot-cold    arranque sin caché local        → t hasta el primer Panel útil (saldo visible, sin splash)
 //   boot-warm    arranque con caché local         → ídem
+//   panel-profile  (cierre §3) arranque en frío perfilado por separado: primera cifra útil del Panel, primera
+//                serie válida PINTADA en la curva del Panel, tareas largas hasta entonces, e interacción (pulsar
+//                Mercado: duración del evento y tiempo hasta pintarlo). --trace=<fichero> guarda una traza de
+//                Chrome de la primera repetición. Sólo mide: no toca el arranque.
 //   mkt-cold     Mercado por primera vez, sin series persistidas
 //   mkt-persist  Mercado en una sesión nueva CON las series persistidas de la anterior
 //   mkt-return   Mercado → Panel → Mercado en la misma sesión (serie ya en memoria)
@@ -95,12 +99,15 @@ async function open({ warm = false, snapStore = null, histMs = HIST_MS }) {
     localStorage.setItem('sb-ozcasyufbknnuemllwso-auth-token', ${JSON.stringify(JSON.stringify(sess))});
     ${warm ? `localStorage.setItem('aurix_assets', ${JSON.stringify(JSON.stringify(PORTFOLIO))}); localStorage.setItem('aurix_cache_owner', ${JSON.stringify(UID)});` : ''}
     ${snapStore ? `localStorage.setItem('aurix.market.snapshots.v1', ${JSON.stringify(snapStore)});` : ''} } }catch(_){}
-    (function(){ var T0=performance.now(); window.__boot={};
+    (function(){ var T0=performance.now(); window.__boot={ lt: [] };
+      try { new PerformanceObserver(function(l){ l.getEntries().forEach(function(e){ if (!window.__boot.series) window.__boot.lt.push(Math.round(e.duration)); }); }).observe({ type: 'longtask', buffered: true }); } catch (_) {}
+      function painted(c){ try { if(!c||!vis(c)||!c.width||!c.height) return false; var x=c.getContext('2d'); if(!x) return false; var d=x.getImageData(0, Math.floor(c.height*0.25), c.width, Math.floor(c.height*0.5)).data; for(var i=3;i<d.length;i+=16) if(d[i]>0) return true; } catch(_){} return false; }
       function vis(e){ if(!e) return false; var r=e.getBoundingClientRect(); if(!(r.width>0&&r.height>0)) return false; for(var x=e;x;x=x.parentElement){var c=getComputedStyle(x); if(c.display==='none'||c.visibility==='hidden'||+c.opacity===0) return false;} return true; }
       function tick(){ try{ var bl=document.getElementById('bootLoader'); var splash=!!(bl&&getComputedStyle(bl).display!=='none'&&+getComputedStyle(bl).opacity>0.5);
         var tv=document.getElementById('totalValue');
         if(!window.__boot.panel && !splash && tv && vis(tv) && !tv.classList.contains('skeleton') && /\\d/.test(tv.textContent)) window.__boot.panel=Math.round(performance.now()-T0);
-      }catch(e){} if(!window.__boot.panel && performance.now()-T0<15000) setTimeout(tick,16); }
+        if(!window.__boot.series && !splash && (painted(document.getElementById('portfolioChart')) || painted(document.getElementById('portfolioChartMobile')))) window.__boot.series=Math.round(performance.now()-T0);
+      }catch(e){} if((!window.__boot.panel || !window.__boot.series) && performance.now()-T0<15000) setTimeout(tick,16); }
       setTimeout(tick,16); })();`);
   await p.goto(url, { waitUntil: process.env.WU || 'domcontentloaded' });
   for (let k = 0; k < 100; k++) { await p.waitForTimeout(200); if (await p.evaluate('!!(window.__boot && window.__boot.panel)').catch(() => false)) break; }
@@ -130,6 +137,22 @@ const push = (k, v) => { (results[k] = results[k] || []).push(v); };
 let persisted = null;
 for (const cond of ONLY) {
   for (let i = 0; i < N; i++) {
+    if (cond === 'panel-profile') {
+      const TRACE = arg('trace', '');
+      if (TRACE && i === 0 && ENGINE === chromium) await b.startTracing(undefined, { path: TRACE, screenshots: true, categories: ['devtools.timeline', 'disabled-by-default-devtools.timeline', 'v8.execute', 'blink.user_timing', 'loading'] });
+      const o = await open({});
+      for (let k = 0; k < 60; k++) { if (await o.p.evaluate('!!(window.__boot && window.__boot.series)').catch(() => false)) break; await o.p.waitForTimeout(200); }
+      const bt = await o.p.evaluate('window.__boot');
+      await o.p.waitForTimeout(600);
+      await o.p.evaluate(`window.__ev = []; try { new PerformanceObserver(function(l){ l.getEntries().forEach(function(e){ if (/click|pointer/.test(e.name)) window.__ev.push(Math.round(e.duration)); }); }).observe({ type: 'event', durationThreshold: 16, buffered: false }); } catch (_) {}
+        window.__mk = null; window.__t0 = 0; document.addEventListener('pointerdown', function(){ window.__t0 = performance.now(); (function f(){ if (document.querySelector('.market-screen #marketList')) { window.__mk = Math.round(performance.now() - window.__t0); return; } requestAnimationFrame(f); })(); }, { capture: true, once: true });`);
+      const sel = W < 800 ? '.item[data-tab="market"]' : '.header-tab[data-tab="market"]';
+      await o.p.click(sel).catch(() => {}); await o.p.waitForTimeout(1200);
+      const it = await o.p.evaluate('({ mk: window.__mk, ev: window.__ev && window.__ev.length ? Math.max.apply(null, window.__ev) : null })');
+      if (TRACE && i === 0 && ENGINE === chromium) await b.stopTracing();
+      push(cond, { panel: bt.panel || null, series: bt.series || null, longtasks: bt.lt.length, longtaskMs: bt.lt.reduce((a, x) => a + x, 0), longest: bt.lt.length ? Math.max(...bt.lt) : 0, tapToMarket: it.mk, eventMs: it.ev });
+      await o.ctx.close(); continue;
+    }
     if (cond === 'boot-cold' || cond === 'boot-warm') {
       const o = await open({ warm: cond === 'boot-warm' }); push(cond, { panel: o.panel }); await o.ctx.close(); continue;
     }
