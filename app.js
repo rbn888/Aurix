@@ -17479,6 +17479,13 @@ function _aurixNumHint(el, msg, warn) {
     if (!host) return;
     host.appendChild(h);
     el.__aurixNumHint = h;
+    // v956 · A3 — el aviso queda ASOCIADO a su campo: el lector lo lee al volver a él, no sólo cuando aparece.
+    // Se añade a los `aria-describedby` que ya tuviera el campo, sin quitar ninguno.
+    try {
+      if (!h.id) h.id = 'numHint-' + (el.id || ('f' + Math.random().toString(36).slice(2, 8)));
+      const ids = (el.getAttribute('aria-describedby') || '').split(/\s+/).filter(Boolean);
+      if (!ids.includes(h.id)) el.setAttribute('aria-describedby', ids.concat(h.id).join(' '));
+    } catch (_) {}
   }
   h.textContent = msg; h.hidden = false; h.classList.toggle('is-warn', !!warn);
 }
