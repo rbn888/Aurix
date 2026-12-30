@@ -202,6 +202,8 @@ function eSandbox(L, docs, opts) {
   ok(`E.${L}.3 Cobros: lo vencido, y el próximo cobro con fecha inequívoca (día, mes y año)`, k && k.tone === 'warn' && k.k === T[L].wsmse_k_overdue && /600\.00/.test(k.v) && /20/.test(k.sub) && /2027/.test(k.sub) && !/15/.test(k.sub) && /1300\.00/.test(k.aria), JSON.stringify(k));
   k = eSandbox(L, [{ id: 'r', type: 'receivables_app', inputs: { items: items.slice(1) } }]);
   ok(`E.${L}.4 Cobros sin vencidos: destaca el próximo cobro (importe y fecha), el total pendiente en el nombre accesible`, k && k.k === T[L].wsmse_k_next && /^200\.00/.test(k.v) && /20/.test(k.sub) && /2027/.test(k.sub) && /700\.00/.test(k.aria), JSON.stringify(k));
+  k = eSandbox(L, [{ id: 'r', type: 'receivables_app', inputs: { items: [{ units: 1, unitPrice: 500, dueDate: '2027-01-20' }, { units: 1, unitPrice: 300, dueDate: '2027-01-20' }, { units: 1, unitPrice: 900, dueDate: '2027-03-01' }] } }]);
+  ok(`E.${L}.4b Cobros: dos que vencen el MISMO día se suman (800) y se dice cuántos`, k && k.k === T[L].wsmse_k_next && /^800\.00/.test(k.v) && /2/.test(k.sub) && /20/.test(k.sub), JSON.stringify(k));
   k = eSandbox(L, [{ id: 'g', kind: 'goal', mode: 'manual', __r: { state: 'no-date', pct: 45, months: 14 } }]);
   ok(`E.${L}.5 Objetivos: progreso y meses al ritmo actual`, k && k.v === '45 %' && k.k === T[L].wsmse_k_goal && /14/.test(k.sub), JSON.stringify(k));
   k = eSandbox(L, [{ id: 'g', kind: 'goal', mode: 'manual', __r: { state: 'reached', pct: 100, months: 0 } }]);
