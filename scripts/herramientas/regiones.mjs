@@ -1,5 +1,5 @@
 import { herramienta, dinero, plazo, tasa } from './modelo.mjs';
-import { cuota, futuro } from "../../landing/herramientas/assets/calculo.mjs";
+import { cuota, futuro, mostrar } from "../../landing/herramientas/assets/calculo.mjs";
 
 // Las referencias con fecha no se tratan como cotizaciones en tiempo real.
 const fuentes = {
@@ -345,13 +345,15 @@ agregar('CO', ['T7'], 'calcular-cuatro-por-mil', 'Calculadora del 4 por mil en C
 
 agregar('CO', ['T8'], 'prima-de-servicios-y-cesantias', 'Calculadora de prima de servicios y cesantías en Colombia', 'Ingresos',
   'Calcula por separado la prima del semestre, las cesantías causadas y los intereses sobre esas cesantías.',
-  'Para un contrato laboral ordinario con derecho a ambas prestaciones, introduce cada base salarial computable, incluido el auxilio de transporte cuando corresponda. La prima usa los días del semestre y las cesantías los días del año pendientes de liquidar. El interés legal se prorratea sobre las cesantías causadas.',
+  'Para un contrato laboral ordinario con derecho a ambas prestaciones, introduce cada base salarial computable, incluido el auxilio de transporte cuando corresponda. La prima usa los días del semestre y las cesantías los días del año pendientes de liquidar. El interés legal se prorratea sobre las cesantías causadas. El auxilio de transporte entra en la base si ganas hasta dos salarios mínimos: en 2027 es de 294.254 COP, con un salario mínimo de 1.927.746 COP, así que el tope es 3.855.492 COP (decretos 1985 y 1986 de 2026). La prima se paga en dos partes, hasta el 30 de junio y hasta el 20 de diciembre; las cesantías se consignan en tu fondo antes del 15 de febrero y sus intereses se te pagan a más tardar el 31 de enero.',
   ['Ministerio de Justicia de Colombia · Liquidación de un contrato de trabajo','https://www.minjusticia.gov.co/programas-co/LegalApp/Paginas/Como-liquidar-un-contrato-de-trabajo.aspx'],
   [dinero('Base mensual de prima en COP', 2200000), ['Días computables para la prima',180,0,180,1], dinero('Base mensual de cesantías en COP', 2200000), ['Días computables para cesantías en el año',360,0,360,1]],
   (basePrima, diasPrima, baseCesantias, diasCesantias) => {
     const cesantias = baseCesantias * diasCesantias / 360;
     return [['Prima de servicios', basePrima * diasPrima / 360, 'dinero'], ['Cesantías causadas', cesantias, 'dinero'], ['Intereses de cesantías del periodo', cesantias * diasCesantias / 360 * 0.12, 'dinero']];
   });
+paginas.at(-1).edicion = '30 de diciembre de 2026';
+paginas.at(-1).fuentesExtra = [['Presidencia de Colombia · Decreto 1985 de 2026, salario mínimo de 2027','https://dapre.presidencia.gov.co/normativa/normativa/DECRETO%20No.%201985%20DEL%2023%20DE%20DICIEMBRE%20DE%202026.pdf'], ['Presidencia de Colombia · Decreto 1986 de 2026, auxilio de transporte de 2027','https://dapre.presidencia.gov.co/normativa/normativa/DECRETO%20No.%201986%20DEL%2023%20DE%20DICIEMBRE%20DE%202026.pdf']];
 
 agregar('PE', ['T9'], 'gratificacion-y-cts-peru', 'Calculadora de gratificación y CTS en Perú', 'Ingresos',
   'Estima la gratificación, la bonificación extraordinaria y la CTS del régimen privado general usando sus periodos respectivos.',
@@ -401,12 +403,17 @@ agregar('MX', ['F8'], 'isr-dividendos-y-acciones-en-bolsa', 'ISR sobre dividendo
   (dividendos, ganancia) => [['Retención adicional sobre dividendos', dividendos * 0.1, 'dinero'], ['Impuesto definitivo sobre ganancia elegible', ganancia * 0.1, 'dinero']],
   [['Qué significa la cifra de dividendos', 'La retención adicional del 10 % tiene su propia mecánica. La acumulación de dividendos y el eventual acreditamiento del impuesto pagado por la sociedad requieren revisar la constancia. El precio total que recibiste al vender acciones tampoco es la ganancia fiscal.']]);
 
-agregar('MX', ['F9'], 'uma-salario-minimo-2026', 'UMA y salario mínimo diario en México en 2026', 'Fiscalidad',
-  'Convierte una referencia diaria a pesos y distingue la UMA del salario mínimo de tu zona.',
-  'Multiplica el número de unidades por el valor diario. La UMA de 117,31 MXN rige desde el 1 de febrero de 2026. Los mínimos de 315,04 MXN en la zona general y 440,87 MXN en la frontera norte rigen desde el 1 de enero de 2026. Para una UMA mensual o anual utiliza su valor oficial específico.', uma,
+agregar('MX', ['F9'], 'uma-salario-minimo-2026', 'Salario mínimo 2027 y UMA en México, en pesos', 'Fiscalidad',
+  'Convierte una referencia diaria a pesos con el salario mínimo de 2027 de tu zona o con la UMA vigente.',
+  // A23 · mínimos de 2027 publicados por la Conasami (DOF 21-12-2026): 348,12 MXN zona general y 462,91 MXN frontera norte,
+  // desde el 1 de enero de 2027. La UMA de 2027 la publica el INEGI el 7 de enero y rige desde el 1 de febrero: hasta
+  // entonces se usa la de 2026.
+  'Multiplica el número de unidades por el valor diario. Los salarios mínimos de 2027 son de 348,12 MXN en la zona general y 462,91 MXN en la Zona Libre de la Frontera Norte, desde el 1 de enero de 2027 (en 2026 eran 315,04 y 440,87 MXN). La UMA de 117,31 MXN rige desde el 1 de febrero de 2026 hasta el 31 de enero de 2027; la de 2027 la publica el INEGI en enero. Para una UMA mensual o anual utiliza su valor oficial específico.', uma,
   [['Número de unidades diarias',10,0,1e8,'any']],
-  cantidad => [['Importe si son UMA diarias', cantidad * 117.31, 'dinero'], ['Importe si son salarios mínimos de la zona general', cantidad * 315.04, 'dinero'], ['Importe si son salarios mínimos de frontera norte', cantidad * 440.87, 'dinero']],
+  cantidad => [['Importe si son salarios mínimos de 2027 de la zona general', cantidad * 348.12, 'dinero'], ['Importe si son salarios mínimos de 2027 de frontera norte', cantidad * 462.91, 'dinero'], ['Importe si son UMA diarias (vigente hasta el 31 de enero de 2027)', cantidad * 117.31, 'dinero']],
   [['Qué unidad escoger', 'Localiza la unidad que nombra el contrato, trámite o norma. La UMA sirve como referencia de obligaciones. El salario mínimo depende de la zona y puede existir un mínimo profesional aplicable a una ocupación.']]);
+paginas.at(-1).edicion = '30 de diciembre de 2026';
+paginas.at(-1).fuentesExtra = [['Conasami · Incremento a los salarios mínimos para 2027','https://www.gob.mx/conasami/articulos/incremento-a-los-salarios-minimos-para-2027?idiom=es']];
 
 agregar('CO', ['F10'], 'retencion-rendimientos-uvt-2026', 'Retención sobre rendimientos financieros y UVT en Colombia en 2026', 'Fiscalidad',
   'Mide la retención sobre el rendimiento gravado y expresa ese rendimiento en UVT de 2026.',
@@ -443,7 +450,7 @@ agregar('CL', ['F13'], 'ganancia-acciones-articulo-107-2026-2027', 'Ganancia por
 
 agregar('CL', ['F14'], 'uf-y-utm-en-pesos', 'UF y UTM en pesos chilenos', 'Fiscalidad',
   'Convierte una obligación expresada en UF y otra en UTM usando la fecha y el mes correctos.',
-  'La UF tiene valor diario y la UTM valor mensual. El ejemplo usa 41.542 pesos por UF el 14 de diciembre de 2026 y 72.802 pesos por UTM en diciembre de 2026. Para otras fechas sustituye los valores consultando ambas tablas del SII.', utm,
+  'La UF tiene valor diario y la UTM valor mensual. El ejemplo usa 41.542 pesos por UF el 14 de diciembre de 2026 y 72.802 pesos por UTM en diciembre de 2026; la UTM de enero de 2027 es de 73.239 pesos (SII). Para otras fechas sustituye los valores consultando ambas tablas del SII.', utm,
   [['Cantidad en UF',2,0,1e8,'any'], valor('Pesos por UF del día',41542), ['Cantidad en UTM',1,0,1e8,'any'], valor('Pesos por UTM del mes',72802)],
   (nUF, uf, nUTM, utm) => [['Importe en pesos de las UF', nUF * uf, 'dinero'], ['Importe en pesos de las UTM', nUTM * utm, 'dinero']]);
 
@@ -472,12 +479,14 @@ agregar('PE', ['F17'], 'impuesto-intereses-depositos-renta-segunda', 'Intereses 
   (deposito, otros) => [['Impuesto sobre los intereses gravados', otros * 0.05, 'dinero'], ['Interés de depósito exonerado', deposito, 'dinero'], ['Renta neta gravada tras la deducción', otros * 0.8, 'dinero']],
   [['Cómo clasificar cada ingreso', 'El supuesto exonerado exige un depósito en las condiciones de la ley del sistema financiero y que el ingreso no sea renta de tercera categoría. Los préstamos entre particulares pueden generar intereses gravados. Los dividendos y las ganancias por venta de valores tienen reglas propias.']]);
 
-agregar('PE', ['F18'], 'uit-y-remuneracion-minima-2026', 'UIT y remuneración mínima vital en Perú en diciembre de 2026', 'Fiscalidad',
-  'Convierte unidades tributarias y remuneraciones mínimas a soles para una obligación referida a diciembre de 2026.',
-  'La UIT de 2026 es de S/ 5.500. El primer tramo del Decreto Supremo 015-2026-TR fija en S/ 1.230 la RMV mensual del régimen laboral privado desde el 1 de octubre de 2026. Elige la unidad y el periodo que indique la norma de tu trámite.', uit,
+agregar('PE', ['F18'], 'uit-y-remuneracion-minima-2026', 'UIT 2027 y remuneración mínima vital en Perú, en soles', 'Fiscalidad',
+  'Convierte unidades tributarias de 2027 o de 2026 y remuneraciones mínimas a soles, con los valores oficiales vigentes.',
+  // A23 · UIT 2027 = S/ 5.700 (Decreto Supremo 325-2026-EF, art. 1, firmado el 29-12-2026). La RMV de 2027 (S/ 1.300) depende de
+  // un decreto del primer semestre de 2027 que aún no existe: se mantiene la vigente.
+  'La UIT de 2027 es de S/ 5.700 (Decreto Supremo 325-2026-EF) y la de 2026, de S/ 5.500. El primer tramo del Decreto Supremo 015-2026-TR fija en S/ 1.230 la RMV mensual del régimen laboral privado desde el 1 de octubre de 2026; el segundo tramo, hasta S/ 1.300, se aprobará por decreto durante el primer semestre de 2027. Elige la unidad y el año que indique la norma de tu trámite.', uit,
   [['Cantidad de unidades',1,0,1e8,'any']],
-  cantidad => [['Si son UIT de 2026', cantidad * 5500, 'dinero'], ['Si son RMV de diciembre de 2026', cantidad * 1230, 'dinero']],
-  [['Fecha de referencia', 'La UIT es anual y la RMV puede cambiar durante el año. El ejemplo de diciembre utiliza el primer tramo ya vigente del incremento salarial. Para multas o beneficios consulta qué unidad y fecha de devengo determina la norma aplicable.']]);
+  cantidad => [['Si son UIT de 2027', cantidad * 5700, 'dinero'], ['Si son UIT de 2026', cantidad * 5500, 'dinero'], ['Si son RMV vigentes (desde octubre de 2026)', cantidad * 1230, 'dinero']],
+  [['Fecha de referencia', 'La UIT es anual: una multa o un beneficio de 2027 se calcula con la de 2027 y uno de 2026, con la de 2026, aunque se pague después. La RMV puede cambiar durante el año: cuando se publique el decreto del segundo tramo, pasará a S/ 1.300. Consulta qué unidad y qué fecha de devengo determina la norma aplicable.']]);
 
 const tarifas = [
   ['Cetesdirecto México · Mínimos y comisiones','https://www.cetesdirecto.com/sites/portal/preguntasfrecuentes.cetesdirecto'],
@@ -539,11 +548,11 @@ ampliar('F8', { fuentesAdicionales: [['SAT · Acumulación de dividendos e impue
 ampliar('F9', { fuentesAdicionales: [['CONASAMI · Salarios mínimos vigentes desde enero de 2026','https://www.gob.mx/conasami/articulos/se-publican-en-el-diario-oficial-de-la-federacion-los-salarios-minimos-vigentes-a-partir-del-1-de-enero-de-2026?idiom=es']] });
 ampliar('F10', { fuentesAdicionales: [uvt], relacionados: ['A7'] });
 ampliar('F12', { fuentesAdicionales: [uvt] });
-ampliar('F14', { fuentesAdicionales: [deId('E5').fuente], relacionados: ['E5','H11'] });
+ampliar('F14', { edicion: '30 de diciembre de 2026', fuentesAdicionales: [deId('E5').fuente], relacionados: ['E5','H11'] });
 ampliar('F15', { fuentesAdicionales: [['ARCA · Alcance del impuesto cedular','https://www.arca.gob.ar/impuesto-cedular/definiciones/default.asp']], relacionados: ['I10','A8'] });
 ampliar('F16', { fuentesAdicionales: [['SEDESA · Garantía, exclusiones y tasas de referencia','https://www.sedesa.com.ar/sistema-de-garantia-de-los-depositos/'],fuentes.plazo], relacionados: ['A8'] });
 ampliar('F17', { fuentesAdicionales: [['SUNAT · Tasa aplicable a otras rentas de segunda categoría','https://orientacion.sunat.gob.pe/otras-rentas-de-segunda-categoria'],['SBS · Alcance del inciso i) del artículo 19','https://www.sbs.gob.pe/Portals/0/9-OFICIO-N-68371-2026-SBS-PL-439.pdf']], relacionados: ['A10'] });
-ampliar('F18', { fuentesAdicionales: [['El Peruano · Decreto Supremo 015-2026-TR sobre la RMV','https://busquedas.elperuano.pe/dispositivo/EX/2559163-1']] });
+ampliar('F18', { edicion: '30 de diciembre de 2026', fuentesAdicionales: [['El Peruano · Decreto Supremo 325-2026-EF, UIT para 2027','https://busquedas.elperuano.pe/dispositivo/NL/2587830-4'], ['El Peruano · Decreto Supremo 015-2026-TR sobre la RMV','https://busquedas.elperuano.pe/dispositivo/EX/2559163-1']] });
 
 ampliar('D10', { relacionados: ['A6','F7'], tabla: { cabeceras: ['Pregunta','CETES','Pagaré','Cuenta'], filas: [
   ['¿Qué cotización usar?', 'Rendimiento de adjudicación.', 'Tasa y base del pagaré.', 'Tasa efectiva aplicable a todo el saldo.'],
@@ -580,3 +589,55 @@ ampliar('D14', { relacionados: ['A9','E5'], tabla: { cabeceras: ['Qué revisar',
   ['Costos', 'Revisa cargos asociados al contrato.', 'Remuneración de la serie y posibles comisiones de rescate.'],
   ['Qué pasa si baja el mercado', 'Se mantiene la condición pactada al vencimiento.', 'El valor de rescate puede ser menor que el aporte.']
 ] } });
+
+// ── A23 · Profundidad en las cuatro páginas de crédito con más demanda ──────────────────────────────────────────────
+// Lo que una búsqueda de «simulador de crédito» espera y un banco no da: comparar ofertas por su costo total. Las cifras
+// de cada tabla las calcula la MISMA fórmula de la página con los datos de cada oferta (nunca se escriben a mano).
+function comparar(id, nota, cabeceras, ofertas, fila) {
+  const p = deId(id), divisa = monedas[p.pais], f = v => mostrar(v, 'dinero', divisa, 'es-' + p.pais);
+  p.tabla = { titulo: 'Tres ofertas comparadas con esta calculadora', nota: 'Mismos datos en las tres: ' + nota + '. Cambia solo lo que indica cada oferta.', cabeceras, filas: ofertas.map(([nombre, datos]) => [nombre, ...fila(p.calcular(...datos), datos).map(f)]) };
+  p.edicion = '30 de diciembre de 2026';
+}
+const valorDe = (filas, etiqueta) => filas.find(x => x[0] === etiqueta)[1];
+
+comparar('P8', 'vehículo de 65.000.000 COP, 20 % de cuota inicial y seguro de 100.000 COP al mes', ['Oferta', 'Cuota mensual con seguro', 'Intereses totales', 'Total pagado con la inicial'],
+  [['A · 18 % EA a 48 cuotas', [65000000, 20, 18, 48, 100000]], ['B · 22 % EA a 48 cuotas', [65000000, 20, 22, 48, 100000]], ['C · 18 % EA a 72 cuotas', [65000000, 20, 18, 72, 100000]]],
+  (r, [precio, inicial, , n]) => [valorDe(r, 'Cuota mensual con cargos'), valorDe(r, 'Intereses totales'), valorDe(r, 'Cuota mensual con cargos') * n + precio * inicial / 100]);
+deId('P8').articulo = [
+  ['Cómo comparar dos ofertas de crédito de vehículo', 'Compara siempre la tasa efectiva anual (EA), no la mensual, con el mismo plazo, la misma cuota inicial y los mismos seguros. Alargar el plazo baja la cuota, pero sube los intereses: en la tabla, la oferta a 72 cuotas tiene la cuota más baja y los intereses más altos.'],
+  ['Qué preguntar antes de firmar', 'Pide por escrito la tasa EA, el valor del seguro de vida deudores y del seguro todo riesgo del vehículo (y si se cobran con la cuota o aparte) y si el crédito tiene una cuota final extraordinaria. Ninguna tasa puede superar la tasa de usura que certifica la Superintendencia Financiera para el mes del desembolso.'],
+  ['Puedes pagar antes sin penalización', 'Por la Ley 1555 de 2012, en créditos de hasta 880 salarios mínimos puedes abonar o pagar el total antes de tiempo sin penalización (la regla no aplica a los créditos hipotecarios). Si abonas una parte, pregunta si se reduce la cuota o el plazo.'],
+];
+deId('P8').fuentesExtra = [['Función Pública · Ley 1555 de 2012, pago anticipado','https://www1.funcionpublica.gov.co/eva/gestornormativo/norma.php?i=48301'], ['Superintendencia Financiera · El pago anticipado de un crédito de consumo','https://www.superfinanciera.gov.co/publicaciones/11284/']];
+
+comparar('P7', 'auto de 320,000 MXN, 20 % de enganche y seguro de 480 MXN al mes', ['Oferta', 'Pago mensual con cargos', 'Intereses, cargos y apertura', 'Desembolso inicial'],
+  [['A · 15 % a 48 meses, apertura 2,500', [320000, 20, 15, 48, 480, 2500]], ['B · 13.5 % a 48 meses, apertura 9,000', [320000, 20, 13.5, 48, 480, 9000]], ['C · 15 % a 60 meses, apertura 2,500', [320000, 20, 15, 60, 480, 2500]]],
+  r => [valorDe(r, 'Pago mensual con cargos'), valorDe(r, 'Intereses y cargos del financiamiento'), valorDe(r, 'Desembolso inicial con apertura')]);
+deId('P7').articulo = [explicacionCAT,
+  ['Cómo comparar ofertas de crédito automotriz', 'Pide el CAT de cada oferta con el mismo plazo y el mismo enganche: reúne intereses y comisiones en un porcentaje comparable. Una tasa más baja con una comisión de apertura mayor puede salir más cara o más barata según el plazo; la tabla lo calcula con los datos de cada oferta.'],
+  ['Qué revisar del seguro', 'Comprueba si el seguro del auto y el de vida se pagan con la mensualidad, aparte o financiados dentro del crédito: si se financian, también generan intereses. El simulador de CONDUSEF permite elegir esa opción para comparar.'],
+];
+deId('P7').enlaces = [['/mx/calculadoras/cat-credito-cuotas-fijas/', 'Calcular el CAT de una oferta']];
+deId('P7').fuentesExtra = [['CONDUSEF · Revisa, compara y decide','https://www.condusef.gob.mx/?idc=1635&p=contenido']];
+
+comparar('H9', 'vivienda de 1,800,000 MXN, 20 % de enganche, seguros de 450 MXN al mes y apertura de 12,000 MXN', ['Oferta', 'Pago mensual con cargos', 'Intereses, cargos y apertura', 'Desembolso inicial'],
+  [['A · 10 % a 20 años', [1800000, 20, 10, 240, 450, 12000]], ['B · 10.5 % a 20 años', [1800000, 20, 10.5, 240, 450, 12000]], ['C · 10 % a 15 años', [1800000, 20, 10, 180, 450, 12000]]],
+  r => [valorDe(r, 'Pago mensual con cargos'), valorDe(r, 'Intereses y cargos del financiamiento'), valorDe(r, 'Desembolso inicial con apertura')]);
+deId('H9').articulo = [explicacionCAT,
+  ['Cómo comparar ofertas de crédito hipotecario', 'Con el mismo monto, compara el CAT, el pago mensual y el total que pagarás. Medio punto de tasa a 20 años cambia mucho el total; un plazo más corto sube el pago mensual, pero reduce los intereses, como muestra la tabla.'],
+  ['Gastos que no están en la mensualidad', 'Además del enganche y la comisión de apertura, presupuesta el avalúo, los gastos notariales y de escrituración y el impuesto de adquisición, que dependen del estado. Si usas Infonavit o FOVISSSTE, empieza por su precalificación.'],
+];
+deId('H9').enlaces = [['/mx/calculadoras/cat-credito-cuotas-fijas/', 'Calcular el CAT de una oferta'], ['/mx/calculadoras/presupuesto-con-precalificacion-infonavit-fovissste/', 'Presupuesto con tu precalificación Infonavit o FOVISSSTE']];
+deId('H9').fuentesExtra = [['CONDUSEF · Revisa, compara y decide','https://www.condusef.gob.mx/?idc=1635&p=contenido']];
+
+comparar('H14', 'vivienda de 250,000 PEN, 20 % de cuota inicial y seguros de 100 PEN el primer mes', ['Oferta', 'Primer pago con seguros', 'Cuota de capital e interés', 'Intereses en todo el plazo'],
+  [['A · TEA 8 % a 20 años', [250000, 20, 0, 8, 20, 70, 30]], ['B · TEA 9 % a 20 años', [250000, 20, 0, 9, 20, 70, 30]], ['C · TEA 8 % a 15 años', [250000, 20, 0, 8, 15, 70, 30]]],
+  (r, d) => [valorDe(r, 'Primer pago con los dos seguros'), valorDe(r, 'Cuota de capital e interés'), valorDe(r, 'Cuota de capital e interés') * d[4] * 12 - valorDe(r, 'Capital financiado')]);
+deId('H14').articulo = [
+  ['Cómo comparar ofertas de crédito hipotecario', 'Compara la TCEA de la hoja resumen de cada entidad: incluye la TEA, el desgravamen y otros costos. Con el mismo monto y plazo, un punto de TEA cambia la cuota y el total de intereses, como muestra la tabla; un plazo más corto sube la cuota y reduce los intereses.'],
+  ['Puedes pagar por adelantado', 'El artículo 86 del Código de Protección y Defensa del Consumidor (Ley 29571) reconoce tu derecho a pagar por adelantado, total o parcialmente, sin penalidades. Si haces un prepago parcial, pregunta si se reduce la cuota o el plazo.'],
+  ['Si compras con un bono de vivienda', 'Si la entidad te confirma un bono de un programa de vivienda, como los del Fondo MIVIVIENDA, escríbelo en «Bono confirmado» (ajustes opcionales): reduce el capital que financias.'],
+];
+deId('H14').enlaces = [['/pe/calculadoras/tcea-prestamo-cuotas-fijas/', 'Calcular la TCEA de una oferta']];
+deId('H14').fuentesExtra = [['El Peruano · Código de Protección y Defensa del Consumidor (Ley 29571)','https://diariooficial.elperuano.pe/Normas/obtenerDocumento?idNorma=17']];
+

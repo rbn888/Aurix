@@ -35699,3 +35699,26 @@ html body .gs-input-wrap:has(> #globalSearchInput:focus-visible) > #globalSearch
 /* ── v956 · A1 — foco de teclado visible en las pestañas de la barra inferior (sólo con :focus-visible; con el
    dedo o el ratón no cambia nada). Mismo color y grosor que el resto de la app. ── */
 .bottom-nav .item:focus-visible { outline: 2px solid var(--border-focus); outline-offset: 2px; border-radius: 12px; }
+
+/* ══ ESPACIO · VALOR RECURRENTE ════════════════════════════════════════════════════════════════
+   Una línea de «lo siguiente» bajo un resumen: el próximo cobro, el próximo hito… Misma pieza en
+   todas las herramientas. */
+.aurix-wsh .wsx-next { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; margin: 10px 0 0; padding: 9px 12px;
+  border-radius: 10px; background: rgba(77,141,255,0.07); border: 1px solid rgba(120,165,255,0.16); font-size: 13px; line-height: 1.4; }
+.aurix-wsh .wsx-next-k { font-size: 12px; font-weight: 700; letter-spacing: .03em; text-transform: uppercase; color: rgba(159,194,255,0.9); }
+.aurix-wsh .wsx-next-v { color: var(--text-main, #cfd8e8); min-width: 0; overflow-wrap: anywhere; }
+.aurix-wsh .wsx-next-v b { color: var(--text-bright, #fff); font-weight: 700; font-variant-numeric: tabular-nums; }
+.aurix-wsh .wsx-next-v i { font-style: normal; color: var(--text-muted, #8b96ab); }
+.aurix-wsh .wsx-next.is-soon { background: rgba(240,184,96,0.08); border-color: rgba(240,184,96,0.26); }
+.aurix-wsh .wsx-next.is-soon .wsx-next-k { color: #f0b860; }
+.aurix-wsh .wsx-next-v b.is-pos { color: #5fd9a0; }
+.aurix-wsh .wsx-next-v b.is-neg { color: var(--status-negative-text, #ff8a8a); }
+.aurix-wsh .wsjrn-summary .wsjrn-year { margin: 12px 0 2px; }
+/* Objetivos: el progreso a la vista en la fila plegada y una lectura de conjunto. */
+.wssi-sum { position: relative; }
+.wssi-prog { position: absolute; left: 14px; right: 14px; bottom: 6px; height: 3px; border-radius: 3px; background: rgba(140,170,230,0.14); overflow: hidden; pointer-events: none; }
+.wssi-prog > i { display: block; height: 100%; border-radius: inherit; background: rgb(var(--ws-a, 74,130,240)); }
+.wssi-prog.is-done > i { background: #5fd9a0; }
+.wssi:has(.wssi-prog) > .wssi-sum { padding-bottom: 16px; }
+.aurix-wsh .wsg-overview { margin: 0 0 12px; }
+.aurix-wsh .wsjrn-summary .wsjrn-year { grid-column: 1 / -1; align-self: start; margin: 4px 0 0; }

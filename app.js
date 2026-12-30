@@ -661,7 +661,7 @@ try { if (typeof window !== 'undefined') _aurixInstallDiagnosticsShare(window); 
 // APPJS_V y que el `app.js?v=` que index solicita. Si se queda atrás, `executedVersion`
 // nunca iguala a `expected`, la coherencia es imposible y el aviso "nueva versión
 // disponible" se queda fijo para siempre por muchas recargas que haga el usuario.
-try { if (typeof window !== 'undefined') window.__AURIX_APPJS_VERSION__ = '915'; } catch (_) {}
+try { if (typeof window !== 'undefined') window.__AURIX_APPJS_VERSION__ = '917'; } catch (_) {}
 
 // ── OWNER ÚNICO DEL AVISO "NUEVA VERSIÓN DISPONIBLE" ────────────────────────────
 // Esta app NO tiene Service Worker: todas las referencias a `navigator.serviceWorker` sólo
@@ -8090,6 +8090,7 @@ const T = {
     wsrecv_search:      'Buscar cobro…',
     wsrecv_no_results:  'Sin resultados.',
     wsrecv_overdue_badge: n => n === 1 ? '1 vencido' : `${n} vencidos`,
+    wsx_next_recv: 'Próximo cobro', wsx_next_recv_in: 'Próximo cobro {d}', wsx_goal_progress: 'Progreso', wsx_goals_done: '{d} de {n} conseguidos', wsx_goals_monthly: '{v} al mes', wsx_goals_next: 'siguiente: {name} ({y})', wsx_jrn_year: 'En {y}', wsx_jrn_closed_one: '1 cerrada', wsx_jrn_closed_n: '{n} cerradas', wsx_jrn_open_one: '1 abierta', wsx_jrn_open_n: '{n} abiertas', wsx_goals_n: '{n} objetivos', wsx_goal_left: 'faltan {v}', wsx_goal_eta: 'hacia {y}', wsx_goal_reached: 'Objetivo conseguido', wsx_in_years: 'a {n} años', wsx_props_one: '1 inmueble', wsx_props_n: '{n} inmuebles', wsx_updated: 'Actualizado {t}', wsx_due_today: 'hoy', wsx_due_tomorrow: 'mañana', wsx_due_in: 'en {n} días',
     wsrecv_unit:        'registros',
     wsrecv_kpi_pending: 'Pendiente total',
     wsrecv_kpi_collected:'Cobrado',
@@ -12025,6 +12026,7 @@ const T = {
     wsrecv_search:      'Search receivable…',
     wsrecv_no_results:  'No results.',
     wsrecv_overdue_badge: n => `${n} overdue`,
+    wsx_next_recv: 'Next payment due', wsx_next_recv_in: 'Next payment {d}', wsx_goal_progress: 'Progress', wsx_goals_done: '{d} of {n} reached', wsx_goals_monthly: '{v} a month', wsx_goals_next: 'next: {name} ({y})', wsx_jrn_year: 'In {y}', wsx_jrn_closed_one: '1 closed', wsx_jrn_closed_n: '{n} closed', wsx_jrn_open_one: '1 open', wsx_jrn_open_n: '{n} open', wsx_goals_n: '{n} goals', wsx_goal_left: '{v} to go', wsx_goal_eta: 'by {y}', wsx_goal_reached: 'Goal reached', wsx_in_years: 'over {n} years', wsx_props_one: '1 property', wsx_props_n: '{n} properties', wsx_updated: 'Updated {t}', wsx_due_today: 'today', wsx_due_tomorrow: 'tomorrow', wsx_due_in: 'in {n} days',
     wsrecv_unit:        'records',
     wsrecv_kpi_pending: 'Total pending',
     wsrecv_kpi_collected:'Collected',
@@ -28673,6 +28675,7 @@ function _wsSavedItemHtml(o) {
     +       '<span aria-hidden="true">&#8943;</span></button>'
     +   '</span>'
     +   '<span class="wssi-chev" aria-hidden="true"></span>'
+    +   (Number.isFinite(o.progress) ? '<span class="wssi-prog' + (o.progress >= 100 ? ' is-done' : '') + '" aria-hidden="true"><i style="width:' + Math.max(0, Math.min(100, o.progress)) + '%"></i></span>' : '')
     + '</summary>'
     + '<div class="wssi-body">' + (o.body || '') + '</div>'
     + '</details>';
@@ -32239,6 +32242,24 @@ function _wsFundModal(goalId) {
 }
 
 var _wsgNewOpen = false, _wsgNewCollapse = false;
+// LA LECTURA DE CONJUNTO de los objetivos: cuántos llevas conseguidos, cuánto apartas al mes entre
+// todos y cuál es el siguiente que se cumple. La suma de aportaciones sólo si todos están en la misma
+// moneda (sumar monedas distintas no es una cifra); el siguiente, por el MISMO motor de cada tarjeta.
+function _wsgOverviewHtml(goals, real) {
+  if (!goals || goals.length < 2) return '';
+  const esc = _intccEsc;
+  const rows = goals.map(st => { const g = _wsgWorking[st.id] || st; return { g, p: calculateGoalProgress(g, real && real.wealth) }; });
+  const done = rows.filter(r => r.p.state === 'reached').length;
+  const ccys = Array.from(new Set(rows.map(r => _wsgCcy(r.g) || '')));
+  const parts = [esc(String(t('wsx_goals_done')).replace('{d}', String(done)).replace('{n}', String(rows.length)))];
+  if (ccys.length === 1) {
+    const m = rows.filter(r => r.p.state !== 'reached').reduce((a, r) => a + Math.max(0, _wsNum(r.g.monthly)), 0);
+    if (m > 0) parts.push(esc(String(t('wsx_goals_monthly')).replace('{v}', _wsgMoney(rows[0].g, m))));
+  }
+  const next = rows.filter(r => r.p.state !== 'reached' && r.p.etaYear).sort((a, b) => a.p.etaYear - b.p.etaYear)[0];
+  if (next) parts.push(esc(String(t('wsx_goals_next')).replace('{name}', next.g.name || t('wsg_type_' + (next.g.type || 'free'))).replace('{y}', String(next.p.etaYear))));
+  return `<p class="wsx-next wsg-overview"><span class="wsx-next-v">${parts.join(' · ')}</span></p>`;
+}
 function _renderGoals() {
   // El estado del desplegable «Nuevo objetivo» sobrevive a un repintado… salvo justo después de crear:
   // un formulario vacío abierto no aporta nada (cierre de utilidad · B7), se vuelve a «+ Nuevo».
@@ -32338,6 +32359,7 @@ function _renderGoals() {
       name: g.name,
       meta: _wsSubIfDistinct(g.name, t('wsg_type_' + g.type)),
       kpis: kpis,
+      progress: (prog && prog.target > 0) ? prog.pct : null,
       open: (_wsgAskDash === g.id) || !!_wsgDirty[g.id],
       cls: 'wsg-card',
       body: inner,
@@ -32354,6 +32376,7 @@ function _renderGoals() {
   const listCard = goals.length ? `
       <section class="wsh-card wsg-list-card">
         <header class="wsh-head"><h3 class="wsh-title">${esc(t('wsg_list_title'))}</h3></header>
+        ${_wsgOverviewHtml(goals, real)}
         ${/* PILA, no rejilla. Con la primitiva plegada las instancias son FILAS, y en una rejilla
               de tres columnas las plegadas se estiraban a la altura de la abierta: una fila de
               56 px quedaba como una caja de 750 px vacía. Lo destapó la captura. */''}
@@ -35200,6 +35223,26 @@ function _wsJrnChartHtml(res) {
   return `<svg class="wsjrn-chart-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(t('wsjrn_chart_title') + ': ' + words)}"><line class="wsjrn-axis" x1="${padX}" y1="${midY}" x2="${W - padX}" y2="${midY}"/>${bars}</svg>`;
 }
 
+// EL AÑO EN CURSO: el resultado de las operaciones CERRADAS este año (por su fecha de cierre), y
+// cuántas siguen abiertas. Es la lectura recurrente («¿cómo voy este año?») y la que se declara a
+// Hacienda por años. Sólo con una divisa (la suma de monedas distintas no es de ninguna), y sólo si
+// el año dice algo distinto del total: si todo se cerró este año, repetiría la cifra de arriba.
+function _wsJrnYearHtml(res) {
+  if (!res || res.currencyMixed) return '';
+  const esc = _intccEsc, y = String(new Date().getFullYear());
+  const closed = (res.list || []).filter(x => !x.open);
+  const inYear = closed.filter(x => String(x.sellDate || '').slice(0, 4) === y);
+  const open = (res.list || []).filter(x => x.open && Number(x.qty) > 0).length;
+  const parts = [];
+  if (inYear.length && inYear.length < closed.length) {
+    const pl = inYear.reduce((a, x) => a + (Number(x.pl) || 0), 0);
+    parts.push(`<b class="${pl >= 0 ? 'is-pos' : 'is-neg'}">${esc((pl > 0 ? '+' : pl < 0 ? '−' : '') + _wsJrnMoney(Math.abs(pl), res.currency))}</b>`);
+    parts.push(esc(String(t(inYear.length === 1 ? 'wsx_jrn_closed_one' : 'wsx_jrn_closed_n')).replace('{n}', String(inYear.length))));
+  }
+  if (open) parts.push(esc(String(t(open === 1 ? 'wsx_jrn_open_one' : 'wsx_jrn_open_n')).replace('{n}', String(open))));
+  if (!parts.length) return '';
+  return `<p class="wsx-next wsjrn-year"><span class="wsx-next-k">${esc(String(t('wsx_jrn_year')).replace('{y}', y))}</span><span class="wsx-next-v">${parts.join(' · ')}</span></p>`;
+}
 function _wsJrnSummaryHtml(res) {
   const esc = _intccEsc;
   const hasClosed = res.closedCount > 0;
@@ -35234,6 +35277,7 @@ function _wsJrnSummaryHtml(res) {
               corte a mitad de dato. */''}
         <div class="wstool-res-cell"><span class="wstool-res-v wsjrn-sum-best">${esc(best)}</span><span class="wstool-res-k">${esc(t('wsjrn_sum_best'))}</span></div>
       </div>
+      ${_wsJrnYearHtml(res)}
     </div>`;
 }
 
@@ -36427,6 +36471,41 @@ function _wsRecvAct(act, id) {
 }
 function _wsRecvCancel() { const id = _wsRecvEditId; _wsRecvEditId = null; _wsRecvDraft = _wsRecvNewDraft(); _wsRecvRerender(); if (id) _wsFocusInView('[data-wsrecv-card="' + id + '"]', null); }
 
+// EL PRÓXIMO COBRO: de lo que aún no está cobrado y vence HOY o más adelante, el que vence antes.
+// Lo vencido ya tiene su aviso propio; esto responde «¿qué me toca cobrar ahora?». Sin fechas
+// declaradas no hay próximo cobro (null), no un vencimiento inventado.
+function _wsRecvNextDue(r) {
+  const today = _wsRecvTodayIso();
+  let best = null;
+  ((r && r.list) || []).forEach(x => {
+    if (!x || x.status === 'cobrado' || !(x.pendingAmount > _WSRECV_EPS)) return;
+    const iso = _wsRecvParseDate(x.dueDate);
+    if (!iso || iso < today) return;
+    if (!best || iso < best.iso) best = { item: x, iso };
+  });
+  if (!best) return null;
+  const [y, m, d] = best.iso.split('-').map(Number);
+  const due = new Date(y, m - 1, d), now = new Date();
+  best.days = Math.round((due - new Date(now.getFullYear(), now.getMonth(), now.getDate())) / 86400000);
+  return best;
+}
+function _wsDateShort(iso) {
+  const [y, m, d] = String(iso).split('-').map(Number);
+  try {
+    return new Date(y, m - 1, d).toLocaleDateString((typeof lang !== 'undefined' && lang === 'en') ? 'en-GB' : 'es-ES',
+      { day: 'numeric', month: 'short', year: y === new Date().getFullYear() ? undefined : 'numeric' }).replace('.', '');
+  } catch (_) { return iso; }
+}
+function _wsDueInText(days) {
+  return days <= 0 ? t('wsx_due_today') : days === 1 ? t('wsx_due_tomorrow') : String(t('wsx_due_in')).replace('{n}', String(days));
+}
+function _wsRecvNextDueHtml(r) {
+  const nd = _wsRecvNextDue(r);
+  if (!nd) return '';
+  const esc = _intccEsc, who = nd.item.personOrCompany || nd.item.concept || '';
+  return `<p class="wsx-next${nd.days <= 7 ? ' is-soon' : ''}"><span class="wsx-next-k">${esc(t('wsx_next_recv'))}</span>`
+    + `<span class="wsx-next-v">${who ? `<b>${esc(who)}</b> · ` : ''}${esc(_wsDateShort(nd.iso))} <i>(${esc(_wsDueInText(nd.days))})</i> · <b>${esc(_wsMoney(nd.item.pendingAmount))}</b></span></p>`;
+}
 function _wsRecvSummaryHtml(r) {
   const esc = _intccEsc;
   return `
@@ -36441,6 +36520,7 @@ function _wsRecvSummaryHtml(r) {
             `Math.round(null)` es 0 y publicaba «0% cobrado» sobre facturas sin
             importe. El mismo hunk, dos líneas. */''}
       <div class="wsrecv-sumbar-row"><span class="wsrecv-sumbar-lbl">${esc(r.porcentajeCobrado == null ? t('wstool_bud_na') : Math.round(r.porcentajeCobrado) + ((typeof lang !== 'undefined' && lang === 'en') ? '%' : '\u202f%'))} ${esc(t('wsrecv_kpi_collected').toLowerCase())} · ${r.count} ${esc(t('wsrecv_unit'))}</span>${r.numeroVencidos ? `<span class="wsrecv-overdue-badge">${esc(t('wsrecv_overdue_badge')(r.numeroVencidos))}</span>` : ''}</div>
+      ${_wsRecvNextDueHtml(r)}
     </div>`;
 }
 const _WSRECV_ICON = {

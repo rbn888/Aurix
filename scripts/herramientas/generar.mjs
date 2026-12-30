@@ -120,10 +120,10 @@ function descripcionMeta(t) {
   return corte.slice(0, corte.lastIndexOf(' ')) + '…';
 }
 
-function pagina({ruta, titulo, resumen, idioma='es', migas, cuerpo, schema='WebPage', script='', seo=titulo, alternas='', ir='hub', tituloSeo=null}) {
+function pagina({ruta, titulo, resumen, idioma='es', migas, cuerpo, schema='WebPage', script='', seo=titulo, alternas='', ir='hub', tituloSeo=null, descripcion=null}) {
   redireccion(ir);
   const url = dominio + ruta;
-  const meta = descripcionMeta(resumen);
+  const meta = descripcion || descripcionMeta(resumen);
   const objetos = [
     {'@type':schema,'@id':url,url,name:titulo,description:meta,inLanguage:idioma},
     {'@type':'BreadcrumbList',itemListElement:migas.map(([nombre,path],i) => ({'@type':'ListItem',position:i+1,name:nombre,item:dominio+path}))}
@@ -195,7 +195,30 @@ const TITULO_CORTO = {
   'retencion-dividendos-persona-natural': 'Retención de dividendos en Colombia: personas naturales',
   'ganancias-renta-financiera-personas-humanas': 'Ganancias y renta financiera en Argentina 2026 | Aurix',
   'presupuesto-con-precalificacion-infonavit-fovissste': 'Presupuesto de vivienda con Infonavit o FOVISSSTE | Aurix',
+  'convertir-tea-a-tem': 'Convertir TEA a TEM en Perú: tasa efectiva mensual | Aurix',   // A22 · antes 38 caracteres
+  // A23 · títulos a partir de las consultas reales de Search Console (14–28 dic 2026, filtradas por URL).
+  'uit-y-remuneracion-minima-2026': 'Remuneración mínima vital (RMV) y UIT 2027 en Perú | Aurix',   // «rmv diciembre 2026»
+  'prima-de-servicios-y-cesantias': 'Calculadora de prima, cesantías e intereses en Colombia | Aurix',   // «calculadora de cesantías (e intereses)»
+  'cae-credito-consumo': 'Calculadora de CAE (carga anual equivalente) en Chile | Aurix',   // «simulador cae» también es el Crédito con Aval del Estado
+  'cuota-credito-vehiculo-colombia': 'Simulador de crédito de vehículo nuevo o usado en Colombia',   // «simulador crédito vehículo usado»
+  'credito-automotriz-mexico': 'Simulador y cotizador de crédito automotriz en México | Aurix',   // «cotizador crédito automotriz»
+  'credito-hipotecario-mexico': 'Simulador de crédito hipotecario en México | Aurix',   // «simulador credito hipotecario mexico»
+  'coche-segun-sueldo': 'Qué coche puedo comprar según mi sueldo: calculadora | Aurix',   // A23 · autocompletado: «qué coche puedo comprar», «calculadora coche según sueldo»   // A23 · «uit 2027» es lo más buscado
 };
+// A22 · plan orgánico, punto 1: páginas en la primera página de Google (posición 7–10, 14–19 dic) sin clics. Solo cambia
+// lo que se ve en el resultado de búsqueda (descripción y, en una, el título); el texto visible de la página no cambia.
+// Cada frase dice lo que la herramienta pide y devuelve de verdad. Los pilotos A13 (4x1000, depósito a plazo) no están.
+const DESCRIPCION = {
+  'cae-credito-consumo': 'Calcula la CAE y el costo total de tu crédito de consumo con el monto líquido, la cuota y el número de cuotas. Gratis, sin registrarte y con ejemplo.',
+  'tcea-prestamo-cuotas-fijas': 'Calcula la TCEA de tu préstamo con el monto neto, la cuota del cronograma y el número de cuotas, y entiende en qué se diferencia de la TEA. Gratis.',
+  'prima-de-servicios-y-cesantias': 'Calcula tu prima de servicios, cesantías e intereses con tu base mensual, incluido el auxilio de transporte de 2027, y los días trabajados. Gratis.',
+  'uit-y-remuneracion-minima-2026': 'La RMV es de S/ 1.230 desde octubre de 2026 y la UIT 2027, de S/ 5.700. Convierte RMV o UIT a soles al instante, con la norma oficial enlazada.',
+  'convertir-uvr-a-pesos': 'Convierte UVR a pesos y pesos a UVR con el valor de la fecha que indiques (Banco de la República). Útil para créditos de vivienda en UVR. Gratis.',
+  'convertir-tea-a-tem': 'Convierte una TEA en TEM con la fórmula TEM = (1 + TEA)^(1/12) − 1, para comparar créditos o depósitos en Perú. Gratis, al instante y con ejemplo.',
+  'cat-credito-cuotas-fijas': 'Estima el CAT de tu crédito con el monto que recibes, el pago mensual y el número de pagos. Referencia: Banco de México. Gratis y sin registrarte.',
+  'coche-segun-sueldo': 'Calcula el precio máximo del coche que puedes permitirte con tu sueldo neto, tus gastos, la entrada y la cuota del préstamo. Gratis y sin registrarte.',
+};
+for (const [k, d] of Object.entries(DESCRIPCION)) if (d.length < 110 || d.length > 160) throw Error('Descripción fuera de 110–160 caracteres: ' + k + ' (' + d.length + ')');
 const dineroPorPais = ['EUR','MXN','COP','CLP','ARS','PEN','USD'];
 // AUR-026 · DOS PILOTOS de captación orgánica (solo estas dos páginas; el resto del catálogo no cambia). Títulos, H1 y
 // descripción a partir de las consultas reales de Search Console (14–19 dic 2026, filtradas por URL). La calculadora sigue
@@ -412,10 +435,21 @@ const hermanas = [
  // AUR-031 · peso, precio medio y rebalanceo se enlazan entre sí (dos enlaces entrantes como mínimo para Peso).
  ['I21','I8','I9','I22'],
  // Org. 10 · familias nuevas.
- ['I9','I25','I26','I27'], ['E12','E20','T13','T14'], ['T-1','T13','T14','E21'], ['I1','F20','F5'], ['I28','I27','X1'], ['T11','T15','I27']
+ ['I9','I25','I26','I27'], ['E12','E20','T13','T14'], ['T-1','T13','T14','E21'], ['I1','F20','F5'], ['I28','I27','X1'], ['T11','T15','I27'],
+ // A23 · relaciones con sentido para páginas con demanda y ningún enlace contextual entrante: el sueldo líquido se
+ // calcula con la UTM; el coche según sueldo depende del sueldo neto y del préstamo; el crédito de vehículo tiene como
+ // tope la usura; la prima suele ir a un CDT o a una cuenta de ahorros.
+ ['T4','F14'], ['P4','P1','T1'], ['P8','F11'], ['T8','D11']
 ];
 // AUR-032 · enlace contextual desde las páginas de comisiones de brókeres hacia «reunir dos brókeres».
 const CONTEXTO = {
+  // A23 · el simulador de interés compuesto compara tasa efectiva y nominal: siguiente paso natural desde las páginas de tasas.
+  'diferencia-tin-tae': ['A1', 'Comprueba la diferencia en euros con el simulador de interés compuesto', 'Con 12.000 € durante un año, un 12 % efectivo da 13.440 € y un 12 % nominal capitalizado cada mes, 13.521,90 €.'],
+  'tin-tae-cuenta-remunerada': ['A1', 'Proyecta tu ahorro con la TIN o la TAE de tu cuenta', 'El simulador acepta tasa nominal (capitalización mensual) o efectiva, y muestra el saldo de cada mes.'],
+  'convertir-tin-tae': ['A1', 'Proyecta tu ahorro con esa TIN o TAE en el simulador de interés compuesto'],
+  'tasa-mensual-a-efectiva-anual': ['A1', 'Proyecta tu ahorro o tu inversión con esa tasa efectiva anual'],
+  'convertir-tna-a-tea': ['A1', 'Proyecta tu ahorro con la TNA (capitalización mensual) o con la TEA'],
+  'convertir-tea-a-tem': ['A1', 'Proyecta tu ahorro mes a mes con esa TEA en el simulador de interés compuesto'],
   'comparar-comisiones-brokers': ['I22', 'Reunir las posiciones de dos brókeres'],
   'comisiones-brokers-apps-inversion-latinoamerica': ['I22', 'Reunir las posiciones de dos brókeres'],
   // AUR-034 · exposición indirecta y cierre mensual.
@@ -460,12 +494,19 @@ const CONTEXTO = {
 function continuacion(destino, [, texto, nota]) {
   return '<section class="panel continua" aria-label="Siguiente cálculo"><p class="eyebrow">Siguiente cálculo</p><p><a class="action" href="'+rutaDe(destino)+'">'+esc(texto)+' →</a></p>'+(nota?'<p class="small">'+esc(nota)+'</p>':'')+'</section>';
 }
+const PILOTOS_A13 = new Set(['calcular-cuatro-por-mil', 'interes-deposito-a-plazo', 'solapamiento-fondos']);
 function relacionadas(p) {
   const explicitas = (p.relacionados||[]).map(id=>porId.get(id)).filter(Boolean);
   const lecturas = catalogo.filter(q=>q.calculadoraId && p.ids.includes(q.calculadoraId));
   const afines = hermanas.filter(g=>p.ids.some(id=>g.includes(id))).flatMap(g=>g.map(id=>porId.get(id))).filter(Boolean);
   const vecinas = catalogo.filter(q=>q.grupo===p.grupo && (!q.pais || q.pais===p.pais));
-  return [...new Set([...lecturas,...explicitas,...afines,...vecinas])].filter(q=>q!==p && (!q.pais || !p.pais || p.pais===q.pais)).slice(0,3);
+  // A23 · cuatro relacionados (antes tres): con tres, los huecos se llenaban siempre con las mismas páginas y otras no
+  // recibían ningún enlace. Las páginas de los pilotos A13 conservan sus tres hasta su revisión.
+  const lista = [...new Set([...lecturas,...explicitas,...afines,...vecinas])].filter(q=>q!==p && (!q.pais || !p.pais || p.pais===q.pais));
+  if (PILOTOS_A13.has(p.slug)) return lista.slice(0,3);
+  // El cuarto hueco no apunta a un piloto: un enlace nuevo hacia él alteraría su medición.
+  const cuarto = lista.slice(3).find(q => !PILOTOS_A13.has(q.slug));
+  return cuarto ? [...lista.slice(0,3), cuarto] : lista.slice(0,3);
 }
 
 const editorial = (bloques=[]) => bloques.map(([h,t])=>'<h3>'+esc(h)+'</h3><p>'+esc(t)+'</p>').join('\n');
@@ -496,7 +537,7 @@ for (const p of catalogo) {
     // Org. 10 · imagen real (no fondo CSS): si no carga, la tarjeta pasa a una columna en vez de dejar un marco vacío.
     '<figure class="cta-img"><img src="/assets/hero-dashboard-v3-full-es.jpg" srcset="/assets/hero-dashboard-v3-full-es.jpg 1x, /assets/hero-dashboard-v3-full-es-2x.jpg 2x" width="1248" height="406" alt="Panel de Aurix con un patrimonio de ejemplo" loading="lazy" decoding="async"><figcaption>Datos de ejemplo</figcaption></figure></section>';
   const siguiente = p.calculadoraId && porId.get(p.calculadoraId);
-  if (p.calculadoraId && !siguiente?.calcular) throw Error('Calculadora sin resolver: '+p.slug);
+  if (p.calculadoraId && !(siguiente?.calcular || siguiente?.interactiva)) throw Error('Calculadora sin resolver: '+p.slug);
   const titularMetodo = (p.calcular||p.tablaFilas)?'Cómo se calcula':p.interactiva?'Cómo funciona':p.descarga?'Cómo funciona la plantilla':'Cómo interpretarlo';
   const util = !!(p.calcular || p.descarga || p.interactiva || p.tablaFilas);
   const ctx = CONTEXTO[p.slug] && porId.get(CONTEXTO[p.slug][0]);
@@ -513,13 +554,13 @@ for (const p of catalogo) {
     util ? articulo : '',
     p.extra || '',
     p.enlaces ? '<section class="panel"><h2>Siguiente paso</h2><div class="actions">'+p.enlaces.map(([u,t])=>'<a class="action" href="'+esc(u)+'">'+esc(t)+' →</a>').join('')+'</div></section>' : '',
-    p.tabla ? '<section class="compara"><h2>Qué comparar</h2>'+tabla(p.tabla)+'</section>' : '',
+    p.tabla ? '<section class="compara"><h2>'+esc(p.tabla.titulo||'Qué comparar')+'</h2>'+(p.tabla.nota?'<p class="small">'+esc(p.tabla.nota)+'</p>':'')+tabla(p.tabla)+'</section>' : '',
     util ? '' : articulo,
     !util && ctx ? '<section class="panel"><p><a href="'+rutaDe(ctx)+'">'+esc(CONTEXTO[p.slug][1])+' →</a></p></section>' : '',
     util && profundo ? '<section class="article"><h2>Para entenderlo mejor</h2>'+profundo+'</section>' : '',
     siguiente ? '<section class="panel"><h2>Haz tus cuentas</h2><p>'+esc(siguiente.resumen)+'</p><div class="actions"><a class="action" href="'+rutaDe(siguiente)+'">'+esc(siguiente.titulo)+' →</a></div></section>' : '',
     !util ? cta : '',
-    '<section class="source"><h2>Fuentes y alcance</h2><p>'+fuentes+'</p><p class="small">Equipo Aurix · Edición del '+esc((PILOTOS[p.slug]||{}).edicion||'14 de diciembre de 2026')+'. Información educativa. '+enlace(metodologia,'Consulta la metodología')+'.</p></section>',
+    '<section class="source"><h2>Fuentes y alcance</h2><p>'+fuentes+'</p><p class="small">Equipo Aurix · Edición del '+esc((PILOTOS[p.slug]||{}).edicion||p.edicion||'14 de diciembre de 2026')+'. Información educativa. '+enlace(metodologia,'Consulta la metodología')+'.</p></section>',
     afin.length?'<section><h2>Recursos relacionados</h2>'+tarjetas(afin)+'</section>':''
   ].filter(Boolean).join('\n');
   const formula = (p.modulos||[]).map(m=>"import '"+assets+m+"';\n").join('') + (p.tablaFilas ? "import {activarTabla} from '"+assets+"tabla.mjs';\nactivarTabla("+JSON.stringify({fila:p.tablaFilas.fila,max:p.tablaFilas.max||10,columnas:p.tablaFilas.columnas.map(({k,nombre,tipo})=>({k,nombre,tipo})),extras:(p.tablaFilas.extras||[]).map(({k})=>({k})),calendario:p.tablaFilas.calendario||null})+", "+p.calcularTabla.toString()+");\n" : p.interactiva ? "import '"+assets+p.interactiva.modulo+"';\n" : p.calcular ? "import {cuota, futuro} from '"+assets+"calculo.mjs';\nimport {activar} from '"+assets+"interaccion.mjs';\nactivar("+p.calcular.toString()+(comparadores[p.slug]?", "+JSON.stringify(comparadores[p.slug]):"")+");\n" : '');
@@ -531,7 +572,7 @@ for (const p of catalogo) {
   const marca = (p.calcular || p.interactiva || p.tablaFilas) ? "document.documentElement.dataset.medir = '" + medirDe(p) + "';\n" : '';
   const script = '<script type="module">\n'+marca+formula+"document.querySelectorAll('[data-cta]').forEach(a => a.addEventListener('click', () => window.va?.('event', { name: 'cta_aurix', data: { recurso: location.pathname, lugar: a.dataset.cta } })));\n</script>";
   const pil = PILOTOS[p.slug] || {};
-  pagina({ruta,titulo:pil.titulo||p.titulo,resumen:pil.resumen||p.resumen,idioma:idiomaDe(p),migas,cuerpo,schema:(p.calcular||p.interactiva||p.tablaFilas)?'WebApplication':'Article',script,ir:p.slug,tituloSeo:pil.tituloSeo||TITULO_CORTO[p.slug]||null});
+  pagina({ruta,titulo:pil.titulo||p.titulo,resumen:pil.resumen||p.resumen,idioma:idiomaDe(p),migas,cuerpo,schema:(p.calcular||p.interactiva||p.tablaFilas)?'WebApplication':'Article',script,ir:p.slug,tituloSeo:pil.tituloSeo||TITULO_CORTO[p.slug]||null,descripcion:pil.resumen?null:DESCRIPCION[p.slug]||null});
 }
 
 // AUR-031 · Intervención 6 · catálogo por TAREA (enlaces HTML, sin JavaScript). Solo se pintan las fichas que existen.
