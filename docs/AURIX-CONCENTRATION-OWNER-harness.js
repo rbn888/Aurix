@@ -46,9 +46,9 @@ ok('Panel (chip) lee el owner', /_aurixTopConcentrated\(h2\)/.test(fnSrc('_aurix
 ok('ES/EN de las lecturas nuevas (Marketing): una posición, dos posiciones, y el paréntesis sólo si difiere',
   /intv19_h_read_uneven_top: \(n, p, q\) => `Tus inversiones dependen mucho de una posición: \$\{n\} pesa el \$\{p\} de lo invertido\$\{q \? ` \(el \$\{q\} de toda tu cartera\)` : ''\}\.`/.test(app)
   && /intv19_h_read_uneven_top2: \(a, x, b, y\) => `Tus inversiones dependen mucho de dos posiciones: \$\{a\} pesa el \$\{x\} y \$\{b\} el \$\{y\} de lo invertido\.`/.test(app)
-  && /intv19_h_read_spread_top: \(n, p, q\) => `\$\{n\} pesa el \$\{p\} de lo invertido\$\{q \? ` \(el \$\{q\} de toda tu cartera\)` : ''\}; el resto está bien repartido\.`/.test(app)
+  && /intv19_h_read_spread_top: \(n, p, q\) => `\$\{n\} pesa el \$\{p\} de lo invertido\$\{q \? ` \(el \$\{q\} de toda tu cartera\)` : ''\}; el resto está repartido\.`/.test(app)
   && /intv19_h_read_uneven_top: \(n, p, q\) => `Your investments rely heavily on one holding: /.test(app)
-  && /intv19_h_read_spread_top2: \(a, x, b, y\) => `\$\{a\} is \$\{x\} and \$\{b\} is \$\{y\} of what you've invested; the rest is well spread\.`/.test(app)
+  && /intv19_h_read_spread_top2: \(a, x, b, y\) => `\$\{a\} is \$\{x\} and \$\{b\} is \$\{y\} of what you've invested; the rest is spread out\.`/.test(app)
   && !/Tus inversiones están repartidas, pero/.test(app));
 { // Dos inversiones ≥ 25 % de lo invertido: se nombran las dos (peso de la segunda = fila de Factores sin la liquidez).
   const c2 = { Math, Number, _aurixPctLabel: v => Math.round(v) + ' %', _AURIX_FACT_MATERIAL: { concentrationPct: 25 }, _AURIX_AI_AVAIL: { AVAILABLE: 'available' }, _AURIX_AI_LABEL: {},
@@ -57,6 +57,13 @@ ok('ES/EN de las lecturas nuevas (Marketing): una posición, dos posiciones, y e
   vm.createContext(c2); vm.runInContext(own + '\n' + fnSrc('_intccHealthReading') + '\nthis.R = _intccHealthReading;', c2);
   ok('Marketing · dos posiciones ≥ 25 % de lo invertido (B: 24 % del total con 20 % de liquidez = 30 %): «A pesa el 40 % y B el 30 %»',
     c2.R({ band: 'weight_uneven', topInvPct: 40 }).read === 'intv19_h_read_uneven_top2(A|40 %|B|30 %)' && c2.R({ band: 'weight_spread', topInvPct: 40 }).read === 'intv19_h_read_spread_top2(A|40 %|B|30 %)'); }
+{ // REVIEW · con una TERCERA también ≥ 25 % (4 × 25 %) no se dice «dos»: variante de una posición. Y nada de «bien».
+  const c3 = { Math, Number, _aurixPctLabel: v => Math.round(v) + ' %', _AURIX_FACT_MATERIAL: { concentrationPct: 25 }, _AURIX_AI_AVAIL: { AVAILABLE: 'available' }, _AURIX_AI_LABEL: {},
+    _intv4T: (k, ...a) => a.length ? k + '(' + a.join('|') + ')' : k,
+    _intv6InvestedDrivers: () => ({ liquidityPct: 0, items: [{ name: 'A', pctLabel: '25 %', pctRaw: 25 }, { name: 'B', pctLabel: '25 %', pctRaw: 25 }, { name: 'C', pctLabel: '25 %', pctRaw: 25 }] }) };
+  vm.createContext(c3); vm.runInContext(own + '\n' + fnSrc('_intccHealthReading') + '\nthis.R = _intccHealthReading;', c3);
+  ok('REVIEW · 4 × 25 %: nunca «dos posiciones» (variante de una, que es cierta)', c3.R({ band: 'weight_uneven', topInvPct: 25 }).read === 'intv19_h_read_uneven_top(A|25 %|)');
+  ok('REVIEW · sin juicio de calidad: «el resto está repartido», nunca «bien repartido»', !/bien repartido|well spread/.test(app)); }
 ok('el hecho «X concentra el N %» dispara sobre el valor exacto (pctRaw), no el redondeado', /if \(top1Raw >= _AURIX_FACT_MATERIAL\.concentrationPct\) \{/.test(app) && /pctRaw:   \(topInvUsd \/ totUSD\) \* 100,/.test(app));
 ok('REVIEW · el aviso «por debajo del coste» calla el peso con el MISMO valor exacto que el hecho de concentración',
   /const _top1Pct = Number\(\(snap\.topInvestedAsset && \(Number\.isFinite\(snap\.topInvestedAsset\.pctRaw\) \? snap\.topInvestedAsset\.pctRaw/.test(app));

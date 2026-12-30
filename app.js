@@ -6498,8 +6498,8 @@ const T = {
     intv19_h_read_uneven_top2: (a, x, b, y) => `Tus inversiones dependen mucho de dos posiciones: ${a} pesa el ${x} y ${b} el ${y} de lo invertido.`,
     intv19_h_read_spread:  'Tus inversiones están repartidas, sin una posición dominante.',
     intv19_h_top_fallback: 'tu mayor inversión',
-    intv19_h_read_spread_top: (n, p, q) => `${n} pesa el ${p} de lo invertido${q ? ` (el ${q} de toda tu cartera)` : ''}; el resto está bien repartido.`,
-    intv19_h_read_spread_top2: (a, x, b, y) => `${a} pesa el ${x} y ${b} el ${y} de lo invertido; el resto está bien repartido.`,
+    intv19_h_read_spread_top: (n, p, q) => `${n} pesa el ${p} de lo invertido${q ? ` (el ${q} de toda tu cartera)` : ''}; el resto está repartido.`,
+    intv19_h_read_spread_top2: (a, x, b, y) => `${a} pesa el ${x} y ${b} el ${y} de lo invertido; el resto está repartido.`,
     intv19_h_read_single:  'Todas tus inversiones están en una sola posición.',
     intv943_h_read_fund:   'Un fondo ya reparte por dentro; Aurix no ve su contenido, así que no lo juzga.',
     intv941_h_read_allcash: 'Aún no hay inversiones que repartir.',
@@ -10730,8 +10730,8 @@ const T = {
     intv19_h_read_uneven_top2: (a, x, b, y) => `Your investments rely heavily on two holdings: ${a} is ${x} and ${b} is ${y} of what you've invested.`,
     intv19_h_read_spread:  'Your investments are spread, with no dominant position.',
     intv19_h_top_fallback: 'your largest investment',
-    intv19_h_read_spread_top: (n, p, q) => `${n} is ${p} of what you've invested${q ? ` (${q} of your whole portfolio)` : ''}; the rest is well spread.`,
-    intv19_h_read_spread_top2: (a, x, b, y) => `${a} is ${x} and ${b} is ${y} of what you've invested; the rest is well spread.`,
+    intv19_h_read_spread_top: (n, p, q) => `${n} is ${p} of what you've invested${q ? ` (${q} of your whole portfolio)` : ''}; the rest is spread out.`,
+    intv19_h_read_spread_top2: (a, x, b, y) => `${a} is ${x} and ${b} is ${y} of what you've invested; the rest is spread out.`,
     intv19_h_read_single:  'All your investments are in a single position.',
     intv943_h_read_fund:   'A fund already spreads inside; Aurix cannot see its holdings, so it does not judge it.',
     intv941_h_read_allcash: 'No investments to spread yet.',
@@ -78375,10 +78375,13 @@ function _intccHealthReading(score, intel) {
     const name = (it && it.name) || score.topInvName || _intv4T('intv19_h_top_fallback');
     // Marketing · si una SEGUNDA inversión también pesa ≥ umbral de lo invertido, se nombran las dos. Su peso
     // sobre lo invertido sale de la fila de Factores (sobre toda la cartera) quitando la liquidez del mismo cálculo.
-    const it2 = d && d.items && d.items[1];
     const liq = d && Number.isFinite(Number(d.liquidityPct)) ? Number(d.liquidityPct) : null;
-    const inv2 = (it2 && liq != null && liq < 100 && Number.isFinite(Number(it2.pctRaw))) ? Number(it2.pctRaw) * 100 / (100 - liq) : NaN;
-    if (Number.isFinite(inv2) && _aurixTopConcentrated({ topInvPct: inv2 }) === true) {
+    const invOf = (row) => (row && liq != null && liq < 100 && Number.isFinite(Number(row.pctRaw))) ? Number(row.pctRaw) * 100 / (100 - liq) : NaN;
+    const it2 = d && d.items && d.items[1];
+    const inv2 = invOf(it2), inv3 = invOf(d && d.items && d.items[2]);
+    // REVIEW · «dos posiciones» sólo si son EXACTAMENTE dos: con una tercera también ≥ umbral (4 × 25 %, 30/30/30)
+    // se usa la variante de una posición, que sigue siendo cierta.
+    if (Number.isFinite(inv2) && _aurixTopConcentrated({ topInvPct: inv2 }) === true && _aurixTopConcentrated({ topInvPct: inv3 }) !== true) {
       return { two: true, args: [name, pInv, it2.name, fmtInv(inv2)] };
     }
     return { two: false, args: [name, pInv, (pTot && pTot !== pInv) ? pTot : ''] };
