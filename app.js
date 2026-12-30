@@ -78382,7 +78382,7 @@ function _intccHealthReading(score, intel) {
     const it2 = d && d.items && d.items[1];
     const inv2 = invOf(it2), inv3 = invOf(d && d.items && d.items[2]);
     // REVIEW · «dos posiciones» sólo si son EXACTAMENTE dos: con una tercera también ≥ umbral (4 × 25 %, 30/30/30)
-    // se usa la variante de una posición, que sigue siendo cierta.
+    // se usa «pocas posiciones», sin contar (más abajo).
     if (Number.isFinite(inv2) && _aurixTopConcentrated({ topInvPct: inv2 }) === true && _aurixTopConcentrated({ topInvPct: inv3 }) !== true) {
       return { two: true, args: [name, pInv, it2.name, fmtInv(inv2)] };
     }
