@@ -29873,12 +29873,14 @@ function _renderWorkspaceHome(metrics) {
       if (k.sub) return k.sub;
       return [it.docs[0].name, it.docs[0].meta].filter(Boolean).join(' · ');
     };
-    // Con VARIOS documentos la cifra es la del más reciente y la línea dice de cuál sale y cuántos
-    // hay («Enero 2027 · 3 documentos»); sin cifra publicable, el recuento de siempre.
+    // Con VARIOS documentos la cifra es la del más reciente y va en ESTA línea, con de cuál sale y
+    // cuántos hay («Disponible 1.200 € · Febrero 2027 · 2 documentos»); sin cifra publicable, el
+    // recuento de siempre. No gana el bloque de cifra: antes no lo tenía y la tarjeta crecería
+    // (medido: 84→89 px a 320, 153→174 a 768, 195→205 a 1440).
     const mseMany = it => {
       const k = mseKpi(it), n = String(t('wsmse2_docs_n')).replace('{n}', String(it.docs.length));
       if (!k || !k.src) return n;
-      return [it.cat === 'goals' ? k.v : '', k.src, n].filter(Boolean).join(' · ');
+      return [it.cat === 'goals' ? k.v : k.k + ' ' + k.v, k.src, n].filter(Boolean).join(' · ');
     };
     const mseMeta = it => [it.fav ? t('wsmse2_fav') : '',
       it.docs.length === 1 ? mseOne(it) : it.docs.length ? mseMany(it) : '']
@@ -29895,7 +29897,7 @@ function _renderWorkspaceHome(metrics) {
     // la tarjeta no puede afirmar la cifra de uno representando a todos.
     const mseKpi = it => _wsMseKpi(it.docs);
     const mseKpiHtml = it => {
-      if (it.cat === 'goals') return '';
+      if (it.cat === 'goals' || it.docs.length !== 1) return '';
       const k = mseKpi(it);
       return k ? `<span class="wsh-mse2-kpi${k.tone ? ' is-' + esc(k.tone) : ''}"><i>${esc(k.k)}</i><b>${esc(k.v)}</b></span>` : '';
     };
