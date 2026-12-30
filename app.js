@@ -73091,7 +73091,7 @@ function renderMarketItem(item, idx) {
       <div class="col col-price">${(typeof safePriceIn === 'function') ? safePriceIn(price, item.currency, item.type) : safePrice(price)}</div>
       <div class="col col-change ${isLoading ? 'is-loading' : (chg > 0 ? 'is-up' : chg < 0 ? 'is-down' : '')}" data-mkt-tf="${selectedTf}">
         ${isLoading
-            ? '<span class="col-change-skeleton" aria-label="Loading"></span>'
+            ? `<span class="col-change-skeleton" aria-label="${escHtml(t('bootLoading'))}"></span>`
             : (chg == null || !Number.isFinite(chg)
                 ? '<span class="col-change-empty">—</span>'
                 : safeChange(chg))}
