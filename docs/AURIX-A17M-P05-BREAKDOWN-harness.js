@@ -113,6 +113,8 @@ ok('cierre §1 · horizontal: anillo al alto útil (cabecera, márgenes y áreas
 ok('cierre · centrada por encima de la barra, con 12 px + áreas seguras en los cuatro lados',
   /#compositionOverlay \{ align-items: center; padding: calc\(env\(safe-area-inset-top, 0px\) \+ 12px\)/.test(css)
   && /#compositionOverlay > \.modal--composition \{ max-height: calc\(100dvh - 24px - env\(safe-area-inset-top, 0px\) - env\(safe-area-inset-bottom, 0px\)\); \}/.test(css));
+ok('REVIEW · la trampa de foco cede al paywall real (body.aurix-premium-lock), como Escape',
+  (app.match(/if \(document\.body && document\.body\.classList\.contains\('aurix-premium-lock'\)\) return;/g) || []).length >= 2 && !/pgw-overlay\.open, #premiumOverlay\.open/.test(app));
 ok('cierre · sonda de navegador de la ventana (tamaños, horizontal, teclado, Free/Premium, universos)', fs.existsSync(path.join(root, 'scripts', 'aurix-a17m-composition-probe.mjs')));
 
 console.log('\n' + (fail ? '✗ FAIL' : '✓ PASS') + '  ' + pass + ' passed, ' + fail + ' failed');

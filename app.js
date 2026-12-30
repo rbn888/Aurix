@@ -9430,10 +9430,14 @@ const T = {
     rep_v_weak:                  'Reparto muy concentrado',   // 17M · Marketing, 30-12
     rep_v_watch:                 'Reparto concentrado',
     rep_v_stable:                'Reparto algo concentrado',   // 17M · cierre: mide SÓLO concentración ⇒ niveles descriptivos
-    rep_v_balanced:              'Reparto poco concentrado',
-    rep_v_solid:                 'Reparto muy poco concentrado',
-    rep_v_excellent:             'Reparto muy poco concentrado',
-    rep_why_one:                 'Todo tu peso está en una sola inversión.',
+    // REVIEW · el índice mide DISPERSIÓN: arriba se nombra la amplitud del reparto, no «poco concentrado» (una
+    // posición del 38 % con una cola larga puntúa ≥ 60 y seguiría siendo una concentración certificada).
+    rep_v_balanced:              'Reparto amplio',
+    rep_v_solid:                 'Reparto muy amplio',
+    rep_v_excellent:             'Reparto muy amplio',
+    // REVIEW · el universo del índice es lo INVERTIDO (sin liquidez): la frase lo dice.
+    rep_why_one:                 'Sin contar la liquidez, todo está en una sola inversión.',
+    rep_why_eff:                 (n, e) => `Sin contar la liquidez, tus ${n} inversiones pesan como unas ${e} iguales.`,
     teaserHealthSolid:           'Salud sólida',
     teaserHealthModerate:        'Riesgo moderado',
     teaserHealthElevated:        'Riesgo elevado',
@@ -13186,10 +13190,11 @@ const T = {
     rep_v_weak:                  'Very concentrated breakdown',   // 17M · Marketing, 30-12
     rep_v_watch:                 'Concentrated breakdown',
     rep_v_stable:                'Somewhat concentrated breakdown',   // 17M · cierre
-    rep_v_balanced:              'Slightly concentrated breakdown',
-    rep_v_solid:                 'Very slightly concentrated breakdown',
-    rep_v_excellent:             'Very slightly concentrated breakdown',
-    rep_why_one:                 'All your weight is in a single investment.',
+    rep_v_balanced:              'Broad breakdown',
+    rep_v_solid:                 'Very broad breakdown',
+    rep_v_excellent:             'Very broad breakdown',
+    rep_why_one:                 'Leaving cash aside, everything is in a single investment.',
+    rep_why_eff:                 (n, e) => `Leaving cash aside, your ${n} investments weigh like about ${e} equal ones.`,
     teaserHealthSolid:           'Solid health',
     teaserHealthModerate:        'Moderate risk',
     teaserHealthElevated:        'Elevated risk',
@@ -38253,7 +38258,7 @@ function _aurixInitCompositionModalOnce() {
       if (e.key !== 'Tab') return;
       const ov = document.getElementById('compositionOverlay');
       if (!ov || !ov.classList.contains('open')) return;
-      if (document.querySelector('.pgw-overlay.open, #premiumOverlay.open')) return;
+      if (document.body && document.body.classList.contains('aurix-premium-lock')) return;   // el paywall encima gestiona su foco
       const f = [].slice.call(ov.querySelectorAll('button:not([disabled]), [href], input:not([disabled]), [tabindex]:not([tabindex="-1"])'))
         .filter(x => x.offsetParent !== null || x.getClientRects().length);
       if (!f.length) return;
@@ -100488,18 +100493,22 @@ function _aurixRepartoChip(h2) {
   }
   return label;
 }
-// El dato que determina el nivel: cuántas posiciones y a cuántas iguales equivale su reparto (las MISMAS
-// cifras que la card de Salud en Intelligence, `intv5_eff_desc`). Vacío si no hay nivel que explicar.
+// El dato que determina el nivel: cuántas inversiones y a cuántas iguales equivale su peso, sobre el MISMO
+// universo y la misma llamada que la banda (lo invertido, sin liquidez — y la frase lo dice, porque otras
+// superficies cuentan posiciones con la liquidez dentro). Vacío si no hay nivel que explicar.
 function _aurixRepartoWhy(h2) {
   if (!h2 || _aurixRepartoChip(h2) === String(h2.label || '')) return '';
   if (h2.band === 'single_position') return t('rep_why_one');
   const n = Number(h2.positions), e = Number(h2.effectiveN);
   if (!(n >= 3) || !Number.isFinite(e)) return '';
-  try { return _intv4T('intv5_eff_desc', n, _intv4Num(e, 1)); } catch (_) { return ''; }
+  try { return t('rep_why_eff')(n, _intv4Num(e, 1)); } catch (_) { return ''; }
 }
 function renderAurixSignal() {
   const sec = document.getElementById('aurixSignal');
   if (!sec) return;
+  // REVIEW · el «por qué» se escribe sólo con una banda publicada; cualquier otra rama (espera, última
+  // publicada, vacío, cambio de cuenta) lo deja vacío en vez de arrastrar el de la cuenta o el estado anterior.
+  try { const _w = document.getElementById('aurixSignalWhy'); if (_w) _w.textContent = ''; } catch (_) {}
 
   // Empty portfolio OR drill-down view → no signal, stop rotation.
   // SIGNAL-HOTFIX: visibility decisions are derived live from `assets`
