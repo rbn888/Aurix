@@ -37,6 +37,8 @@ ok('REVIEW · titular: «más que todas tus otras inversiones juntas» (nunca «
 ok('REVIEW · evolución fechada, sin «ahora»', /intv30_evo_why: \(n, x, d, y, ago\) => `\$\{n\} pesaba el \$\{x\} de toda tu cartera el \$\{d\}/.test(app) && !/pesa ahora el/.test(app));
 ok('REVIEW · Salud: ni con fondo ni pidiendo comprobar lo ya contestado', /if \(score && score\.fundLimited\) return '';/.test(fnSrc('_intv30HealthHtml') || '') && /answered \? '' : _intv4T\('intv30_h_review'\)/.test(fnSrc('_intv30HealthHtml') || ''));
 ok('REVIEW · Hoy: la comprobación caduca con el importe del día', /<p class="intv30-review intv944-money"\$\{Number\.isFinite\(it\.moneyUntil\)/.test(app));
+ok('REVIEW · «tu cantidad no ha cambiado» y el importe del día callan si el activo o una operación se editó en la ventana',
+  /if \(Number\(row\.a\.updatedAt\) > now - win \|\| txs\.some\(t => t && Number\(t\.editedAt\) > now - win\)\) return '';/.test(app));
 // Comportamiento de la Salud (vm): concentrada + una ⇒ frase; dos nombradas o sin concentración ⇒ nada.
 { const c = { Math, Number, String, Array, _intccEsc: x => String(x), _intv21Pct: (v, d) => v.toFixed(d).replace('.', ',') + ' %',
     _intv4T: (k, ...a) => k + '(' + a.join('|') + ')', _aurixTopConcentrated: s => s.topInvPct >= 25,

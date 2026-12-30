@@ -81122,6 +81122,9 @@ function _intv944MoveMoney(row, chg, now, hasDriver, ignoreFresh) {
     const win = row.type === 'crypto' ? 864e5 : 5 * 864e5;   // 5 días: cubre un puente largo (jueves → martes)
     const txs = Array.isArray(row.a.transactions) ? row.a.transactions : [];
     if (txs.some(t => t && !t.opening && Number(t.ts) > now - win)) return '';
+    // Y tampoco si el activo (cantidad, coste…) o una de sus operaciones se EDITÓ en la ventana: el importe del día
+    // y la frase «tu cantidad de X no ha cambiado» comparten esta condición (falla cerrado; sin umbral nuevo).
+    if (Number(row.a.updatedAt) > now - win || txs.some(t => t && Number(t.editedAt) > now - win)) return '';
     const usd = Number(row.usd);
     if (!Number.isFinite(usd) || !(usd > 0)) return '';
     const e = (typeof toBase === 'function') ? toBase(usd * r / (1 + r), 'USD') : NaN;
