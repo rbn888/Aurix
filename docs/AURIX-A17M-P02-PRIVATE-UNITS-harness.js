@@ -26,7 +26,7 @@ function render(priv, lng) {
     _intv4T: (k, ...a) => a.length ? k + '(' + a.join('|') + ')' : k,
     _intv10Px: { at: Date.now(), loading: false, failed: false, px: { gold: 2600, btc: 95000, spy: 600 } } };
   vm.createContext(c);
-  vm.runInContext(['_aurixPrivOn', '_intv10Num', '_intv10UnitsHtml'].map(fnSrc).join('\n')
+  vm.runInContext(['_aurixPrivOn', '_intv10Num', '_intv10Icon', '_intv10UnitsHtml'].map(fnSrc).join('\n')
     + '\nfunction _intv10Ensure() {}\nthis.H = _intv10UnitsHtml;', c);
   return c.H(s => String(s));
 }

@@ -6894,7 +6894,7 @@ const T = {
     intv23_rec_drop_when: (a, b) => `del ${a} al ${b}`,
     intv23_rec_run: 'Tu mejor racha',
     intv23_rec_run_v: n => `${n} días al alza`,
-    intv10_title: 'Tu cartera, en otras medidas', intv10_lead: v => `Lo que vale hoy tu cartera (${v}), contado de otra forma:`, intv10_gold_u: 'onzas de oro', intv10_gold_s: g => `unos ${g} gramos`, intv10_btc_u: 'bitcoin', intv10_btc_s: v => `1 bitcoin = ${v}`, intv10_spy_u: 'participaciones de un ETF del S&P 500', intv10_px: v => `a ${v} cada una`, intv10_foot: 'Con precios de mercado de hoy: cambia cada día.',
+    intv10_title: 'Tu cartera, en otras medidas', intv10_lead: v => `Lo que vale hoy tu cartera (${v}), contado de otra forma:`, intv10_gold_u: 'onzas de oro', intv10_gold_s: g => `unos ${g} gramos`, intv10_btc_u: 'bitcoin', intv10_btc_s: v => `1 bitcoin = ${v}`, intv10_spy_u: 'ETF S&P 500', intv10_px: v => `a ${v} cada una`, intv10_foot: 'Con precios de mercado de hoy: cambia cada día.',
     intv9_whatif_title: '¿Y si…?', intv9_today: 'Hoy', intv9_scenario: 'Escenario', intv9_presets: 'Movimientos rápidos', intv9_hero_now: 'Tu cartera hoy', intv9_hero_from: v => `Tu cartera pasaría de ${v} a`, intv9_hero_why_asset: (n, w, m, i, up) => `${n} pesa el ${w} de tu cartera: por eso ${up ? 'una subida' : 'una caída'} del ${m} en ${n} mueve tu total un ${i}.`, intv9_hero_why_group: (n, w, m, i, up) => `Tus tres mayores inversiones pesan el ${w} de tu cartera: por eso ${up ? 'una subida' : 'una caída'} del ${m} en ellas mueve tu total un ${i}.`, intv9_hero_why_class: (n, w, m, i, up) => `${n} pesa el ${w} de tu cartera: por eso ${up ? 'una subida' : 'una caída'} del ${m} en todo ${n} mueve tu total un ${i}.`,
     intv5_sim_aria: 'Movimiento simulado', intv5_sim_less: 'Bajar 5 puntos', intv5_sim_more: 'Subir 5 puntos',
     intv5_if_top1_down: (n, p) => `Si ${n} bajara un ${p}`, intv5_if_top1_up: (n, p) => `Si ${n} subiera un ${p}`, intv5_if_top1_flat: n => `Si ${n} no cambiara`,
@@ -11131,7 +11131,7 @@ const T = {
     intv23_rec_drop_when: (a, b) => `${a} – ${b}`,
     intv23_rec_run: 'Your best streak',
     intv23_rec_run_v: n => `${n} days up`,
-    intv10_title: 'Your portfolio, in other measures', intv10_lead: v => `What your portfolio (${v}) is worth today, counted another way:`, intv10_gold_u: 'ounces of gold', intv10_gold_s: g => `about ${g} grams`, intv10_btc_u: 'bitcoin', intv10_btc_s: v => `1 bitcoin = ${v}`, intv10_spy_u: 'shares of an S&P 500 ETF', intv10_px: v => `at ${v} each`, intv10_foot: 'At today’s market prices: it changes every day.',
+    intv10_title: 'Your portfolio, in other measures', intv10_lead: v => `What your portfolio (${v}) is worth today, counted another way:`, intv10_gold_u: 'ounces of gold', intv10_gold_s: g => `about ${g} grams`, intv10_btc_u: 'bitcoin', intv10_btc_s: v => `1 bitcoin = ${v}`, intv10_spy_u: 'S&P 500 ETF', intv10_px: v => `at ${v} each`, intv10_foot: 'At today’s market prices: it changes every day.',
     intv9_whatif_title: 'What if…?', intv9_today: 'Today', intv9_scenario: 'Scenario', intv9_presets: 'Quick moves', intv9_hero_now: 'Your portfolio today', intv9_hero_from: v => `Your portfolio would go from ${v} to`, intv9_hero_why_asset: (n, w, m, i, up) => `${n} is ${w} of your portfolio: so a ${m} ${up ? 'rise' : 'fall'} in ${n} moves your total ${i}.`, intv9_hero_why_group: (n, w, m, i, up) => `Your three largest investments are ${w} of your portfolio: so a ${m} ${up ? 'rise' : 'fall'} in them moves your total ${i}.`, intv9_hero_why_class: (n, w, m, i, up) => `${n} is ${w} of your portfolio: so a ${m} ${up ? 'rise' : 'fall'} across ${n} moves your total ${i}.`,
     intv5_sim_aria: 'Simulated move', intv5_sim_less: 'Down 5 points', intv5_sim_more: 'Up 5 points',
     intv5_if_top1_down: (n, p) => `If ${n} fell ${p}`, intv5_if_top1_up: (n, p) => `If ${n} rose ${p}`, intv5_if_top1_flat: n => `If ${n} did not change`,
@@ -83555,6 +83555,47 @@ function _intv10Ensure() {
 function _intv10Num(v, dec) {
   try { return new Intl.NumberFormat((typeof lang !== 'undefined' && lang === 'en') ? 'en-US' : 'es-ES', { minimumFractionDigits: dec, maximumFractionDigits: dec }).format(v); } catch (_) { return String(v); }
 }
+// Iconos a color de «Tu cartera, en otras medidas» (pulido 31-12, Rubén: «iconos premium, de color»): lingote
+// de oro, moneda de bitcoin y gráfico de un ETF. SVG en línea con degradados propios (ids únicos por icono).
+function _intv10Icon(id) {
+  if (id === 'gold') return '<svg viewBox="0 0 48 48" width="40" height="40" aria-hidden="true"><defs>'
+    + '<linearGradient id="i10gT" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFF6CF"/><stop offset=".5" stop-color="#F6D06A"/><stop offset="1" stop-color="#D9A632"/></linearGradient>'
+    + '<linearGradient id="i10gF" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#E9B444"/><stop offset=".55" stop-color="#C98E1E"/><stop offset="1" stop-color="#8F5E0C"/></linearGradient>'
+    + '<linearGradient id="i10gS" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#A8720F"/><stop offset="1" stop-color="#6E4706"/></linearGradient>'
+    + '<linearGradient id="i10gH" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".85"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient></defs>'
+    // lingote trasero
+    + '<path d="M17 12.5h17.5l3.2 5.2H13.8z" fill="url(#i10gT)" opacity=".9"/><path d="M13.8 17.7h23.9l-1.4 4.6H15.2z" fill="url(#i10gF)" opacity=".9"/>'
+    // lingote delantero: cara superior, frontal y lateral
+    + '<path d="M13 22h20l5 8H8z" fill="url(#i10gT)"/><path d="M8 30h30l-2.2 7.5H10.2z" fill="url(#i10gF)"/><path d="M38 30l3.2-4.2v7.6l-5.4 4.1z" fill="url(#i10gS)"/><path d="M33 22l8.2 3.8L38 30z" fill="#F0C255" opacity=".55"/>'
+    // sello, filo y brillo
+    + '<rect x="17.5" y="24.6" width="11" height="3.4" rx=".9" fill="none" stroke="#B9851E" stroke-width=".7" opacity=".75"/>'
+    + '<path d="M9.2 30.3h28.6" stroke="#FFF3C4" stroke-width=".8" opacity=".8"/><path d="M14 22.8h18" stroke="url(#i10gH)" stroke-width="1.1"/></svg>';
+  if (id === 'btc') return '<svg viewBox="0 0 48 48" width="40" height="40" aria-hidden="true"><defs>'
+    + '<radialGradient id="i10bF" cx=".38" cy=".32" r=".78"><stop offset="0" stop-color="#FFC56B"/><stop offset=".55" stop-color="#F7931A"/><stop offset="1" stop-color="#C25F00"/></radialGradient>'
+    + '<linearGradient id="i10bR" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFB347"/><stop offset="1" stop-color="#8A4300"/></linearGradient></defs>'
+    // canto (grosor) y cara
+    + '<ellipse cx="24" cy="25.6" rx="17.5" ry="17.5" fill="#7A3B00"/><circle cx="24" cy="24" r="17.5" fill="url(#i10bR)"/><circle cx="24" cy="24" r="15.6" fill="url(#i10bF)"/>'
+    + '<circle cx="24" cy="24" r="16.6" fill="none" stroke="#FFD08A" stroke-width=".7" stroke-dasharray="1.1 1.3" opacity=".7"/>'
+    + '<circle cx="24" cy="24" r="12.4" fill="none" stroke="#FFE2B0" stroke-width=".8" opacity=".55"/>'
+    // ₿ inclinado, con sombra de relieve
+    + '<g transform="rotate(14 24 24)"><text x="24.6" y="30.6" text-anchor="middle" font-family="-apple-system, \'Helvetica Neue\', Arial, sans-serif" font-size="17" font-weight="800" fill="#8A4300" opacity=".55">₿</text>'
+    + '<text x="24" y="30" text-anchor="middle" font-family="-apple-system, \'Helvetica Neue\', Arial, sans-serif" font-size="17" font-weight="800" fill="#fff">₿</text></g>'
+    + '<ellipse cx="18" cy="15" rx="7.5" ry="3.6" fill="#fff" opacity=".22" transform="rotate(-28 18 15)"/></svg>';
+  return '<svg viewBox="0 0 48 48" width="40" height="40" aria-hidden="true"><defs>'
+    + '<linearGradient id="i10sB" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2D5BC9"/><stop offset="1" stop-color="#0E1F4D"/></linearGradient>'
+    + '<linearGradient id="i10sA" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7FD0FF" stop-opacity=".55"/><stop offset="1" stop-color="#7FD0FF" stop-opacity="0"/></linearGradient>'
+    + '<linearGradient id="i10sG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".28"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/></linearGradient></defs>'
+    + '<rect x="5" y="6" width="38" height="36" rx="9" fill="url(#i10sB)"/><rect x="5.5" y="6.5" width="37" height="35" rx="8.5" fill="none" stroke="#9CC4FF" stroke-opacity=".35"/>'
+    + '<path d="M10 33h28M10 26.5h28M10 20h28" stroke="#BFD6FF" stroke-opacity=".12" stroke-width=".8"/>'
+    // velas
+    + '<path d="M14 27v7M20 23v8M26 25v6M32 17v8" stroke="#BFE3FF" stroke-opacity=".5" stroke-width=".9"/>'
+    + '<rect x="12.8" y="28.5" width="2.4" height="4" rx=".5" fill="#4ADE80"/><rect x="18.8" y="24.5" width="2.4" height="5" rx=".5" fill="#4ADE80"/><rect x="24.8" y="26" width="2.4" height="3.5" rx=".5" fill="#F87171"/><rect x="30.8" y="18.5" width="2.4" height="5.5" rx=".5" fill="#4ADE80"/>'
+    // área y línea de tendencia con su punto final
+    + '<path d="M9 34 L15 29 L21 26 L27 27.5 L33 20 L39 15 V38 H9 Z" fill="url(#i10sA)"/>'
+    + '<path d="M9 34 L15 29 L21 26 L27 27.5 L33 20 L39 15" fill="none" stroke="#E6F6FF" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>'
+    + '<circle cx="39" cy="15" r="2.4" fill="#fff"/><circle cx="39" cy="15" r="4.4" fill="#7FD0FF" opacity=".3"/>'
+    + '<rect x="5" y="6" width="38" height="18" rx="9" fill="url(#i10sG)"/></svg>';
+}
 function _intv10UnitsHtml(esc) {
   // Sólo sobre una valoración COMPLETA: con un activo sin precio, `investableValueUSD` lo salta en silencio
   // y la card dividiría un total parcial como si fuera el patrimonio entero.
@@ -83576,9 +83617,9 @@ function _intv10UnitsHtml(esc) {
   // sigue visible con «Ocultar importes», con el formateador público de Mercado; sin el modo, como siempre.
   const pub = (usd) => (priv && typeof safePriceIn === 'function') ? safePriceIn(usd, 'USD') : formatBase(toBase(usd, 'USD'));
   if (px) {
-    if (px.gold) { const oz = tot / px.gold; tiles.push({ id: 'gold', ico: '◆', big: num(oz, oz < 10 ? 2 : 1), unit: _intv4T('intv10_gold_u'), sub: _intv4T('intv10_gold_s', num(oz * 31.1035, 0)) }); }
-    if (px.btc)  { const b = tot / px.btc;  tiles.push({ id: 'btc', ico: '₿', big: num(b, b < 1 ? 3 : 2), unit: _intv4T('intv10_btc_u'), sub: _intv4T('intv10_btc_s', pub(px.btc)) }); }
-    if (px.spy)  { const n = tot / px.spy;  tiles.push({ id: 'spy', ico: '▲', big: num(n, n < 1000 ? 1 : 0), unit: _intv4T('intv10_spy_u'), sub: _intv4T('intv10_px', pub(px.spy)) }); }
+    if (px.gold) { const oz = tot / px.gold; tiles.push({ id: 'gold', ico: _intv10Icon('gold'), big: num(oz, oz < 10 ? 2 : 1), unit: _intv4T('intv10_gold_u'), sub: _intv4T('intv10_gold_s', num(oz * 31.1035, 0)) }); }
+    if (px.btc)  { const b = tot / px.btc;  tiles.push({ id: 'btc', ico: _intv10Icon('btc'), big: num(b, b < 1 ? 3 : 2), unit: _intv4T('intv10_btc_u'), sub: _intv4T('intv10_btc_s', pub(px.btc)) }); }
+    if (px.spy)  { const n = tot / px.spy;  tiles.push({ id: 'spy', ico: _intv10Icon('spy'), big: num(n, n < 1000 ? 1 : 0), unit: _intv4T('intv10_spy_u'), sub: _intv4T('intv10_px', pub(px.spy)) }); }
     if (!tiles.length) return '';
   }
   const body = px
