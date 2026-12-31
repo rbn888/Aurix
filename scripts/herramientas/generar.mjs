@@ -193,7 +193,7 @@ for (const [slug, d] of Object.entries(comparadores)) {
 // Pestaña más corta (≤ 60 caracteres, Google corta a partir de ~65) para páginas cuyo H1 es largo; el H1 no cambia.
 const TITULO_CORTO = {
   'tasa-usura-consumo-diciembre-2026': 'Tasa de usura en Colombia: diciembre 2026 y enero 2027 | Aurix',   // A25 · enero: Res. SFC 2148
-  'retencion-rendimientos-uvt-2026': 'Retención sobre rendimientos y UVT 2026 en Colombia | Aurix',
+  'retencion-rendimientos-uvt-2026': 'Retención sobre rendimientos y UVT 2027 en Colombia | Aurix',   // 31-12 · UVT 2027 (URL igual)
   'retencion-dividendos-persona-natural': 'Retención de dividendos en Colombia: personas naturales',
   'ganancias-renta-financiera-personas-humanas': 'Ganancias y renta financiera en Argentina 2026 | Aurix',
   'presupuesto-con-precalificacion-infonavit-fovissste': 'Presupuesto de vivienda con Infonavit o FOVISSSTE | Aurix',
@@ -230,6 +230,13 @@ const dineroPorPais = ['EUR','MXN','COP','CLP','ARS','PEN','USD'];
 // AUR-026 · DOS PILOTOS de captación orgánica (solo estas dos páginas; el resto del catálogo no cambia). Títulos, H1 y
 // descripción a partir de las consultas reales de Search Console (14–19 dic 2026, filtradas por URL). La calculadora sigue
 // accesible sin cuenta y con el resultado visible; tras el resultado, un enlace secundario a la app (mismo destino /ir/).
+// 31-12 · Vigencia 2027 en páginas cuyo nombre y resumen siguen con 2026 en sus tarjetas porque el piloto A13 del 4x1000
+// las enlaza (congelado hasta el 25-01): la página dice 2027 y la tarjeta se alinea al descongelar los pilotos.
+const VIGENCIA_2027 = {
+  'retencion-rendimientos-uvt-2026': {titulo: 'Retención sobre rendimientos financieros y UVT en Colombia en 2027', resumen: 'Mide la retención sobre el rendimiento gravado y expresa ese rendimiento en UVT de 2027 y de 2026.'},
+  'retencion-dividendos-persona-natural': {resumen: 'Estima la retención sobre dividendos nacionales según la tabla del artículo 242 con las UVT de 2027 y de 2026.'},
+  'tasa-usura-consumo-diciembre-2026': {titulo: 'Tasa de usura para crédito de consumo en Colombia: diciembre de 2026 y enero de 2027', resumen: 'Compara la tasa EA de consumo y ordinario con el máximo publicado para enero de 2027 y el de diciembre de 2026.'},
+};
 const PILOTOS = {
   // AUR-031 · Intervención 6 · bloque 02: primer recorrido (pregunta → resultado → cartera real en Aurix).
   'peso-inversion-cartera': {
@@ -490,23 +497,29 @@ const CONTEXTO = {
   'rebalanceo-varias-posiciones': ['I26', '¿Cuánto dependes de tus cinco mayores posiciones?'],
   'concentracion-cartera': ['I24', '¿Cuánto se parecen tus fondos entre sí?'],
   'que-movio-tu-cartera': ['T11', 'Haz el cierre de cada mes'],
-  'comision-compras-periodicas': ['I1', '¿Y la comisión anual del fondo?'],
+  'comision-compras-periodicas': ['I1', 'Calcular el coste anual del fondo', 'Elige una frecuencia y comprueba cuánto pagarías también por mantener el fondo.', 'antes'],
   'efecto-divisa-inversion': ['I27', '¿Qué posiciones movieron tu cartera?'],
   'recuperar-una-caida': ['I27', '¿Qué posiciones movieron tu cartera?'],
   // A16 · 16D — del método de pago de deudas a la plantilla que lo organiza mes a mes (relación que no existía).
   'bola-de-nieve-o-avalancha': ['T-6', 'Organiza el pago de tus deudas mes a mes'],
-  'meses-de-autonomia': ['E12', 'Calcula tu fondo de emergencia'],
+  // M2 de Marketing (noche 30-12) · «tras el resultado»: una frase que plantea la siguiente pregunta y una sola llamada.
+  // Fuera hasta el 25-01: solapamiento (piloto A13). Exposición indirecta sigue con su simulador en la misma página.
+  'meses-de-autonomia': ['T13', 'Revisar mis gastos anuales', 'Comprueba si has contado los gastos que se pagan una vez al año.', 'antes'],
+  'sumar-mismo-etf-dos-brokeres': ['I21', 'Calcular su peso en mi cartera', 'Ya tienes el total. ¿Qué parte de tu cartera representa?', 'antes'],
+  'cierre-mensual-cartera': ['I27', 'Ver qué posiciones lo movieron', 'Ya tienes el cambio sin aportaciones. Para entenderlo, revisa qué posiciones subieron o bajaron.', 'antes'],
   'fondo-de-emergencia': ['E20', '¿Y si tus ingresos bajan? Mira cuántos meses aguantas'],
   'gastos-compartidos-proporcionales': ['T-3', 'Reparte tu parte con el 50/30/20'],
   'gastos-irregulares-anuales': ['T14', 'Revisa también tus suscripciones'],
   'suscripciones-y-renovaciones': ['T13', 'Prepara los gastos irregulares del año'],
-  'cierre-mensual-cartera': ['I27', '¿Qué posiciones movieron el cambio del mes?'],  'rentabilidad-anualizada': ['I28', '¿Cuánto tiene que subir para recuperar una caída?'],
+  'rentabilidad-anualizada': ['I28', '¿Cuánto tiene que subir para recuperar una caída?'],
   'importe-neto-transferencia-internacional': ['X1', '¿Cuánto de tu resultado viene del tipo de cambio?'],
 };
 // A08-04 · continuación destacada: UNA por resultado, justo debajo del cálculo, a otra herramienta gratuita. Enlace
 // HTML normal a la URL canónica (sin UTM internos ni cifras); la persona decide si sigue.
-function continuacion(destino, [, texto, nota]) {
-  return '<section class="panel continua" aria-label="Siguiente cálculo"><p class="eyebrow">Siguiente cálculo</p><p><a class="action" href="'+rutaDe(destino)+'">'+esc(texto)+' →</a></p>'+(nota?'<p class="small">'+esc(nota)+'</p>':'')+'</section>';
+function continuacion(destino, [, texto, nota, antes]) {
+  const enlace = '<p><a class="action" href="'+rutaDe(destino)+'">'+esc(texto)+' →</a></p>';
+  if (antes) return '<section class="panel continua" aria-label="Siguiente cálculo"><p class="eyebrow">Siguiente cálculo</p><p>'+esc(nota)+'</p>'+enlace+'</section>';   // M2 · la pregunta, y después la llamada
+  return '<section class="panel continua" aria-label="Siguiente cálculo"><p class="eyebrow">Siguiente cálculo</p>'+enlace+(nota?'<p class="small">'+esc(nota)+'</p>':'')+'</section>';
 }
 const PILOTOS_A13 = new Set(['calcular-cuatro-por-mil', 'interes-deposito-a-plazo', 'solapamiento-fondos']);
 function relacionadas(p) {
@@ -538,7 +551,7 @@ for (const p of catalogo) {
   const ruta = rutaDe(p);
   const tipo = tipoDe(p);
   const base = indiceDe(p);
-  const migas = [...inicio,...(p.pais?[[etiquetaPais(p),base]]:[]),[tipos[tipo],base+'#'+tipo],[(PILOTOS[p.slug]||{}).titulo||p.titulo,ruta]];
+  const migas = [...inicio,...(p.pais?[[etiquetaPais(p),base]]:[]),[tipos[tipo],base+'#'+tipo],[(PILOTOS[p.slug]||VIGENCIA_2027[p.slug]||{}).titulo||p.titulo,ruta]];
   const fuenteLista = [p.fuente,...(p.fuentesAdicionales||[]), ...(p.fuentesExtra||[])];
   if (fuenteLista.some(f=>!Array.isArray(f)||!/^https:\/\//.test(f[1]))) throw Error('Fuente incompleta: '+p.slug);
   const fuentes = fuenteLista.map(([texto,url])=>enlace(url,texto)).join(' · ');
@@ -585,7 +598,7 @@ for (const p of catalogo) {
   }
   const marca = (p.calcular || p.interactiva || p.tablaFilas) ? "document.documentElement.dataset.medir = '" + medirDe(p) + "';\n" : '';
   const script = '<script type="module">\n'+marca+formula+"document.querySelectorAll('[data-cta]').forEach(a => a.addEventListener('click', () => window.va?.('event', { name: 'cta_aurix', data: { recurso: location.pathname, lugar: a.dataset.cta } })));\n</script>";
-  const pil = PILOTOS[p.slug] || {};
+  const pil = PILOTOS[p.slug] || VIGENCIA_2027[p.slug] || {};
   pagina({ruta,titulo:pil.titulo||p.titulo,resumen:pil.resumen||p.resumen,idioma:idiomaDe(p),migas,cuerpo,schema:(p.calcular||p.interactiva||p.tablaFilas)?'WebApplication':'Article',script,ir:p.slug,tituloSeo:pil.tituloSeo||TITULO_CORTO[p.slug]||null,descripcion:pil.resumen?null:DESCRIPCION[p.slug]||null});
 }
 

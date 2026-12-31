@@ -6,7 +6,8 @@ import {EJEMPLOS} from './ejemplos-a25.mjs';
 
 const leer = r => fs.readFileSync(new URL('../../landing/' + r + '/index.html', import.meta.url), 'utf8');
 const RUTAS = {'cae-credito-consumo': 'cl/calculadoras', 'tcea-prestamo-cuotas-fijas': 'pe/calculadoras', 'cat-credito-cuotas-fijas': 'mx/calculadoras',
-  'convertir-tea-a-tem': 'pe/conversores', 'prima-de-servicios-y-cesantias': 'co/calculadoras', 'coche-segun-sueldo': 'es/calculadoras'};
+  'convertir-tea-a-tem': 'pe/conversores', 'prima-de-servicios-y-cesantias': 'co/calculadoras', 'coche-segun-sueldo': 'es/calculadoras',
+  'uit-y-remuneracion-minima-2026': 'pe/fiscalidad', 'credito-vivienda-uvr-o-pesos': 'co/calculadoras'};
 
 test('cada página lleva su tabla de ejemplo, con tres casos, y su límite', () => {
   for (const [slug, e] of Object.entries(EJEMPLOS)) {
@@ -37,7 +38,7 @@ test('usura: enero 2027 = 1,5 × 18,93 redondeado como el máximo publicado de d
   assert.equal(f(0)[0][1], 28.40); assert.equal(f(0)[2][1], 29.27);
   assert.equal(f(28.40)[1][1], 0); assert.equal(f(28.41)[1][1], -0.01); assert.equal(f(29.27)[3][1], 0); assert.equal(f(25)[1][1], 3.4);
   for (let c = 0; c <= 4000; c++) { const ea = c / 100; assert.equal(f(ea)[1][1] < 0, ea > 28.40); assert.equal(f(ea)[3][1] < 0, ea > 29.27); }
-  assert.ok(h.includes('Resolución 2148 de 2026') && h.includes('1,5 × 18,93 = 28,395'));
+  assert.ok(h.includes('Resolución 2148 de 2026') && h.includes('publicó un máximo de 28,40\u00a0% EA'));   // 31-12 · confirmado en el comunicado oficial
 });
 
 test('los pilotos A13 no cambian', () => {

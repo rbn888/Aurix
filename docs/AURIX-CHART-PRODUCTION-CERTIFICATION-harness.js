@@ -110,8 +110,10 @@ console.log('\nF) premium visual (presentation-only):');
 ok('F1 institutional K/M labels, no trailing .0 (20000→20K, 19000→19K, 1.5M/2M)', FMT(20000) === '20K' && FMT(19000) === '19K' && FMT(18000) === '18K' && FMT(1.5e6) === '1.5M' && FMT(2e6) === '2M');
 ok('F2 informative decimals kept (20200→20.2K, 17347→17.3K)', FMT(20200) === '20.2K' && FMT(17347) === '17.3K');
 ok('F3 no label ever ends in ".0K"/".00M" (clean)', [20000, 19000, 18000, 2e6, 1e6, 6000, 12345, 48920].every(v => !/\.0+[KM]$/.test(FMT(v))));
-ok('F4 grid is FIXED-coordinate (scale-uniform spacing/geometry, not value-derived)', /<line class="h" x1="14" y1="77" x2="900" y2="77"\/><line class="h" x1="14" y1="130"/.test(app) && /<line class="v" x1="257" y1="24"/.test(app));
-ok('F5 Y-label gutter nudged to x=973 (≈7px toward edge, wider curve↔label gap; text-anchor:end)', /class="mob-ylab" x="973"[\s\S]{0,120}text-anchor="end"/.test(app));
+// v960 · móvil sin cifras de eje: la rejilla llega a x=986 (antes 900); sigue siendo de coordenadas FIJAS.
+ok('F4 grid is FIXED-coordinate (scale-uniform spacing/geometry, not value-derived)', /<line class="h" x1="14" y1="77" x2="986" y2="77"\/><line class="h" x1="14" y1="130"/.test(app) && /<line class="v" x1="257" y1="24"/.test(app));
+// v960 · re-decidido (founder 31-12): móvil sin cifras de eje; escritorio con margen del 9 % para sus cifras.
+ok('F5 móvil sin cifras de eje y escritorio con hueco del 9 % para ellas', !/class="mob-ylab"/.test(app) && /const _rPad = _yAxisOn \? W \* 0\.09 : W \* 0\.02;/.test(app));
 ok('F6 axis formatter is axis-only (never tooltip/badge/return) — 2 tick callers', (app.match(/_wscFmtAxisVal\(/g) || []).length === 3 /* 1 def + 2 tick callers */);
 ok('F7 line thickness / glow / end-dot unchanged (mobile stroke-width 2.25 kept)', /class="aurix-lite-line"[\s\S]{0,120}stroke-width="2.25"/.test(app));
 ok('F8 curve geometry independent of labels (linePath from _aurixMonotonePath, not the label text)', /const rp = _aurixMonotonePath\(run, xScale, yScale\)/.test(app) && !/mob-ylab[\s\S]{0,40}linePath/.test(app));

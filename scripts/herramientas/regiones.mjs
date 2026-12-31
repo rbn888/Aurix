@@ -296,11 +296,12 @@ agregar('AR', ['I10'], 'rendimiento-cedears-pesos-dolares', 'Rendimiento de CEDE
     return [['Resultado en pesos', final - inicial, 'dinero'], ['Rendimiento en pesos', (final / inicial - 1) * 100, '%'], ['Resultado medido en dólares', finalUSD - inicialUSD, 'USD'], ['Rendimiento en dólares', (finalUSD / inicialUSD - 1) * 100, '%']];
   }, [['¿Hay que multiplicar por el ratio?', 'El ratio relaciona certificados con acciones del exterior. Cuando ambos precios son por certificado y el ratio permanece igual, multiplicarlos por ese ratio distorsiona el resultado. Si hubo un cambio de ratio o un split, reconciliá antes las cantidades y el costo por certificado.']]);
 
-agregar('CL', ['T4'], 'calcular-sueldo-liquido-chile', 'Calculadora de sueldo líquido en Chile para 2026', 'Ingresos',
+// 31-12 · Circular SII 50 de 09-12-2026: tabla de enero de 2027 en UTM igual a la vigente; UTM de enero 73.239. URL igual.
+agregar('CL', ['T4'], 'calcular-sueldo-liquido-chile', 'Calculadora de sueldo líquido en Chile para 2027', 'Ingresos',
   'Reconstruye tu sueldo líquido con los haberes y las cotizaciones de tu liquidación y calcula el impuesto mensual.',
   'Para una remuneración ordinaria dependiente, resta las cotizaciones deducibles ya topadas por tu empleador. Aplica al saldo el factor y la rebaja del tramo SII según la UTM del mes. Añade haberes no imponibles y resta los descuentos adicionales que correspondan.',
-  ['SII Chile · Impuesto único de segunda categoría por mes, 2026','https://www.sii.cl/valores_y_fechas/impuesto_2da_categoria/impuesto2026.htm'],
-  [dinero('Haberes imponibles y tributables en CLP', 1500000), dinero('AFP y comisión a cargo del trabajador', 165000), dinero('Salud y cesantía deducibles a cargo del trabajador', 114000), dinero('Haberes no imponibles ni tributables', 50000), dinero('Otros descuentos del líquido', 0), valor('UTM del mes en pesos (ejemplo de diciembre 2026)', 72802)],
+  ['SII Chile · Circular 50 de 2026, tablas del impuesto único de segunda categoría para enero de 2027','https://www.sii.cl/normativa_legislacion/circulares/2026/circu50.pdf'],
+  [dinero('Haberes imponibles y tributables en CLP', 1500000), dinero('AFP y comisión a cargo del trabajador', 165000), dinero('Salud y cesantía deducibles a cargo del trabajador', 114000), dinero('Haberes no imponibles ni tributables', 50000), dinero('Otros descuentos del líquido', 0), valor('UTM del mes en pesos (enero de 2027)', 73239)],
   (bruto, afp, salud, haberes, otros, utm) => {
     if (afp + salud > bruto) throw new Error('Las cotizaciones introducidas superan el sueldo imponible.');
     const base = bruto - afp - salud;
@@ -310,13 +311,15 @@ agregar('CL', ['T4'], 'calcular-sueldo-liquido-chile', 'Calculadora de sueldo l�
     return [['Sueldo líquido estimado', base - impuesto + haberes - otros, 'dinero'], ['Impuesto único mensual', impuesto, 'dinero'], ['Renta líquida imponible para el impuesto', base, 'dinero']];
   }, [['Qué cotizaciones introducir', 'Busca en tu liquidación la AFP, su comisión y las cotizaciones obligatorias a tu cargo. Incluye solo los importes deducibles en esos campos y lleva los descuentos voluntarios sin beneficio tributario a «Otros descuentos». Se excluyen reliquidaciones y regímenes especiales.']]);
 
-agregar('MX', ['T5'], 'isr-nomina-mensual-2026', 'Calculadora del ISR mensual de nómina en México en 2026', 'Ingresos',
+// 31-12 · Anexo 8 de la RMF para 2027 (DOF 29-12-2026, apartado B.V): tarifa mensual idéntica a la de 2026. Corrige el límite
+// inferior del tramo del 34 %: 141.880,67 (los dos anexos oficiales), no 141.880,68. URL igual.
+agregar('MX', ['T5'], 'isr-nomina-mensual-2026', 'Calculadora del ISR mensual de nómina en México en 2027', 'Ingresos',
   'Ubica el ingreso gravable mensual en la tarifa del SAT y calcula el ISR antes y después del subsidio que te corresponde.',
-  'Para un mes completo con sueldo ordinario sujeto a retención, aplica la tabla V del Anexo 8 de 2026. A la cuota fija suma el porcentaje sobre el excedente del límite inferior y resta el subsidio acreditable indicado en tu recibo. Excluye pagos por separación y casos con excepción de retención.',
-  ['SAT · Anexo 8 de la Resolución Miscelánea Fiscal para 2026, tabla mensual','https://www.sat.gob.mx/minisitio/NormatividadRMFyRGCE/documentos2026/rmf/anexos/Anexo-8-RMF-2026_DOF-28122025.pdf'],
+  'Para un mes completo con sueldo ordinario sujeto a retención, aplica la tarifa mensual del Anexo 8 de la Resolución Miscelánea Fiscal para 2027, igual a la de 2026. A la cuota fija suma el porcentaje sobre el excedente del límite inferior y resta el subsidio acreditable indicado en tu recibo. Excluye pagos por separación y casos con excepción de retención.',
+  ['SAT · Anexo 8 de la Resolución Miscelánea Fiscal para 2027, tarifa mensual','https://www.sat.gob.mx/minisitio/NormatividadRMFyRGCE/documentos2027/rmf/anexos/Anexo8_RMF2027_DOF-29122026.pdf'],
   [dinero('Ingreso gravable mensual en MXN', 20000), dinero('Subsidio para el empleo aplicable en ese mes', 0)],
   (ingreso, subsidio) => {
-    const tramos = [[0,0,0],[0.01,0,1.92],[844.6,16.22,6.4],[7168.52,420.95,10.88],[12598.03,1011.68,16],[14644.65,1339.14,17.92],[17533.65,1856.84,21.36],[35362.84,5665.16,23.52],[55736.69,10457.09,30],[106410.51,25659.23,32],[141880.68,37009.69,34],[425642,133488.54,35]];
+    const tramos = [[0,0,0],[0.01,0,1.92],[844.6,16.22,6.4],[7168.52,420.95,10.88],[12598.03,1011.68,16],[14644.65,1339.14,17.92],[17533.65,1856.84,21.36],[35362.84,5665.16,23.52],[55736.69,10457.09,30],[106410.51,25659.23,32],[141880.67,37009.69,34],[425642,133488.54,35]];
     const [limite, fija, tasa] = tramos.findLast(([limite]) => limite <= ingreso);
     const causado = Math.round((fija + (ingreso - limite) * tasa / 100) * 100) / 100;
     return [['ISR estimado a retener', Math.max(0, causado - subsidio), 'dinero'], ['ISR antes del subsidio', causado, 'dinero'], ['Tasa marginal del tramo', tasa, '%']];
@@ -381,7 +384,11 @@ export default paginas;
 const lif2026 = ['Cámara de Diputados de México · Ley de Ingresos de la Federación 2026','https://gaceta.diputados.gob.mx/PDF/66/2025/oct/DOF07NOV2025-LeyIngresos2026.pdf'];
 const lif2027 = ['SHCP · Ley de Ingresos de la Federación 2027','https://www.finanzaspublicas.hacienda.gob.mx/work/models/Finanzas_Publicas/docs/paquete_economico/lif/lif_2027.pdf'];
 const uma = ['INEGI · UMA de 2026','https://inegi.org.mx/contenidos/saladeprensa/boletines/2026/uma/UMA2026.pdf'];
-const uvt = ['DIAN · Valor de la UVT para el año 2026','https://www.dian.gov.co/aduanas/Documents/Cuadro-Valores-Patrimonio-Garantias-UA-2026.pdf'];
+// 31-12 · UVT 2027 = 55.673 COP (DIAN, Resolución 000045 de 23-12-2026, art. 1, leída en el PDF firmado: «regirá durante
+// el año gravable 2027»). La de 2026 (52.374 COP) se conserva para las operaciones de 2026. Las cifras van escritas
+// dentro de cada cálculo porque la función se ejecuta también en el navegador, sin acceso a constantes del módulo.
+const uvt = ['DIAN · Resolución 000045 de 2026, valor de la UVT para el año 2027','https://www.dian.gov.co/normatividad/Normatividad/Resolucion-000045-23-12-2026.pdf'];
+const uvt2026 = ['DIAN · Valor de la UVT para el año 2026','https://www.dian.gov.co/aduanas/Documents/Cuadro-Valores-Patrimonio-Garantias-UA-2026.pdf'];
 const utm = ['SII · Valor de la UTM por mes en 2026','https://www.sii.cl/valores_y_fechas/utm/utm2026.htm'];
 const uit = ['SUNAT · Valores anuales de la UIT','https://www.sunat.gob.pe/indicestasas/uit.html'];
 
@@ -417,33 +424,35 @@ paginas.at(-1).fuentesExtra = [['Conasami · Incremento a los salarios mínimos 
 
 agregar('CO', ['F10'], 'retencion-rendimientos-uvt-2026', 'Retención sobre rendimientos financieros y UVT en Colombia en 2026', 'Fiscalidad',
   'Mide la retención sobre el rendimiento gravado y expresa ese rendimiento en UVT de 2026.',
-  'Aplica la tarifa confirmada por el pagador al rendimiento sujeto a retención. El valor de la UVT de 2026 es de 52.374 COP. La tarifa y la base dependen del instrumento y de la operación. El ejemplo del 4 % corresponde a títulos de renta fija comprendidos en el decreto.',
+  'Aplica la tarifa confirmada por el pagador al rendimiento sujeto a retención. El valor de la UVT es de 55.673 COP para el año gravable 2027 (Resolución DIAN 000045 de 2026) y de 52.374 COP para 2026: usa el del año de tu operación. La tarifa y la base dependen del instrumento y de la operación. El ejemplo del 4 % corresponde a títulos de renta fija comprendidos en el decreto.',
   ['DIAN · Decreto 1625 de 2016, retención sobre rendimientos financieros','https://normograma.dian.gov.co/dian/compilacion/docs/pdf/decreto_1625_2016.pdf'],
   [dinero('Rendimiento gravado en COP', 500000), tasa('Retención aplicable a tu operación (%)', 4)],
-  (interes, retencion) => [['Retención estimada', interes * retencion / 100, 'dinero'], ['Rendimiento después de retener', interes * (1 - retencion / 100), 'dinero'], ['Rendimiento bruto en UVT de 2026', interes / 52374, 'UVT']],
+  (interes, retencion) => [['Retención estimada', interes * retencion / 100, 'dinero'], ['Rendimiento después de retener', interes * (1 - retencion / 100), 'dinero'], ['Rendimiento bruto en UVT de 2027', interes / 55673, 'UVT'], ['Rendimiento bruto en UVT de 2026 (operaciones de 2026)', interes / 52374, 'UVT']],
   [['Cómo leer un certificado', 'Distingue el capital devuelto del interés o descuento generado. Confirma la clasificación del producto con la entidad antes de trasladar a otro instrumento la tarifa observada en un CDT.']]);
 
 // A25 · Enero de 2027: Resolución SFC 2148 de 29-12-2026, art. 1 (leída en el PDF oficial): interés bancario corriente de
 // consumo y ordinario del 18,93 % EA entre el 1 y el 31 de enero de 2027. La usura es 1,5 veces ese interés (art. 884 del
 // Código de Comercio): 1,5 × 18,93 = 28,395, que Aurix redondea a dos decimales (28,40 %) con la misma regla del máximo que
 // la Superintendencia publicó para diciembre (1,5 × 19,51 = 29,265 → 29,27 %). Diciembre vale hasta el 31-12. URL igual.
+// 31-12 · la Superintendencia publicó 28,40 % en el comunicado de la Resolución 2148: la cifra queda confirmada.
 agregar('CO', ['F11'], 'tasa-usura-consumo-diciembre-2026', 'Tasa de usura para crédito de consumo en Colombia en diciembre de 2026', 'Fiscalidad',
   'Compara la tasa EA de consumo y ordinario con el máximo publicado para diciembre de 2026.',
-  'La Superintendencia Financiera certificó un interés bancario corriente del 19,51 % EA para diciembre de 2026, con un máximo publicado de 29,27 % EA para consumo y ordinario hasta el 31 de diciembre. Para enero de 2027 certificó un 18,93 % EA (Resolución 2148 de 2026): el máximo es 1,5 veces esa tasa (1,5 × 18,93 = 28,395), es decir, 28,40 % EA entre el 1 y el 31 de enero, con el mismo redondeo a dos decimales del máximo publicado para diciembre (1,5 × 19,51 = 29,265 → 29,27 %). Confirma la cifra en la certificación de la fecha de tu operación. Usa el mes de la fecha de tu operación; la comparación requiere la misma modalidad y periodicidad.',
+  'La Superintendencia Financiera certificó un interés bancario corriente del 19,51 % EA para diciembre de 2026, con un máximo publicado de 29,27 % EA para consumo y ordinario hasta el 31 de diciembre. Para enero de 2027 certificó un 18,93 % EA (Resolución 2148 de 2026) y publicó un máximo de 28,40 % EA para consumo y ordinario entre el 1 y el 31 de enero (1,5 veces el interés bancario corriente). Usa el mes de la fecha de tu operación; la comparación requiere la misma modalidad y periodicidad.',
   ['Superfinanciera · Resolución 1908 de 2026 y límites para diciembre','https://www.superfinanciera.gov.co/publicaciones/10116342/superfinanciera-certifica-el-interes-bancario-corriente/'],
   [tasa('Tasa efectiva anual de consumo y ordinario (%)', 25, 0, 1000)],
   ea => [['Máximo de enero de 2027 (del 1 al 31 de enero)', 28.40, '% EA'], ['Margen hasta el máximo de enero (negativo si lo supera)', Math.round((28.40 - ea) * 1e6) / 1e6, 'puntos porcentuales'], ['Máximo de diciembre de 2026 (hasta el 31 de diciembre)', 29.27, '% EA'], ['Margen hasta el máximo de diciembre', Math.round((29.27 - ea) * 1e6) / 1e6, 'puntos porcentuales'], ['Equivalente mensual vencido del máximo de enero', 100 * Math.expm1(Math.log1p(0.284) / 12), '%']]);
-paginas.at(-1).edicion = '30 de diciembre de 2026';
-paginas.at(-1).fuentesExtra = [['Superfinanciera · Resolución 2148 de 2026, interés bancario corriente de enero de 2027','https://www.superfinanciera.gov.co/publicaciones/10115976/resoluciones-2026/']];
+paginas.at(-1).edicion = '31 de diciembre de 2026';   // 31-12 · máximo de enero confirmado en el comunicado oficial (28,40 %)
+paginas.at(-1).fuentesExtra = [['Superfinanciera · Resolución 2148 de 2026 y límites para enero de 2027','https://www.superfinanciera.gov.co/publicaciones/10116374/superfinanciera-certifica-el-interes-bancario-corriente/']];
 
 agregar('CO', ['F12'], 'retencion-dividendos-persona-natural', 'Retención de dividendos para personas naturales residentes en Colombia', 'Fiscalidad',
   'Estima la retención sobre dividendos nacionales según la tabla del artículo 242 y las UVT del año 2026.',
-  'Para utilidades con tratamiento de no gravadas en cabeza de la sociedad según el artículo 49, usa el acumulado bruto pagado o decretado exigible por el mismo pagador en el ejercicio. La tabla aplica 15 % al excedente sobre 1.090 UVT. Descuenta la retención que ese pagador ya efectuó para obtener el saldo.',
+  'Para utilidades con tratamiento de no gravadas en cabeza de la sociedad según el artículo 49, usa el acumulado bruto pagado o decretado exigible por el mismo pagador en el ejercicio. La tabla aplica 15 % al excedente sobre 1.090 UVT: 60.683.570 COP con la UVT de 2027 (55.673 COP) y 57.087.660 COP con la de 2026 (52.374 COP); usa la del año del pago o abono en cuenta. Descuenta la retención que ese pagador ya efectuó para obtener el saldo.',
   ['DIAN · Estatuto Tributario, artículos 241, 242 y 254-1','https://normograma.dian.gov.co/dian/compilacion/docs/estatuto_tributario.htm'],
-  [dinero('Dividendos acumulados elegibles en COP en 2026', 70000000), dinero('Retención previa de la misma distribución en COP', 0)],
+  [dinero('Dividendos acumulados elegibles en COP en el año', 70000000), dinero('Retención previa de la misma distribución en COP', 0)],
   (dividendos, previo) => {
-    const retenido = Math.max(0, dividendos - 1090 * 52374) * 0.15;
-    return [['Retención adicional estimada', Math.max(0, retenido - previo), 'dinero'], ['Retención de la tabla sobre el acumulado', retenido, 'dinero'], ['Umbral de 1.090 UVT en 2026', 1090 * 52374, 'dinero']];
+    const retenido = Math.max(0, dividendos - 1090 * 55673) * 0.15, retenido2026 = Math.max(0, dividendos - 1090 * 52374) * 0.15;
+    return [['Retención adicional estimada en 2027', Math.max(0, retenido - previo), 'dinero'], ['Retención de la tabla sobre el acumulado en 2027', retenido, 'dinero'], ['Umbral de 1.090 UVT en 2027', 1090 * 55673, 'dinero'],
+      ['Retención adicional estimada si el pago es de 2026', Math.max(0, retenido2026 - previo), 'dinero'], ['Retención de la tabla con la UVT de 2026', retenido2026, 'dinero'], ['Umbral de 1.090 UVT en 2026', 1090 * 52374, 'dinero']];
   }, [['¿Es el impuesto anual definitivo?', 'La tabla estima la retención durante el ejercicio. La declaración anual aplica la escala y el descuento que correspondan. Una distribución de utilidades gravadas a nivel societario u originadas en otro régimen exige un tratamiento diferente.']]);
 
 agregar('CL', ['F13'], 'ganancia-acciones-articulo-107-2026-2027', 'Ganancia por acciones del artículo 107 en Chile en 2026 y 2027', 'Fiscalidad',
@@ -547,13 +556,15 @@ ampliar('A8', { relacionados: ['E6','F16','E2'] });
 ampliar('A9', { relacionados: ['E5','D14'] });
 ampliar('A10', { relacionados: ['T9','F17','E4'] });
 ampliar('E7', { fuentesAdicionales: [['Banco de la República · Serie diaria histórica de UVR','https://suameca.banrep.gov.co/descarga-multiple-de-datos/']], relacionados: ['H12'] });
-ampliar('T4', { fuentesAdicionales: [utm, ['Superintendencia de Pensiones · Cotizaciones previsionales','https://www.spensiones.cl/portal/institucional/594/w3-article-12683.html']] });
+// 31-12 · UTM de enero de 2027 (SII, tabla de 2027) y edición del día en que se comprobaron la tabla y la tarifa de 2027.
+ampliar('T4', { fuentesAdicionales: [['SII · Valor de la UTM por mes en 2027','https://www.sii.cl/valores_y_fechas/utm/utm2027.htm'], ['Superintendencia de Pensiones · Cotizaciones previsionales','https://www.spensiones.cl/portal/institucional/594/w3-article-12683.html']], edicion: '31 de diciembre de 2026' });
+ampliar('T5', { edicion: '31 de diciembre de 2026' });
 ampliar('T9', { fuentesAdicionales: [['SUNAFIL · Gratificación y bonificación extraordinaria','https://www.gob.pe/institucion/sunafil/noticias/1202932-mas-de-6-000-denuncias-atendio-la-sunafil-por-incumplimientos-en-el-pago-de-las-gratificaciones-en-este-2025'],['Ministerio de Trabajo del Perú · Guía de CTS','https://cdn.www.gob.pe/uploads/document/file/8050277/6757898-guia_compensacion_tiempo_servicios.pdf']] });
 ampliar('F7', { fuentesAdicionales: [lif2027, fuentes.cetes], relacionados: ['A6'] });
 ampliar('F8', { fuentesAdicionales: [['SAT · Acumulación de dividendos e impuesto adicional del artículo 140','https://wwwmat.sat.gob.mx/articulo/32450/articulo-140']] });
 ampliar('F9', { fuentesAdicionales: [['CONASAMI · Salarios mínimos vigentes desde enero de 2026','https://www.gob.mx/conasami/articulos/se-publican-en-el-diario-oficial-de-la-federacion-los-salarios-minimos-vigentes-a-partir-del-1-de-enero-de-2026?idiom=es']] });
-ampliar('F10', { fuentesAdicionales: [uvt], relacionados: ['A7'] });
-ampliar('F12', { fuentesAdicionales: [uvt] });
+ampliar('F10', { fuentesAdicionales: [uvt, uvt2026], relacionados: ['A7'], edicion: '31 de diciembre de 2026' });
+ampliar('F12', { fuentesAdicionales: [uvt, uvt2026], edicion: '31 de diciembre de 2026' });
 ampliar('F14', { edicion: '30 de diciembre de 2026', fuentesAdicionales: [deId('E5').fuente], relacionados: ['E5','H11'] });
 ampliar('F15', { fuentesAdicionales: [['ARCA · Alcance del impuesto cedular','https://www.arca.gob.ar/impuesto-cedular/definiciones/default.asp']], relacionados: ['I10','A8'] });
 ampliar('F16', { fuentesAdicionales: [['SEDESA · Garantía, exclusiones y tasas de referencia','https://www.sedesa.com.ar/sistema-de-garantia-de-los-depositos/'],fuentes.plazo], relacionados: ['A8'] });

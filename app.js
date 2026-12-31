@@ -661,7 +661,7 @@ try { if (typeof window !== 'undefined') _aurixInstallDiagnosticsShare(window); 
 // APPJS_V y que el `app.js?v=` que index solicita. Si se queda atrás, `executedVersion`
 // nunca iguala a `expected`, la coherencia es imposible y el aviso "nueva versión
 // disponible" se queda fijo para siempre por muchas recargas que haga el usuario.
-try { if (typeof window !== 'undefined') window.__AURIX_APPJS_VERSION__ = '922'; } catch (_) {}
+try { if (typeof window !== 'undefined') window.__AURIX_APPJS_VERSION__ = '923'; } catch (_) {}
 
 // ── OWNER ÚNICO DEL AVISO "NUEVA VERSIÓN DISPONIBLE" ────────────────────────────
 // Esta app NO tiene Service Worker: todas las referencias a `navigator.serviceWorker` sólo
@@ -60182,7 +60182,11 @@ function _wscPaintEmergency(changeEl, hostEl, opts) {
   const W = _WSC_VIEW_W, H = _WSC_VIEW_H;
   // PREMIUM RENDERER — draw the validated points through the ORIGINAL institutional geometry
   // (monotone-cubic + regime scale + LTTB). Fall back to the emergency polyline only if it fails.
-  const _box = { left: W * 0.06, right: W - W * 0.06, top: H * 0.14, bottom: H - H * 0.14 };
+  // v960 · EJE DE VALORES (Rubén 31-12): en escritorio, más aire entre la curva y sus cifras (margen derecho 6 % → 9 %);
+  // en móvil, SIN cifras de eje y la curva a todo el ancho (como las mejores apps: el valor exacto se ve tocando).
+  const _yAxisOn = (uid !== 'm');
+  const _rPad = _yAxisOn ? W * 0.09 : W * 0.02;
+  const _box = { left: W * 0.06, right: W - _rPad, top: H * 0.14, bottom: H - H * 0.14 };
   const rc = renderValidatedPortfolioChartWithInstitutionalRenderer(emg.points, { range: emg.range, vw: W, vh: H, box: _box });
   let _lineD, _areaD, _px;
   if (rc.ok) { _lineD = rc.linePath; _areaD = rc.areaPath; _px = rc.visiblePixels; }
@@ -60193,11 +60197,11 @@ function _wscPaintEmergency(changeEl, hostEl, opts) {
   // DSH.VISUAL — grid + right Y-axis labels derived from the SAME rendered scale (rc.yScale). Grid sits
   // BEHIND the area/line and never captures pointer events; the .wsc-plot div is the interactive layer.
   const _yticks = (rc.ok && rc.yScale) ? _aurixInstitutionalYTicks(rc.yScale, 4) : [];
-  const _gx1 = (W * 0.06).toFixed(1), _gx2 = (W - W * 0.06).toFixed(1);
+  const _gx1 = (W * 0.06).toFixed(1), _gx2 = (W - _rPad).toFixed(1);
   let _grid = '';
   _yticks.forEach(tk => { _grid += '<line class="wsc-grid" x1="' + _gx1 + '" y1="' + tk.y.toFixed(1) + '" x2="' + _gx2 + '" y2="' + tk.y.toFixed(1) + '" vector-effect="non-scaling-stroke"/>'; });
-  [0, 0.25, 0.5, 0.75, 1].forEach(f => { const gx = (W * 0.06 + f * (W - W * 0.12)).toFixed(1); _grid += '<line class="wsc-grid wsc-grid-v" x1="' + gx + '" y1="' + (H * 0.14).toFixed(1) + '" x2="' + gx + '" y2="' + (H - H * 0.14).toFixed(1) + '" vector-effect="non-scaling-stroke"/>'; });
-  const _yLabels = _yticks.map(tk => '<span class="wsc-ylab" style="top:' + (tk.y / H * 100).toFixed(2) + '%">' + tk.text + '</span>').join('');
+  [0, 0.25, 0.5, 0.75, 1].forEach(f => { const gx = (W * 0.06 + f * (W - W * 0.06 - _rPad)).toFixed(1); _grid += '<line class="wsc-grid wsc-grid-v" x1="' + gx + '" y1="' + (H * 0.14).toFixed(1) + '" x2="' + gx + '" y2="' + (H - H * 0.14).toFixed(1) + '" vector-effect="non-scaling-stroke"/>'; });
+  const _yLabels = _yAxisOn ? _yticks.map(tk => '<span class="wsc-ylab" style="top:' + (tk.y / H * 100).toFixed(2) + '%">' + tk.text + '</span>').join('') : '';
   hostEl.innerHTML =
     '<div class="wsc wsc-' + tone + '">' +
       '<div class="wsc-plot">' +
@@ -60827,7 +60831,8 @@ function renderAurixMobileLiteChart(range, token) {
         // SPEC MOBILE.CHART.LAYOUT.01 — reserve a dedicated right gutter (900→1000) exclusively for the Y-axis
         // labels so numbers breathe and never touch the card edge. Visual only: the value SCALE, data, tick
         // positions and animations are unchanged; the curve/area/end simply map into the slightly narrower box.
-        const _mbox = { left: 14, right: 900, top: 24, bottom: 236 };
+        // v960 · sin cifras de eje en móvil: la curva y la rejilla llegan hasta el borde (antes se reservaba 900→1000).
+        const _mbox = { left: 14, right: 986, top: 24, bottom: 236 };
         let _reconJoinTsM = null;   // v901 · historia reconstruida (sólo dibujo), igual que en escritorio
         try { const _rcnM = (typeof _aurixReconForRange === 'function') ? _aurixReconForRange(r, emg.points, emg) : null;
           if (_rcnM) { _reconJoinTsM = emg.points[0].ts; emg = Object.assign({}, emg, { points: _rcnM.concat(emg.points) }); } } catch (_) { _reconJoinTsM = null; }
@@ -60840,28 +60845,21 @@ function renderAurixMobileLiteChart(range, token) {
         const stroke = tone === 'down' ? '#e25563' : (tone === 'flat' ? '#9fb0c7' : '#2ebd85');
         const fillTop = tone === 'down' ? 'rgba(226,85,99,0.15)' : (tone === 'flat' ? 'rgba(159,176,199,0.08)' : 'rgba(46,189,133,0.16)');
         const gid = 'aurixLiteFill_' + tone;
-        // FIX 2 — mobile right Y-axis labels from the SAME rendered scale (compact; right-aligned inside pad).
-        const _myt = (_rc.ok && _rc.yScale && typeof _aurixInstitutionalYTicks === 'function') ? _aurixInstitutionalYTicks(_rc.yScale, 3) : [];
-        // SPEC MOBILE.CHART.LAYOUT.01 + CHART_PRODUCTION_CERTIFICATION (visual) — labels right-aligned inside the
-        // reserved gutter. x 982→966→973: nudged ~7px toward the card edge for an institutional finish and a
-        // wider curve↔label gap (curve/grid end at x=900, so the gap grows 66→73u). Still inside the 900..1000
-        // gutter (text-anchor:end ⇒ never overlaps the curve or clips the edge). Vertical position (tk.y), size,
-        // font, colour, opacity and the curve geometry are UNCHANGED.
-        const _mYlabels = _myt.map(function (tk) { return '<text class="mob-ylab" x="973" y="' + Math.min(252, Math.max(14, tk.y + 5)).toFixed(0) + '" text-anchor="end" fill="rgba(159,176,199,0.55)" font-size="17" font-family="-apple-system,system-ui" style="pointer-events:none">' + tk.text + '</text>'; }).join('');
+        // v960 · sin cifras de eje en móvil (Rubén 31-12): la curva usa todo el ancho; el valor exacto, tocando.
         const svg =
           '<svg class="aurix-lite-svg' + (_aurixMobileLitePrevRange !== r ? (' aurix-lite-in' + ((_aurixPremiumMotionOn() && !(typeof document !== 'undefined' && document.hidden) && !_dshReducedMotion()) ? ' aurix-pm' : '')) : '') + '" viewBox="0 0 ' + VBW + ' ' + VBH + '" preserveAspectRatio="none" width="100%" height="100%" style="display:block" aria-hidden="true">' +
             '<defs><linearGradient id="' + gid + '" x1="0" y1="0" x2="0" y2="1">' +
               '<stop offset="0" stop-color="' + fillTop + '"/><stop offset="1" stop-color="rgba(0,0,0,0)"/>' +
             '</linearGradient></defs>' +
             '<g class="mob-chart-grid" pointer-events="none">' +
-              '<line class="h" x1="14" y1="77" x2="900" y2="77"/><line class="h" x1="14" y1="130" x2="900" y2="130"/><line class="h" x1="14" y1="183" x2="900" y2="183"/>' +
+              '<line class="h" x1="14" y1="77" x2="986" y2="77"/><line class="h" x1="14" y1="130" x2="986" y2="130"/><line class="h" x1="14" y1="183" x2="986" y2="183"/>' +
               '<line class="v" x1="257" y1="24" x2="257" y2="236"/><line class="v" x1="500" y1="24" x2="500" y2="236"/><line class="v" x1="743" y1="24" x2="743" y2="236"/>' +
             '</g>' +
             '<path class="aurix-lite-area" d="' + built.areaPath + '" fill="url(#' + gid + ')" stroke="none" pointer-events="none"/>' +
             ((_rc.ok && _rc.gapAreaPath) ? '<path class="aurix-lite-gap-area" d="' + _rc.gapAreaPath + '" fill="url(#' + gid + ')" stroke="none" pointer-events="none"/>' : '') +
             ((_rc.ok && _rc.gapLinkPath) ? '<path class="aurix-lite-gap-link" d="' + _rc.gapLinkPath + '" fill="none" stroke="' + stroke + '" vector-effect="non-scaling-stroke" pointer-events="none"/>' : '') +   // FASE 3 — enlace de laguna
             '<path class="aurix-lite-line" pathLength="1" d="' + built.linePath + '" fill="none" stroke="' + stroke + '" stroke-width="2.25" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke" pointer-events="none"/>' +
-            _mYlabels + _aurixReconJoinSvg(_reconJoinTsM, built.points, built.pixels) +
+            _aurixReconJoinSvg(_reconJoinTsM, built.points, built.pixels) +   // v960 · sin `_mYlabels`
           '</svg>';
         if (typeof token === 'number' && token !== _aurixMobileLiteToken) return;   // superseded just before paint
         host.innerHTML = svg;
