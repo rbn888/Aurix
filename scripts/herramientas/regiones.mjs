@@ -296,11 +296,12 @@ agregar('AR', ['I10'], 'rendimiento-cedears-pesos-dolares', 'Rendimiento de CEDE
     return [['Resultado en pesos', final - inicial, 'dinero'], ['Rendimiento en pesos', (final / inicial - 1) * 100, '%'], ['Resultado medido en dólares', finalUSD - inicialUSD, 'USD'], ['Rendimiento en dólares', (finalUSD / inicialUSD - 1) * 100, '%']];
   }, [['¿Hay que multiplicar por el ratio?', 'El ratio relaciona certificados con acciones del exterior. Cuando ambos precios son por certificado y el ratio permanece igual, multiplicarlos por ese ratio distorsiona el resultado. Si hubo un cambio de ratio o un split, reconciliá antes las cantidades y el costo por certificado.']]);
 
-agregar('CL', ['T4'], 'calcular-sueldo-liquido-chile', 'Calculadora de sueldo líquido en Chile para 2026', 'Ingresos',
+// 31-12 · Circular SII 50 de 09-12-2026: tabla de enero de 2027 en UTM igual a la vigente; UTM de enero 73.239. URL igual.
+agregar('CL', ['T4'], 'calcular-sueldo-liquido-chile', 'Calculadora de sueldo líquido en Chile para 2027', 'Ingresos',
   'Reconstruye tu sueldo líquido con los haberes y las cotizaciones de tu liquidación y calcula el impuesto mensual.',
   'Para una remuneración ordinaria dependiente, resta las cotizaciones deducibles ya topadas por tu empleador. Aplica al saldo el factor y la rebaja del tramo SII según la UTM del mes. Añade haberes no imponibles y resta los descuentos adicionales que correspondan.',
-  ['SII Chile · Impuesto único de segunda categoría por mes, 2026','https://www.sii.cl/valores_y_fechas/impuesto_2da_categoria/impuesto2026.htm'],
-  [dinero('Haberes imponibles y tributables en CLP', 1500000), dinero('AFP y comisión a cargo del trabajador', 165000), dinero('Salud y cesantía deducibles a cargo del trabajador', 114000), dinero('Haberes no imponibles ni tributables', 50000), dinero('Otros descuentos del líquido', 0), valor('UTM del mes en pesos (ejemplo de diciembre 2026)', 72802)],
+  ['SII Chile · Circular 50 de 2026, tablas del impuesto único de segunda categoría para enero de 2027','https://www.sii.cl/normativa_legislacion/circulares/2026/circu50.pdf'],
+  [dinero('Haberes imponibles y tributables en CLP', 1500000), dinero('AFP y comisión a cargo del trabajador', 165000), dinero('Salud y cesantía deducibles a cargo del trabajador', 114000), dinero('Haberes no imponibles ni tributables', 50000), dinero('Otros descuentos del líquido', 0), valor('UTM del mes en pesos (enero de 2027)', 73239)],
   (bruto, afp, salud, haberes, otros, utm) => {
     if (afp + salud > bruto) throw new Error('Las cotizaciones introducidas superan el sueldo imponible.');
     const base = bruto - afp - salud;
@@ -310,13 +311,15 @@ agregar('CL', ['T4'], 'calcular-sueldo-liquido-chile', 'Calculadora de sueldo l�
     return [['Sueldo líquido estimado', base - impuesto + haberes - otros, 'dinero'], ['Impuesto único mensual', impuesto, 'dinero'], ['Renta líquida imponible para el impuesto', base, 'dinero']];
   }, [['Qué cotizaciones introducir', 'Busca en tu liquidación la AFP, su comisión y las cotizaciones obligatorias a tu cargo. Incluye solo los importes deducibles en esos campos y lleva los descuentos voluntarios sin beneficio tributario a «Otros descuentos». Se excluyen reliquidaciones y regímenes especiales.']]);
 
-agregar('MX', ['T5'], 'isr-nomina-mensual-2026', 'Calculadora del ISR mensual de nómina en México en 2026', 'Ingresos',
+// 31-12 · Anexo 8 de la RMF para 2027 (DOF 29-12-2026, apartado B.V): tarifa mensual idéntica a la de 2026. Corrige el límite
+// inferior del tramo del 34 %: 141.880,67 (los dos anexos oficiales), no 141.880,68. URL igual.
+agregar('MX', ['T5'], 'isr-nomina-mensual-2026', 'Calculadora del ISR mensual de nómina en México en 2027', 'Ingresos',
   'Ubica el ingreso gravable mensual en la tarifa del SAT y calcula el ISR antes y después del subsidio que te corresponde.',
-  'Para un mes completo con sueldo ordinario sujeto a retención, aplica la tabla V del Anexo 8 de 2026. A la cuota fija suma el porcentaje sobre el excedente del límite inferior y resta el subsidio acreditable indicado en tu recibo. Excluye pagos por separación y casos con excepción de retención.',
-  ['SAT · Anexo 8 de la Resolución Miscelánea Fiscal para 2026, tabla mensual','https://www.sat.gob.mx/minisitio/NormatividadRMFyRGCE/documentos2026/rmf/anexos/Anexo-8-RMF-2026_DOF-28122025.pdf'],
+  'Para un mes completo con sueldo ordinario sujeto a retención, aplica la tarifa mensual del Anexo 8 de la Resolución Miscelánea Fiscal para 2027, igual a la de 2026. A la cuota fija suma el porcentaje sobre el excedente del límite inferior y resta el subsidio acreditable indicado en tu recibo. Excluye pagos por separación y casos con excepción de retención.',
+  ['SAT · Anexo 8 de la Resolución Miscelánea Fiscal para 2027, tarifa mensual','https://www.sat.gob.mx/minisitio/NormatividadRMFyRGCE/documentos2027/rmf/anexos/Anexo8_RMF2027_DOF-29122026.pdf'],
   [dinero('Ingreso gravable mensual en MXN', 20000), dinero('Subsidio para el empleo aplicable en ese mes', 0)],
   (ingreso, subsidio) => {
-    const tramos = [[0,0,0],[0.01,0,1.92],[844.6,16.22,6.4],[7168.52,420.95,10.88],[12598.03,1011.68,16],[14644.65,1339.14,17.92],[17533.65,1856.84,21.36],[35362.84,5665.16,23.52],[55736.69,10457.09,30],[106410.51,25659.23,32],[141880.68,37009.69,34],[425642,133488.54,35]];
+    const tramos = [[0,0,0],[0.01,0,1.92],[844.6,16.22,6.4],[7168.52,420.95,10.88],[12598.03,1011.68,16],[14644.65,1339.14,17.92],[17533.65,1856.84,21.36],[35362.84,5665.16,23.52],[55736.69,10457.09,30],[106410.51,25659.23,32],[141880.67,37009.69,34],[425642,133488.54,35]];
     const [limite, fija, tasa] = tramos.findLast(([limite]) => limite <= ingreso);
     const causado = Math.round((fija + (ingreso - limite) * tasa / 100) * 100) / 100;
     return [['ISR estimado a retener', Math.max(0, causado - subsidio), 'dinero'], ['ISR antes del subsidio', causado, 'dinero'], ['Tasa marginal del tramo', tasa, '%']];
