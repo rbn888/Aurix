@@ -15,19 +15,27 @@ main > .space > section:first-child h2 { margin-top:1.5rem; }
 /* Guía · un solo bloque visible con sus tres preguntas */
 .guia { margin-top:1.4rem; }
 .guia > h2 { margin-top:2rem; }
-.guia-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:.9rem; margin-top:1.25rem; }
+.guia-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:.9rem; margin-top:1.25rem; align-items:start; }
 .guia-g { margin:0; padding:1.1rem 1.2rem 1.2rem 1.35rem; background:var(--panel); border:1px solid var(--line); border-left:4px solid var(--c); border-radius:.7rem; }
 section.guia-g + section.guia-g { margin-top:0; }
 .guia-g h3 { color:var(--c); font-size:1.1rem; }
 .guia-g ul { list-style:none; margin:.75rem 0 0; padding:0; }
 .guia-g li + li { border-top:1px solid #1d2a3c; }
-.guia-g a { display:block; padding:.55rem 0; color:var(--text); font-weight:600; text-decoration:none; line-height:1.35; }
-.guia-g a:hover { color:var(--c); }
+.guia-g a { display:block; padding:.55rem 0; color:var(--c); font-weight:600; text-decoration:none; line-height:1.35; }
+.guia-g a:hover, .guia-g a:focus-visible { text-decoration:underline; text-underline-offset:.22em; }
+/* «Ver N más»: el remate de la lista en móvil; en escritorio la lista va entera y no se muestra */
+.guia-mas > ul { margin-top:0; border-top:1px solid #1d2a3c; }
+.guia-mas > summary { cursor:pointer; padding:.55rem 0 0; color:var(--muted); font-weight:600; font-size:.95rem; list-style:none; }
+.guia-mas > summary::-webkit-details-marker { display:none; }
+.guia-mas > summary::after { content:" ▾"; }
+.guia-mas[open] > summary::after { content:" ▴"; }
+.guia-mas > summary:hover, .guia-mas > summary:focus-visible { color:var(--text); text-decoration:underline; text-underline-offset:.22em; }
+@media (min-width:56.01rem) { .guia-mas > summary { display:none; } }
 .guia-g a:focus-visible { outline:2px solid var(--c); outline-offset:2px; border-radius:.2rem; }
 @media (max-width:56rem) { .guia-grid { grid-template-columns:1fr; } }
 
 /* Invitación: después de la guía, con aire y el mismo ancho que el resto */
-.guia + .hub-aurix, .find + .hub-aurix { margin:2rem 0; }
+.guia ~ .hub-aurix, .find + .hub-aurix { margin:2rem 0; }
 
 /* Tarjetas: franja de 3 px y etiqueta en el color de su categoría */
 .cat-cards a { border-left:3px solid var(--c); }

@@ -607,14 +607,20 @@ function tarjetasCatalogo(lista) {
 const TAREAS = [
   ['Entender mi cartera', 'azul', ['peso-inversion-cartera','concentracion-cartera','que-movio-tu-cartera','sumar-mismo-etf-dos-brokeres','exposicion-indirecta','solapamiento-fondos','rebalanceo-varias-posiciones','precio-medio-compra','rebalanceo-dos-activos','patrimonio-neto','cierre-mensual-cartera']],
   ['Comparar financiación', 'ambar', ['coste-total-dos-prestamos','bola-de-nieve-o-avalancha','ratio-endeudamiento','recuperar-gastos-refinanciacion']],
-  ['Organizar mi ahorro', 'verde', ['fondo-de-emergencia','meses-de-autonomia','gastos-irregulares-anuales','suscripciones-y-renovaciones','gastos-compartidos-proporcionales','ahorro-mensual-para-una-meta','calendario-vencimientos','control-gastos-mensuales','cierre-mensual-cartera']],
+  ['Organizar mi ahorro', 'verde', ['fondo-de-emergencia','meses-de-autonomia','gastos-irregulares-anuales','suscripciones-y-renovaciones','gastos-compartidos-proporcionales','ahorro-mensual-para-una-meta','calendario-vencimientos','control-gastos-mensuales']],
 ];
+// En móvil se ven 5 por grupo y el resto queda en «Ver N más» (sin JavaScript también); en escritorio, todas abiertas.
+const GUIA_VISIBLES = 5;
+const GUIA_ABRIR = '<script>(function(){var m=matchMedia("(min-width:56.01rem)");function a(){document.querySelectorAll(".guia-mas").forEach(function(d){d.open=m.matches})}a();m.addEventListener&&m.addEventListener("change",a)})()</script>';
 function porTarea() {
   const secciones = TAREAS.map(([nombre, color, slugs]) => {
     const fichas = slugs.map(s => catalogo.find(p => p.slug === s && !p.pais && !(p.descarga && catalogo.some(q => q.slug === s && !q.descarga)))).filter(Boolean);
-    return fichas.length ? '<section class="guia-g" data-color="'+color+'"><h3>'+esc(nombre)+'</h3><ul>'+fichas.map(p=>'<li><a href="'+rutaDe(p)+'">'+esc(p.titulo)+'</a></li>').join('')+'</ul></section>' : '';
+    const lista = grupo => '<ul>'+grupo.map(p=>'<li><a href="'+rutaDe(p)+'">'+esc(p.titulo)+' <span aria-hidden="true">→</span></a></li>').join('')+'</ul>';
+    const resto = fichas.slice(GUIA_VISIBLES);
+    return fichas.length ? '<section class="guia-g" data-color="'+color+'"><h3>'+esc(nombre)+'</h3>'+lista(fichas.slice(0, GUIA_VISIBLES))+
+      (resto.length ? '<details class="guia-mas"><summary>Ver '+resto.length+' más</summary>'+lista(resto)+'</details>' : '')+'</section>' : '';
   }).filter(Boolean);
-  return secciones.length ? '<nav aria-label="Herramientas por tarea" class="tareas guia"><h2>Empieza por tu pregunta</h2><div class="guia-grid">'+secciones.join('')+'</div></nav>' : '';
+  return secciones.length ? '<nav aria-label="Herramientas por tarea" class="tareas guia"><h2>Empieza por tu pregunta</h2><div class="guia-grid">'+secciones.join('')+'</div></nav>'+GUIA_ABRIR : '';
 }
 
 function listado(lista, pais) {
@@ -636,7 +642,7 @@ function listado(lista, pais) {
   });
   const franja = pais ? '' : '<aside class="hub-aurix"><p><strong>Estas calculadoras son gratis y funcionan sin cuenta.</strong> Si quieres ver tus números reales, Aurix junta toda tu cartera en un sitio y te dice de qué depende.</p><a class="cta-btn" href="'+irA('hub')+'">Crear cuenta gratis <span aria-hidden="true">→</span></a></aside>';
   const cuerpo = buscador+(pais?'':porTarea().replace('<nav ','<nav data-sin-busqueda '))+franja.replace('<aside ','<aside data-sin-busqueda ')+'<nav data-sin-busqueda aria-label="Recursos por país"><h2>Explorar por país</h2><div class="filter">'+(pais?enlace(hub,'Todos los países'):'')+navegacion+'</div></nav>'+
-    '<nav aria-label="Tipos de recurso" class="filter">'+Object.entries(tipos).filter(([clave])=>grupos.has(clave)).map(([clave,nombre])=>enlace('#'+clave,nombre)).join('')+'</nav><div class="space">'+secciones.join('\n')+'</div>';
+    '<nav aria-label="Tipos de recurso"><h2>Tipo de recurso</h2><div class="filter">'+Object.entries(tipos).filter(([clave])=>grupos.has(clave)).map(([clave,nombre])=>enlace('#'+clave,nombre)).join('')+'</div></nav><div class="space">'+secciones.join('\n')+'</div>';
   const variantes = [['es',hub], ...Object.keys(paises).filter(c=>catalogo.some(p=>p.pais===c)).map(c=>['es-'+c,'/'+c.toLowerCase()+'/']), ['x-default',hub]];
   const alternas = variantes.map(([idioma,path])=>'<link rel="alternate" hreflang="'+idioma+'" href="'+dominio+path+'">').join('\n');
   pagina({ruta,titulo,resumen,idioma:pais?'es-'+pais:'es',migas:pais?[...inicio,[paises[pais],ruta]]:inicio,cuerpo,schema:'CollectionPage',alternas,estilos:'<link rel="stylesheet" href="'+assets+'catalogo.css">',script:'<script type="module" src="'+assets+'busqueda.mjs"></script>'});
