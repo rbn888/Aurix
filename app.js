@@ -9377,7 +9377,7 @@ const T = {
     // PRIMER ANÁLISIS DE INTELLIGENCE — ventana única tras el onboarding (ver `_aurixFirstIntel`).
     fintelEyebrow:        'AURIX INTELLIGENCE',
     fintelTitle:          'Tu primer análisis está listo.',
-    fintelDesc:           'AURIX ya ha analizado tus inversiones. Descubre qué revelan sobre tu patrimonio.',
+    fintelDesc:           'Aurix ya ha analizado tus inversiones. Descubre qué revelan sobre tu patrimonio.',
     fintelCta:            'Ver mi análisis',
     fintelLater:          'Ahora no, ir a mi Panel',
     fintelClose:          'Cerrar',
@@ -13256,7 +13256,7 @@ const T = {
     onbGoDashboard:       'View my wealth',
     fintelEyebrow:        'AURIX INTELLIGENCE',
     fintelTitle:          'Your first analysis is ready.',
-    fintelDesc:           'AURIX has analyzed your investments. Discover what they reveal about your wealth.',
+    fintelDesc:           'Aurix has analyzed your investments. Discover what they reveal about your wealth.',
     fintelCta:            'View my analysis',
     fintelLater:          'Not now, go to my Dashboard',
     fintelClose:          'Close',
@@ -101812,8 +101812,15 @@ function _aurixRepartoChip(h2) {
 function _aurixRepartoWhy(h2) {
   if (!h2 || _aurixRepartoChip(h2) === String(h2.label || '')) return '';
   if (h2.band === 'single_position') return t('rep_why_one');
+  // Marketing 31-12 · con «Concentración alta» el porqué es el de la Salud (mismo juicio, nombre y cifra):
+  // «pesan como unas N iguales» al lado de «alta» se leía como reparto amplio.
+  if (_aurixTopConcentrated(h2) === true) {
+    try { const r = _intccHealthReading(h2, null); return (r && r.read) || ''; } catch (_) { return ''; }
+  }
   const n = Number(h2.positions), e = Number(h2.effectiveN);
   if (!(n >= 3) || !Number.isFinite(e)) return '';
+  // Regla acordada: con el equivalente redondeado ≥ N la frase no informa («tus 5 pesan como unas 5»).
+  if (Math.round(e) >= n) return '';
   try { return t('rep_why_eff')(n, String(Math.round(e))); } catch (_) { return ''; }   // entero, como Inteligencia (Marketing 30-12)
 }
 function renderAurixSignal() {
