@@ -35726,8 +35726,12 @@ body.aurix-skeleton #totalValue.skeleton::after { display: none; }   /* una sola
   .aurix-intcc.aurix-intv21 .intcc-hero .intcc-hero-body { padding-top: 0; display: flex; flex-direction: column; align-self: stretch; }
   .aurix-intcc.aurix-intv21 .intcc-hero .intcc-hero-body > .intv21-tags { margin-top: auto; padding-top: 16px; }
   .aurix-intcc.aurix-intv21 .intcc-hero .intcc-hero-orb-wrap { align-self: flex-start; margin-top: 18px; }
-  .aurix-intcc.aurix-intv21 .intcc-hero .intcc-hero-score { width: 330px; padding: 14px 24px 16px; gap: 9px; }
+  .aurix-intcc.aurix-intv21 .intcc-hero .intcc-hero-score { padding: 14px 24px 16px; gap: 9px; }
   .aurix-intcc.aurix-intv21 .intcc-hero .intcc-hero-score .intv30-why { margin-top: 0; }
+}
+/* Salud más ancha sólo en escritorio: en tableta le quitaría a Inteligencia el sitio de sus etiquetas. */
+@media (min-width: 1024px) {
+  .aurix-intcc.aurix-intv21 .intcc-hero .intcc-hero-score { width: 330px; }
   .aurix-intcc.aurix-intv21 .intcc-hero .intcc-hero-health-why,
   .aurix-intcc.aurix-intv21 .intcc-hero .intcc-hero-score .intv30-why { max-width: 282px; }
 }
