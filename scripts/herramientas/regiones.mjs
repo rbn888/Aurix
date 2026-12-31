@@ -452,7 +452,7 @@ agregar('CO', ['F12'], 'retencion-dividendos-persona-natural', 'Retención de di
   (dividendos, previo) => {
     const retenido = Math.max(0, dividendos - 1090 * 55673) * 0.15, retenido2026 = Math.max(0, dividendos - 1090 * 52374) * 0.15;
     return [['Retención adicional estimada en 2027', Math.max(0, retenido - previo), 'dinero'], ['Retención de la tabla sobre el acumulado en 2027', retenido, 'dinero'], ['Umbral de 1.090 UVT en 2027', 1090 * 55673, 'dinero'],
-      ['Retención de la tabla con la UVT de 2026 (pagos de 2026)', retenido2026, 'dinero'], ['Umbral de 1.090 UVT en 2026', 1090 * 52374, 'dinero']];
+      ['Retención adicional estimada si el pago es de 2026', Math.max(0, retenido2026 - previo), 'dinero'], ['Retención de la tabla con la UVT de 2026', retenido2026, 'dinero'], ['Umbral de 1.090 UVT en 2026', 1090 * 52374, 'dinero']];
   }, [['¿Es el impuesto anual definitivo?', 'La tabla estima la retención durante el ejercicio. La declaración anual aplica la escala y el descuento que correspondan. Una distribución de utilidades gravadas a nivel societario u originadas en otro régimen exige un tratamiento diferente.']]);
 
 agregar('CL', ['F13'], 'ganancia-acciones-articulo-107-2026-2027', 'Ganancia por acciones del artículo 107 en Chile en 2026 y 2027', 'Fiscalidad',

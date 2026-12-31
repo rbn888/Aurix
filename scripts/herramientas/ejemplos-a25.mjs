@@ -79,20 +79,20 @@ export const EJEMPLOS = {
   'uit-y-remuneracion-minima-2026': {
     edicion: '31 de diciembre de 2026',
     titulo: 'Tres cantidades convertidas con esta calculadora',
-    nota: 'La misma cantidad, en soles, según la unidad y el año. La RMV es la vigente desde octubre de 2026 (PEN 1,230).',
+    nota: 'La misma cantidad, en soles, según la unidad y el año. La RMV es la vigente desde octubre de 2026.',
     casos: [['1 unidad', [1]], ['4 unidades', [4]], ['Media unidad (0,5)', [0.5]]],
     columnas: [['Cantidad'], ['UIT de 2027', r => valorDe(r, 'Si son UIT de 2027'), 'dinero'], ['UIT de 2026', r => valorDe(r, 'Si son UIT de 2026'), 'dinero'],
       ['RMV vigente', r => valorDe(r, 'Si son RMV vigentes (desde octubre de 2026)'), 'dinero']],
     articulo: [
-      ['Qué no decide esta calculadora', 'Convierte una cantidad que ya conoces. No dice si una multa, un límite o un beneficio te corresponde ni en qué unidad está: eso lo fija la norma de tu trámite. La RMV de PEN 1,300 no se aplica hasta que se publique el decreto del segundo tramo.']]
+      ['Qué no decide esta calculadora', 'Convierte una cantidad que ya conoces. No dice si una multa, un límite o un beneficio te corresponde ni en qué unidad está: eso lo fija la norma de tu trámite. La RMV del segundo tramo no se aplica hasta que se publique su decreto.']]
   },
   'credito-vivienda-uvr-o-pesos': {
     edicion: '31 de diciembre de 2026',
     titulo: 'Tres escenarios de la UVR calculados con esta calculadora',
     nota: 'Mismos datos en los tres: 150.000.000 COP a 15 años, 12 % EA en pesos y 6 % EA sobre UVR. Cambia solo la variación anual supuesta de la UVR.',
     casos: [['A · la UVR sube un 4 % al año', [150000000, 15, 12, 6, 4]], ['B · como A, con un 6 % al año', [150000000, 15, 12, 6, 6]], ['C · como A, con un 2 % al año', [150000000, 15, 12, 6, 2]]],
-    columnas: [['Escenario'], ['Cuota fija en pesos', r => valorDe(r, 'Cuota fija en pesos'), 'dinero'], ['Primera cuota en UVR', r => valorDe(r, 'Primera cuota UVR proyectada en pesos'), 'dinero'],
-      ['Última cuota en UVR', r => valorDe(r, 'Última cuota UVR proyectada en pesos'), 'dinero']],
+    columnas: [['Escenario'], ['Cuota fija en pesos', r => valorDe(r, 'Cuota fija en pesos'), 'dinero'], ['Primera cuota UVR en pesos', r => valorDe(r, 'Primera cuota UVR proyectada en pesos'), 'dinero'],
+      ['Última cuota UVR en pesos', r => valorDe(r, 'Última cuota UVR proyectada en pesos'), 'dinero']],
     articulo: [
       ['La variación de la UVR es un supuesto', 'No es la UVR de hoy: el Banco de la República publica su valor de cada día. En la tabla, la cuota en UVR empieza por debajo de la cuota fija en pesos; con un 4 % al año la última cuota la supera (unos 2,26 millones frente a 1,74 millones) y con un 2 % se queda por debajo (unos 1,69 millones).']]
   }

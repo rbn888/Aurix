@@ -24,7 +24,8 @@
 <div class="veredicto neutro" data-veredicto><span class="v-pre">Retención adicional estimada en 2027</span><strong class="v-titulo">COP 1.397.464,50</strong><span class="v-detalle"></span></div>
 <div class="res"><dl><div><dt>Retención de la tabla sobre el acumulado en 2027</dt><dd>COP 1.397.464,50</dd></div>
 <div><dt>Umbral de 1.090 UVT en 2027</dt><dd>COP 60.683.570,00</dd></div>
-<div><dt>Retención de la tabla con la UVT de 2026 (pagos de 2026)</dt><dd>COP 1.936.851,00</dd></div>
+<div><dt>Retención adicional estimada si el pago es de 2026</dt><dd>COP 1.936.851,00</dd></div>
+<div><dt>Retención de la tabla con la UVT de 2026</dt><dd>COP 1.936.851,00</dd></div>
 <div><dt>Umbral de 1.090 UVT en 2026</dt><dd>COP 57.087.660,00</dd></div></dl><p role="status"></p><a data-cta="resultado" class="micro" href="/herramientas/ir/retencion-dividendos-persona-natural/">Ver cómo encaja en mi patrimonio <span aria-hidden="true">→</span></a></div></div>
 <noscript>El resultado corresponde a los datos del ejemplo. Activa JavaScript para modificarlos.</noscript></section>
 <section class="cta-aurix" aria-labelledby="cta-t"><div class="cta-txt"><p class="eyebrow">Aurix</p><h2 id="cta-t">Sigue tu patrimonio sin hojas de cálculo</h2><p>Aurix actualiza los precios y construye tu historial desde el día que añades tus inversiones. Gratis.</p><a data-cta="tarjeta" class="cta-btn" href="/herramientas/ir/retencion-dividendos-persona-natural/">Empezar gratis <span aria-hidden="true">→</span></a></div><figure class="cta-img"><img src="/assets/hero-dashboard-v3-full-es.jpg" srcset="/assets/hero-dashboard-v3-full-es.jpg 1x, /assets/hero-dashboard-v3-full-es-2x.jpg 2x" width="1248" height="406" alt="Panel de Aurix con un patrimonio de ejemplo" loading="lazy" decoding="async"><figcaption>Datos de ejemplo</figcaption></figure></section>
@@ -44,7 +45,7 @@ import {activar} from '/herramientas/assets/interaccion.mjs';
 activar((dividendos, previo) => {
     const retenido = Math.max(0, dividendos - 1090 * 55673) * 0.15, retenido2026 = Math.max(0, dividendos - 1090 * 52374) * 0.15;
     return [['Retención adicional estimada en 2027', Math.max(0, retenido - previo), 'dinero'], ['Retención de la tabla sobre el acumulado en 2027', retenido, 'dinero'], ['Umbral de 1.090 UVT en 2027', 1090 * 55673, 'dinero'],
-      ['Retención de la tabla con la UVT de 2026 (pagos de 2026)', retenido2026, 'dinero'], ['Umbral de 1.090 UVT en 2026', 1090 * 52374, 'dinero']];
+      ['Retención adicional estimada si el pago es de 2026', Math.max(0, retenido2026 - previo), 'dinero'], ['Retención de la tabla con la UVT de 2026', retenido2026, 'dinero'], ['Umbral de 1.090 UVT en 2026', 1090 * 52374, 'dinero']];
   });
 document.querySelectorAll('[data-cta]').forEach(a => a.addEventListener('click', () => window.va?.('event', { name: 'cta_aurix', data: { recurso: location.pathname, lugar: a.dataset.cta } })));
 </script>

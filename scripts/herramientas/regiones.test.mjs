@@ -72,8 +72,9 @@ test('Reglas fiscales y laborales por vigencia, periodo y base', () => {
   // 31-12 · UVT 2027 = 55.673 (Res. DIAN 000045 de 2026); la de 2026 se conserva como referencia de pagos de 2026.
   const umbral = 1090 * 55673, umbral2026 = 1090 * 52374;
   assert.equal(umbral, 60683570); assert.equal(umbral2026, 57087660);
-  assert.deepEqual(calcular('F12',umbral+10000,100),[1400,1500,umbral,(umbral+10000-umbral2026)*0.15,umbral2026]);
-  assert.deepEqual(calcular('F12',umbral2026,0),[0,0,umbral,0,umbral2026]);
+  const t2026 = (umbral+10000-umbral2026)*0.15;
+  assert.deepEqual(calcular('F12',umbral+10000,100),[1400,1500,umbral,t2026-100,t2026,umbral2026]);   // la retención previa se descuenta en los dos años
+  assert.deepEqual(calcular('F12',umbral2026,0),[0,0,umbral,0,0,umbral2026]);
   assert.throws(() => calcular('T9',100,6,9,100,100,6,10));
   assert.throws(() => calcular('T7',100,101));
 });

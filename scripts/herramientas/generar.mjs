@@ -506,7 +506,7 @@ const CONTEXTO = {
   // Fuera hasta el 25-01: solapamiento (piloto A13). Exposición indirecta sigue con su simulador en la misma página.
   'meses-de-autonomia': ['T13', 'Revisar mis gastos anuales', 'Comprueba si has contado los gastos que se pagan una vez al año.', 'antes'],
   'sumar-mismo-etf-dos-brokeres': ['I21', 'Calcular su peso en mi cartera', 'Ya tienes el total. ¿Qué parte de tu cartera representa?', 'antes'],
-  'cierre-mensual-cartera': ['I27', 'Ver qué posiciones lo movieron', 'El cambio sin aportaciones está en euros. Para entenderlo, revisa qué posiciones subieron o bajaron.', 'antes'],
+  'cierre-mensual-cartera': ['I27', 'Ver qué posiciones lo movieron', 'Ya tienes el cambio sin aportaciones. Para entenderlo, revisa qué posiciones subieron o bajaron.', 'antes'],
   'fondo-de-emergencia': ['E20', '¿Y si tus ingresos bajan? Mira cuántos meses aguantas'],
   'gastos-compartidos-proporcionales': ['T-3', 'Reparte tu parte con el 50/30/20'],
   'gastos-irregulares-anuales': ['T14', 'Revisa también tus suscripciones'],
