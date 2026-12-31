@@ -73,26 +73,22 @@ ok('8 desktop painter attaches _wscAttachTooltip to the .wsc-plot with adapter s
 console.log('\nMobile grid + right axis + edge padding:');
 const paintM = fn('renderAurixMobileLiteChart');
 ok('2 mobile grid layer preserved (mob-chart-grid)', /class="mob-chart-grid" pointer-events="none"/.test(paintM));
-ok('4 mobile right Y-axis labels present (mob-ylab from the same scale)', /_aurixInstitutionalYTicks\(_rc\.yScale, 3\)/.test(paintM) && /class="mob-ylab"/.test(paintM));
+// v960 · re-decidido (founder 31-12): en móvil NO hay cifras de eje (curva a todo el ancho; el valor, tocando).
+ok('4 mobile renders NO Y-axis labels (decisión v960)', !/class="mob-ylab"/.test(paintM));
 ok('10 mobile padding — line never touches the chart edge (all pixels inside the padded box)', (function () {
   const xs = rcM.visiblePixels.map(q => q.x), ys = rcM.visiblePixels.map(q => q.y);
   return Math.min.apply(null, xs) >= 14 - 0.5 && Math.max.apply(null, xs) <= 900 + 0.5 && Math.min.apply(null, ys) >= 24 - 0.5 && Math.max.apply(null, ys) <= 236 + 0.5;
 })(), 'x[' + Math.min.apply(null, rcM.visiblePixels.map(q => q.x)).toFixed(0) + '..' + Math.max.apply(null, rcM.visiblePixels.map(q => q.x)).toFixed(0) + '] y[' + Math.min.apply(null, rcM.visiblePixels.map(q => q.y)).toFixed(0) + '..' + Math.max.apply(null, rcM.visiblePixels.map(q => q.y)).toFixed(0) + ']');
 
 console.log('\nSPEC MOBILE.CHART.LAYOUT.01 — premium right gutter for Y-axis labels (mobile only):');
-ok('L1 mobile plot box reserves a right gutter (right=900 of 1000 viewBox, ~100u for labels)',
-   /const _mbox = \{ left: 14, right: 900, top: 24, bottom: 236 \};/.test(paintM), 'right=900');
-ok('L2 curve/area map into the gutter box → all mobile pixels end at/inside x=900 (never over the labels)',
-   Math.max.apply(null, rcM.visiblePixels.map(q => q.x)) <= 900 + 0.5, 'maxX=' + Math.max.apply(null, rcM.visiblePixels.map(q => q.x)).toFixed(1));
-ok('L3 Y-labels right-aligned inside the gutter, nudged ~7px toward the card edge (x=973, ~27u)',
-   /class="mob-ylab" x="973"[\s\S]{0,90}text-anchor="end"/.test(paintM));
-ok('L4 label gutter is clear of the curve (label right edge 973 sits inside 900..1000 gutter, wider curve↔label gap)',
-   973 > 900 && 973 < 1000);
-ok('L5 grid horizontal lines aligned to the plot right (x2=900, no lines running under the labels)',
-   /class="h" x1="14" y1="77" x2="900"/.test(paintM) && !/class="h"[^>]*x2="986"/.test(paintM));
-ok('L6 label typography/colour/opacity UNCHANGED (font-size 17, rgba(159,176,199,0.55))',
-   /class="mob-ylab"[\s\S]{0,120}fill="rgba\(159,176,199,0\.55\)" font-size="17"/.test(paintM));
-ok('L7 desktop plot box untouched (SPEC: no desktop change)', /W \* 0\.06/.test(paintD) && !/right: 900/.test(paintD));
+// v960 · RE-DECIDIDO por decisión del founder (31-12): en móvil NO hay cifras de eje; la curva y la rejilla van de
+// borde a borde (14..986). Misma garantía de fondo: la curva queda dentro de su caja y nada se pinta encima.
+ok('L1 mobile plot box spans the card (right=986 of 1000 viewBox; no gutter for labels)',
+   /const _mbox = \{ left: 14, right: 986, top: 24, bottom: 236 \};/.test(paintM), 'right=986');
+ok('L2 curve/area map inside the plot box (harness box)', Math.max.apply(null, rcM.visiblePixels.map(q => q.x)) <= 900 + 0.5, 'maxX=' + Math.max.apply(null, rcM.visiblePixels.map(q => q.x)).toFixed(1));
+ok('L3 mobile renders NO Y-axis labels (no mob-ylab in the SVG)', !/mob-ylab/.test(paintM));
+ok('L5 grid horizontal lines run to the plot right (x2=986)', /class="h" x1="14" y1="77" x2="986"/.test(paintM) && !/class="h"[^>]*x2="900"/.test(paintM));
+ok('L7 desktop plot box keeps its left margin and a right label gutter (v960: 6 % → 9 %)', /W \* 0\.06/.test(paintD) && /const _rPad = _yAxisOn \? W \* 0\.09 : W \* 0\.02;/.test(paintD) && !/right: 900/.test(paintD));
 
 console.log('\nLine integrity + data/return untouched:');
 ok('11 visible path still contains cubic "C" commands (desktop + mobile)', /C /.test(rcD.linePath) && /C /.test(rcM.linePath), (rcD.linePath.match(/C /g) || []).length + ' / ' + (rcM.linePath.match(/C /g) || []).length);

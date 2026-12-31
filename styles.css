@@ -35908,3 +35908,11 @@ html body .bottom-nav .item:not(.active) .item-label { color: rgba(214,226,248,0
 html body .header-tabs .header-tab:not(.active) { color: rgba(232,240,255,0.88); }
 /* Cabecera transparente también en móvil mientras no se desplaza (pintaba una banda opaca detrás de AURIX). */
 html body .header:not(.header--scrolled) { background: transparent !important; }
+
+/* v960 · CIFRAS DEL EJE EN ESCRITORIO, PROFESIONALES Y CON AIRE (Rubén 31-12). Antes: monoespaciada de 9 px, pegada
+   al borde. Ahora la tipografía de la app con cifras tabulares, 11 px, gris suave; el margen derecho del gráfico
+   pasó del 6 % al 9 %, así que hay separación clara entre la curva y sus cifras. En móvil no se pintan. */
+.hero-right .wsc-ylab {
+  right: 2px; font: 500 11px/1 var(--font-sans, Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif);
+  font-variant-numeric: tabular-nums; letter-spacing: 0; color: rgba(196, 208, 228, 0.78); opacity: 1; text-shadow: none;
+}
