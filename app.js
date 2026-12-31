@@ -5406,6 +5406,7 @@ const T = {
     imp_conflict_target: list => `Dejar ${list}, como decía el archivo`,
     imp_conflict_keep: 'Está bien así',
     imp_conflict_keep_both: 'Las dos están bien',
+    imp_conflict_decision: (pos, a, b) => `${pos}: este conflicto se resolvió a la vez en dos dispositivos de forma distinta, y se deshicieron las dos importaciones (la del ${a} y la del ${b}).`,
     imp_undone:       'Importación deshecha: tu cartera vuelve a estar como antes.',
     imp_err_zero:     rows => rows.length === 1 ? `La fila del archivo tiene cantidad 0 (fila ${rows[0]}): no se importa nada y tu cartera no ha cambiado. Si ya no tienes ese activo, ciérralo a mano desde la posición.` : `Todas las filas del archivo tienen cantidad 0 (filas ${rows.slice(0, 12).join(', ')}${rows.length > 12 ? '…' : ''}): no se importa nada y tu cartera no ha cambiado. Si ya no tienes esos activos, ciérralos a mano desde cada posición.`,
     imp_review_title: 'Revisa antes de añadir',
@@ -9808,6 +9809,7 @@ const T = {
     imp_conflict_target: list => `Set ${list}, as the file said`,
     imp_conflict_keep: 'It is fine as it is',
     imp_conflict_keep_both: 'Both are fine',
+    imp_conflict_decision: (pos, a, b) => `${pos}: this conflict was resolved differently on two devices at the same time, and both imports were undone (the one from ${a} and the one from ${b}).`,
     imp_undone:       'Import undone: your portfolio is back as it was.',
     imp_err_zero:     rows => rows.length === 1 ? `The file's row has quantity 0 (row ${rows[0]}): nothing is imported and your portfolio has not changed. If you no longer hold that asset, close it by hand from the position.` : `Every row in the file has quantity 0 (rows ${rows.slice(0, 12).join(', ')}${rows.length > 12 ? '…' : ''}): nothing is imported and your portfolio has not changed. If you no longer hold those assets, close them by hand from each position.`,
     imp_review_title: 'Review before adding',
@@ -14127,12 +14129,12 @@ function _aurixRecordAssetTombstone(id, at, known) {
   } catch (_) {}
 }
 // Lápida de una OPERACIÓN dentro de su activo (viaja con la posición).
-function _aurixRecordTxTombstone(asset, tx, at) {
+function _aurixRecordTxTombstone(asset, tx, at, extra) {
   try {
     if (!asset || !tx) return;
     const key = _aurixSyncTxKey(tx); if (!key) return;
     const list = (Array.isArray(asset.deletedTx) ? asset.deletedTx : []).filter(d => d && d.key !== key);
-    list.push({ key, deletedAt: Number.isFinite(at) ? at : Date.now() });
+    list.push(Object.assign({ key, deletedAt: Number.isFinite(at) ? at : Date.now() }, extra || {}));
     asset.deletedTx = list.slice(-500);
   } catch (_) {}
 }
@@ -14172,10 +14174,17 @@ function _aurixSyncMergeTx(w, o) {
   // (`acctByAlt`), para pedir al usuario que elija. Una atribución deshecha (`acctByGone`) no vuelve por ninguna vía.
   const gone = new Set([].concat(w.acctByGone || [], o.acctByGone || []).map(String));
   const alt = [].concat(w.acctByAlt || [], o.acctByAlt || []);
-  if (w.acctBy && o.acctBy && w.acctBy !== o.acctBy) alt.push({ id: o.acctBy, acct: o.acct, deps: o.acctByDeps, target: o.acctByTarget, tpx: o.acctByTpx });
-  const set = e => { if (e) { r.acct = e.acct; r.acctBy = e.id; r.acctByDeps = e.deps; r.acctByTarget = e.target; r.acctByTpx = e.tpx; r.acctByOk = e.ok; } else { delete r.acct; delete r.acctBy; delete r.acctByDeps; delete r.acctByTarget; delete r.acctByTpx; delete r.acctByOk; } };
+  const by = x => ({ id: x.acctBy, acct: x.acct, deps: x.acctByDeps, target: x.acctByTarget, tpx: x.acctByTpx, ok: x.acctByOk, sig: x.acctBySig, npos: x.acctByNpos });
+  if (w.acctBy && o.acctBy && w.acctBy !== o.acctBy) alt.push(by(o));
+  const set = e => {
+    ['acct', 'acctBy', 'acctByDeps', 'acctByTarget', 'acctByTpx', 'acctByOk', 'acctBySig', 'acctByNpos'].forEach(f => { delete r[f]; });
+    if (e) { r.acct = e.acct; r.acctBy = e.id; ['deps', 'target', 'tpx', 'ok', 'sig', 'npos'].forEach(f => { if (e[f] != null) r['acctBy' + f[0].toUpperCase() + f.slice(1)] = e[f]; }); }
+  };
+  // El lado más reciente puede no traer la atribución sólo porque otro dispositivo editó el lote sin conocerla (p. ej.
+  // su precio): atribuir es añadir, y sólo deshacerla (`acctByGone`) la quita.
+  if (!r.acctBy && o.acctBy && !gone.has(String(o.acctBy))) set(by(o));
   if (r.acctBy && gone.has(String(r.acctBy))) {
-    const cand = [{ id: o.acctBy, acct: o.acct, deps: o.acctByDeps, target: o.acctByTarget, tpx: o.acctByTpx, ok: o.acctByOk }].concat(alt)
+    const cand = [by(o)].concat(alt)
       .filter(e => e && e.id && !gone.has(String(e.id))).sort((x, y) => (x.id < y.id ? -1 : 1))[0];
     set(cand || null);
   }
@@ -14260,7 +14269,8 @@ function _aurixSyncUnion(local, remote) {
       for (const d of (Array.isArray(side) ? side : [])) {
         if (!d || !d.key) continue;
         const prev = txTomb.get(d.key);
-        if (!prev || _aurixSyncNum(d.deletedAt) > _aurixSyncNum(prev.deletedAt)) txTomb.set(d.key, d);
+        if (!prev || _aurixSyncNum(d.deletedAt) > _aurixSyncNum(prev.deletedAt)) txTomb.set(d.key, (prev && prev.why && !d.why) ? Object.assign({}, d, { why: prev.why }) : d);
+        else if (prev && d.why && !prev.why) txTomb.set(d.key, Object.assign({}, prev, { why: d.why }));
       }
     }
     for (const [k, d] of txTomb) {
@@ -14268,6 +14278,20 @@ function _aurixSyncUnion(local, remote) {
       if (tx && _aurixSyncNum(d.deletedAt) >= Math.max(_aurixSyncNum(tx.editedAt), _aurixSyncNum(tx.ts))) txMap.delete(k);
     }
     const txs = [...txMap.values()].sort((x, y) => _aurixSyncNum(x.ts) - _aurixSyncNum(y.ts));
+    // Un traspaso dado de baja (deshecho) no resucita aunque el lote que guardaba la baja se borre en otro dispositivo
+    // o el traspaso se haya realojado en otro lote: las bajas de cualquier versión de la posición valen para toda ella.
+    {
+      const del = new Set();
+      [].concat((rh && rh.transactions) || [], (lh && lh.transactions) || []).forEach(tx => (tx && Array.isArray(tx.acctOutDel) ? tx.acctOutDel : []).forEach(d => del.add(String(d))));
+      if (del.size && typeof _aurixAcctOutId === 'function') for (let q = 0; q < txs.length; q++) {
+        const tx = txs[q];
+        if (!tx || !Array.isArray(tx.acctOut) || !tx.acctOut.some(o => o && del.has(_aurixAcctOutId(o, tx)))) continue;
+        const keep = tx.acctOut.filter(o => o && !del.has(_aurixAcctOutId(o, tx)));
+        const nt = Object.assign({}, tx, { acctOutDel: [...new Set([].concat(tx.acctOutDel || [], [...del]))].sort() });
+        if (keep.length) nt.acctOut = keep; else delete nt.acctOut;
+        txs[q] = nt;
+      }
+    }
     // Último toque del activo: su edición o su operación más reciente.
     let lastTouch = Math.max(_aurixSyncNum(la && la.updatedAt), _aurixSyncNum(ra && ra.updatedAt));
     for (const tx of txs) lastTouch = Math.max(lastTouch, _aurixSyncNum(tx.editedAt), _aurixSyncNum(tx.ts));
@@ -103903,8 +103927,10 @@ function _impConflictsHtml() {
   const dec = v => { const x = String(+(+v).toPrecision(10)); return lang === 'en' ? x : x.replace('.', ','); };
   return `<div class="imp-conflicts" role="region" aria-label="${escHtml(t('imp_conflict_title'))}"><p class="imp-note is-warn">${escHtml(t('imp_conflict_title'))}</p>` + cs.map((c, k) => {
     const pos = c.assets.map(name).filter(Boolean).join(', ');
-    const text = c.kind === 'base' ? t('imp_conflict_base')(pos, when(c.b)) : t('imp_conflict_simul')(pos, when(c.a), when(c.b));
-    const btns = c.kind === 'base'
+    const text = c.kind === 'base' ? t('imp_conflict_base')(pos, when(c.b)) : c.kind === 'decision' ? t('imp_conflict_decision')(pos, when(c.a), when(c.b)) : t('imp_conflict_simul')(pos, when(c.a), when(c.b));
+    const btns = c.kind === 'decision'
+      ? ((c.targets || []).length ? [['target', t('imp_conflict_target')(c.targets.map(x => '«' + x.acct + '» ' + dec(x.target)).join(', '))]] : []).concat([['keep', t('imp_conflict_keep')]])
+      : c.kind === 'base'
       ? [['undo:' + c.b, t('imp_conflict_undo')(when(c.b))]].concat((c.targets || []).length ? [['target', t('imp_conflict_target')(c.targets.map(x => '«' + x.acct + '» ' + dec(x.target)).join(', '))]] : []).concat([['keep', t('imp_conflict_keep')]])
       : [['undo:' + c.a, t('imp_conflict_undo')(when(c.a))], ['undo:' + c.b, t('imp_conflict_undo')(when(c.b))], ['keep', t('imp_conflict_keep_both')]];
     return `<div class="imp-conflict"><p>${escHtml(text)}</p>${btns.map(([v, l]) => `<button type="button" class="imp-link" data-imp-conflict="${k}" data-imp-choice="${escHtml(v)}">${escHtml(l)}</button>`).join('')}</div>`;
@@ -104118,6 +104144,17 @@ function _aurixAcctLedger(asset) {
     if (v > 0) { add(o.from, -v); add(o.to, v); }
   });
   lots.forEach((L, i) => { if (!used.has(i)) add(L.k, L.v); });
+  // Una venta del origen hecha a la vez en otro dispositivo (que el traspaso no conocía) no puede dejar la cuenta en
+  // negativo: lo que ya no cabe del traspaso, del más reciente hacia atrás, no cuenta. Sin tocar lo registrado.
+  for (let g = 0; g < 50; g++) {
+    const neg = [...m.entries()].find(([k, v]) => v < -1e-9 && order.some(o => o.from === k && o.eff > 0));
+    if (!neg) break;
+    let need = -neg[1];
+    for (let q = order.length - 1; q >= 0 && need > 1e-12; q--) {
+      const o = order[q]; if (o.from !== neg[0] || !(o.eff > 0)) continue;
+      const r = Math.min(need, o.eff); o.eff = +(o.eff - r).toFixed(8); need -= r; add(o.from, r); add(o.to, -r);
+    }
+  }
   return { balances: m, order };
 }
 function _aurixAcctBalances(asset) { return _aurixAcctLedger(asset).balances; }
@@ -104130,6 +104167,7 @@ function _aurixAcctOutRehome(asset, removed) {
     const buys = (Array.isArray(asset.transactions) ? asset.transactions : []).filter(x => x && x.type === 'buy');
     const to = buys[buys.length - 1]; if (!to) return;
     to.acctOut = (Array.isArray(to.acctOut) ? to.acctOut : []).concat(removed.acctOut.filter(Boolean).map(o => Object.assign({}, o, { from: o.from != null ? _aurixAcctKey(o.from) : _aurixAcctKey(removed.acct) })));
+    if (Array.isArray(removed.acctOutDel) && removed.acctOutDel.length) to.acctOutDel = [...new Set([].concat(to.acctOutDel || [], removed.acctOutDel))];   // y sus bajas
     to.editedAt = _aurixImpStamp(to);
   } catch (_) {}
 }
@@ -104363,7 +104401,7 @@ function aurixImportRevert(impId, opts) {
           .forEach(f => { try { _aurixRevokeFlow(f.id); } catch (_) {} });
         if (tx.type === 'sell' && Number.isFinite(Number(tx.realized))) a.realizedPnL = +((Number(a.realizedPnL) || 0) - Number(tx.realized)).toFixed(8);
         if (tx.type === 'sell' && isClosedAsset(a) && Number(a.closedAt) === Number(tx.ts)) { a.lifecycleStatus = 'active'; a.closedAt = null; }
-        try { _aurixRecordTxTombstone(a, tx, _aurixImpTombAt(tx)); } catch (_) {}
+        try { _aurixRecordTxTombstone(a, tx, _aurixImpTombAt(tx), opts && opts.why ? { why: opts.why } : null); } catch (_) {}
       });
       a.transactions = a.transactions.filter(tx => !(tx && tx.imp && tx.imp.id === impId));
       changed = true;
@@ -104393,7 +104431,7 @@ function aurixImportRevert(impId, opts) {
 var _aurixImpAltPairs = [];
 function _aurixImpIndex() {
   const idx = new Map(); _aurixImpAltPairs = [];
-  const get = id => { if (!idx.has(id)) idx.set(id, { id, ts: _aurixImpIdTs(id), pos: new Map(), deps: null, ok: new Set(), file: '', targets: new Map() }); return idx.get(id); };
+  const get = id => { if (!idx.has(id)) idx.set(id, { id, ts: _aurixImpIdTs(id), pos: new Map(), deps: null, ok: new Set(), file: '', targets: new Map(), dependent: false, resolves: [] }); return idx.get(id); };
   (Array.isArray(assets) ? assets : []).forEach(a => (a && Array.isArray(a.transactions) ? a.transactions : []).forEach(tx => {
     if (!tx) return;
     const note = (id, accts, c) => {
@@ -104404,25 +104442,48 @@ function _aurixImpIndex() {
       (Array.isArray(c.ok) ? c.ok : []).forEach(x => r.ok.add(String(x)));
       if (c.file) r.file = String(c.file);
       if (c.target != null && c.tacct) r.targets.set(a.id + '|' + c.tacct, { assetId: a.id, acct: _aurixAcctKey(c.tacct), target: Number(c.target), tpx: Number(c.tpx) || null });
+      if (dep) r.dependent = true;                          // una diferencia de saldo, una atribución o un traspaso: depende de la base
+      if (Array.isArray(c.resolves) && c.resolves.length === 2) r.resolves.push(c.resolves.map(String).sort().join('|'));
     };
-    if (tx.imp && tx.imp.id) note(tx.imp.id, [_aurixAcctKey(tx.acct)], tx.imp);
+    let dep;
+    if (tx.imp && tx.imp.id) { dep = ['saldo', 'adopt', 'traspaso'].indexOf(tx.imp.mode) >= 0; note(tx.imp.id, [_aurixAcctKey(tx.acct)], tx.imp); }
+    dep = true;
     if (tx.acctBy) note(tx.acctBy, [_aurixAcctKey(tx.acct)], { deps: tx.acctByDeps, ok: tx.acctByOk, target: tx.acctByTarget, tacct: tx.acct, tpx: tx.acctByTpx });
     (Array.isArray(tx.acctByAlt) ? tx.acctByAlt : []).forEach(e => { if (e && e.id) { note(e.id, [_aurixAcctKey(e.acct)], e); if (tx.acctBy) _aurixImpAltPairs.push([tx.acctBy, e.id, a.id]); } });
     (Array.isArray(tx.acctOut) ? tx.acctOut : []).forEach(o => { if (o && o.imp) note(o.imp, [o.from != null ? _aurixAcctKey(o.from) : _aurixAcctKey(tx.acct), _aurixAcctKey(o.to)], o); });
   }));
   return idx;
 }
+// Lo que cada dispositivo decidió al resolver deshaciendo (viaja en las lápidas de los lotes deshechos) y lo ya revisado.
+function _aurixImpDecisions() {
+  const by = new Map(), ack = new Set();
+  (Array.isArray(assets) ? assets : []).forEach(a => (a && Array.isArray(a.deletedTx) ? a.deletedTx : []).forEach(d => {
+    if (!d || !d.key) return;
+    if (String(d.key).indexOf('ack:') === 0) { ack.add(String(d.key).slice(4)); return; }
+    if (d.why && d.why.conf) { const k = String(d.why.conf); if (!by.has(k)) by.set(k, { keep: new Set(), targets: new Map(), assetId: a.id }); const r = by.get(k); r.keep.add(String(d.why.keep));
+      (Array.isArray(d.why.targets) ? d.why.targets : []).forEach(tg => r.targets.set(tg.assetId + '|' + tg.acct, tg)); }
+  }));
+  return { by, ack };
+}
 function _aurixImpConflicts() {
   const idx = _aurixImpIndex(), out = [];
   const list = [...idx.values()].sort((a, b) => (a.ts - b.ts) || (a.id < b.id ? -1 : 1));
+  const resolved = new Set([].concat(...list.map(r => r.resolves)));
+  const isDone = (a, b) => resolved.has([a, b].map(String).sort().join('|'));
   list.forEach(J => {
-    if (!J.deps) return;
-    [...J.deps].sort().forEach(d => { if (!idx.has(d) && !J.ok.has(d)) out.push({ kind: 'base', a: d, b: J.id, file: J.file, assets: [...J.pos.keys()], targets: [...J.targets.values()] }); });
+    if (!J.deps || !J.dependent) return;                    // «sumar» no depende del saldo de antes
+    [...J.deps].sort().forEach(d => { if (!idx.has(d) && !J.ok.has(d) && !isDone(d, J.id)) out.push({ kind: 'base', a: d, b: J.id, file: J.file, assets: [...J.pos.keys()], targets: [...J.targets.values()] }); });
+  });
+  // El mismo conflicto resuelto de forma distinta en dos dispositivos (cada uno deshizo la otra): se pide elegir otra vez.
+  const dec = _aurixImpDecisions();
+  dec.by.forEach((r, k) => {
+    const [a, b] = k.split('|');
+    if (r.keep.has(a) && r.keep.has(b) && !idx.has(a) && !idx.has(b) && !dec.ack.has(k)) out.push({ kind: 'decision', a, b, assets: [r.assetId], targets: [...r.targets.values()] });
   });
   const seen = new Set();
   for (let x = 0; x < list.length; x++) for (let y = x + 1; y < list.length; y++) {
     const A = list[x], B = list[y];
-    if (!A.deps || !B.deps || A.deps.has(B.id) || B.deps.has(A.id) || A.ok.has(B.id) || B.ok.has(A.id)) continue;
+    if (!A.deps || !B.deps || A.deps.has(B.id) || B.deps.has(A.id) || A.ok.has(B.id) || B.ok.has(A.id) || isDone(A.id, B.id)) continue;
     const shared = [...A.pos.keys()].filter(id => B.pos.has(id) && [...A.pos.get(id)].some(k => B.pos.get(id).has(k)));
     if (shared.length) { seen.add(A.id + '|' + B.id); out.push({ kind: 'simul', a: A.id, b: B.id, fileA: A.file, fileB: B.file, assets: shared }); }
   }
@@ -104451,15 +104512,18 @@ function _aurixImpMarkOk(id, other) {
 // «Dejar la cuenta en lo que decía el archivo»: una importación nueva (deshacible como cualquiera) que pone el saldo de
 // cada cuenta de esa importación en lo que su archivo declaraba, por diferencia, como una actualización de saldo.
 function _aurixImpSetTargets(c) {
-  const rid = 'imp:' + Date.now() + ':' + Math.random().toString(36).slice(2, 8);
-  let tsx = Date.now(), done = 0;
+  // Identidad e instante DETERMINADOS por el conflicto: si dos dispositivos la eligen a la vez sin conexión, escriben el
+  // mismo lote y el mismo flujo, y al juntarse son uno (no se compra dos veces).
+  const pair = [c.a, c.b].map(String).sort().join('|'); let h = 0; for (let i = 0; i < pair.length; i++) h = (Math.imul(h, 31) + pair.charCodeAt(i)) | 0;
+  const t0 = Math.max(_aurixImpIdTs(c.a), _aurixImpIdTs(c.b), 0) + 997, rid = 'imp:' + t0 + ':t' + (h >>> 0).toString(36);
+  let tsx = t0, done = 0;
   (c.targets || []).forEach(tg => {
     const pos = (Array.isArray(assets) ? assets : []).find(a => a && a.id === tg.assetId);
     if (!pos || !(tg.target >= 0)) return;
     if (!pos.transactions) pos.transactions = [];
     const d = +(tg.target - (_aurixAcctBalances(pos).get(tg.acct) || 0)).toFixed(8);
     if (!d) return;
-    const imp = { id: rid, file: '', mode: 'saldo', target: tg.target, tacct: tg.acct, tpx: tg.tpx, resolves: [c.a, c.b] };
+    const imp = { id: rid, file: '', mode: 'saldo', target: tg.target, tacct: tg.acct, tpx: tg.tpx, resolves: [c.a, c.b].map(String).sort() };
     const live = Number(pos.price) || 0, ts = tsx++;
     if (d > 0) {
       const px = tg.tpx > 0 ? tg.tpx : live;
@@ -104489,9 +104553,17 @@ function _aurixImpSetTargets(c) {
 // Aplica la elección del usuario. choice: 'keep' · 'undo:<id>' · 'target'.
 function aurixImpResolveConflict(c, choice) {
   if (!c || !choice) return false;
-  if (choice === 'keep') _aurixImpMarkOk(c.b, c.a);
-  else if (choice === 'target' && c.kind === 'base') { _aurixImpSetTargets(c); _aurixImpMarkOk(c.b, c.a); }
-  else if (/^undo:/.test(choice)) { const id = choice.slice(5); if (id !== c.a && id !== c.b) return false; return aurixImportRevert(id, { force: true }); }
+  const pair = [c.a, c.b].map(String).sort().join('|');
+  const ack = () => (Array.isArray(assets) ? assets : []).forEach(a => { if (a && c.assets.indexOf(a.id) >= 0) {
+    a.deletedTx = (Array.isArray(a.deletedTx) ? a.deletedTx : []).filter(d => d && d.key !== 'ack:' + pair).concat([{ key: 'ack:' + pair, deletedAt: Date.now() }]); } });
+  if (choice === 'keep') { if (c.kind === 'decision') ack(); else _aurixImpMarkOk(c.b, c.a); }
+  else if (choice === 'target' && (c.kind === 'base' || c.kind === 'decision')) { if (!_aurixImpSetTargets(c)) { if (c.kind === 'decision') ack(); else _aurixImpMarkOk(c.b, c.a); } else if (c.kind === 'decision') ack(); }
+  else if (/^undo:/.test(choice) && c.kind !== 'decision') {
+    const id = choice.slice(5); if (id !== c.a && id !== c.b) return false;
+    // Lo que se decidió viaja en las lápidas: si otro dispositivo decide lo contrario a la vez, se vuelve a pedir.
+    const idx = _aurixImpIndex(), tg = [].concat(...[c.a, c.b].map(x => idx.get(x) ? [...idx.get(x).targets.values()] : []));
+    return aurixImportRevert(id, { force: true, why: { conf: pair, keep: id === c.a ? String(c.b) : String(c.a), targets: tg } });
+  }
   else return false;
   try { _aurixJournalAppend('import_conflict', null, { kind: c.kind, a: c.a, b: c.b, choice }, null); } catch (_) {}
   save(); render(true);
@@ -104582,7 +104654,7 @@ function _impCommit() {
           // Lo que este dispositivo VE al hacerlo: los lotes de la cuenta de origen y los traspasos de la posición.
           const basis = pos.transactions.filter(x => x && (x.type === 'buy' || x.type === 'sell') && _aurixAcctKey(x.acct) === it.acctFrom).map(x => String(_aurixSyncTxKey(x)));
           const after = []; pos.transactions.forEach(x => (x && Array.isArray(x.acctOut) ? x.acctOut : []).forEach(o => { if (o) after.push(_aurixAcctOutId(o, x)); }));
-          lot.acctOut = (Array.isArray(lot.acctOut) ? lot.acctOut : []).concat([{ id: impId + ':' + ts, from: it.acctFrom, to: acct, qty: m, ts, imp: impId, basis, after, target: qty, tacct: acct }]);
+          lot.acctOut = (Array.isArray(lot.acctOut) ? lot.acctOut : []).concat([{ id: impId + ':' + ts, from: it.acctFrom, to: acct, qty: m, ts, imp: impId, basis, after }]);
           lot.editedAt = _aurixImpStamp(lot); did = true;
         }
         if (did) { lastId = pos.id; lastType = e.type; added++; }

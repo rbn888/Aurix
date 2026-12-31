@@ -278,6 +278,176 @@ const E = T => JSON.parse(eco(T));
     const r = reconnectBoth(w0);
     ok('C', 'dos importaciones a la vez en CUENTAS DISTINTAS: no es un conflicto; A 13,5 y B 7,75', det(r) && !conflicts(r[0].w.X).length && JSON.stringify(bal(r[0].w.X)) === '[["A",13.5],["B",7.75]]', JSON.stringify({ b: bal(r[0].w.X), c: conflicts(r[0].w.X) })); }
 
+  console.log('7 · Auditoría independiente (31-12): casos que no estaban cubiertos');
+  {
+  const P = T => { const e = E(T); return e.pos[0] || null; };
+  const show = T => JSON.stringify({ b: bal(T), p: P(T) && { qty: P(T).qty, cost: P(T).cost, rpl: P(T).rpl, lots: P(T).lots.length }, f: E(T).flows.length, c: conflicts(T).map(c => c.kind) });
+  const neg = T => bal(T).some(e => e[1] < -1e-9);
+  const sumBal = T => +bal(T).reduce((s, e) => s + e[1], 0).toFixed(8);
+  const off = (...Ts) => Ts.forEach(T => online(T, false));
+  const base = async () => { const w = world(+H24, -H24); await imp(w.X, '12.50', 'A'); pull(w.Y); return w; };
+  const undoImport = async () => { const w = await base(); online(w.X, false); online(w.Y, false);
+    w.X.run('aurixImportRevert(_aurixLastImpId())'); await imp(w.Y, '13.50', 'A'); return w; };
+  const syncAll = (...Ts) => { for (let k = 0; k < 2; k++) Ts.forEach(T => { online(T, true); sync(T); }); };
+  console.log('S1 · Bajar saldo de A en Y mientras X traspasa A→B (sin conexión)');
+  { const w0 = await base(); off(w0.X, w0.Y);
+    await imp(w0.X, '12.50', 'B', 'traspaso');      // X: A→B 12,5
+    await imp(w0.Y, '10', 'A');                       // Y: A 12,5 → 10 (venta a coste 2,5)
+    const r = reconnectBoth(w0), w = r[0].w;
+    console.log('    ', show(w.X));
+    ok('S1', 'determinista en los dos órdenes', det(r));
+    ok('S1', 'ninguna cuenta en negativo', !neg(w.X), JSON.stringify(bal(w.X)));
+    ok('S1', 'la suma de saldos por cuenta = cantidad de la posición', Math.abs(sumBal(w.X) - P(w.X).qty) < 1e-9, sumBal(w.X) + ' vs ' + P(w.X).qty);
+    ok('S1', 'se detecta como conflicto', conflicts(w.X).length >= 1, JSON.stringify(conflicts(w.X)));
+    const kb = conflicts(w.X).findIndex(c => c.kind === 'simul'); if (kb >= 0) { resolve(w.X, kb, 'keep'); pull(w.Y); pull(w.X); }
+    ok('S1', '«Las dos están bien» deja un estado sin saldos negativos', !neg(w.X), JSON.stringify(bal(w.X))); }
+
+  console.log('S2 · Deshacer el traspaso del medio de una cadena y resolver «Dejar como decía el archivo»');
+  { const w = world(+H24, -H24);
+    await imp(w.X, '12.50', 'A'); await imp(w.X, '12.50', 'B', 'traspaso'); pull(w.Y);
+    off(w.X, w.Y);
+    w.X.run('aurixImportRevert(_aurixLastImpId())');          // X deshace A→B
+    await imp(w.Y, '12.50', 'C', 'traspaso');                  // Y hace B→C a la vez
+    const r = reconnectBoth(w), W = r[0].w;
+    console.log('     tras unir:', show(W.X));
+    const c = conflicts(W.X);
+    ok('S2', 'determinista y conflicto «base» detectado', det(r) && c.some(x => x.kind === 'base'), JSON.stringify(c));
+    const k = c.findIndex(x => x.kind === 'base');
+    const tg = k >= 0 && c[k].targets.length;
+    if (tg) { resolve(W.X, k, 'target'); pull(W.Y); pull(W.X); }
+    console.log('     tras «target»:', show(W.X));
+    const p = P(W.X);
+    ok('S2', 'resolver «Dejar C 12,5» NO compra: la cantidad total sigue en 12,5, coste 1.250 y un solo flujo vivo', !tg || (p.qty === 12.5 && Math.abs(p.cost - 1250) < 1e-6 && E(W.X).flows.length === 1), show(W.X)); }
+
+  console.log('S3 · El mismo conflicto resuelto distinto en dos dispositivos sin conexión');
+  { const w0 = await base(); off(w0.X, w0.Y); await imp(w0.X, '13.50', 'A'); await imp(w0.Y, '13.50', 'A');
+    const r = reconnectBoth(w0), W = r[0].w, c = conflicts(W.X);
+    off(W.X, W.Y);
+    resolve(W.X, 0, 'undo:' + c[0].a);   // X se queda con b
+    resolve(W.Y, 0, 'undo:' + c[0].b);   // Y se queda con a
+    syncAll(W.X, W.Y);
+    console.log('    ', show(W.X));
+    ok('S3', 'no se pierden LAS DOS importaciones en silencio (o queda 13,5, o se vuelve a pedir elegir)', JSON.stringify(bal(W.X)) === '[["A",13.5]]' || conflicts(W.X).length > 0, show(W.X));
+    ok('S3', 'igual en los dos', eco(W.X) === eco(W.Y)); }
+
+  { const w0 = await base(); off(w0.X, w0.Y); await imp(w0.X, '13.50', 'A'); await imp(w0.Y, '13.50', 'A');
+    const r = reconnectBoth(w0), W = r[0].w, c = conflicts(W.X);
+    off(W.X, W.Y); resolve(W.X, 0, 'undo:' + c[0].a); resolve(W.Y, 0, 'undo:' + c[0].b); syncAll(W.X, W.Y);
+    const c2 = conflicts(W.X), k = c2.findIndex(x => x.kind === 'decision');
+    const okDet = k >= 0 && c2[k].targets.length >= 1 && JSON.stringify(bal(W.X)) === '[["A",12.5]]';
+    if (k >= 0) { resolve(W.Y, k, 'target'); syncAll(W.X, W.Y); }
+    ok('S3', 'resuelto distinto en los dos: se pide elegir otra vez («decisión») y «dejar como decía el archivo» deja A 13,5, coste 1.350, sin conflicto, igual en los dos',
+      okDet && JSON.stringify(bal(W.X)) === '[["A",13.5]]' && Math.abs(P(W.X).cost - 1350) < 1e-6 && !conflicts(W.X).length && !conflicts(W.Y).length && eco(W.X) === eco(W.Y), JSON.stringify({ c2, after: show(W.X) })); }
+
+  console.log('S4 · «Dejar como decía el archivo» pulsado en los dos dispositivos a la vez');
+  { const r0 = reconnectBoth(await undoImport()), W = r0[0].w; off(W.X, W.Y);
+    resolve(W.X, 0, 'target'); resolve(W.Y, 0, 'target'); syncAll(W.X, W.Y);
+    console.log('    ', show(W.X));
+    ok('S4', 'A no supera lo que decía el archivo (13,5) sin pedir elegir', JSON.stringify(bal(W.X)) === '[["A",13.5]]' || conflicts(W.X).length > 0, show(W.X));
+    ok('S4', 'A queda en 13,5 (ni compra doble)', JSON.stringify(bal(W.X)) === '[["A",13.5]]', show(W.X)); }
+
+  console.log('S5 · Deshacer la resolución «target»');
+  { const r0 = reconnectBoth(await undoImport()), W = r0[0].w;
+    resolve(W.X, 0, 'target'); pull(W.Y); pull(W.X);
+    const last = W.X.run('_aurixLastImpId()'); const undone = W.X.run('aurixImportRevert(_aurixLastImpId())'); pull(W.Y); pull(W.X);
+    console.log('     deshecha', undone, show(W.X));
+    ok('S5', 'si se deshace la resolución, o vuelve el conflicto o la cuenta no queda en el saldo que no cuadra (1) sin aviso', !(JSON.stringify(bal(W.X)) === '[["A",1]]' && conflicts(W.X).length === 0), show(W.X)); }
+
+  console.log('S6 · Tres dispositivos actualizan el saldo de la misma cuenta a la vez');
+  { const srv = { assets: [], holdings: [], tombs: [], ledger: [] }; const X = tab({ off: +H24, srv }), Y = tab({ off: -H24, srv }), Z = tab({ off: 0, srv });
+    await imp(X, '12.50', 'A'); pull(Y); pull(Z); off(X, Y, Z);
+    await imp(X, '13.50', 'A'); await imp(Y, '13.50', 'A'); await imp(Z, '13.50', 'A');
+    syncAll(Z, X, Y);
+    const c = conflicts(X); console.log('    ', show(X));
+    ok('S6', 'tres pares «simul» detectados y los tres dispositivos iguales', c.length === 3 && c.every(x => x.kind === 'simul') && eco(X) === eco(Y) && eco(Y) === eco(Z), JSON.stringify(c.map(x => x.kind)));
+    // resolver dos: deshacer dos de las tres → 13,5 y sin conflicto
+    const ids = [...new Set(c.flatMap(x => [x.a, x.b]))].sort();
+    X.run(`aurixImpResolveConflict(_aurixImpConflicts().find(c => c.a === ${JSON.stringify(ids[0])} || c.b === ${JSON.stringify(ids[0])}), 'undo:' + ${JSON.stringify(ids[0])})`);
+    X.run(`aurixImpResolveConflict(_aurixImpConflicts().find(c => c.a === ${JSON.stringify(ids[1])} || c.b === ${JSON.stringify(ids[1])}), 'undo:' + ${JSON.stringify(ids[1])})`);
+    syncAll(X, Y, Z);
+    console.log('     tras deshacer dos:', show(Z));
+    ok('S6', 'deshaciendo dos: A 13,5, coste 1.350, 2 flujos, sin conflicto, en los tres', JSON.stringify(bal(Z)) === '[["A",13.5]]' && Math.abs(P(Z).cost - 1350) < 1e-6 && E(Z).flows.length === 2 && !conflicts(Z).length && eco(X) === eco(Z) && eco(Y) === eco(Z), show(Z)); }
+
+  console.log('S7 · Precio editado a mano en un dispositivo mientras otro atribuye ese lote a una cuenta');
+  { const w = world(-H24, +H24); await imp(w.X, '12.50', null); pull(w.Y); off(w.X, w.Y);
+    await imp(w.X, '12.50', 'A', 'adopt');                                       // X (−24 h) atribuye a A
+    w.Y.run(`{ const x = assets[0].transactions[0]; x.price = 90; x.pvPrice = 90; x.editedAt = _aurixImpStamp(x); syncCostBasisFromTransactions(assets[0]); save(); }`);   // Y (+24 h) corrige el precio
+    const r = reconnectBoth(w), W = r[0].w; console.log('    ', show(W.X));
+    ok('S7', 'determinista', det(r));
+    ok('S7', 'la atribución a A no se pierde (A 12,5)', JSON.stringify(bal(W.X)) === '[["A",12.5]]', show(W.X));
+    ok('S7', 'y el precio corregido tampoco (coste 1.125)', Math.abs(P(W.X).cost - 1125) < 1e-6, show(W.X)); }
+  { const w = world(-H24, +H24); await imp(w.X, '12.50', 'A'); pull(w.Y); off(w.X, w.Y);
+    await imp(w.X, '12.50', 'B', 'traspaso');
+    w.Y.run(`{ const x = assets[0].transactions[0]; x.price = 90; x.pvPrice = 90; x.editedAt = _aurixImpStamp(x); syncCostBasisFromTransactions(assets[0]); save(); }`);
+    const r = reconnectBoth(w), W = r[0].w; console.log('    ', show(W.X));
+    ok('S7', 'precio editado (+24 h) mientras otro traspasa (−24 h): B 12,5 y coste 1.125', det(r) && JSON.stringify(bal(W.X)) === '[["B",12.5]]' && Math.abs(P(W.X).cost - 1125) < 1e-6, show(W.X)); }
+
+  console.log('S8 · Borrar el lote que lleva un traspaso en un dispositivo mientras otro deshace ese traspaso');
+  { const w = world(+H24, -H24); await imp(w.X, '12.50', 'A'); await sleep(4); await imp(w.X, '5', 'A', 'sumar'); await imp(w.X, '17.50', 'B', 'traspaso'); pull(w.Y);
+    console.log('     antes:', show(w.X));
+    off(w.X, w.Y);
+    w.Y.run('aurixImportRevert(_aurixLastImpId())');     // Y deshace el traspaso
+    // X borra a mano el último lote de compra (el que lleva el traspaso): ruta real (lápida + rehome)
+    w.X.run(`{ const a = assets[0]; const i = a.transactions.map((x, k) => [x, k]).filter(e => e[0].acctOut).map(e => e[1])[0]; _aurixRecordTxTombstone(a, a.transactions[i]); const rm = a.transactions.splice(i, 1)[0]; _aurixAcctOutRehome(a, rm); syncQtyFromTransactions(a); syncCostBasisFromTransactions(a); save(); }`);
+    const r = reconnectBoth(w), W = r[0].w; console.log('     tras unir:', show(W.X));
+    ok('S8', 'determinista', det(r));
+    ok('S8', 'el traspaso deshecho no resucita: no hay nada en B', !bal(W.X).some(e => e[0] === 'B'), show(W.X)); }
+
+  console.log('S10 · Falsos positivos de conflictos');
+  { const w = world(+H24, -H24); await imp(w.X, '12.50', null); pull(w.Y); await imp(w.Y, '3', null); pull(w.X); await imp(w.X, '12.50', 'A', 'adopt'); pull(w.Y); await imp(w.Y, '20', 'A'); pull(w.X);
+    await imp(w.X, '4', 'B', 'sumar'); pull(w.Y); await imp(w.Y, '10', 'B', 'traspaso'); pull(w.X);
+    console.log('    ', show(w.X));
+    ok('S10', 'mezcla en orden (sin cuenta, adopt, saldo, sumar, traspaso), alternando dispositivos: ningún conflicto', conflicts(w.X).length === 0 && conflicts(w.Y).length === 0 && eco(w.X) === eco(w.Y), JSON.stringify(conflicts(w.X))); }
+  { const w = world(+H24, -H24); await imp(w.X, '12.50', 'A'); pull(w.Y); off(w.X, w.Y);
+    w.X.run('aurixImportRevert(_aurixLastImpId())'); await imp(w.Y, '5', 'A', 'sumar');
+    const r = reconnectBoth(w), W = r[0].w; console.log('    ', show(W.X));
+    ok('S10', '«sumar» (no es diferencia) a la vez que se deshace la anterior: no se le dice al usuario que «su diferencia ya no cuadra»', !conflicts(W.X).some(c => c.kind === 'base'), JSON.stringify(conflicts(W.X))); }
+  { const w = world(+H24, -H24); await imp(w.X, '12.50', null); pull(w.Y); off(w.X, w.Y);
+    w.X.run('aurixImportRevert(_aurixLastImpId())'); await imp(w.Y, '5', null);
+    const r = reconnectBoth(w), W = r[0].w; console.log('    ', show(W.X));
+    ok('S10', 'sin cuenta: importar 5 mientras otro deshace la de 12,5 no da conflicto de cuenta', !conflicts(W.X).length, JSON.stringify(conflicts(W.X))); }
+
+  console.log('S11 · Idempotencia de sync() repetido');
+  { const r = reconnectBoth(await undoImport()), W = r[0].w; const e0 = eco(W.X), s0 = JSON.stringify(W.srv);
+    for (let k = 0; k < 5; k++) { sync(W.X); sync(W.Y); }
+    ok('S11', 'cinco sync() más no cambian ni la economía ni el servidor', eco(W.X) === e0 && JSON.stringify(W.srv) === s0 && eco(W.Y) === e0); }
+  { const w = world(+H24, -H24); await imp(w.X, '12.50', null); pull(w.Y); off(w.X, w.Y);
+    await imp(w.X, '12.50', 'A', 'adopt'); await imp(w.Y, '12.50', 'B', 'adopt');
+    const r = reconnectBoth(w), W = r[0].w; const e0 = eco(W.X), s0 = JSON.stringify(W.srv);
+    for (let k = 0; k < 5; k++) { sync(W.Y); sync(W.X); }
+    ok('S11', '…con atribución alternativa (acctByAlt): estable', eco(W.X) === e0 && JSON.stringify(W.srv) === s0); }
+
+  console.log('S12 · Traspaso parcial y otro del mismo origen; dos parciales a la vez');
+  { const w = world(+H24, -H24); await imp(w.X, '12.50', 'A'); await imp(w.X, '5', 'B', 'traspaso'); pull(w.Y);
+    await imp(w.Y, '7.50', 'C', 'traspaso'); pull(w.X);
+    console.log('    ', show(w.X));
+    ok('S12', 'A→B 5 y luego A→C 7,5 en el otro (reloj −24 h): B 5, C 7,5, A 0', JSON.stringify(bal(w.X)) === '[["B",5],["C",7.5]]' && eco(w.X) === eco(w.Y), show(w.X)); }
+  { const w0 = await base(); off(w0.X, w0.Y); await imp(w0.X, '5', 'B', 'traspaso'); await imp(w0.Y, '5', 'C', 'traspaso');
+    const r = reconnectBoth(w0), W = r[0].w; console.log('    ', show(W.X));
+    ok('S12', 'A→B 5 y A→C 5 a la vez (caben los dos): A 2,5, B 5, C 5, sin pérdida', det(r) && JSON.stringify(bal(W.X)) === '[["A",2.5],["B",5],["C",5]]', show(W.X)); }
+
+  console.log('S13 · Copia vieja restaurada después de resolver');
+  for (const ch of ['keep', 'target', 'undo']) {
+    const r0 = reconnectBoth(await undoImport()), W = r0[0].w; const old = devState(W.Y); const c0 = conflicts(W.X)[0];
+    resolve(W.X, 0, ch === 'undo' ? 'undo:' + c0.b : ch); pull(W.Y); pull(W.X); const e1 = eco(W.X);
+    const Z = tab({ off: +2 * H24, srv: W.srv }); Z.run(`assets = ${JSON.stringify(old.assets)}; LEDGER = ${JSON.stringify(old.LEDGER)}; TOMBS = ${JSON.stringify(old.TOMBS)}; ONLINE = true`); sync(Z); pull(W.X);
+    ok('S13', `resolver «${ch}» y luego otro dispositivo (+48 h) sube una copia de antes: nada cambia y el conflicto no vuelve`, eco(Z) === e1 && eco(W.X) === e1 && !conflicts(Z).length, show(Z)); }
+
+  console.log('S14 · Activo en USD: saldo y traspaso');
+  { const HU = HS; const w = world(+H24, -H24);
+    const impU = async (T, q, acct, mode) => { await sleep(4); await T.load('u.csv', HU + 'EFX,Empresa Ficticia,' + q + ',40,USD,2026-11-30'); T.run(`_aurixImp.acct = ${JSON.stringify(acct)}; _impApplyAcct(_aurixImp)`); if (mode) T.run(`_aurixImp.items[0].mode = ${JSON.stringify(mode)}; _aurixImp.items[0].on = _impAcctOn(_aurixImp.items[0])`); T.commit(); };
+    await impU(w.X, 10, 'A'); pull(w.Y); off(w.X, w.Y); await impU(w.X, 10, 'B', 'traspaso'); await impU(w.Y, 8, 'A');
+    const r = reconnectBoth(w), W = r[0].w; console.log('    ', show(W.X));
+    ok('S14', 'USD: traspaso A→B y A baja a 8 a la vez: sin negativos y la suma de cuentas = cantidad', det(r) && !neg(W.X) && Math.abs(sumBal(W.X) - P(W.X).qty) < 1e-9, show(W.X)); }
+
+  console.log('S15 · Lápida con `known` y operación periódica (rec)');
+  { const w = world(+H24, -H24); await imp(w.X, '12.50', 'A'); pull(w.Y); off(w.X, w.Y);
+    w.X.run('aurixImportRevert(_aurixLastImpId())');
+    w.Y.run(`{ const a = assets[0]; a.transactions.push({ type: 'buy', qty: 1, price: 100, ts: Date.now(), rec: 'r1:2026-12-31', pv: 2, pvPrice: 100 }); syncQtyFromTransactions(a); syncCostBasisFromTransactions(a); save(); }`);
+    const r = reconnectBoth(w), W = r[0].w; console.log('    ', show(W.X));
+    ok('S15', 'la aportación periódica hecha a la vez sobrevive y sólo ella (qty 1, coste 100)', det(r) && P(W.X) && P(W.X).qty === 1 && Math.abs(P(W.X).cost - 100) < 1e-6, show(W.X)); }
+
+  }
   console.log('\n' + pass + ' passed, ' + fail + ' failed');
   if (fail) process.exitCode = 1;
 })().catch(e => { console.error(e); process.exit(2); });
