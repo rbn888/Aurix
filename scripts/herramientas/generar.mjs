@@ -193,7 +193,7 @@ for (const [slug, d] of Object.entries(comparadores)) {
 // Pestaña más corta (≤ 60 caracteres, Google corta a partir de ~65) para páginas cuyo H1 es largo; el H1 no cambia.
 const TITULO_CORTO = {
   'tasa-usura-consumo-diciembre-2026': 'Tasa de usura en Colombia: diciembre 2026 y enero 2027 | Aurix',   // A25 · enero: Res. SFC 2148
-  'retencion-rendimientos-uvt-2026': 'Retención sobre rendimientos y UVT 2026 en Colombia | Aurix',
+  'retencion-rendimientos-uvt-2026': 'Retención sobre rendimientos y UVT 2027 en Colombia | Aurix',   // 31-12 · UVT 2027 (URL igual)
   'retencion-dividendos-persona-natural': 'Retención de dividendos en Colombia: personas naturales',
   'ganancias-renta-financiera-personas-humanas': 'Ganancias y renta financiera en Argentina 2026 | Aurix',
   'presupuesto-con-precalificacion-infonavit-fovissste': 'Presupuesto de vivienda con Infonavit o FOVISSSTE | Aurix',
@@ -230,6 +230,13 @@ const dineroPorPais = ['EUR','MXN','COP','CLP','ARS','PEN','USD'];
 // AUR-026 · DOS PILOTOS de captación orgánica (solo estas dos páginas; el resto del catálogo no cambia). Títulos, H1 y
 // descripción a partir de las consultas reales de Search Console (14–19 dic 2026, filtradas por URL). La calculadora sigue
 // accesible sin cuenta y con el resultado visible; tras el resultado, un enlace secundario a la app (mismo destino /ir/).
+// 31-12 · Vigencia 2027 en páginas cuyo nombre y resumen siguen con 2026 en sus tarjetas porque el piloto A13 del 4x1000
+// las enlaza (congelado hasta el 25-01): la página dice 2027 y la tarjeta se alinea al descongelar los pilotos.
+const VIGENCIA_2027 = {
+  'retencion-rendimientos-uvt-2026': {titulo: 'Retención sobre rendimientos financieros y UVT en Colombia en 2027', resumen: 'Mide la retención sobre el rendimiento gravado y expresa ese rendimiento en UVT de 2027 y de 2026.'},
+  'retencion-dividendos-persona-natural': {resumen: 'Estima la retención sobre dividendos nacionales según la tabla del artículo 242 con las UVT de 2027 y de 2026.'},
+  'tasa-usura-consumo-diciembre-2026': {titulo: 'Tasa de usura para crédito de consumo en Colombia: diciembre de 2026 y enero de 2027', resumen: 'Compara la tasa EA de consumo y ordinario con el máximo publicado para enero de 2027 y el de diciembre de 2026.'},
+};
 const PILOTOS = {
   // AUR-031 · Intervención 6 · bloque 02: primer recorrido (pregunta → resultado → cartera real en Aurix).
   'peso-inversion-cartera': {
@@ -544,7 +551,7 @@ for (const p of catalogo) {
   const ruta = rutaDe(p);
   const tipo = tipoDe(p);
   const base = indiceDe(p);
-  const migas = [...inicio,...(p.pais?[[etiquetaPais(p),base]]:[]),[tipos[tipo],base+'#'+tipo],[(PILOTOS[p.slug]||{}).titulo||p.titulo,ruta]];
+  const migas = [...inicio,...(p.pais?[[etiquetaPais(p),base]]:[]),[tipos[tipo],base+'#'+tipo],[(PILOTOS[p.slug]||VIGENCIA_2027[p.slug]||{}).titulo||p.titulo,ruta]];
   const fuenteLista = [p.fuente,...(p.fuentesAdicionales||[]), ...(p.fuentesExtra||[])];
   if (fuenteLista.some(f=>!Array.isArray(f)||!/^https:\/\//.test(f[1]))) throw Error('Fuente incompleta: '+p.slug);
   const fuentes = fuenteLista.map(([texto,url])=>enlace(url,texto)).join(' · ');
@@ -591,7 +598,7 @@ for (const p of catalogo) {
   }
   const marca = (p.calcular || p.interactiva || p.tablaFilas) ? "document.documentElement.dataset.medir = '" + medirDe(p) + "';\n" : '';
   const script = '<script type="module">\n'+marca+formula+"document.querySelectorAll('[data-cta]').forEach(a => a.addEventListener('click', () => window.va?.('event', { name: 'cta_aurix', data: { recurso: location.pathname, lugar: a.dataset.cta } })));\n</script>";
-  const pil = PILOTOS[p.slug] || {};
+  const pil = PILOTOS[p.slug] || VIGENCIA_2027[p.slug] || {};
   pagina({ruta,titulo:pil.titulo||p.titulo,resumen:pil.resumen||p.resumen,idioma:idiomaDe(p),migas,cuerpo,schema:(p.calcular||p.interactiva||p.tablaFilas)?'WebApplication':'Article',script,ir:p.slug,tituloSeo:pil.tituloSeo||TITULO_CORTO[p.slug]||null,descripcion:pil.resumen?null:DESCRIPCION[p.slug]||null});
 }
 
