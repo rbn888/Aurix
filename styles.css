@@ -35696,6 +35696,72 @@ body.aurix-skeleton #totalValue.skeleton::after { display: none; }   /* una sola
 .intcc-hero-score .intv30-why { max-width: 200px; text-align: center; }
 .intcc-hero-score .intv30-why-txt, .intcc-hero-score .intv30-review { font-size: 12px; line-height: 1.4; text-wrap: balance; }
 
+/* ══ INTELLIGENCE · PULIDO 31-12 (lista de Rubén) ════════════════════════════════════════════════════════════
+   Composición sin gris (superficie azul de Aurix), Salud con cápsula de título y menos aire, esfera con margen
+   y «otras medidas» con iconos a color que no tapan el texto. */
+#compositionOverlay .modal--composition {
+  background: radial-gradient(140% 120% at 12% 0%, rgba(74,130,240,0.12), transparent 58%), linear-gradient(165deg, #17213a, #111a2d);
+  border-color: rgba(104,136,206,0.26); }
+#compositionOverlay .modal--composition > .modal-header { background: #17213a; }
+/* Salud: título en cápsula (escritorio y móvil), sin el icono cuadrado ni el punto. */
+.intcc-hero-score > .intcc-hero-health-label,
+.aurix-intcc > .intcc-card.intcc-m-health:not(.intcc-m-hero):not(.intcc-hero) > .intcc-card-title {
+  display: inline-flex; align-items: center; width: fit-content; gap: 0; margin: 0 0 8px; padding: 5px 13px; border-radius: 999px;
+  font-size: 12.5px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; line-height: 1.2; color: rgba(176,206,255,0.98);
+  background: linear-gradient(180deg, rgba(90,145,255,0.20), rgba(60,110,230,0.10)); box-shadow: inset 0 0 0 1px rgba(130,175,255,0.34), 0 4px 14px -8px rgba(77,141,255,0.6); }
+.intcc-hero-score > .intcc-hero-health-label::before,
+.aurix-intcc > .intcc-card.intcc-m-health:not(.intcc-m-hero):not(.intcc-hero) > .intcc-card-title::before { display: none; content: none; }
+/* Salud escritorio: la explicación más ancha (menos líneas ⇒ menos alto y menos aire a la derecha). */
+.intcc-hero-score .intcc-hero-health-why { max-width: 236px; min-height: 0; margin-top: 4px; }
+.intcc-hero-score .intv30-why { max-width: 236px; margin-top: 2px; }
+/* Esfera: algo mayor y con margen a la derecha. */
+.aurix-intcc .intcc-hero-orb-wrap { margin-left: 0; margin-right: 28px; }
+.aurix-intcc .intcc-hero-orb-wrap .intcc-orb { width: 124px; height: 124px; }
+/* Bloque superior ordenado (31-12, Rubén: «título arriba, luego la explicación… sin tantos márgenes»): el texto
+   de Inteligencia arranca arriba, a la altura de la cápsula de Salud, y la esfera lo acompaña a su lado; Salud,
+   algo más ancha, ocupa menos líneas y el bloque baja de alto. */
+@media (min-width: 641px) {
+  .aurix-intcc.aurix-intv21 .intcc-hero .intcc-hero-intel { align-items: center; padding-top: 22px; padding-bottom: 22px; }
+  /* El texto arriba y las etiquetas justo debajo, con una separación FIJA (Rubén, 31-12): el bloque crece o
+     encoge con el texto y las distancias se mantienen iguales; si salen más etiquetas, se colocan en filas. */
+  .aurix-intcc.aurix-intv21 .intcc-hero .intcc-hero-body { padding-top: 0; display: flex; flex-direction: column; align-self: center; }
+  .aurix-intcc.aurix-intv21 .intcc-hero .intcc-hero-body > .intv30-why { margin-top: 14px; }
+  .aurix-intcc.aurix-intv21 .intcc-hero .intcc-hero-body > .intv21-tags { margin-top: 20px; padding-top: 0; }
+  .aurix-intcc.aurix-intv21 .intcc-hero .intcc-hero-orb-wrap { align-self: center; margin-top: 0; }
+  .aurix-intcc.aurix-intv21 .intcc-hero .intcc-hero-score { padding: 14px 24px 16px; gap: 9px; }
+  .aurix-intcc.aurix-intv21 .intcc-hero .intcc-hero-score .intv30-why { margin-top: 0; }
+}
+/* Salud más ancha sólo en escritorio: en tableta le quitaría a Inteligencia el sitio de sus etiquetas. */
+@media (min-width: 1024px) {
+  .aurix-intcc.aurix-intv21 .intcc-hero .intcc-hero-score { width: 330px; }
+  .aurix-intcc.aurix-intv21 .intcc-hero .intcc-hero-health-why,
+  .aurix-intcc.aurix-intv21 .intcc-hero .intcc-hero-score .intv30-why { max-width: 282px; }
+}
+/* Móvil: sin hueco entre el titular y sus etiquetas; sin palabras de más (Rubén, 31-12). */
+@media (max-width: 767px) {
+  .aurix-intcc.aurix-intv21 .intcc-m-hero { row-gap: 0; align-content: start; }
+  .aurix-intcc.aurix-intv21 .intcc-m-hero .intv21-tags { margin-top: 14px; }
+  /* Salud: la explicación ya dice la concentración; la etiqueta la repetía. */
+  .intcc-m-health-read:has(.intv30-why) .intcc-m-health-tags { display: none; }
+  .aurix-intcc .intcc-m-health-read-txt { font-size: 13px; line-height: 1.42; }
+  .aurix-intcc .intcc-m-health-read .intv30-why-txt, .aurix-intcc .intcc-m-health-read .intv30-review { font-size: 12.5px; line-height: 1.42; margin-top: 4px; }
+  /* Lo que importa hoy: el dato y su peso; la comprobación sobra en pantalla pequeña. */
+  .intv21-today .intv30-review { display: none; }
+}
+/* Otras medidas: icono a color arriba a la derecha con su hueco reservado; entrada suave. */
+.intv10-tile { padding-right: 78px; }
+.intv10-ico { top: 50%; margin-top: -26px; right: 14px; width: 52px; height: 52px; opacity: 1; font-size: 0; filter: drop-shadow(0 6px 12px rgba(0,0,0,0.45)); }
+.intv10-ico svg { display: block; width: 100%; height: 100%; }
+@media (prefers-reduced-motion: no-preference) {
+  .intv10-ico { animation: intv10IcoIn 700ms cubic-bezier(.2,.8,.2,1) both; }
+  .intv10-tile:nth-child(2) .intv10-ico { animation-delay: 90ms; }
+  .intv10-tile:nth-child(3) .intv10-ico { animation-delay: 180ms; }
+  @keyframes intv10IcoIn { from { opacity: 0; transform: translateY(6px) scale(.92); } to { opacity: 1; transform: none; } }
+  @media (hover: hover) { .intv10-tile:hover .intv10-ico { transform: translateY(-2px); transition: transform 240ms ease; } }
+}
+@media (max-width: 767px) { .intv10-tile { padding-right: 66px; } .intv10-ico { width: 44px; height: 44px; margin-top: -22px; right: 12px; } }
+
+
 /* ══ 17M · PULSO EN REPOSO ══════════════════════════════════════════════════════════════════════════════
    Auditoría 17: «el pulso animado compite con los avisos cuando no hay nada pendiente». Con nada pendiente el
    latido se oculta y el halo queda quieto (los anillos siguen girando despacio: el orbe no parece apagado);

@@ -17,7 +17,7 @@ console.log('AURIX-INTEL-UNITS — en otras medidas\n');
 function mk(tot, px, failed, incomplete) {
   const c = { Number, Intl, String, Object, lang: 'es', _aurixAssessValuationCompleteness: () => ({ totalActive: 2, complete: !incomplete }), investableValueUSD: () => tot, formatBase: v => v.toFixed(2) + ' $', toBase: v => v, _intv4T: (k, ...a) => k + (a.length ? '(' + a.join('|') + ')' : ''),
     _intv10Px: { at: Date.now(), loading: false, failed: !!failed, px } };
-  vm.createContext(c); vm.runInContext(fnSrc('_intv10Num') + '\nfunction _intv10Ensure() {}\n' + fnSrc('_intv10UnitsHtml') + '; this.H = _intv10UnitsHtml;', c);
+  vm.createContext(c); vm.runInContext(fnSrc('_intv10Num') + '\n' + fnSrc('_intv10Icon') + '\nfunction _intv10Ensure() {}\n' + fnSrc('_intv10UnitsHtml') + '; this.H = _intv10UnitsHtml;', c);
   return c.H(s => String(s));
 }
 { const h = mk(46500, { gold: 3800.7, btc: 50551, spy: 725.31 });
