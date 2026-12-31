@@ -556,7 +556,9 @@ ampliar('A8', { relacionados: ['E6','F16','E2'] });
 ampliar('A9', { relacionados: ['E5','D14'] });
 ampliar('A10', { relacionados: ['T9','F17','E4'] });
 ampliar('E7', { fuentesAdicionales: [['Banco de la República · Serie diaria histórica de UVR','https://suameca.banrep.gov.co/descarga-multiple-de-datos/']], relacionados: ['H12'] });
-ampliar('T4', { fuentesAdicionales: [utm, ['Superintendencia de Pensiones · Cotizaciones previsionales','https://www.spensiones.cl/portal/institucional/594/w3-article-12683.html']] });
+// 31-12 · UTM de enero de 2027 (SII, tabla de 2027) y edición del día en que se comprobaron la tabla y la tarifa de 2027.
+ampliar('T4', { fuentesAdicionales: [['SII · Valor de la UTM por mes en 2027','https://www.sii.cl/valores_y_fechas/utm/utm2027.htm'], ['Superintendencia de Pensiones · Cotizaciones previsionales','https://www.spensiones.cl/portal/institucional/594/w3-article-12683.html']], edicion: '31 de diciembre de 2026' });
+ampliar('T5', { edicion: '31 de diciembre de 2026' });
 ampliar('T9', { fuentesAdicionales: [['SUNAFIL · Gratificación y bonificación extraordinaria','https://www.gob.pe/institucion/sunafil/noticias/1202932-mas-de-6-000-denuncias-atendio-la-sunafil-por-incumplimientos-en-el-pago-de-las-gratificaciones-en-este-2025'],['Ministerio de Trabajo del Perú · Guía de CTS','https://cdn.www.gob.pe/uploads/document/file/8050277/6757898-guia_compensacion_tiempo_servicios.pdf']] });
 ampliar('F7', { fuentesAdicionales: [lif2027, fuentes.cetes], relacionados: ['A6'] });
 ampliar('F8', { fuentesAdicionales: [['SAT · Acumulación de dividendos e impuesto adicional del artículo 140','https://wwwmat.sat.gob.mx/articulo/32450/articulo-140']] });
