@@ -490,23 +490,29 @@ const CONTEXTO = {
   'rebalanceo-varias-posiciones': ['I26', '¿Cuánto dependes de tus cinco mayores posiciones?'],
   'concentracion-cartera': ['I24', '¿Cuánto se parecen tus fondos entre sí?'],
   'que-movio-tu-cartera': ['T11', 'Haz el cierre de cada mes'],
-  'comision-compras-periodicas': ['I1', '¿Y la comisión anual del fondo?'],
+  'comision-compras-periodicas': ['I1', 'Calcular el coste anual del fondo', 'Elige una frecuencia y comprueba cuánto pagarías también por mantener el fondo.', 'antes'],
   'efecto-divisa-inversion': ['I27', '¿Qué posiciones movieron tu cartera?'],
   'recuperar-una-caida': ['I27', '¿Qué posiciones movieron tu cartera?'],
   // A16 · 16D — del método de pago de deudas a la plantilla que lo organiza mes a mes (relación que no existía).
   'bola-de-nieve-o-avalancha': ['T-6', 'Organiza el pago de tus deudas mes a mes'],
-  'meses-de-autonomia': ['E12', 'Calcula tu fondo de emergencia'],
+  // M2 de Marketing (noche 30-12) · «tras el resultado»: una frase que plantea la siguiente pregunta y una sola llamada.
+  // Fuera hasta el 25-01: solapamiento (piloto A13). Exposición indirecta sigue con su simulador en la misma página.
+  'meses-de-autonomia': ['T13', 'Revisar mis gastos anuales', 'Comprueba si has contado los gastos que se pagan una vez al año.', 'antes'],
+  'sumar-mismo-etf-dos-brokeres': ['I21', 'Calcular su peso en mi cartera', 'Ya tienes el total. ¿Qué parte de tu cartera representa?', 'antes'],
+  'cierre-mensual-cartera': ['I27', 'Ver qué posiciones lo movieron', 'El cambio sin aportaciones está en euros. Para entenderlo, revisa qué posiciones subieron o bajaron.', 'antes'],
   'fondo-de-emergencia': ['E20', '¿Y si tus ingresos bajan? Mira cuántos meses aguantas'],
   'gastos-compartidos-proporcionales': ['T-3', 'Reparte tu parte con el 50/30/20'],
   'gastos-irregulares-anuales': ['T14', 'Revisa también tus suscripciones'],
   'suscripciones-y-renovaciones': ['T13', 'Prepara los gastos irregulares del año'],
-  'cierre-mensual-cartera': ['I27', '¿Qué posiciones movieron el cambio del mes?'],  'rentabilidad-anualizada': ['I28', '¿Cuánto tiene que subir para recuperar una caída?'],
+  'rentabilidad-anualizada': ['I28', '¿Cuánto tiene que subir para recuperar una caída?'],
   'importe-neto-transferencia-internacional': ['X1', '¿Cuánto de tu resultado viene del tipo de cambio?'],
 };
 // A08-04 · continuación destacada: UNA por resultado, justo debajo del cálculo, a otra herramienta gratuita. Enlace
 // HTML normal a la URL canónica (sin UTM internos ni cifras); la persona decide si sigue.
-function continuacion(destino, [, texto, nota]) {
-  return '<section class="panel continua" aria-label="Siguiente cálculo"><p class="eyebrow">Siguiente cálculo</p><p><a class="action" href="'+rutaDe(destino)+'">'+esc(texto)+' →</a></p>'+(nota?'<p class="small">'+esc(nota)+'</p>':'')+'</section>';
+function continuacion(destino, [, texto, nota, antes]) {
+  const enlace = '<p><a class="action" href="'+rutaDe(destino)+'">'+esc(texto)+' →</a></p>';
+  if (antes) return '<section class="panel continua" aria-label="Siguiente cálculo"><p class="eyebrow">Siguiente cálculo</p><p>'+esc(nota)+'</p>'+enlace+'</section>';   // M2 · la pregunta, y después la llamada
+  return '<section class="panel continua" aria-label="Siguiente cálculo"><p class="eyebrow">Siguiente cálculo</p>'+enlace+(nota?'<p class="small">'+esc(nota)+'</p>':'')+'</section>';
 }
 const PILOTOS_A13 = new Set(['calcular-cuatro-por-mil', 'interes-deposito-a-plazo', 'solapamiento-fondos']);
 function relacionadas(p) {
