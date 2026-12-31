@@ -1,0 +1,35 @@
+/* Catálogo 31-12 (Marketing) · solo en las páginas de catálogo. Un color por categoría, con medida: franja y etiqueta;
+   el fondo y el borde de las tarjetas no cambian. Contraste sobre la tarjeta (#101a2a): todos ≥ 7,6:1. */
+:root { --c-azul:#6fb3ff; --c-ambar:#f2b45a; --c-verde:#5fd3a0; --c-violeta:#b49cff; --c-gris:#9fb3c8; }
+[data-color="azul"] { --c:var(--c-azul); }
+[data-color="ambar"] { --c:var(--c-ambar); }
+[data-color="verde"] { --c:var(--c-verde); }
+[data-color="violeta"] { --c:var(--c-violeta); }
+[data-color="gris"] { --c:var(--c-gris); }
+
+/* Jerarquía: nada pegado */
+main > nav > h2, main > .space h2 { margin:3rem 0 1rem; }
+main > .space > section:first-child h2 { margin-top:1.5rem; }
+.space { margin-top:0; }
+
+/* Guía · un solo bloque visible con sus tres preguntas */
+.guia { margin-top:1.4rem; }
+.guia > h2 { margin-top:2rem; }
+.guia-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:.9rem; margin-top:1.25rem; }
+.guia-g { margin:0; padding:1.1rem 1.2rem 1.2rem 1.35rem; background:var(--panel); border:1px solid var(--line); border-left:4px solid var(--c); border-radius:.7rem; }
+section.guia-g + section.guia-g { margin-top:0; }
+.guia-g h3 { color:var(--c); font-size:1.1rem; }
+.guia-g ul { list-style:none; margin:.75rem 0 0; padding:0; }
+.guia-g li + li { border-top:1px solid #1d2a3c; }
+.guia-g a { display:block; padding:.55rem 0; color:var(--text); font-weight:600; text-decoration:none; line-height:1.35; }
+.guia-g a:hover { color:var(--c); }
+.guia-g a:focus-visible { outline:2px solid var(--c); outline-offset:2px; border-radius:.2rem; }
+@media (max-width:56rem) { .guia-grid { grid-template-columns:1fr; } }
+
+/* Invitación: después de la guía, con aire y el mismo ancho que el resto */
+.guia + .hub-aurix, .find + .hub-aurix { margin:2rem 0; }
+
+/* Tarjetas: franja de 3 px y etiqueta en el color de su categoría */
+.cat-cards a { border-left:3px solid var(--c); }
+.cat-cards a:hover { border-color:var(--c); }
+.cat-cards small { color:var(--c); font-weight:600; letter-spacing:.01em; }

@@ -122,7 +122,7 @@ function descripcionMeta(t) {
   return corte.slice(0, corte.lastIndexOf(' ')) + '…';
 }
 
-function pagina({ruta, titulo, resumen, idioma='es', migas, cuerpo, schema='WebPage', script='', seo=titulo, alternas='', ir='hub', tituloSeo=null, descripcion=null}) {
+function pagina({ruta, titulo, resumen, idioma='es', migas, cuerpo, schema='WebPage', script='', seo=titulo, alternas='', ir='hub', tituloSeo=null, descripcion=null, estilos=''}) {
   redireccion(ir);
   const url = dominio + ruta;
   const meta = descripcion || descripcionMeta(resumen);
@@ -145,7 +145,7 @@ ${alternas}
 <meta name="theme-color" content="#080e19"><link rel="icon" href="/icon.svg" type="image/svg+xml">
 <meta property="og:site_name" content="Aurix"><meta property="og:title" content="${esc(titulo)}"><meta property="og:description" content="${esc(meta)}">
 <meta property="og:url" content="${url}"><meta property="og:type" content="${schema==='Article'?'article':'website'}"><meta property="og:image" content="${dominio}/og-aurix-v3-es.png"><meta name="twitter:card" content="summary_large_image">
-<link rel="stylesheet" href="${assets}recursos.css">
+<link rel="stylesheet" href="${assets}recursos.css">${estilos}
 <script type="application/ld+json">${graph}</script>
 <script defer src="/_vercel/insights/script.js"></script>
 </head>
@@ -589,18 +589,29 @@ for (const p of catalogo) {
   pagina({ruta,titulo:pil.titulo||p.titulo,resumen:pil.resumen||p.resumen,idioma:idiomaDe(p),migas,cuerpo,schema:(p.calcular||p.interactiva||p.tablaFilas)?'WebApplication':'Article',script,ir:p.slug,tituloSeo:pil.tituloSeo||TITULO_CORTO[p.slug]||null,descripcion:pil.resumen?null:DESCRIPCION[p.slug]||null});
 }
 
+// Catálogo 31-12 (Marketing) · un color por categoría con medida (franja y etiqueta) y la guía como un solo bloque
+// visible. Solo en las páginas de catálogo: las tarjetas de «Recursos relacionados» (tarjetas()) no cambian.
+const COLOR_GRUPO = {'Inversión':'azul', 'Patrimonio':'azul', 'Jubilación':'azul', 'Vivienda':'ambar', 'Préstamos y deudas':'ambar', 'Préstamos':'ambar', 'Crédito':'ambar',
+  'Ahorro':'verde', 'Plantillas':'verde', 'Fiscalidad':'violeta', 'Ingresos':'violeta', 'Conversores':'gris'};
+const colorDe = p => { const c = COLOR_GRUPO[p.grupo]; if (!c) throw Error('Catálogo: grupo sin color: ' + p.grupo); return c; };
+const ORDEN_COLOR = ['azul','ambar','verde','violeta','gris'];
+const etiquetaCatalogo = p => (p.pais ? paises[p.pais] + ' · ' : '') + p.grupo;
+function tarjetasCatalogo(lista) {
+  return '<ul class="cards cat-cards">'+lista.map(p=>'<li data-color="'+colorDe(p)+'" data-pais="'+(p.pais||'')+'" data-terminos="'+esc([p.grupo,p.resumen,SINONIMOS[p.slug]].filter(Boolean).join(' '))+'"><a href="'+rutaDe(p)+'"><small>'+esc(etiquetaCatalogo(p))+'</small>'+esc(p.titulo)+'</a></li>').join('\n')+'</ul>';
+}
+
 // AUR-031 · Intervención 6 · catálogo por TAREA (enlaces HTML, sin JavaScript). Solo se pintan las fichas que existen.
 const TAREAS = [
-  ['Entender mi cartera', ['peso-inversion-cartera','concentracion-cartera','que-movio-tu-cartera','sumar-mismo-etf-dos-brokeres','exposicion-indirecta','solapamiento-fondos','rebalanceo-varias-posiciones','precio-medio-compra','rebalanceo-dos-activos','patrimonio-neto','cierre-mensual-cartera']],
-  ['Comparar financiación', ['coste-total-dos-prestamos','bola-de-nieve-o-avalancha','ratio-endeudamiento','recuperar-gastos-refinanciacion']],
-  ['Organizar mi ahorro', ['fondo-de-emergencia','meses-de-autonomia','gastos-irregulares-anuales','suscripciones-y-renovaciones','gastos-compartidos-proporcionales','ahorro-mensual-para-una-meta','calendario-vencimientos','control-gastos-mensuales','cierre-mensual-cartera']],
+  ['Entender mi cartera', 'azul', ['peso-inversion-cartera','concentracion-cartera','que-movio-tu-cartera','sumar-mismo-etf-dos-brokeres','exposicion-indirecta','solapamiento-fondos','rebalanceo-varias-posiciones','precio-medio-compra','rebalanceo-dos-activos','patrimonio-neto','cierre-mensual-cartera']],
+  ['Comparar financiación', 'ambar', ['coste-total-dos-prestamos','bola-de-nieve-o-avalancha','ratio-endeudamiento','recuperar-gastos-refinanciacion']],
+  ['Organizar mi ahorro', 'verde', ['fondo-de-emergencia','meses-de-autonomia','gastos-irregulares-anuales','suscripciones-y-renovaciones','gastos-compartidos-proporcionales','ahorro-mensual-para-una-meta','calendario-vencimientos','control-gastos-mensuales','cierre-mensual-cartera']],
 ];
 function porTarea() {
-  const secciones = TAREAS.map(([nombre, slugs]) => {
+  const secciones = TAREAS.map(([nombre, color, slugs]) => {
     const fichas = slugs.map(s => catalogo.find(p => p.slug === s && !p.pais && !(p.descarga && catalogo.some(q => q.slug === s && !q.descarga)))).filter(Boolean);
-    return fichas.length ? '<section><h3>'+esc(nombre)+'</h3>'+tarjetas(fichas)+'</section>' : '';
+    return fichas.length ? '<section class="guia-g" data-color="'+color+'"><h3>'+esc(nombre)+'</h3><ul>'+fichas.map(p=>'<li><a href="'+rutaDe(p)+'">'+esc(p.titulo)+'</a></li>').join('')+'</ul></section>' : '';
   }).filter(Boolean);
-  return secciones.length ? '<nav aria-label="Herramientas por tarea" class="tareas"><h2>Empieza por tu pregunta</h2>'+secciones.join('')+'</nav>' : '';
+  return secciones.length ? '<nav aria-label="Herramientas por tarea" class="tareas guia"><h2>Empieza por tu pregunta</h2><div class="guia-grid">'+secciones.join('')+'</div></nav>' : '';
 }
 
 function listado(lista, pais) {
@@ -617,15 +628,15 @@ function listado(lista, pais) {
   const filtroPais = pais ? '' : '<div class="find-pais"><label for="busqueda-pais">País</label><select id="busqueda-pais"><option value="">Todos los países</option>'+conPais.map(([c,n])=>'<option value="'+c+'">'+esc(n)+'</option>').join('')+'</select></div>';
   const buscador = '<noscript><style>.find{display:none}</style></noscript><div class="find" data-espera><div class="find-campos"><div class="find-texto"><label for="busqueda">Buscar en este catálogo</label><input type="search" id="busqueda" placeholder="Hipoteca, dividendos…" autocomplete="off"></div>'+filtroPais+'</div><p class="find-estado"><span role="status" id="coincidencias"></span> <button type="button" class="find-quitar" id="busqueda-quitar" hidden>Quitar filtros</button></p></div>';
   const secciones = Object.entries(tipos).filter(([clave])=>grupos.has(clave)).map(([clave,nombre])=>{
-    const recursos = grupos.get(clave).sort((a,b)=>a.titulo.localeCompare(b.titulo,'es'));
-    return '<section id="'+clave+'" data-listado><h2>'+nombre+'</h2>'+tarjetas(recursos, true)+'</section>';
+    const recursos = grupos.get(clave).sort((a,b)=>ORDEN_COLOR.indexOf(colorDe(a))-ORDEN_COLOR.indexOf(colorDe(b)) || a.grupo.localeCompare(b.grupo,'es') || a.titulo.localeCompare(b.titulo,'es'));   // catálogo 31-12 · agrupadas por categoría
+    return '<section id="'+clave+'" data-listado><h2>'+nombre+'</h2>'+tarjetasCatalogo(recursos)+'</section>';
   });
   const franja = pais ? '' : '<aside class="hub-aurix"><p><strong>Estas calculadoras son gratis y funcionan sin cuenta.</strong> Si quieres ver tus números reales, Aurix junta toda tu cartera en un sitio y te dice de qué depende.</p><a class="cta-btn" href="'+irA('hub')+'">Crear cuenta gratis <span aria-hidden="true">→</span></a></aside>';
-  const cuerpo = buscador+franja.replace('<aside ','<aside data-sin-busqueda ')+(pais?'':porTarea().replace('<nav ','<nav data-sin-busqueda '))+'<nav data-sin-busqueda aria-label="Recursos por país"><h2>Explorar por país</h2><div class="filter">'+(pais?enlace(hub,'Todos los países'):'')+navegacion+'</div></nav>'+
+  const cuerpo = buscador+(pais?'':porTarea().replace('<nav ','<nav data-sin-busqueda '))+franja.replace('<aside ','<aside data-sin-busqueda ')+'<nav data-sin-busqueda aria-label="Recursos por país"><h2>Explorar por país</h2><div class="filter">'+(pais?enlace(hub,'Todos los países'):'')+navegacion+'</div></nav>'+
     '<nav aria-label="Tipos de recurso" class="filter">'+Object.entries(tipos).filter(([clave])=>grupos.has(clave)).map(([clave,nombre])=>enlace('#'+clave,nombre)).join('')+'</nav><div class="space">'+secciones.join('\n')+'</div>';
   const variantes = [['es',hub], ...Object.keys(paises).filter(c=>catalogo.some(p=>p.pais===c)).map(c=>['es-'+c,'/'+c.toLowerCase()+'/']), ['x-default',hub]];
   const alternas = variantes.map(([idioma,path])=>'<link rel="alternate" hreflang="'+idioma+'" href="'+dominio+path+'">').join('\n');
-  pagina({ruta,titulo,resumen,idioma:pais?'es-'+pais:'es',migas:pais?[...inicio,[paises[pais],ruta]]:inicio,cuerpo,schema:'CollectionPage',alternas,script:'<script type="module" src="'+assets+'busqueda.mjs"></script>'});
+  pagina({ruta,titulo,resumen,idioma:pais?'es-'+pais:'es',migas:pais?[...inicio,[paises[pais],ruta]]:inicio,cuerpo,schema:'CollectionPage',alternas,estilos:'<link rel="stylesheet" href="'+assets+'catalogo.css">',script:'<script type="module" src="'+assets+'busqueda.mjs"></script>'});
 }
 listado(catalogo);
 for (const pais of Object.keys(paises)) {
