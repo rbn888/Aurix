@@ -35908,3 +35908,27 @@ html body .bottom-nav .item:not(.active) .item-label { color: rgba(214,226,248,0
 html body .header-tabs .header-tab:not(.active) { color: rgba(232,240,255,0.88); }
 /* Cabecera transparente también en móvil mientras no se desplaza (pintaba una banda opaca detrás de AURIX). */
 html body .header:not(.header--scrolled) { background: transparent !important; }
+
+/* ════════════════════════════════════════════════════════════════════════════════════════════════
+   v962 · «TUS PLANES» CON EL RITMO DE LAS TARJETAS DE CATEGORÍA (Pulir aplicación, 31-12 · Rubén: «en tus
+   planes aparece todo más apelotonado, menos intuitivo, menos limpio … con menos aire»). Medido: relleno de
+   6–10 px frente a los 18–22 px de Acciones/Cripto/Liquidez. Sólo espaciado y jerarquía tipográfica: misma
+   estructura, mismas cifras, mismos colores de cada plan.
+   ════════════════════════════════════════════════════════════════════════════════════════════════ */
+#wsPlansSection .wspl-grid { gap: 14px; }
+#wsPlansSection .wspl-card { padding: 16px 18px 16px !important; row-gap: 10px; }
+#wsPlansSection .wspl-card-id { padding-left: 0; margin: 0 0 2px; }
+#wsPlansSection .wspl-name { font-size: 15.5px; letter-spacing: -0.005em; }
+/* El rótulo de la cifra principal («Disponible», «Cobrado», «Valor») como los de las categorías. */
+#wsPlansSection .wspl-hero > i { font-style: normal; font-size: 11px; font-weight: 650; letter-spacing: .12em; text-transform: uppercase;
+  color: rgba(222,232,252,0.80); }
+#wsPlansSection .wspl-hero > b { font-size: 24px; line-height: 1.15; letter-spacing: -0.012em; margin-top: 3px; }
+#wsPlansSection .wspl-slot-hero, #wsPlansSection .wspl-slot-viz, #wsPlansSection .wspl-slot-m { padding-left: 0 !important; }
+#wsPlansSection .wspl-share-t { font-size: 12.5px; }
+#wsPlansSection .wspl-metrics { padding-top: 12px !important; margin-top: 2px; column-gap: 24px; }
+#wsPlansSection .wspl-m > i { font-style: normal; font-size: 11.5px; color: rgba(222,232,252,0.74); }
+#wsPlansSection .wspl-m > b { font-size: 15px; margin-top: 2px; }
+@media (max-width: 768px) {
+  #wsPlansSection .wspl-grid { gap: 12px; }
+  #wsPlansSection .wspl-card { padding: 16px 16px 14px !important; }
+}
