@@ -521,9 +521,9 @@ for (const E of ENGINES) {
           out.stepDaily=run(flat14.slice(0,8).concat([9],flat14.slice(8)),{step:8},function(){ return _intv23Daily(it(1)); });
           // Stablecoins: lista cerrada por coinId, banda de paridad y nunca por ticker.
           var W=function(rows){ var tot=rows.reduce(function(t,r){return t+r.usd;},0); return { total:tot, rows:rows.map(function(r){ return { type:r.type, usd:r.usd, w:r.usd/tot, name:r.t, a:{ coinId:r.c, qty:r.q, ticker:r.t } }; }) }; };
-          out.sc=_intv23Stablecoins(W([{type:'crypto',usd:4400,c:'usd-coin',q:4400,t:'USDC'},{type:'crypto',usd:95600,c:'bitcoin',q:1,t:'BTC'}]));
-          out.scDepeg=_intv23Stablecoins(W([{type:'crypto',usd:4400,c:'usd-coin',q:5000,t:'USDC'},{type:'crypto',usd:95600,c:'bitcoin',q:1,t:'BTC'}]));
-          out.scTicker=_intv23Stablecoins(W([{type:'crypto',usd:4400,c:'',q:4400,t:'USDC'},{type:'crypto',usd:95600,c:'bitcoin',q:1,t:'BTC'}]));
+          // RE-DECIDIDO (v953): las stablecoins cuentan como LIQUIDEZ y la línea F3 «dentro de Cripto» se retiró.
+          out.scGone=(typeof _intv23Stablecoins === 'undefined');
+          out.scLiq=(typeof _aurixEconomicBucket === 'function') ? _aurixEconomicBucket({ type:'crypto', coinId:'usd-coin', ticker:'USDC' }) : null;
           return JSON.stringify(out); })()`));
         ok(`${T} F3 días completos: hoy (a medias) no entra`, u.days === 14, JSON.stringify(u.days));
         // RE-DECIDIDO (v951): «Tu peor día» es el espejo del mejor; la mayor caída de esta serie dura UN
@@ -536,8 +536,7 @@ for (const E of ENGINES) {
         ok(`${T} F3 tu normal: tranquilo / normal / movido frente a la mediana propia`, u.calm === 'calm' && u.norm && u.norm[0] === 'normal' && u.busy === 'busy', JSON.stringify([u.calm, u.norm, u.busy]));
         ok(`${T} F3 frase: corta, sin repetir la cifra de 24 h, con su día típico y sin consejo`, u.norm && u.norm[1].length <= 60 && !/%/.test(u.norm[1]) && /24 h/.test(u.norm[1]) && /±0[,.]30/.test(u.norm[2]) && /14 (días|days)/.test(u.norm[2]) && !/deberías|conviene|should|recommend/i.test(u.norm.join(' ')), JSON.stringify(u.norm));
         ok(`${T} F3 frase: sin 14 días, sin base, sin cifra o con un día no comprobable → no hay frase`, u.d13 === null && u.floor === null && u.noItem === null && u.stepDaily === null, JSON.stringify([u.d13, u.floor, u.noItem, u.stepDaily]));
-        ok(`${T} F3 stablecoins: línea propia «dentro de Cripto»`, u.sc && /USDC/.test(u.sc.label) && /4[,.]4/.test(u.sc.label) && /Cripto|Crypto/.test(u.sc.label), JSON.stringify(u.sc));
-        ok(`${T} F3 stablecoins: con depeg o sin coinId no se publica`, u.scDepeg === null && u.scTicker === null, JSON.stringify([u.scDepeg, u.scTicker]));
+        ok(`${T} v953 stablecoins: cuentan como liquidez (y la línea F3 «dentro de Cripto» ya no existe)`, u.scGone === true && u.scLiq === 'liquidity', JSON.stringify([u.scGone, u.scLiq]));
       }
       {
         // En la app, cada tick de precios pasa por `_aurixIntelScheduleRefresh`; aquí los precios están
