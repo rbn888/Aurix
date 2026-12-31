@@ -148,7 +148,7 @@ const eco = T => T.run(`JSON.stringify({ pos: assets.map(a => ({ id: a.id, qty: 
   lots: (a.transactions || []).map(x => [String(_aurixSyncTxKey(x)), x.type, +x.qty, +(+x.price).toFixed(6), x.acct || '']).sort() })).sort((p, q) => (p.id < q.id ? -1 : 1)),
   flows: LEDGER.filter(f => !f.deletedAt).map(f => [f.id, f.kind, +(+f.value).toFixed(6)]).sort() })`);
 const bal = T => JSON.parse(T.run('JSON.stringify(assets[0] ? [..._aurixAcctBalances(assets[0]).entries()].filter(e => Math.abs(e[1]) > 1e-12).sort() : [])'));
-const conflicts = T => JSON.parse(T.run('JSON.stringify(typeof _aurixImpConflicts === "function" ? _aurixImpConflicts().map(c => ({ kind: c.kind, a: c.a, b: c.b, targets: c.targets || [] })) : [])'));
+const conflicts = T => JSON.parse(T.run('JSON.stringify(typeof _aurixImpConflicts === "function" ? _aurixImpConflicts().map(c => ({ kind: c.kind, a: c.a, b: c.b, targets: c.targets || [], noKeep: !!c.noKeep })) : [])'));
 const resolve = (T, k, choice) => T.run(`aurixImpResolveConflict(_aurixImpConflicts()[${k}], ${JSON.stringify(choice)})`);
 const H24 = 24 * 3600e3;
 // Un mundo: servidor y dos dispositivos con relojes distintos.
@@ -476,6 +476,49 @@ const E = T => JSON.parse(eco(T));
     }
     ok('C', `política «${pol}»: se resuelve en ${g} pasos sin que vuelvan conflictos, el saldo es ${want}, cada lote con su flujo, y los tres iguales`,
       !conflicts(Z).length && JSON.stringify(bal(Z)) === want && coherent(Z) === true && eco(X) === eco(Z) && eco(Y) === eco(Z), JSON.stringify({ g, b: bal(Z), c: conflicts(Z).map(c => c.kind), k: coherent(Z) })); }
+  console.log('10 · Tres dispositivos resuelven a la vez conflictos distintos (Marketing, 3.ª pasada: N7)');
+  {
+  function world3() { const srv = { assets: [], holdings: [], tombs: [], ledger: [] }; return { srv, X: tab({ off: +H24, srv }), Y: tab({ off: -H24, srv }), Z: tab({ off: 0, srv }) }; }
+  const snap3 = w => JSON.stringify({ srv: w.srv, X: devState(w.X), Y: devState(w.Y), Z: devState(w.Z) });
+  function restore3(sn) { const o = JSON.parse(sn), w = world3(); Object.assign(w.srv, o.srv);
+    for (const k of ['X', 'Y', 'Z']) w[k].run(`assets = ${JSON.stringify(o[k].assets)}; LEDGER = ${JSON.stringify(o[k].LEDGER)}; TOMBS = ${JSON.stringify(o[k].TOMBS)}; ONLINE = false`); return w; }
+  const PERMS = [['X','Y','Z'],['X','Z','Y'],['Y','X','Z'],['Y','Z','X'],['Z','X','Y'],['Z','Y','X']];
+  function reconnect3(w0) { const sn = snap3(w0); return PERMS.map(ord => { const w = restore3(sn); ord.forEach(k => { online(w[k], true); sync(w[k]); }); ord.forEach(k => sync(w[k])); ord.forEach(k => sync(w[k]));
+    return { ord: ord.join(''), w, e: ['X','Y','Z'].map(k => eco(w[k])), c: ['X','Y','Z'].map(k => JSON.stringify(conflicts(w[k]))) }; }); }
+  const det3 = r => r.every(x => x.e.every(v => v === r[0].e[0]) && x.c.every(v => v === r[0].c[0]));
+  const negs = T => bal(T).filter(([, v]) => v < -1e-9);
+  // Coherencia lote ⇄ flujo: cada lote vivo con importación tiene su flujo vivo (mismo ts), y ningún flujo vivo sin lote.
+  const coh = T => JSON.parse(T.run(`JSON.stringify((() => { const lots = []; assets.forEach(a => (a.transactions||[]).forEach(x => { if (x.type==='buy'||x.type==='sell') lots.push(a.id+':'+Number(x.ts)); }));
+    const fl = LEDGER.filter(f => !f.deletedAt).map(f => f.assetId+':'+Number(f.ts)); return { sinFlujo: lots.filter(l => !fl.includes(l)).length, sinLote: fl.filter(f => !lots.includes(f)).length }; })())`));
+  const combos = [['target','undo','keep'], ['undo','target','keep'], ['keep','undo','undo'], ['target','target','undo'], ['undo','undo','keep'], ['target','keep','undo']];
+  for (const cmb of combos) {
+    const w = world3(); await imp(w.X, '12.50', 'A'); pull(w.Y); pull(w.Z);
+    ['X','Y','Z'].forEach(k => online(w[k], false));
+    w.X.run('aurixImportRevert(_aurixLastImpId())'); await imp(w.Y, '13.50', 'A'); await imp(w.Z, '14', 'A');
+    const r0 = reconnect3(w), W = r0[0].w;
+    const cs = conflicts(W.X);   // [base(Y), base(Z), simul(Y,Z)] — cada dispositivo resuelve UNO distinto, a la vez
+    ['X','Y','Z'].forEach(k => online(W[k], false));
+    ['X','Y','Z'].forEach((k, i) => { const c = cs[i], ch = cmb[i]; const idx = conflicts(W[k]).findIndex(x => x.a === c.a && x.b === c.b);
+      const choice = ch === 'undo' ? 'undo:' + c.b : (ch === 'target' && c.kind !== 'base') ? 'keep' : ch; resolve(W[k], idx, choice); });
+    const r = reconnect3(W), V = r[0].w, b = bal(V.X), c2 = conflicts(V.X), h = coh(V.X);
+    ok('N7', `X/Y/Z resuelven a la vez conflictos distintos (${cmb.join('/')}): 6 órdenes iguales, sin negativos, lote⇄flujo coherente`, det3(r) && !negs(V.X).length && !h.sinFlujo && !h.sinLote, JSON.stringify({ b, h, c2: c2.map(x => x.kind) }));
+    console.log('     saldo', JSON.stringify(b), '· conflictos que quedan', JSON.stringify(c2.map(x => x.kind)), '· coherencia', JSON.stringify(h));
+    // y se puede terminar: resolver lo que quede en X con «keep»
+    let g = 0; while (conflicts(V.X).length && g++ < 6) { const c0 = conflicts(V.X)[0]; resolve(V.X, 0, c0.noKeep ? 'undo:' + c0.b : 'keep'); } ['X','Y','Z'].forEach(k => sync(V[k])); ['X','Y','Z'].forEach(k => sync(V[k]));
+    ok('N7', '…y lo que quede se cierra en ≤ 6 pasos (dos correcciones que no se conocían: deshaciendo una), igual en los tres y coherente', !conflicts(V.X).length && !conflicts(V.Z).length && eco(V.X) === eco(V.Y) && eco(V.Y) === eco(V.Z) && !coh(V.X).sinFlujo && !coh(V.X).sinLote, JSON.stringify({ g, c: conflicts(V.X).map(x => x.kind) }));
+  }
+  }
+  { // H4 · dos «como decía el archivo» que no se conocían: no se ofrece «las dos están bien»
+    const srv = { assets: [], holdings: [], tombs: [], ledger: [] }, X = tab({ off: +H24, srv }), Y = tab({ off: -H24, srv }), Z = tab({ off: 0, srv });
+    await imp(X, '12.50', 'A'); pull(Y); pull(Z); [X, Y, Z].forEach(T => online(T, false));
+    X.run('aurixImportRevert(_aurixLastImpId())'); await imp(Y, '13.50', 'A'); await imp(Z, '14', 'A');
+    [X, Y, Z].forEach(T => { online(T, true); sync(T); }); [X, Y, Z].forEach(T => sync(T));
+    const cs = conflicts(X), i1 = cs.findIndex(c => c.kind === 'base' && c.b === cs[0].b), i2 = cs.findIndex(c => c.kind === 'base' && c.b !== cs[0].b);
+    [X, Y].forEach(T => online(T, false)); resolve(X, i1, 'target'); resolve(Y, conflicts(Y).findIndex(c => c.kind === 'base' && c.b === cs[i2].b), 'target');
+    [X, Y, Z].forEach(T => { online(T, true); sync(T); }); [X, Y, Z].forEach(T => sync(T));
+    const adj = conflicts(X).find(c => c.kind === 'simul' && c.noKeep);
+    const refused = adj ? X.run(`aurixImpResolveConflict(_aurixImpConflicts().find(c => c.noKeep), 'keep')`) : null;
+    ok('C', 'H4 · dos correcciones a la vez de conflictos distintos: se detectan juntas y «las dos están bien» no se acepta (ningún archivo dijo la suma)', !!adj && refused === false, JSON.stringify({ c: conflicts(X).map(c => c.kind + (c.noKeep ? '!' : '')), refused })); }
   console.log('\n' + pass + ' passed, ' + fail + ' failed');
   if (fail) process.exitCode = 1;
 })().catch(e => { console.error(e); process.exit(2); });
