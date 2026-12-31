@@ -107,7 +107,7 @@ const esc = s => String(s);
 const shortC = a => { const s = String(a || ''); return s.length <= 12 ? s : s.slice(0, 6) + '…' + s.slice(-4); };
 const shortT = t => ({ crypto: 'Cripto', stock: 'Acción', etf: 'ETF' })[String(t).toLowerCase()] || String(t);
 const tStub = k => (k === 'mkt_quoted_in' ? c => 'Cotiza en ' + c : k);
-const line = it => seg ? seg(it, esc, shortT, shortC, ty => /^(index|indices)$/.test(String(ty || '')), 'EUR', tStub, () => false, String(it.symbol || ''), () => false).replace(/<[^>]+>/g, '') : null;
+const line = it => seg ? seg(it, esc, shortT, shortC, ty => /^(index|indices)$/.test(String(ty || '')), 'EUR', tStub, () => false, String(it.symbol || ''), () => false).replace(/<span class="mkt-id-closed" hidden[^>]*>[\s\S]*?<\/span><\/span>/g, '').replace(/<[^>]+>/g, '') : null;   // lo oculto (cápsula de mercado cerrado) no se lee
 ok('3.7 la línea de identidad es ejecutable', typeof seg === 'function');
 if (typeof seg === 'function') {
   const usdcMain    = { symbol: 'USDC', type: 'crypto', currency: 'USD', symbolCollision: true };

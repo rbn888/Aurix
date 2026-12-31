@@ -661,7 +661,7 @@ try { if (typeof window !== 'undefined') _aurixInstallDiagnosticsShare(window); 
 // APPJS_V y que el `app.js?v=` que index solicita. Si se queda atrás, `executedVersion`
 // nunca iguala a `expected`, la coherencia es imposible y el aviso "nueva versión
 // disponible" se queda fijo para siempre por muchas recargas que haga el usuario.
-try { if (typeof window !== 'undefined') window.__AURIX_APPJS_VERSION__ = '920'; } catch (_) {}
+try { if (typeof window !== 'undefined') window.__AURIX_APPJS_VERSION__ = '921'; } catch (_) {}
 
 // ── OWNER ÚNICO DEL AVISO "NUEVA VERSIÓN DISPONIBLE" ────────────────────────────
 // Esta app NO tiene Service Worker: todas las referencias a `navigator.serviceWorker` sólo
@@ -5840,6 +5840,7 @@ const T = {
     fabAdd:          'Añadir',
     mkt_owned_add:   'En cartera · Registrar compra',
     mkt_owned_chip:  'En tu patrimonio',
+    mkt_closed_pill: 'Cerrado',
     mktVmPeriodHigh: 'Máximo del periodo',
     mktVmPeriodLow:  'Mínimo del periodo',
     mktVmHigh52w:    'Máximo 52 semanas',
@@ -10212,6 +10213,7 @@ const T = {
     fabAdd:          'Add',
     mkt_owned_add:   'In portfolio · Record a buy',
     mkt_owned_chip:  'In your wealth',
+    mkt_closed_pill: 'Closed',
     mktVmPeriodHigh: 'Period high',
     mktVmPeriodLow:  'Period low',
     mktVmHigh52w:    '52-week high',
@@ -63117,7 +63119,7 @@ function _aurixSparkMountAll(container, _isRetry) {
         // MARKET-1A → MARKET-3: cell height = 32 px in V2, 34 px in V3.
         // Reading clientHeight at mount time keeps the chart filling
         // the cell in either layout with zero CSS coupling.
-        height:    cap ? _mktSparkCaptionHeight(cell) : (cell.clientHeight || 32),
+        height:    cell.clientHeight || 32,
       });
       ctrl.setData(realEntry.series, realEntry.meta || {
         source: 'history', currency: 'USD', granularity: '1d',
@@ -72881,6 +72883,7 @@ function _mktSparkSetState(cell, state) {
   if (cell.getAttribute('data-mkt-state') !== state || cell.innerHTML !== html) cell.innerHTML = html;
   cell.setAttribute('data-mkt-state', state);
   cell.removeAttribute('data-mkt-caption');
+  try { const pill = cell.closest('.market-row') && cell.closest('.market-row').querySelector('.mkt-id-closed'); if (pill) pill.hidden = true; } catch (_) {}
   _aurixMktMetricsMark(state === 'unavailable' ? 'error' : 'state');
   cell.classList.remove('is-loading', 'col-chart--none', 'has-asof');
   cell.classList.add('col-chart--preview');
@@ -72932,21 +72935,23 @@ function _mktSparkCaptionMatches(cell, entry) {
   const want = _mktSparkCaptionOf(entry, cell && cell.dataset.sparkTf);
   return (cell.getAttribute('data-mkt-caption') || '') === ((want && want.kind) || '');
 }
-function _mktSparkCaptionHeight(cell) { return (cell && cell.clientWidth < 120) ? 16 : 22; }
+// Rubén (31-12): «no podemos poner letra pequeñita porque eso embadurna todo». El rótulo de la curva
+// («Cierre anterior · fecha», «Valor diario», «Hace 3 h») deja de pintarse bajo ella: la curva ocupa su
+// alto entero y el dato sigue siendo cierto y accesible (title + aria-label de la celda). Que la sesión
+// que se ve sea la anterior se dice con la cápsula «Cerrado» junto al ticker, dentro de la fila.
 function _mktSparkCaptionApply(cell, cap) {
   if (!cell) return;
   const old = cell.querySelector('.mkt-spark-asof'); if (old) old.remove();
   cell.removeAttribute('data-mkt-state');
-  if (!cap) { cell.removeAttribute('data-mkt-caption'); cell.classList.remove('has-asof'); return; }
-  const el = document.createElement('span');
-  el.className = 'mkt-spark-asof';
-  cap.parts.forEach((txt, i) => {
-    if (i) { const sep = document.createElement('span'); sep.className = 'mkt-spark-asof-sep'; sep.textContent = ' · '; el.appendChild(sep); }
-    const sp = document.createElement('span'); sp.textContent = txt; el.appendChild(sp);
-  });
-  cell.appendChild(el);
+  cell.classList.remove('has-asof');
+  const row = cell.closest && cell.closest('.market-row');
+  const pill = row && row.querySelector('.mkt-id-closed');
+  if (pill) pill.hidden = !(cap && cap.kind === 'previous');
+  if (!cap) { cell.removeAttribute('data-mkt-caption'); cell.removeAttribute('title'); cell.removeAttribute('aria-label'); return; }
+  const txt = cap.parts.join(' · ');
   cell.setAttribute('data-mkt-caption', cap.kind);
-  cell.classList.add('has-asof');
+  cell.setAttribute('title', txt);
+  cell.setAttribute('aria-label', txt);
 }
 
 function normalizeMarketData(raw, type, symbol) {
@@ -73455,11 +73460,14 @@ function renderMarketItem(item, idx) {
   const _wlForeign = String(item.type || '').toLowerCase() === 'crypto' && (_idDerived || !!_idChain || !!_idContract || /\./.test(String(item.symbol || '')));
   const watched = !_wlForeign && isInWatchlist(normSym);
   const idMeta = [
-    `<span class="mkt-id-ticker">${escHtml(item.symbol)}</span>`,
+    // El ticker y la cápsula de mercado cerrado son UNA pieza: sin «·» entre ellos ni alrededor si está oculta.
+    `<span class="mkt-id-ticker">${escHtml(item.symbol)}</span><span class="mkt-id-closed" hidden title="${escHtml(t('mkt_closed_pill'))}"><i class="mkt-id-closed-ic" aria-hidden="true"></i><span class="mkt-id-closed-t">${escHtml(t('mkt_closed_pill'))}</span></span>`,
     // v886 · lo que YA tienes se dice en la propia fila (Materias no marcaba tu oro). Mismo juez de
     // identidad que el botón «Ver posición» de la ficha; justo tras el ticker para que el recorte
     // móvil no lo esconda. Un token derivado no es el activo principal: no hereda la marca.
-    (!_idDerived && _aurixMktOwnsItem(item)) ? `<span class="mkt-id-owned">${escHtml(t('mkt_owned_chip'))}</span>` : '',
+    // Rubén (31-12): fuera «En tu patrimonio» de la fila («la gente ya sabe lo que tiene»; no deja respirar).
+    // Lo que ya tienes sigue en la ficha («Ver posición»). En su lugar, oculta hasta que el histórico lo
+    // confirme, la cápsula discreta de mercado cerrado (la sesión que se ve es la anterior).
     _idDerived ? `<span class="mkt-id-deriv">${escHtml(t('search_token_label'))}</span>` : '',
     _idChain
       ? `<span>${escHtml(_idChain)}</span>`
@@ -96536,7 +96544,7 @@ function _mktHistoryApplyToRow(item, range, entry, gen) {
           const v = (shown == null || !Number.isFinite(shown)) ? 0 : shown;
           const ctrl = window.AurixCharts.createSparkline(sparkCell, {
             colorMode: v > 0.005 ? 'positive' : v < -0.005 ? 'negative' : 'neutral',
-            height:    cap ? _mktSparkCaptionHeight(sparkCell) : (sparkCell.clientHeight || 32),
+            height:    sparkCell.clientHeight || 32,
           });
           ctrl.setData(entry.series, entry.meta || {
             source: 'history', currency: 'USD', granularity: '1d',
