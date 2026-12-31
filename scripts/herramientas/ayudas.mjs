@@ -69,7 +69,7 @@ const reglas = [
   [/^Años restantes/, 'Los años que te quedan de hipoteca.'],
   [/^Tasa contractual mensual/, 'El interés mensual que fija tu contrato, sobre la UF. Está en tu oferta o simulación.'],
   [/^Tasa efectiva mes vencido/, 'El interés de un mes, tal como lo anuncia tu entidad (tasa efectiva mensual).'],
-  [/^Tasa efectiva anual de consumo/, 'La tasa de usura de consumo y ordinario. La publica la Superintendencia Financiera de Colombia.'],
+  [/^Tasa efectiva anual de consumo/, 'La tasa efectiva anual de tu crédito de consumo. Se compara con el máximo legal (la tasa de usura) que resulta de la certificación de la Superintendencia Financiera de Colombia.'],
   [/^Rendimiento gravado/, 'Los rendimientos financieros que has ganado y que están sujetos a retención. Están en el certificado de tu entidad.'],
   [/^Ingreso gravable/, 'Tu ingreso del mes sobre el que se calcula el ISR. Aparece en tu recibo de nómina.'],
   [/^Capital sujeto a retención/, 'El capital que tienes invertido y que genera los intereses.'],

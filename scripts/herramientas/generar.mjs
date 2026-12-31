@@ -1,6 +1,7 @@
 import {mkdirSync, readFileSync, writeFileSync, existsSync, rmSync} from 'node:fs';
 import {dirname, join} from 'node:path';
 import {fileURLToPath} from 'node:url';
+import {orientaHtml} from './orienta.mjs';   // noche 30-12 · paquete B (Marketing)
 import comunes from './patrimonio.mjs';
 import guias from './guias.mjs';
 import educacion from './educacion.mjs';
@@ -11,6 +12,7 @@ import plantillas from './plantillas.mjs';
 import interactivas from './interactivas.mjs';
 import cartera from './cartera.mjs';
 import organica10 from './organica10.mjs';
+import {aplicarEjemplos} from './ejemplos-a25.mjs';
 import {ayudaDe, esOpcional, partirEtiqueta, etiquetaDe} from './ayudas.mjs';
 import {mostrar, veredicto} from '../../landing/herramientas/assets/calculo.mjs';
 import {h as ayudasTabla, resultadoHtml, veredictoHtml} from '../../landing/herramientas/assets/tabla.mjs';
@@ -27,6 +29,7 @@ const tipos = {calculadoras:'Calculadoras', comparar:'Comparadores', fiscalidad:
 // inexistente, sigue siendo un error.
 const RETENIDAS = new Set();
 const todas = [...comunes, ...interactivas, ...cartera, ...organica10, ...guias, ...educacion, ...espana, ...regiones, ...plantillas, ...adicionales];
+aplicarEjemplos(todas);   // A25 · ejemplo reproducible y límite en 6 páginas (paquete A)
 const retenidosIds = new Set(todas.filter(p => RETENIDAS.has(p.slug)).flatMap(p => p.ids));
 const catalogo = todas.filter(p => !RETENIDAS.has(p.slug));
 const rutas = new Set();
@@ -190,7 +193,7 @@ for (const [slug, d] of Object.entries(comparadores)) {
 
 // Pestaña más corta (≤ 60 caracteres, Google corta a partir de ~65) para páginas cuyo H1 es largo; el H1 no cambia.
 const TITULO_CORTO = {
-  'tasa-usura-consumo-diciembre-2026': 'Tasa de usura en Colombia, diciembre de 2026 | Aurix',
+  'tasa-usura-consumo-diciembre-2026': 'Tasa de usura en Colombia: diciembre 2026 y enero 2027 | Aurix',   // A25 · enero: Res. SFC 2148
   'retencion-rendimientos-uvt-2026': 'Retención sobre rendimientos y UVT 2026 en Colombia | Aurix',
   'retencion-dividendos-persona-natural': 'Retención de dividendos en Colombia: personas naturales',
   'ganancias-renta-financiera-personas-humanas': 'Ganancias y renta financiera en Argentina 2026 | Aurix',
@@ -619,7 +622,7 @@ function listado(lista, pais) {
     return '<section id="'+clave+'" data-listado><h2>'+nombre+'</h2>'+tarjetas(recursos, true)+'</section>';
   });
   const franja = pais ? '' : '<aside class="hub-aurix"><p><strong>Estas calculadoras son gratis y funcionan sin cuenta.</strong> Si quieres ver tus números reales, Aurix junta toda tu cartera en un sitio y te dice de qué depende.</p><a class="cta-btn" href="'+irA('hub')+'">Crear cuenta gratis <span aria-hidden="true">→</span></a></aside>';
-  const cuerpo = buscador+franja.replace('<aside ','<aside data-sin-busqueda ')+(pais?'':porTarea().replace('<nav ','<nav data-sin-busqueda '))+'<nav data-sin-busqueda aria-label="Recursos por país"><h2>Explorar por país</h2><div class="filter">'+(pais?enlace(hub,'Todos los países'):'')+navegacion+'</div></nav>'+
+  const cuerpo = buscador+(pais ? '' : orientaHtml({variante: 'a'})) + franja.replace('<aside ','<aside data-sin-busqueda ')+(pais?'':porTarea().replace('<nav ','<nav data-sin-busqueda '))+'<nav data-sin-busqueda aria-label="Recursos por país"><h2>Explorar por país</h2><div class="filter">'+(pais?enlace(hub,'Todos los países'):'')+navegacion+'</div></nav>'+
     '<nav aria-label="Tipos de recurso" class="filter">'+Object.entries(tipos).filter(([clave])=>grupos.has(clave)).map(([clave,nombre])=>enlace('#'+clave,nombre)).join('')+'</nav><div class="space">'+secciones.join('\n')+'</div>';
   const variantes = [['es',hub], ...Object.keys(paises).filter(c=>catalogo.some(p=>p.pais===c)).map(c=>['es-'+c,'/'+c.toLowerCase()+'/']), ['x-default',hub]];
   const alternas = variantes.map(([idioma,path])=>'<link rel="alternate" hreflang="'+idioma+'" href="'+dominio+path+'">').join('\n');
