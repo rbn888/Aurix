@@ -26,8 +26,10 @@ ok('6 · fuera de los metales decide el juez de identidad de siempre', cx._aurix
 cx.__owned = null;
 ok('7 · …y si no lo reconoce, no hay marca', cx._aurixMktOwnsItem({ symbol: 'AAPL', type: 'stock' }) === false);
 const row = fnSrc('renderMarketItem');
-ok('8 · la fila pinta la marca justo tras el ticker y nunca en un token derivado', /\(!_idDerived && _aurixMktOwnsItem\(item\)\) \? `<span class="mkt-id-owned">/.test(row)
-  && row.indexOf('mkt-id-owned') > row.indexOf('mkt-id-ticker') && row.indexOf('mkt-id-owned') < row.indexOf('mkt-id-deriv'));
+// RE-DECIDIDO (Rubén, 31-12): «quitaría lo de en tu patrimonio en amarillo… la gente ya sabe lo que tiene». La fila
+// ya NO pinta la marca; el juez (_aurixMktOwnsItem) sigue vivo para la ficha («Ver posición»).
+ok('8 · la fila ya no pinta «En tu patrimonio» (decisión de Rubén, 31-12) y el juez sigue para la ficha',
+  !/mkt-id-owned/.test(row) && typeof cx._aurixMktOwnsItem === 'function');
 ok('9 · texto en los dos idiomas', /mkt_owned_chip:  'En tu patrimonio'/.test(app) && /mkt_owned_chip:  'In your wealth'/.test(app));
 ok('10 · el juez de fusiones (_aurixSameAssetIdentity) no se ha tocado para esto', !/_aurixMktOwnsItem/.test(fnSrc('_aurixSameAssetIdentity')));
 console.log('\n' + (fail ? 'FAIL' : 'PASS') + ' — ' + pass + ' passed, ' + fail + ' failed');

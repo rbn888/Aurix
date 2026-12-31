@@ -27128,9 +27128,25 @@ html[data-aurix-premium-ui="off"] .settings-body--nav .settings-panes > .setting
 @media (prefers-reduced-motion: reduce) {
   #marketList .col-chart[data-mkt-state="loading"]::before { animation: none; }
 }
-/* Curva GUARDADA a la espera de su actualización: la misma curva, un punto más tenue, con «Hace 3 h». */
-#marketList .col-chart[data-mkt-caption="stale"] > :not(.mkt-spark-asof) { opacity: 0.72; }
-#marketList .col-chart[data-mkt-caption="stale"] .mkt-spark-asof { color: var(--text-tertiary, #7d8ba3); }
+/* Rubén (31-12): la curva no se atenúa ni lleva texto debajo (parecía rota); su antigüedad va en el title.
+   Mercado cerrado = cápsula discreta junto al ticker, sin frases, con contraste suficiente. */
+#marketList .mkt-id-closed:not([hidden]) {
+  margin-left: 6px; vertical-align: 1px;
+  display: inline-flex; align-items: center; flex: none; height: 16px; padding: 0 6px; border-radius: 999px;
+  font-size: 10.5px; font-weight: 600; line-height: 1; letter-spacing: .01em;
+  color: var(--text-secondary, #b7c2d6); background: rgba(160, 176, 210, 0.12); border: 1px solid rgba(160, 176, 210, 0.22);
+}
+#marketList .mkt-id-closed[hidden] { display: none !important; }   /* una regla de la fila pisaba el [hidden] nativo */
+#marketList .mkt-id-closed-ic { display: none; }
+@media (max-width: 768px) {
+  /* Móvil: la línea mide ~78 px. Con mercado cerrado queda «ticker + luna»: el texto «Cerrado» sigue para el lector
+     de pantalla (oculto a la vista) y en el title; lo demás de la línea (tipo, moneda…) se retira para caber. */
+  #marketList .mkt-id-meta:has(.mkt-id-closed:not([hidden])) > :not(.mkt-id-ticker):not(.mkt-id-closed) { display: none; }
+  #marketList .mkt-id-closed:not([hidden]) { width: 16px; height: 16px; padding: 0; margin-left: 5px; justify-content: center; }
+  #marketList .mkt-id-closed-ic { display: block; width: 9px; height: 9px; border-radius: 50%;
+    background: transparent; box-shadow: inset -2.5px -1px 0 0 var(--text-secondary, #b7c2d6); transform: rotate(-20deg); }
+  #marketList .mkt-id-closed-t { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}
 /* Resultado de búsqueda sin cotización propia: el texto sustituye a la línea fina de «vacío declarado». */
 #marketList .col-chart--none[data-mkt-state]::after { content: none; }
 /* Una curva REAL que necesita decir de cuándo es: «Valor diario» o «Cierre anterior · fecha y hora».
@@ -35908,6 +35924,30 @@ html body .bottom-nav .item:not(.active) .item-label { color: rgba(214,226,248,0
 html body .header-tabs .header-tab:not(.active) { color: rgba(232,240,255,0.88); }
 /* Cabecera transparente también en móvil mientras no se desplaza (pintaba una banda opaca detrás de AURIX). */
 html body .header:not(.header--scrolled) { background: transparent !important; }
+
+/* ════════════════════════════════════════════════════════════════════════════════════════════════
+   v962 · «TUS PLANES» CON EL RITMO DE LAS TARJETAS DE CATEGORÍA (Pulir aplicación, 31-12 · Rubén: «en tus
+   planes aparece todo más apelotonado, menos intuitivo, menos limpio … con menos aire»). Medido: relleno de
+   6–10 px frente a los 18–22 px de Acciones/Cripto/Liquidez. Sólo espaciado y jerarquía tipográfica: misma
+   estructura, mismas cifras, mismos colores de cada plan.
+   ════════════════════════════════════════════════════════════════════════════════════════════════ */
+#wsPlansSection .wspl-grid { gap: 14px; }
+#wsPlansSection .wspl-card { padding: 16px 18px 16px !important; row-gap: 10px; }
+#wsPlansSection .wspl-card-id { padding-left: 0; margin: 0 0 2px; }
+#wsPlansSection .wspl-name { font-size: 15.5px; letter-spacing: -0.005em; }
+/* El rótulo de la cifra principal («Disponible», «Cobrado», «Valor») como los de las categorías. */
+#wsPlansSection .wspl-hero > i { font-style: normal; font-size: 11px; font-weight: 650; letter-spacing: .12em; text-transform: uppercase;
+  color: rgba(222,232,252,0.80); }
+#wsPlansSection .wspl-hero > b { font-size: 24px; line-height: 1.15; letter-spacing: -0.012em; margin-top: 3px; }
+#wsPlansSection .wspl-slot-hero, #wsPlansSection .wspl-slot-viz, #wsPlansSection .wspl-slot-m { padding-left: 0 !important; }
+#wsPlansSection .wspl-share-t { font-size: 12.5px; }
+#wsPlansSection .wspl-metrics { padding-top: 12px !important; margin-top: 2px; column-gap: 24px; }
+#wsPlansSection .wspl-m > i { font-style: normal; font-size: 11.5px; color: rgba(222,232,252,0.74); }
+#wsPlansSection .wspl-m > b { font-size: 15px; margin-top: 2px; }
+@media (max-width: 768px) {
+  #wsPlansSection .wspl-grid { gap: 12px; }
+  #wsPlansSection .wspl-card { padding: 16px 16px 14px !important; }
+}
 
 /* v960 · CIFRAS DEL EJE EN ESCRITORIO, PROFESIONALES Y CON AIRE (Rubén 31-12). Antes: monoespaciada de 9 px, pegada
    al borde. Ahora la tipografía de la app con cifras tabulares, 11 px, gris suave; el margen derecho del gráfico
