@@ -14120,13 +14120,13 @@ function _aurixReadAssetTombs() {
 }
 // `known` (opcional): las operaciones que el dispositivo que borra CONOCÍA. Si al juntar aparece otra que no conocía
 // (hecha a la vez en otro dispositivo), la posición no se borra, sea cual sea la hora de cada uno.
-function _aurixRecordAssetTombstone(id, at, known) {
+function _aurixRecordAssetTombstone(id, at, known, undo) {
   const k = _aurixTombKey(); if (!k || !id) return;
   try {
     const all = _aurixReadAssetTombs(), prev = all.find(d => d.id === String(id)), list = all.filter(d => d.id !== String(id));
     // Si ya había una lápida que decía qué conocía, se suma lo que conoce ésta (nunca se sustituye).
     const kn = Array.isArray(known) ? [...new Set([].concat(prev && Array.isArray(prev.known) ? prev.known : [], known).map(String))] : null;
-    list.push(Object.assign({ id: String(id), deletedAt: Math.max(Number.isFinite(at) ? at : Date.now(), prev ? Number(prev.deletedAt) || 0 : 0) }, kn ? { known: kn } : {}));
+    list.push(Object.assign({ id: String(id), deletedAt: Math.max(Number.isFinite(at) ? at : Date.now(), prev ? Number(prev.deletedAt) || 0 : 0) }, kn ? { known: kn } : {}, (undo && (!prev || prev.undo || !prev.known)) ? { undo: true } : {}));
     localStorage.setItem(k, JSON.stringify(list.slice(-500)));
   } catch (_) {}
 }
@@ -14221,7 +14221,7 @@ function _aurixSyncUnion(local, remote) {
       // La más reciente; y si las dos dicen qué operaciones conocían, la unión de las dos (lo que conocía cada
       // dispositivo al borrar), para que la hora de uno no deje fuera lo que el otro sí conocía.
       const pick = (!prev || _aurixSyncNum(d.deletedAt) > _aurixSyncNum(prev.deletedAt)) ? d : prev, other = pick === d ? prev : d;
-      if (other && Array.isArray(pick.known) && Array.isArray(other.known)) tomb.set(d.id, Object.assign({}, pick, { known: [...new Set([].concat(pick.known, other.known).map(String))].sort() }));
+      if (other && Array.isArray(pick.known) && Array.isArray(other.known)) { const u = Object.assign({}, pick, { known: [...new Set([].concat(pick.known, other.known).map(String))].sort() }); if (!(pick.undo && other.undo)) delete u.undo; else u.undo = true; tomb.set(d.id, u); }
       else tomb.set(d.id, pick);
     }
   }
@@ -14281,7 +14281,10 @@ function _aurixSyncUnion(local, remote) {
     }
     for (const [k, d] of txTomb) {
       const tx = txMap.get(k);
-      if (tx && _aurixSyncNum(d.deletedAt) >= Math.max(_aurixSyncNum(tx.editedAt), _aurixSyncNum(tx.ts))) txMap.delete(k);
+      // Deshacer una importación manda sobre una edición a la vez de SUS lotes (p. ej. su precio en otro dispositivo):
+      // el lote y su flujo de capital se van juntos; si volviera el lote, quedaría sin su flujo.
+      const undo = !!(d.imp && tx && tx.imp && tx.imp.id === d.imp);
+      if (tx && (undo || _aurixSyncNum(d.deletedAt) >= Math.max(_aurixSyncNum(tx.editedAt), _aurixSyncNum(tx.ts)))) txMap.delete(k);
     }
     const txs = [...txMap.values()].sort((x, y) => _aurixSyncNum(x.ts) - _aurixSyncNum(y.ts));
     // Un traspaso dado de baja (deshecho) no resucita aunque el lote que guardaba la baja se borre en otro dispositivo
@@ -14306,7 +14309,7 @@ function _aurixSyncUnion(local, remote) {
       const keys = [...new Set(sideTx.map(tx => String(_aurixSyncTxKey(tx))).filter(Boolean))];
       if (!txs.length && keys.length && keys.every(k => { const d = txTomb.get(k); return d && d.imp; })) {
         const prevT = tomb.get(id), at = Math.max(0, ...keys.map(k => _aurixSyncNum(txTomb.get(k).deletedAt)), prevT ? _aurixSyncNum(prevT.deletedAt) : 0);
-        tomb.set(id, Object.assign({}, prevT || {}, { id, deletedAt: at, known: [...new Set([].concat(prevT && Array.isArray(prevT.known) ? prevT.known : [], keys))].sort() }));
+        tomb.set(id, Object.assign({}, prevT || {}, { id, deletedAt: at, known: [...new Set([].concat(prevT && Array.isArray(prevT.known) ? prevT.known : [], keys))].sort() }, (!prevT || prevT.undo || !prevT.known) ? { undo: true } : {}));
         continue;
       }
     }
@@ -14318,9 +14321,10 @@ function _aurixSyncUnion(local, remote) {
     // otro dispositivo): eso decide la causalidad, no la hora de cada dispositivo. Las que sí conocía se fueron con la
     // posición (salvo que se editaran después) y sólo queda lo nuevo.
     const unseen = !!(t && Array.isArray(t.known) && txs.some(tx => t.known.indexOf(String(_aurixSyncTxKey(tx))) < 0));
-    if (unseen) for (let q = txs.length - 1; q >= 0; q--) { const tx = txs[q]; if (t.known.indexOf(String(_aurixSyncTxKey(tx))) >= 0 && !(_aurixSyncNum(tx.editedAt) > _aurixSyncNum(t.deletedAt))) txs.splice(q, 1); }
+    if (unseen) for (let q = txs.length - 1; q >= 0; q--) { const tx = txs[q]; if (t.known.indexOf(String(_aurixSyncTxKey(tx))) >= 0 && (t.undo || !(_aurixSyncNum(tx.editedAt) > _aurixSyncNum(t.deletedAt)))) txs.splice(q, 1); }
     // Si la lápida conocía TODAS sus operaciones y ninguna se editó después, el borrado manda sea cual sea la hora.
-    const knownAll = !!(t && Array.isArray(t.known) && !unseen && !txs.some(tx => _aurixSyncNum(tx.editedAt) > _aurixSyncNum(t.deletedAt)));
+    // (Si la borró DESHACER importaciones, manda aunque otro dispositivo editara a la vez esos lotes: lote y flujo se van juntos.)
+    const knownAll = !!(t && Array.isArray(t.known) && !unseen && (t.undo || !txs.some(tx => _aurixSyncNum(tx.editedAt) > _aurixSyncNum(t.deletedAt))));
     if (t && !unseen && (knownAll || _aurixSyncNum(t.deletedAt) >= lastTouch)) continue;   // borrado y nadie lo tocó después
     if (t) notes.push({ kind: 'tombstone_lost', id });                     // se tocó después: el activo sigue
     // Posición: los metadatos del lado más reciente; cantidad/coste/realizado se recalculan desde `txs`.
@@ -104430,7 +104434,7 @@ function aurixImportRevert(impId, opts) {
     touched++;
     if (mine.length && !a.transactions.length) {
       const at = mine.reduce((m, tx) => Math.max(m, _aurixImpTombAt(tx)), Math.max(Date.now(), Number(a.updatedAt) || 0));
-      try { _aurixRecordAssetTombstone(a.id, at, mine.map(tx => String(_aurixSyncTxKey(tx)))); } catch (_) {} assets.splice(i, 1); continue;
+      try { _aurixRecordAssetTombstone(a.id, at, mine.map(tx => String(_aurixSyncTxKey(tx))), true); } catch (_) {} assets.splice(i, 1); continue;
     }
     try { syncQtyFromTransactions(a); syncCostBasisFromTransactions(a); } catch (_) {}
   }

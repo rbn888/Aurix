@@ -89,7 +89,8 @@ function tab() {
     function _aurixJournalAppend(type, assetId, payload) { JOURNAL.push({ type, assetId, payload }); }
     function _aurixLoadCapitalFlowsRaw() { return LEDGER; }
     function _aurixRevokeFlow(id) { const f = LEDGER.find(x => x.id === id); if (f && !f.deletedAt) { f.deletedAt = 1; f.revision = (f.revision || 1) + 1; } }
-    function _aurixRecordAssetTombstone(id, at, known) { TOMBS = TOMBS.filter(d => d.id !== String(id)).concat([Object.assign({ id: String(id), deletedAt: Number.isFinite(at) ? at : Date.now() }, Array.isArray(known) ? { known: known.map(String) } : {})]); }
+    function _aurixRecordAssetTombstone(id, at, known, undo) { const prev = TOMBS.find(d => d.id === String(id)), kn = Array.isArray(known) ? [...new Set([].concat(prev && Array.isArray(prev.known) ? prev.known : [], known).map(String))] : null;
+      TOMBS = TOMBS.filter(d => d.id !== String(id)).concat([Object.assign({ id: String(id), deletedAt: Math.max(Number.isFinite(at) ? at : Date.now(), prev ? Number(prev.deletedAt) || 0 : 0) }, kn ? { known: kn } : {}, (undo && (!prev || prev.undo || !prev.known)) ? { undo: true } : {})]); }
     function getFallbackData() { return null; }
     function _aurixWlAutoFollow() {}
     function _aurixRecordFunnelStep() {}

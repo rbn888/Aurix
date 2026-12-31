@@ -85,7 +85,8 @@ function tab(opts) {
     function _aurixJournalAppend(type, assetId, payload) { JOURNAL.push({ type, assetId, payload }); }
     function _aurixLoadCapitalFlowsRaw() { return LEDGER; }
     function _aurixRevokeFlow(id) { const f = LEDGER.find(x => x.id === id); if (f && !f.deletedAt) { f.deletedAt = Date.now(); f.revision = (f.revision || 1) + 1; } }
-    function _aurixRecordAssetTombstone(id, at, known) { TOMBS = TOMBS.filter(d => d.id !== String(id)).concat([Object.assign({ id: String(id), deletedAt: Number.isFinite(at) ? at : Date.now() }, Array.isArray(known) ? { known: known.map(String) } : {})]); }
+    function _aurixRecordAssetTombstone(id, at, known, undo) { const prev = TOMBS.find(d => d.id === String(id)), kn = Array.isArray(known) ? [...new Set([].concat(prev && Array.isArray(prev.known) ? prev.known : [], known).map(String))] : null;
+      TOMBS = TOMBS.filter(d => d.id !== String(id)).concat([Object.assign({ id: String(id), deletedAt: Math.max(Number.isFinite(at) ? at : Date.now(), prev ? Number(prev.deletedAt) || 0 : 0) }, kn ? { known: kn } : {}, (undo && (!prev || prev.undo || !prev.known)) ? { undo: true } : {})]); }
     function getFallbackData() { return null; }
     function _aurixWlAutoFollow() {}
     function _aurixRecordFunnelStep() {}
@@ -519,6 +520,33 @@ const E = T => JSON.parse(eco(T));
     const adj = conflicts(X).find(c => c.kind === 'simul' && c.noKeep);
     const refused = adj ? X.run(`aurixImpResolveConflict(_aurixImpConflicts().find(c => c.noKeep), 'keep')`) : null;
     ok('C', 'H4 · dos correcciones a la vez de conflictos distintos: se detectan juntas y «las dos están bien» no se acepta (ningún archivo dijo la suma)', !!adj && refused === false, JSON.stringify({ c: conflicts(X).map(c => c.kind + (c.noKeep ? '!' : '')), refused })); }
+  console.log('11 · Lápida «known»: vaciar, editar a mano y reimportar a la vez (Marketing, 4.ª pasada: N8–N10)');
+  {
+  const coh = T => JSON.parse(T.run(`JSON.stringify((() => { const lots = []; assets.forEach(a => (a.transactions||[]).forEach(x => { if (x.type==='buy'||x.type==='sell') lots.push(a.id+':'+Number(x.ts)); }));
+    const fl = LEDGER.filter(f => !f.deletedAt).map(f => f.assetId+':'+Number(f.ts)); return { sinFlujo: lots.filter(l => !fl.includes(l)).length, sinLote: fl.filter(f => !lots.includes(f)).length }; })())`));
+  const cohOk = T => { const h = coh(T); return !h.sinFlujo && !h.sinLote; };
+  console.log('N8 · La posición se vacía en X mientras Y (reloj −24 h) añade una compra NUEVA sin conexión');
+  for (const [ox, oy] of [[+H24, -H24], [-H24, +H24]]) {
+    const w = world(ox, oy); await imp(w.X, '12.50', 'A'); pull(w.Y); online(w.X, false); online(w.Y, false);
+    w.X.run('aurixImportRevert(_aurixLastImpId())'); await imp(w.Y, '5', 'B');      // Y: compra nueva en otra cuenta
+    const r = reconnectBoth(w), W = r[0].w;
+    ok('N8', `relojes X ${ox > 0 ? '+' : '−'}24 h / Y ${oy > 0 ? '+' : '−'}24 h: la compra nueva de Y sobrevive con su flujo, igual en los dos órdenes`, det(r) && JSON.stringify(bal(W.X)) === '[["B",5]]' && cohOk(W.X) && E(W.X).flows.length === 1, JSON.stringify({ b: bal(W.X), h: coh(W.X), f: E(W.X).flows.length, c: conflicts(W.X).map(x => x.kind) }));
+  }
+  console.log('N9 · Vaciada en X; Y corrige a mano el precio del lote sin conexión (edición real posterior)');
+  for (const [ox, oy] of [[+H24, -H24], [-H24, +H24]]) {
+    const w = world(ox, oy); await imp(w.X, '12.50', 'A'); pull(w.Y); online(w.X, false); online(w.Y, false);
+    w.X.run('aurixImportRevert(_aurixLastImpId())');
+    await sleep(5); w.Y.run(`{ const x = assets[0].transactions[0]; x.price = 90; x.pvPrice = 90; x.editedAt = _aurixImpStamp(x); syncCostBasisFromTransactions(assets[0]); save(); }`);
+    const r = reconnectBoth(w), W = r[0].w;
+    ok('N9', `relojes X ${ox > 0 ? '+' : '−'}24 h / Y ${oy > 0 ? '+' : '−'}24 h: determinista y lote⇄flujo coherente (gane quien gane)`, det(r) && cohOk(W.X), JSON.stringify({ b: bal(W.X), h: coh(W.X) }));
+    console.log('     resultado:', JSON.stringify(bal(W.X)), '· flujos', E(W.X).flows.length);
+  }
+  console.log('N10 · Vaciada y vuelta a importar el MISMO archivo; una copia vieja no la borra');
+  { const w = world(+H24, -H24); await imp(w.X, '12.50', 'A'); pull(w.Y); const viejo = JSON.stringify(devState(w.Y));
+    w.X.run('aurixImportRevert(_aurixLastImpId())'); pull(w.Y); await imp(w.Y, '12.50', 'A'); pull(w.X);
+    const Z = tab({ off: 0, srv: w.srv }); const o = JSON.parse(viejo); Z.run(`assets = ${JSON.stringify(o.assets)}; LEDGER = ${JSON.stringify(o.LEDGER)}; TOMBS = ${JSON.stringify(o.TOMBS)}; ONLINE = true`); sync(Z); pull(w.X); pull(w.Y);
+    ok('N10', 'reimportada en Y tras vaciarse: A 12,5 con 1 flujo en los tres; la copia vieja no la borra ni la duplica', JSON.stringify(bal(Z)) === '[["A",12.5]]' && eco(Z) === eco(w.X) && eco(w.Y) === eco(w.X) && E(Z).flows.length === 1 && cohOk(Z) && !conflicts(Z).length, JSON.stringify({ b: bal(Z), f: E(Z).flows.length, c: conflicts(Z).map(x => x.kind) })); }
+  }
   console.log('\n' + pass + ' passed, ' + fail + ' failed');
   if (fail) process.exitCode = 1;
 })().catch(e => { console.error(e); process.exit(2); });
