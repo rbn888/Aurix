@@ -609,9 +609,8 @@ const TAREAS = [
   ['Comparar financiación', 'ambar', ['coste-total-dos-prestamos','bola-de-nieve-o-avalancha','ratio-endeudamiento','recuperar-gastos-refinanciacion']],
   ['Organizar mi ahorro', 'verde', ['fondo-de-emergencia','meses-de-autonomia','gastos-irregulares-anuales','suscripciones-y-renovaciones','gastos-compartidos-proporcionales','ahorro-mensual-para-una-meta','calendario-vencimientos','control-gastos-mensuales']],
 ];
-// En móvil se ven 5 por grupo y el resto queda en «Ver N más» (sin JavaScript también); en escritorio, todas abiertas.
+// 5 por grupo en todos los tamaños; el resto, en «Ver N más» dentro del mismo grupo (sin JavaScript).
 const GUIA_VISIBLES = 5;
-const GUIA_ABRIR = '<script>(function(){var m=matchMedia("(min-width:56.01rem)");function a(){document.querySelectorAll(".guia-mas").forEach(function(d){d.open=m.matches})}a();m.addEventListener&&m.addEventListener("change",a)})()</script>';
 function porTarea() {
   const secciones = TAREAS.map(([nombre, color, slugs]) => {
     const fichas = slugs.map(s => catalogo.find(p => p.slug === s && !p.pais && !(p.descarga && catalogo.some(q => q.slug === s && !q.descarga)))).filter(Boolean);
@@ -620,7 +619,7 @@ function porTarea() {
     return fichas.length ? '<section class="guia-g" data-color="'+color+'"><h3>'+esc(nombre)+'</h3>'+lista(fichas.slice(0, GUIA_VISIBLES))+
       (resto.length ? '<details class="guia-mas"><summary>Ver '+resto.length+' más</summary>'+lista(resto)+'</details>' : '')+'</section>' : '';
   }).filter(Boolean);
-  return secciones.length ? '<nav aria-label="Herramientas por tarea" class="tareas guia"><h2>Empieza por tu pregunta</h2><div class="guia-grid">'+secciones.join('')+'</div></nav>'+GUIA_ABRIR : '';
+  return secciones.length ? '<nav aria-label="Herramientas por tarea" class="tareas guia"><h2>Empieza por tu pregunta</h2><div class="guia-grid">'+secciones.join('')+'</div></nav>' : '';
 }
 
 function listado(lista, pais) {
