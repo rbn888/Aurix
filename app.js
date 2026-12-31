@@ -5398,15 +5398,15 @@ const T = {
     imp_mode_hist_blocked: acct => `Este historial no coincide con lo que Aurix ya tiene de «${acct}» (faltan o cambian operaciones antiguas), así que no se puede actualizar con exactitud. Para actualizar esta cuenta, importa un extracto con las posiciones y el saldo de hoy.`,
     imp_mode_down:    'El saldo baja: sale a precio de coste, sin beneficio ni pérdida. Si fue una venta, regístrala como venta para que cuente su precio.',
     imp_undo:         'Deshacer la última importación',
-    imp_conflict_toast: 'Hay importaciones hechas a la vez en dos dispositivos. Abre «Importar» para elegir qué queda.',
-    imp_conflict_title: 'Importaciones hechas a la vez en dos dispositivos: elige qué queda',
-    imp_conflict_base: (pos, when) => `${pos}: la importación del ${when} se calculó sobre otra que se deshizo en otro dispositivo, así que su diferencia ya no cuadra.`,
-    imp_conflict_simul: (pos, a, b) => `${pos}: las importaciones del ${a} y del ${b} se hicieron a la vez sobre la misma cuenta, sin conocerse.`,
-    imp_conflict_undo: when => `Deshacer la del ${when}`,
+    imp_conflict_toast: 'Hay importaciones de dos dispositivos que no cuadran entre sí. Abre «Importar» para elegir qué queda.',
+    imp_conflict_title: 'Importaciones de dos dispositivos que no cuadran entre sí: elige qué queda',
+    imp_conflict_base: (pos, when) => `${pos}: la importación del ${when} se calculó sobre otra que se deshizo en otro dispositivo, así que el saldo que calculó ya no es correcto.`,
+    imp_conflict_simul: (pos, a, b) => `${pos}: las importaciones del ${a} y del ${b} se hicieron sobre la misma cuenta sin que un dispositivo supiera del otro.`,
+    imp_conflict_undo: (when, file) => file ? `Deshacer la del ${when} («${file}»)` : `Deshacer la del ${when}`,
     imp_conflict_target: list => `Dejar ${list}, como decía el archivo`,
     imp_conflict_keep: 'Está bien así',
     imp_conflict_keep_both: 'Las dos están bien',
-    imp_conflict_decision: (pos, a, b) => `${pos}: este conflicto se resolvió a la vez en dos dispositivos de forma distinta, y se deshicieron las dos importaciones (la del ${a} y la del ${b}).`,
+    imp_conflict_decision: (pos, a, b) => `${pos}: en dos dispositivos se eligió distinto para este conflicto, y se deshicieron las dos importaciones (la del ${a} y la del ${b}). Elige qué queda.`,
     imp_undone:       'Importación deshecha: tu cartera vuelve a estar como antes.',
     imp_err_zero:     rows => rows.length === 1 ? `La fila del archivo tiene cantidad 0 (fila ${rows[0]}): no se importa nada y tu cartera no ha cambiado. Si ya no tienes ese activo, ciérralo a mano desde la posición.` : `Todas las filas del archivo tienen cantidad 0 (filas ${rows.slice(0, 12).join(', ')}${rows.length > 12 ? '…' : ''}): no se importa nada y tu cartera no ha cambiado. Si ya no tienes esos activos, ciérralos a mano desde cada posición.`,
     imp_review_title: 'Revisa antes de añadir',
@@ -9801,15 +9801,15 @@ const T = {
     imp_mode_hist_blocked: acct => `This history doesn't match what Aurix already has for “${acct}” (older operations are missing or changed), so it can't be updated exactly. To update this account, import a statement with today's positions and balance.`,
     imp_mode_down:    'The balance goes down: it leaves at cost, with no gain or loss. If it was a sale, record it as a sale so its price counts.',
     imp_undo:         'Undo the last import',
-    imp_conflict_toast: 'Some imports were made at the same time on two devices. Open “Import” to choose what stays.',
-    imp_conflict_title: 'Imports made at the same time on two devices: choose what stays',
-    imp_conflict_base: (pos, when) => `${pos}: the import from ${when} was calculated on another one that was undone on another device, so its difference no longer adds up.`,
-    imp_conflict_simul: (pos, a, b) => `${pos}: the imports from ${a} and ${b} were made at the same time on the same account, without knowing about each other.`,
-    imp_conflict_undo: when => `Undo the one from ${when}`,
+    imp_conflict_toast: 'Imports from two devices don’t match each other. Open “Import” to choose what stays.',
+    imp_conflict_title: 'Imports from two devices that don’t match each other: choose what stays',
+    imp_conflict_base: (pos, when) => `${pos}: the import from ${when} was based on another import that was undone on another device, so the balance it calculated is no longer correct.`,
+    imp_conflict_simul: (pos, a, b) => `${pos}: the imports from ${a} and ${b} were made on the same account without either device knowing about the other.`,
+    imp_conflict_undo: (when, file) => file ? `Undo the one from ${when} (“${file}”)` : `Undo the one from ${when}`,
     imp_conflict_target: list => `Set ${list}, as the file said`,
-    imp_conflict_keep: 'It is fine as it is',
+    imp_conflict_keep: 'It’s fine as it is',
     imp_conflict_keep_both: 'Both are fine',
-    imp_conflict_decision: (pos, a, b) => `${pos}: this conflict was resolved differently on two devices at the same time, and both imports were undone (the one from ${a} and the one from ${b}).`,
+    imp_conflict_decision: (pos, a, b) => `${pos}: two devices chose differently for this conflict, and both imports were undone (the one from ${a} and the one from ${b}). Choose what stays.`,
     imp_undone:       'Import undone: your portfolio is back as it was.',
     imp_err_zero:     rows => rows.length === 1 ? `The file's row has quantity 0 (row ${rows[0]}): nothing is imported and your portfolio has not changed. If you no longer hold that asset, close it by hand from the position.` : `Every row in the file has quantity 0 (rows ${rows.slice(0, 12).join(', ')}${rows.length > 12 ? '…' : ''}): nothing is imported and your portfolio has not changed. If you no longer hold those assets, close them by hand from each position.`,
     imp_review_title: 'Review before adding',
@@ -14123,8 +14123,10 @@ function _aurixReadAssetTombs() {
 function _aurixRecordAssetTombstone(id, at, known) {
   const k = _aurixTombKey(); if (!k || !id) return;
   try {
-    const list = _aurixReadAssetTombs().filter(d => d.id !== id);
-    list.push(Object.assign({ id: String(id), deletedAt: Number.isFinite(at) ? at : Date.now() }, Array.isArray(known) ? { known: known.map(String) } : {}));
+    const all = _aurixReadAssetTombs(), prev = all.find(d => d.id === String(id)), list = all.filter(d => d.id !== String(id));
+    // Si ya había una lápida que decía qué conocía, se suma lo que conoce ésta (nunca se sustituye).
+    const kn = Array.isArray(known) ? [...new Set([].concat(prev && Array.isArray(prev.known) ? prev.known : [], known).map(String))] : null;
+    list.push(Object.assign({ id: String(id), deletedAt: Math.max(Number.isFinite(at) ? at : Date.now(), prev ? Number(prev.deletedAt) || 0 : 0) }, kn ? { known: kn } : {}));
     localStorage.setItem(k, JSON.stringify(list.slice(-500)));
   } catch (_) {}
 }
@@ -14216,7 +14218,11 @@ function _aurixSyncUnion(local, remote) {
     for (const d of (Array.isArray(side) ? side : [])) {
       if (!d || !d.id) continue;
       const prev = tomb.get(d.id);
-      if (!prev || _aurixSyncNum(d.deletedAt) > _aurixSyncNum(prev.deletedAt)) tomb.set(d.id, d);
+      // La más reciente; y si las dos dicen qué operaciones conocían, la unión de las dos (lo que conocía cada
+      // dispositivo al borrar), para que la hora de uno no deje fuera lo que el otro sí conocía.
+      const pick = (!prev || _aurixSyncNum(d.deletedAt) > _aurixSyncNum(prev.deletedAt)) ? d : prev, other = pick === d ? prev : d;
+      if (other && Array.isArray(pick.known) && Array.isArray(other.known)) tomb.set(d.id, Object.assign({}, pick, { known: [...new Set([].concat(pick.known, other.known).map(String))].sort() }));
+      else tomb.set(d.id, pick);
     }
   }
   const catalog = (m) => new Map((Array.isArray(m.assets) ? m.assets : []).filter(a => a && a.id).map(a => [a.id, a]));
@@ -103931,8 +103937,8 @@ function _impConflictsHtml() {
     const btns = c.kind === 'decision'
       ? ((c.targets || []).length ? [['target', t('imp_conflict_target')(c.targets.map(x => '«' + x.acct + '» ' + dec(x.target)).join(', '))]] : []).concat([['keep', t('imp_conflict_keep')]])
       : c.kind === 'base'
-      ? [['undo:' + c.b, t('imp_conflict_undo')(when(c.b))]].concat((c.targets || []).length ? [['target', t('imp_conflict_target')(c.targets.map(x => '«' + x.acct + '» ' + dec(x.target)).join(', '))]] : []).concat([['keep', t('imp_conflict_keep')]])
-      : [['undo:' + c.a, t('imp_conflict_undo')(when(c.a))], ['undo:' + c.b, t('imp_conflict_undo')(when(c.b))], ['keep', t('imp_conflict_keep_both')]];
+      ? [['undo:' + c.b, t('imp_conflict_undo')(when(c.b), c.file)]].concat((c.targets || []).length ? [['target', t('imp_conflict_target')(c.targets.map(x => '«' + x.acct + '» ' + dec(x.target)).join(', '))]] : []).concat([['keep', t('imp_conflict_keep')]])
+      : [['undo:' + c.a, t('imp_conflict_undo')(when(c.a), c.fileA)], ['undo:' + c.b, t('imp_conflict_undo')(when(c.b), c.fileB)], ['keep', t('imp_conflict_keep_both')]];
     return `<div class="imp-conflict"><p>${escHtml(text)}</p>${btns.map(([v, l]) => `<button type="button" class="imp-link" data-imp-conflict="${k}" data-imp-choice="${escHtml(v)}">${escHtml(l)}</button>`).join('')}</div>`;
   }).join('') + `</div>`;
 }
@@ -104506,7 +104512,9 @@ function _aurixImpMarkOk(id, other) {
     if (tx.acctBy === id) { tx.acctByOk = add(tx.acctByOk); hit = true; }
     if (Array.isArray(tx.acctByAlt) && tx.acctByAlt.some(e => e && e.id === id)) { tx.acctByAlt = tx.acctByAlt.map(e => (e && e.id === id) ? Object.assign({}, e, { ok: add(e.ok) }) : e); hit = true; }
     if (Array.isArray(tx.acctOut)) tx.acctOut = tx.acctOut.map(o => (o && o.imp === id) ? (hit = true, Object.assign({}, o, { ok: add(o.ok) })) : o);
-    if (hit) tx.editedAt = _aurixImpStamp(tx);
+    // Sin sello: una revisión no es una edición del lote. La unión junta las revisiones de los dos lados igualmente, y
+    // así un «está bien así» no gana a un «deshacer» hecho a la vez en otro dispositivo (dejaría un lote sin su flujo).
+    void hit;
   }));
 }
 // «Dejar la cuenta en lo que decía el archivo»: una importación nueva (deshacible como cualquiera) que pone el saldo de
@@ -104515,7 +104523,7 @@ function _aurixImpSetTargets(c) {
   // Identidad e instante DETERMINADOS por el conflicto: si dos dispositivos la eligen a la vez sin conexión, escriben el
   // mismo lote y el mismo flujo, y al juntarse son uno (no se compra dos veces).
   const pair = [c.a, c.b].map(String).sort().join('|'); let h = 0; for (let i = 0; i < pair.length; i++) h = (Math.imul(h, 31) + pair.charCodeAt(i)) | 0;
-  const t0 = Math.max(_aurixImpIdTs(c.a), _aurixImpIdTs(c.b), 0) + 997, rid = 'imp:' + t0 + ':t' + (h >>> 0).toString(36);
+  const t0 = Math.max(_aurixImpIdTs(c.a), _aurixImpIdTs(c.b), 0) + 1000 + ((h >>> 0) % 100000), rid = 'imp:' + t0 + ':t' + (h >>> 0).toString(36);
   let tsx = t0, done = 0;
   (c.targets || []).forEach(tg => {
     const pos = (Array.isArray(assets) ? assets : []).find(a => a && a.id === tg.assetId);

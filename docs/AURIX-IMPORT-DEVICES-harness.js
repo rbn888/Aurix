@@ -448,6 +448,34 @@ const E = T => JSON.parse(eco(T));
     ok('S15', 'la aportación periódica hecha a la vez sobrevive y sólo ella (qty 1, coste 100)', det(r) && P(W.X) && P(W.X).qty === 1 && Math.abs(P(W.X).cost - 100) < 1e-6, show(W.X)); }
 
   }
+  console.log('8 · Coherencia lote ⇄ flujo de capital (auditoría de Marketing, 2.ª pasada)');
+  // Cada lote de compra o venta vivo tiene su flujo vivo en su mismo instante, y cada flujo vivo, su lote.
+  const coherent = T => JSON.parse(T.run(`JSON.stringify((() => { const lots = [], fl = LEDGER.filter(f => !f.deletedAt && (f.kind === 'asset_add' || f.kind === 'asset_remove'));
+    assets.forEach(a => (a.transactions || []).forEach(x => { if (x && (x.type === 'buy' || x.type === 'sell')) lots.push(a.id + '|' + x.ts + '|' + (x.type === 'sell' ? 'asset_remove' : 'asset_add')); }));
+    const fk = fl.map(f => f.assetId + '|' + f.ts + '|' + f.kind).sort(); return JSON.stringify(lots.sort()) === JSON.stringify(fk) ? true : { lots: lots.sort(), flows: fk }; })())`));
+  for (const [cx, cy] of [['keep', 'undo'], ['undo', 'keep'], ['target', 'undo'], ['target', 'keep'], ['keep', 'keep'], ['target', 'target']]) {
+    const w0 = world(+H24, -H24); await imp(w0.X, '12.50', 'A'); pull(w0.Y); online(w0.X, false); online(w0.Y, false);
+    w0.X.run('aurixImportRevert(_aurixLastImpId())'); await imp(w0.Y, '13.50', 'A');
+    const r = reconnectBoth(w0), W = r[0].w, c = conflicts(W.X)[0];
+    online(W.X, false); online(W.Y, false);
+    resolve(W.X, 0, cx === 'undo' ? 'undo:' + c.b : cx); resolve(W.Y, 0, cy === 'undo' ? 'undo:' + c.b : cy);
+    online(W.X, true); online(W.Y, true); sync(W.X); sync(W.Y); sync(W.X);
+    const k = coherent(W.X);
+    ok('C', `X «${cx}» y Y «${cy}» a la vez, relojes ±24 h: ningún lote sin su flujo ni flujo sin su lote, sin negativos, igual en los dos`,
+      k === true && !bal(W.X).some(e => e[1] < -1e-9) && eco(W.X) === eco(W.Y), JSON.stringify({ k, b: bal(W.X), c: conflicts(W.X).map(x => x.kind) })); }
+  console.log('9 · Tres dispositivos: X deshace, Y importa 13,5 y Z importa 14, sin conexión (Marketing, 2.ª pasada)');
+  for (const [pol, want] of [['target-keep', '[["A",14]]'], ['keep-keep', '[["A",2.5]]'], ['undo', '[]']]) {
+    const srv = { assets: [], holdings: [], tombs: [], ledger: [] }, X = tab({ off: +H24, srv }), Y = tab({ off: -H24, srv }), Z = tab({ off: 0, srv });
+    await imp(X, '12.50', 'A'); pull(Y); pull(Z); [X, Y, Z].forEach(T => online(T, false));
+    X.run('aurixImportRevert(_aurixLastImpId())'); await imp(Y, '13.50', 'A'); await imp(Z, '14', 'A');
+    [X, Y, Z].forEach(T => { online(T, true); sync(T); }); [X, Y, Z].forEach(T => sync(T));
+    let g = 0;
+    for (; g < 8 && conflicts(Z).length; g++) {
+      const c0 = conflicts(Z)[0], ch = pol === 'undo' ? 'undo:' + c0.b : (c0.kind === 'base' && pol === 'target-keep') ? 'target' : 'keep';
+      resolve(Z, 0, ch); [X, Y, Z].forEach(T => sync(T));
+    }
+    ok('C', `política «${pol}»: se resuelve en ${g} pasos sin que vuelvan conflictos, el saldo es ${want}, cada lote con su flujo, y los tres iguales`,
+      !conflicts(Z).length && JSON.stringify(bal(Z)) === want && coherent(Z) === true && eco(X) === eco(Z) && eco(Y) === eco(Z), JSON.stringify({ g, b: bal(Z), c: conflicts(Z).map(c => c.kind), k: coherent(Z) })); }
   console.log('\n' + pass + ' passed, ' + fail + ' failed');
   if (fail) process.exitCode = 1;
 })().catch(e => { console.error(e); process.exit(2); });
