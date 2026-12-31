@@ -35721,11 +35721,13 @@ body.aurix-skeleton #totalValue.skeleton::after { display: none; }   /* una sola
    de Inteligencia arranca arriba, a la altura de la cápsula de Salud, y la esfera lo acompaña a su lado; Salud,
    algo más ancha, ocupa menos líneas y el bloque baja de alto. */
 @media (min-width: 641px) {
-  .aurix-intcc.aurix-intv21 .intcc-hero .intcc-hero-intel { align-items: stretch; padding-top: 22px; padding-bottom: 22px; }
-  /* El texto arriba y las etiquetas al pie del bloque (Rubén, 31-12): si salen más, se reparten en ese hueco. */
-  .aurix-intcc.aurix-intv21 .intcc-hero .intcc-hero-body { padding-top: 0; display: flex; flex-direction: column; align-self: stretch; }
-  .aurix-intcc.aurix-intv21 .intcc-hero .intcc-hero-body > .intv21-tags { margin-top: auto; padding-top: 16px; }
-  .aurix-intcc.aurix-intv21 .intcc-hero .intcc-hero-orb-wrap { align-self: flex-start; margin-top: 18px; }
+  .aurix-intcc.aurix-intv21 .intcc-hero .intcc-hero-intel { align-items: center; padding-top: 22px; padding-bottom: 22px; }
+  /* El texto arriba y las etiquetas justo debajo, con una separación FIJA (Rubén, 31-12): el bloque crece o
+     encoge con el texto y las distancias se mantienen iguales; si salen más etiquetas, se colocan en filas. */
+  .aurix-intcc.aurix-intv21 .intcc-hero .intcc-hero-body { padding-top: 0; display: flex; flex-direction: column; align-self: center; }
+  .aurix-intcc.aurix-intv21 .intcc-hero .intcc-hero-body > .intv30-why { margin-top: 14px; }
+  .aurix-intcc.aurix-intv21 .intcc-hero .intcc-hero-body > .intv21-tags { margin-top: 20px; padding-top: 0; }
+  .aurix-intcc.aurix-intv21 .intcc-hero .intcc-hero-orb-wrap { align-self: center; margin-top: 0; }
   .aurix-intcc.aurix-intv21 .intcc-hero .intcc-hero-score { padding: 14px 24px 16px; gap: 9px; }
   .aurix-intcc.aurix-intv21 .intcc-hero .intcc-hero-score .intv30-why { margin-top: 0; }
 }
