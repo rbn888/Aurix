@@ -14,7 +14,7 @@ const i0 = app.indexOf('const _IMP_MAX_BYTES'), iC = app.indexOf('function _impC
 function braceSlice(s, i) { let k = s.indexOf('{', i), d = 0; for (; k < s.length; k++) { const c = s[k]; if (c === '{') d++; else if (c === '}') { d--; if (!d) { k++; break; } } } return s.slice(i, k); }
 // Ciclo de vida REAL de las posiciones (cerrada/abierta y a cuál va una compra), si existe en este app.js:
 // sustituye a los stubs de abajo (la última declaración gana).
-const life = ['isClosedAsset', '_reactivatePosition', '_aurixFindForBuy'].map(n => { const i = app.indexOf('function ' + n + '('); return i < 0 ? '' : braceSlice(app, i); }).join('\n');
+const life = ['isClosedAsset', '_reactivatePosition', '_aurixFindForBuy', '_aurixSyncTxKey'].map(n => { const i = app.indexOf('function ' + n + '('); return i < 0 ? '' : braceSlice(app, i); }).join('\n');
 const block = app.slice(i0, iC) + braceSlice(app, iC) + '\n' + life;
 // Textos reales en español (bloque ES: primera aparición de cada clave imp_*).
 const esEnd = app.indexOf("imp_tpl_header", app.indexOf("imp_tpl_header") + 10);

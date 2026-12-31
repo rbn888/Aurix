@@ -87,7 +87,7 @@ function makeCtx(opts) {
     toBase: v => v, _goldGrams: q => q, _goldPurity: () => 1, OZ_TO_G: 31.1035, _aurixPrevAssetCount: 0 });
   vm.runInContext("var _AURIX_TOMB_KEY = 'aurix_deleted_assets_v1'; var _aurixDeletedColumnSeen = true; var _aurixAssetFpSeen = new Map();", ctx);
   for (const f of ['convertFromNewToFlat', '_aurixSalvageHolding', '_aurixHoldingIsClosed', 'syncQtyFromTransactions', 'syncCostBasisFromTransactions',
-                   '_aurixAvgCostReplay', '_aurixSyncTxKey', '_aurixSyncNum', '_aurixSyncInstrumentKey', '_aurixSyncUnion', '_aurixTombKey', '_aurixReadAssetTombs',
+                   '_aurixAvgCostReplay', '_aurixSyncTxKey', '_aurixSyncNum', '_aurixSyncCanon', '_aurixSyncMergeLists', '_aurixSyncMergeTx', '_aurixSyncInstrumentKey', '_aurixSyncUnion', '_aurixTombKey', '_aurixReadAssetTombs',
                    '_aurixAssetEditFp', '_aurixResetAssetEditBaseline', '_aurixUnionPrepare', '_aurixUnionAdopt', '_aurixUnionPush']) vm.runInContext(fnSrc(f), ctx);
   return ctx;
 }

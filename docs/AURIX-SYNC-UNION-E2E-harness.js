@@ -38,7 +38,7 @@ function makeServer(row) {
   return srv;
 }
 const FNS = ['convertToNewModel', 'convertFromNewToFlat', 'inferPriceSource', 'inferProviderId', '_aurixSalvageHolding', '_aurixHoldingIsClosed',
-  'syncQtyFromTransactions', 'syncCostBasisFromTransactions', '_aurixAvgCostReplay', '_aurixSyncTxKey', '_aurixSyncNum', '_aurixSyncInstrumentKey',
+  'syncQtyFromTransactions', 'syncCostBasisFromTransactions', '_aurixAvgCostReplay', '_aurixSyncTxKey', '_aurixSyncNum', '_aurixSyncCanon', '_aurixSyncMergeLists', '_aurixSyncMergeTx', '_aurixSyncInstrumentKey',
   '_aurixSyncUnion', '_aurixTombKey', '_aurixReadAssetTombs', '_aurixRecordAssetTombstone', '_aurixUnionPrepare', '_aurixUnionAdopt', '_aurixUnionPush',
   '_aurixContentFingerprint', '_aurixStructuralFingerprint', 'autoSaveToBackend', '_aurixAssetRemovalFlowId'];
 let clock = Date.parse('2026-12-14T10:00:00Z');

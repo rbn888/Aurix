@@ -8,7 +8,7 @@ function braceSlice(s, i) { let d = 0, k = s.indexOf('{', i); for (; k < s.lengt
 const fnSrc = n => braceSlice(app, app.indexOf('function ' + n + '('));
 const c = { Number, String, Math, Map, Set, Array, Object };
 vm.createContext(c);
-vm.runInContext(['_aurixSyncTxKey', '_aurixSyncNum', '_aurixSyncInstrumentKey', '_aurixSyncUnion'].map(fnSrc).join('\n') + '; this.U = _aurixSyncUnion;', c);
+vm.runInContext(['_aurixSyncTxKey', '_aurixSyncNum', '_aurixSyncCanon', '_aurixSyncMergeLists', '_aurixSyncMergeTx', '_aurixSyncInstrumentKey', '_aurixSyncUnion'].map(fnSrc).join('\n') + '; this.U = _aurixSyncUnion;', c);
 let pass = 0, fail = 0;
 const ok = (n, cond, x) => { if (cond) { pass++; console.log('  ✓ ' + n); } else { fail++; console.log('  ✗ ' + n + (x ? '  →  ' + x : '')); } };
 console.log('AURIX-SYNC-UNION — dos dispositivos, nada se pierde\n');
