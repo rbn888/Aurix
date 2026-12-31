@@ -6,7 +6,8 @@ import {EJEMPLOS} from './ejemplos-a25.mjs';
 
 const leer = r => fs.readFileSync(new URL('../../landing/' + r + '/index.html', import.meta.url), 'utf8');
 const RUTAS = {'cae-credito-consumo': 'cl/calculadoras', 'tcea-prestamo-cuotas-fijas': 'pe/calculadoras', 'cat-credito-cuotas-fijas': 'mx/calculadoras',
-  'convertir-tea-a-tem': 'pe/conversores', 'prima-de-servicios-y-cesantias': 'co/calculadoras', 'coche-segun-sueldo': 'es/calculadoras'};
+  'convertir-tea-a-tem': 'pe/conversores', 'prima-de-servicios-y-cesantias': 'co/calculadoras', 'coche-segun-sueldo': 'es/calculadoras',
+  'uit-y-remuneracion-minima-2026': 'pe/fiscalidad', 'credito-vivienda-uvr-o-pesos': 'co/calculadoras'};
 
 test('cada página lleva su tabla de ejemplo, con tres casos, y su límite', () => {
   for (const [slug, e] of Object.entries(EJEMPLOS)) {
