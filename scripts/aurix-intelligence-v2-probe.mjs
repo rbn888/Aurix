@@ -284,8 +284,10 @@ for (const E of ENGINES) {
           ok(`${T} REAL · liquidez: titular «En 7 días … ganó peso» y KPIs 6,8% → 7,2% (+0,4 pp)`, (lng === 'en' ? /^Over 7 days, cash took up more of your portfolio\.$/ : /^En 7 días, tu liquidez ganó peso en la cartera\.$/).test(lq.head)
             && /6[.,]8\s?%/.test(lq.stats) && /7[.,]2\s?%/.test(lq.stats) && /\+0[.,]4 (?:pp|puntos|pts)/.test(lq.stats) && lq.h === plotH0, JSON.stringify(lq));
           const ef = await evoSwitch('effective');
-          ok(`${T} REAL · reparto: titular «más equilibrado» y KPIs 2,5 → 5,2`, (lng === 'en' ? /^Over 30 days, your money became more evenly spread\.$/ : /^En 30 días, tu dinero quedó repartido de forma más equilibrada\.$/).test(ef.head)
-            && /2[.,]5/.test(ef.stats) && /5[.,]2/.test(ef.stats) && ef.h === plotH0, JSON.stringify(ef));
+          // RE-DECIDIDO (30-12, v961): el Reparto de «Tu evolución» se mide sobre LO INVERTIDO (sin la liquidez del
+          // 4,4 → 7,2 %), como la Salud y el Panel: 2,5 → 5,2 contando la cuenta pasa a 2,3 → 4,6.
+          ok(`${T} REAL · reparto: titular «más equilibrado» y KPIs 2,3 → 4,6 (sobre lo invertido)`, (lng === 'en' ? /^Over 30 days, your money became more evenly spread\.$/ : /^En 30 días, tu dinero quedó repartido de forma más equilibrada\.$/).test(ef.head)
+            && /2[.,]3/.test(ef.stats) && /4[.,]6/.test(ef.stats) && ef.h === plotH0, JSON.stringify(ef));
           await evoSwitch('top');
           const plot = page.locator('.intv21-evo-plot:visible').first(); await plot.scrollIntoViewIfNeeded(); await page.waitForTimeout(120);
           const bb = await plot.boundingBox(); await page.mouse.move(bb.x + 3, bb.y + bb.height / 2); await page.waitForTimeout(120);
