@@ -593,7 +593,10 @@ for (const p of catalogo) {
 // visible. Solo en las páginas de catálogo: las tarjetas de «Recursos relacionados» (tarjetas()) no cambian.
 const COLOR_GRUPO = {'Inversión':'azul', 'Patrimonio':'azul', 'Jubilación':'azul', 'Vivienda':'ambar', 'Préstamos y deudas':'ambar', 'Préstamos':'ambar', 'Crédito':'ambar',
   'Ahorro':'verde', 'Plantillas':'verde', 'Fiscalidad':'violeta', 'Ingresos':'violeta', 'Conversores':'gris'};
-const colorDe = p => { const c = COLOR_GRUPO[p.grupo]; if (!c) throw Error('Catálogo: grupo sin color: ' + p.grupo); return c; };
+// Las plantillas toman el color de su TEMA, no de su formato (Marketing, 31-12); si no encajan claramente, verde.
+const PLANTILLA_TEMA = {'cierre-mensual-cartera':'azul', 'diario-decisiones-inversion':'azul', 'seguimiento-inversiones-excel':'azul', 'registro-dividendos':'azul',
+  'patrimonio-neto-personal':'azul', 'checklist-compra-vivienda':'ambar', 'plan-pagar-deudas':'ambar'};
+const colorDe = p => { const c = (p.grupo === 'Plantillas' && PLANTILLA_TEMA[p.slug]) || COLOR_GRUPO[p.grupo]; if (!c) throw Error('Catálogo: grupo sin color: ' + p.grupo); return c; };
 const ORDEN_COLOR = ['azul','ambar','verde','violeta','gris'];
 const etiquetaCatalogo = p => (p.pais ? paises[p.pais] + ' · ' : '') + p.grupo;
 function tarjetasCatalogo(lista) {
