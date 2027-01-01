@@ -155,8 +155,10 @@ for (const id of ['manualPrice', 'assetPurchasePrice', 'reRent', 'txQty', 'txPri
 //     + la compra confirmada de una aportación periódica (v881 · APORTACIONES)
 //     + la compra importada desde Excel/CSV (v927 · IMPORTAR) ⇒ 10
 //     + la compra del alta manual por ISIN sobre una fila existente (A16 · LEDGER: antes sin lote) ⇒ 11
-//     + la compra de la diferencia y la venta por bajada de saldo al actualizar una cuenta (importación por cuenta) ⇒ 13.
-ok('3 toda operación marcada lleva también su precio escrito (pvPrice)', (app.match(/pvPrice: /g) || []).length === 13, String((app.match(/pvPrice: /g) || []).length));
+//     + la compra de la diferencia y la venta por bajada de saldo al actualizar una cuenta (importación por cuenta) ⇒ 13
+//     + la compra y la venta con que se deja una cuenta en lo que decía su archivo al resolver un conflicto entre
+//       dispositivos (importación por cuenta, orden causal) ⇒ 15.
+ok('3 toda operación marcada lleva también su precio escrito (pvPrice)', (app.match(/pvPrice: /g) || []).length === 15, String((app.match(/pvPrice: /g) || []).length));
 ok('3 la corrección legada sigue en render()', /sanitizeTransactionPrices\(asset\);\s*\n\s*syncQtyFromTransactions\(asset\)/.test(app));
 const stamps = (app.match(/pv: _AURIX_TX_PRICE_CONTRACT/g) || []).length;
 ok('3 toda operación escrita con el contrato nuevo lleva la marca (7 sitios + comentario)', stamps >= 8, String(stamps));

@@ -40,7 +40,7 @@ ok('G2 past_due ya en Free (margen vencido) ⇒ sin aviso: ahí manda el panel',
 ok('G3 sin lectura del servidor ⇒ sin aviso', A.run(ent({ loaded: false })) === null);
 const until = new Date(Date.now() + 30 * H).toISOString();
 const bar = A.run(ent({ validUntil: until }));
-ok('G4 past_due con margen ⇒ aviso con la fecha del servidor', bar && /^No hemos podido cobrar tu último pago\. Actualízalo antes del [a-zé]+, \d+ de [a-z]+, a las \d\d:\d\d, para no perder Premium\.$/.test(text(bar)), text(bar));
+ok('G4 past_due con margen ⇒ aviso con la fecha del servidor', bar && /^No hemos podido cobrar tu último pago\. Actualízalo antes del [a-záé]+, \d+ de [a-z]+, a las \d\d:\d\d, para no perder Premium\.$/.test(text(bar)), text(bar));
 ok('G5 no promete plaza de fundador (aplica a TODA suscripción)', bar && !/fundador/i.test(text(bar)));
 ok('G6 repetir no duplica el aviso', (A.run(ent({ validUntil: until })), A.body.children.filter(c => c.id === 'aurixGraceNotice').length === 1));
 bar.children[1].listeners.click();
