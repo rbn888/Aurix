@@ -22,14 +22,18 @@ const csv = txt => vm.runInContext(`_impBuildPositions(_impParseCsv(${JSON.strin
 const field = h => vm.runInContext(`_impFieldOf(${JSON.stringify(h)})`, cx);
 console.log('AURIX-A100-MULTIBROKER\n');
 
-const pos = dl('control-multibroker-posiciones.csv');
+const pos = dl('control-multibroker-broker-a.csv');
 const hdr = pos.replace(/^﻿/, '').split(/\r?\n/)[0].split(';');
 ok('1 · la cabecera del CSV es la que lee el importador (Cuenta se ignora)',
   JSON.stringify(hdr.map(field)) === JSON.stringify([null, 'name', 'isin', 'ticker', 'qty', 'price', 'ccy', 'date']), JSON.stringify(hdr.map(field)));
 let r = csv(pos);
 const world = r.items && r.items.find(x => x.isin === 'IE00B4L5Y983');
-ok('2 · posiciones: fracciones con coma (12,5 + 5,25 en un solo archivo = 17,75), fecha ISO y coste medio',
-  world && Math.abs(world.qty - 17.75) < 1e-9 && world.date === '2026-03-02' && Math.abs(world.price - (12.5 * 98.4 + 5.25 * 101.1) / 17.75) < 1e-9, JSON.stringify(world));
+// UN CSV POR CUENTA: el mismo fondo en Bróker A (12,5) y Bróker C (5,25) NO se funde (Fiabilidad, A100).
+const worldC = (csv(dl('control-multibroker-broker-c.csv')).items || []).find(x => x.isin === 'IE00B4L5Y983');
+ok('2 · un CSV por cuenta: el mismo fondo queda 12,5 en Bróker A y 5,25 en Bróker C (fracción con coma, fecha ISO)',
+  world && world.qty === 12.5 && world.price === 98.4 && world.date === '2026-03-02' && worldC && worldC.qty === 5.25, JSON.stringify([world, worldC]));
+ok('2b · no queda ningún CSV de ejemplo con varias cuentas', !fs.existsSync(path.join(root, 'landing', 'herramientas', 'descargas', 'control-multibroker-posiciones.csv')));
+r = csv(dl('control-multibroker-broker-b.csv'));
 const aapl = r.items && r.items.find(x => x.isin === 'US0378331005');
 ok('3 · posiciones: una fila en USD conserva su moneda y su precio', aapl && aapl.ccy === 'USD' && aapl.price === 190.25 && aapl.qty === 4, JSON.stringify(aapl));
 ok('4 · posiciones: ninguna fila del ejemplo se descarta', r.skipped && !r.skipped.bad.length && !r.skipped.zero.length && !r.skipped.other, JSON.stringify(r.skipped));
@@ -39,6 +43,11 @@ const ap2 = r.items && r.items.find(x => x.isin === 'US0378331005');
 ok('5 · operaciones: compra 5 y venta 1 ⇒ quedan 4 al precio medio de compra (la comisión no se importa)',
   ap2 && ap2.qty === 4 && Math.abs(ap2.price - 190.25) < 1e-9 && !ap2.incomplete, JSON.stringify(ap2));
 ok('6 · versión vacía: el importador dice «sin posiciones», no inventa nada', csv(dl('control-multibroker-vacia.csv')).error === 'empty');
+// Fórmulas del Excel (el zip no comprime: el XML se lee tal cual).
+const xl = fs.readFileSync(path.join(root, 'landing', 'herramientas', 'descargas', 'control-multibroker.xlsx'), 'latin1');
+ok('8 · tipo de cambio en blanco ⇒ "" (no 0 €) y el aviso lo dice', /IF\(VLOOKUP\(G2,Resumen!\$A\$17:\$B\$26,2,FALSE\)&gt;0,/.test(xl) && xl.includes('Falta el tipo de cambio de'));
+ok('9 · el total es la suma de las cuentas de la lista y las que faltan se cuentan', xl.includes('<f>SUM(B2:B9)</f>') && xl.includes('Cuentas sin incluir'));
+ok('10 · la hoja 1 avisa si tiene más de una cuenta y «Falta la moneda» existe', xl.includes('sube un archivo por cuenta') && xl.includes('Falta la moneda'));
 ok('7 · el Excel de ejemplo y el vacío existen', ['control-multibroker.xlsx', 'control-multibroker-vacia.xlsx']
   .every(f => fs.statSync(path.join(root, 'landing', 'herramientas', 'descargas', f)).size > 1000));
 
