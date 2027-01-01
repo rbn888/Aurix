@@ -14,7 +14,8 @@ const ROOT = process.env.ROOT || join(dirname(fileURLToPath(import.meta.url)), '
 
 // Serie sintética: `days` de historia (15 min los últimos 35 d, 1/día antes), última captura hace 5 min, paseo
 // aleatorio determinista; `gapH` horas sin capturas que acaban hace 20 h (caída del captador); divisa de los activos.
-function synth({ days, gapH = 0, ccy = 'USD', seed = 7 }) {
+function synth({ days, gapH = 0, ccy = 'USD', seed = 7, empty = false }) {
+  if (empty) return { uid: 'audit-vacia', row: { user_id: 'audit-vacia', assets: [], holdings: [], category_history: [], portfolio_history: [], deleted_assets: [], updated_at: new Date().toISOString(), watchlist: [] }, snaps: [], flows: [], lat: {} };
   const rnd = () => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; };
   const now = Date.now() - 5 * 60000, snaps = []; let v = 100000;
   const push = t => snaps.push({ ts: new Date(t).toISOString(), total_value_usd: +v.toFixed(2), real_estate: 0, category_values: {}, source: 'scheduled', confidence: 'scheduled', market_state: null, price_staleness: null });
@@ -70,7 +71,7 @@ const srv = createServer(async (req, res) => { try { let p = decodeURIComponent(
 } catch { res.writeHead(404); res.end(); } });
 await new Promise(r => srv.listen(0, '127.0.0.1', r));
 const URL0 = `http://127.0.0.1:${srv.address().port}/index.html`;
-const PERSONAS = [
+const PERSONAS = process.env.EMPTY ? [{ key: 'vacia', data: { days: 0, empty: true }, lang: 'es', base: 'USD' }] : [
   { key: 'madura_150d', data: { days: 150 }, lang: 'es', base: 'USD' },
   { key: 'joven_10d', data: { days: 10 }, lang: 'es', base: 'USD' },
   { key: 'nueva_6h', data: { days: 0.25 }, lang: 'es', base: 'USD' },
