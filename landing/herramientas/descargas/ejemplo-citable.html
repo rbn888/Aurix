@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- SEO 01-01: citable y enlazable, pero fuera del índice (página suelta, sin la plantilla del sitio; repite lo que explican las herramientas). -->
+<meta name="robots" content="noindex,follow">
+<title>Dos ejemplos para revisar tu cartera: cierre del mes y qué la movió | Aurix</title>
+<!-- El enlace a la hoja es relativo: se sirve junto al .xlsx cuando SEO publique ambos en /herramientas/descargas/. -->
+<meta name="description" content="Dos ejemplos resueltos paso a paso, con datos ficticios, para separar tu dinero del resultado del mes y ver cuánto suma cada inversión.">
+<style>
+  :root { --tx:#14202f; --mut:#566275; --bd:#d7dde6; --bg:#ffffff; --hl:#eef4fb; }
+  @media (prefers-color-scheme: dark) { :root { --tx:#eef3fa; --mut:#a9b6c8; --bd:#2b3a4f; --bg:#0b1322; --hl:#13223a; } }
+  body { margin:0; background:var(--bg); color:var(--tx); font:17px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width:720px; margin:0 auto; padding:32px 16px 48px; }
+  h1 { font-size:1.7rem; line-height:1.2; margin:0 0 .4em; } h2 { font-size:1.25rem; margin:2em 0 .5em; }
+  p { margin:.6em 0; } .mut { color:var(--mut); font-size:.95rem; }
+  table { width:100%; border-collapse:collapse; margin:.8em 0; font-variant-numeric:tabular-nums; }
+  caption { text-align:left; font-weight:600; padding-bottom:.4em; }
+  th, td { border:1px solid var(--bd); padding:.5em .7em; text-align:left; } td.n, th.n { text-align:right; white-space:nowrap; }
+  tr.total td { font-weight:700; background:var(--hl); }
+  a { color:inherit; overflow-wrap:anywhere; }
+  @media (max-width:480px) { th, td { padding:.4em .45em; font-size:.92rem; } td.n, th.n { white-space:normal; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>Dos ejemplos para revisar tu cartera</h1>
+  <p>Dos cuentas sencillas que cualquiera puede comprobar a mano. Los datos son ficticios y sirven para aprender el método, no para predecir resultados.</p>
+
+  <h2 id="cierre">1. El cierre del mes con una retirada</h2>
+  <p>Una cartera pasa de 12.000&nbsp;€ a 12.600&nbsp;€ en un mes. Ese mes se sacaron 300&nbsp;€ y no hubo otros movimientos.</p>
+  <table>
+    <caption>Cierre del mes (mismas cuentas al empezar y al acabar)</caption>
+    <thead><tr><th scope="col">Concepto</th><th scope="col" class="n">Importe</th></tr></thead>
+    <tbody>
+      <tr><td>Saldo al empezar</td><td class="n">12.000&nbsp;€</td></tr>
+      <tr><td>Saldo al acabar</td><td class="n">12.600&nbsp;€</td></tr>
+      <tr><td>Cambio del saldo (12.600 − 12.000)</td><td class="n">+600&nbsp;€</td></tr>
+      <tr><td>Dinero que se sacó</td><td class="n">300&nbsp;€</td></tr>
+      <tr class="total"><td>Cambio sin contar tu dinero (600 + 300)</td><td class="n">+900&nbsp;€</td></tr>
+    </tbody>
+  </table>
+  <p>Fórmula: saldo final − saldo inicial − (dinero que entró − dinero que salió) = 12.600 − 12.000 − (0 − 300) = 900&nbsp;€. Es un importe del mes, no una rentabilidad anual.</p>
+
+  <h2 id="que-movio">2. Qué movió la cartera</h2>
+  <p>Dos inversiones suben en el mismo periodo, sin aportaciones, retiradas ni comisiones.</p>
+  <table>
+    <caption>Contribución de cada inversión</caption>
+    <thead><tr><th scope="col">Inversión</th><th scope="col" class="n">Valor al empezar</th><th scope="col" class="n">Cambio</th><th scope="col" class="n">Euros que suma</th></tr></thead>
+    <tbody>
+      <tr><td>A</td><td class="n">9.000&nbsp;€</td><td class="n">+2&nbsp;%</td><td class="n">180&nbsp;€</td></tr>
+      <tr><td>B</td><td class="n">1.000&nbsp;€</td><td class="n">+10&nbsp;%</td><td class="n">100&nbsp;€</td></tr>
+      <tr class="total"><td>Cartera</td><td class="n">10.000&nbsp;€</td><td class="n">+2,8&nbsp;%</td><td class="n">280&nbsp;€</td></tr>
+    </tbody>
+  </table>
+  <p>La inversión que menos subió sumó más euros, porque pesaba nueve veces lo que B. Valor final: 10.280&nbsp;€. Cambio de la cartera: 280 ÷ 10.000 = 2,8&nbsp;%.</p>
+
+  <h2 id="recursos">Para hacerlo con tus cifras</h2>
+  <ul>
+    <li>Hoja de cálculo gratuita con los dos casos (sin macros ni conexión a internet): <a href="cierre-y-que-movio-cartera.xlsx">cierre-y-que-movio-cartera.xlsx</a>.</li>
+    <li>Cierre mensual en línea: <a href="https://aurixsystem.io/herramientas/plantillas/cierre-mensual-cartera/">aurixsystem.io/herramientas/plantillas/cierre-mensual-cartera/</a>.</li>
+    <li>Qué movió tu cartera: <a href="https://aurixsystem.io/herramientas/calculadoras/que-movio-tu-cartera/">aurixsystem.io/herramientas/calculadoras/que-movio-tu-cartera/</a>.</li>
+  </ul>
+  <p class="mut">Puedes citar o reproducir estos ejemplos. La atribución es voluntaria: «Ejemplos de Aurix · https://aurixsystem.io/herramientas/». Versión 1 · 1 de enero de 2027. Contenido educativo; no es una recomendación de inversión.</p>
+</main>
+</body>
+</html>
