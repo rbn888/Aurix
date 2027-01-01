@@ -19,7 +19,8 @@ ok('2 · los pasos anteriores siguen admitidos', ['onboarding_completed', 'first
 ok('3 · sigue rechazando pasos ajenos y nombres con datos', ['tab_market', 'plan_lifetime', 'import_err_', 'paywall_open_x', 'app_return_u1', 'install_shown_ios'].every(s => !re.test(s)));
 ok('4 · paywall_open sale de openAurixPremiumModal (un solo sitio)', /_aurixRecordFunnelStep\('paywall_open'\)/.test(fnSrc('openAurixPremiumModal')) && (app.match(/'paywall_open'/g) || []).length === 1);
 ok('5 · el plan elegido se registra junto al clic de compra', /log\('checkout_click'[\s\S]{0,200}_aurixRecordFunnelStep\(iv === 'month' \? 'plan_month' : 'plan_year'\)/.test(app));
-const hf = fnSrc('_impHandleFile');
+// A100-02 · el archivo leído sigue en _impContinue (varias cuentas): los errores por tipo viven entre las dos.
+const hf = fnSrc('_impHandleFile') + '\n' + fnSrc('_impContinue');
 ok('6 · errores de importación por tipo (tamaño, xls, lectura, columnas, vacío)', ['import_err_big', 'import_err_xls', 'import_err_read', 'import_err_columns', 'import_err_empty'].every(s => hf.includes("'" + s + "'")));
 ok('7 · la vuelta a la app es un evento por cuenta y día', /aurix_app_return_[\s\S]{0,200}localStorage\.getItem\(K\) !== day[\s\S]{0,160}'app_return'/.test(app));
 ok('8 · no se duplica lo que el servidor ya sabe (la única señal de Checkout del cliente es la redirección)', !/_aurixRecordFunnelStep\('(first_position|checkout_(?!redirect')[a-z]+|trial_[a-z]+|signup_[a-z]+)'\)/.test(app) && re.test('checkout_redirect') && !re.test('checkout_completed'));
