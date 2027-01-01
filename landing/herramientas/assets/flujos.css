@@ -3,6 +3,7 @@
 #tabla .tb-extras { grid-template-columns:repeat(2,minmax(0,1fr)); }
 @media (max-width:22rem) { #tabla .tb-extras { grid-template-columns:1fr; } #tabla .tb-fila .tb-c { grid-column:1 / -1; } }   /* 320: «Aportación» sin recortar */
 #tabla .tb-csv { margin-top:.6rem; }
+#tabla input[type=date]:focus { outline:2px solid var(--blue); outline-offset:1px; }   /* WebKit no marca :focus-visible en las fechas */
 #tabla [aria-invalid="true"] { border-color:#fca5a5; box-shadow:0 0 0 1px #fca5a5; }
 #tabla .salida [role="status"]:not(:empty) { color:#fecaca; font-weight:600; }
 .tb-comparar > summary { cursor:pointer; font-weight:700; font-size:1.05rem; color:var(--text); }
@@ -12,5 +13,8 @@
 @media print {
   .tb-comparar { display:none !important; }
   #tabla .tb-csv, #tabla .bk-acciones, #tabla [data-quitar] { display:none !important; }
-  .continua, .how, .source, section:has(> .cards), .tb-comparar ~ * { display:none !important; }
+  .continua, .how, section:has(> .cards), .cta-aurix { display:none !important; }
+  /* Revisión 01-01: todo el texto en negro (la hoja común deja la cifra en blanco) y sin media página vacía; la fuente y la edición se imprimen. */
+  #tabla *, .source, .source * { color:#000 !important; }
+  #tabla .salida { break-inside:auto !important; }
 }

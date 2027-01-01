@@ -413,9 +413,9 @@ ${campos ? '<div class="fields tb-extras">'+campos+'</div>' : ''}
 <div class="actions bk-acciones"><button type="button" class="bk-mas" data-anadir hidden>Añadir ${esc(t.fila.toLowerCase())}</button>${t.vaciar ? '<button type="button" class="bk-vaciar" data-vaciar hidden>Vaciar</button>' : ''}<button type="button" class="bk-vaciar" data-ejemplo hidden>Restaurar ejemplo</button>${t.imprimir ? '<button type="button" class="bk-imprimir" data-imprimir hidden>Imprimir resumen</button>' : ''}</div>${t.csv ? '\n<p class="small tb-csv"><a download href="'+hub+'descargas/'+t.csv+'">Descargar el ejemplo en CSV</a> (fechas AAAA-MM-DD). Solo contiene el ejemplo, no tus datos.</p>' : ''}
 ${t.calendario ? '<p class="tb-ics"><button type="button" class="bk-mas" data-ics hidden>Descargar calendario (.ics)</button><span class="small">Cada pago en su mes, cada año, y un aviso mensual para apartar la cuota. Se crea en tu navegador.</span></p>' : ''}
 <p class="small" data-sin-js>Activa JavaScript para añadir filas y recalcular.</p></div>
-<div class="salida" aria-live="polite" aria-atomic="true"><p class="paso"><span>2</span>Tu resultado</p>
+<div class="salida"${p.modulo ? '' : ' aria-live="polite" aria-atomic="true"'}><p class="paso"><span>2</span>Tu resultado</p>
 <p class="small supuestos">${esc(t.supuestos)}</p>
-<div class="veredicto neutro" data-veredicto>${veredictoHtml(r)}</div>
+<div class="veredicto neutro" data-veredicto${p.modulo ? ' aria-live="polite" aria-atomic="true"' : ''}>${veredictoHtml(r)}</div>
 <div class="res"><div data-res>${resultadoHtml(r)}</div><p role="status"></p>
 <p class="small">Los datos se procesan en este dispositivo y no se envían a Aurix.</p></div></div>
 <noscript>El resultado corresponde a los datos del ejemplo. Activa JavaScript para modificarlos.</noscript></section>${t.comparar ? comparaTabla(p) : ''}`;

@@ -56,6 +56,7 @@ test('el rastreo detecta defectos deliberados en una copia', () => {
       'enlace-roto /herramientas/calculadoras/rentabilidad-cartera-aportaciones/', 'recurso-404 /herramientas/calculadoras/rentabilidad-cartera-aportaciones/',
       'h1 /herramientas/calculadoras/rentabilidad-anualizada/', 'puente-indexable /herramientas/ir/cuota-hipoteca/', 'huerfana /herramientas/calculadoras/regla-del-72/'])
       assert.ok(tipos.has(esperado), 'no detectó: ' + esperado + '\n' + [...tipos].join('\n'));
-    if (conHreflang) assert.ok([...tipos].some(t => t.startsWith('hreflang-no-reciproco')), 'no detectó el hreflang sin vuelta');
+    assert.ok(conHreflang, 'la copia no tiene ninguna página con hreflang');
+    assert.ok([...tipos].some(t => t.startsWith('hreflang-no-reciproco')), 'no detectó el hreflang sin vuelta');
   } finally { fs.rmSync(tmp, {recursive: true, force: true}); }
 });

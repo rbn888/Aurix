@@ -42,6 +42,10 @@ for (const tipo of [chromium, webkit]) {
     const y0 = await caja();
     await rellena(p.locator('#tb-final'), '2300');
     ok(id + ' · sin salto al recalcular', Math.abs((await caja()) - y0) < 1, nb(await titulo(p)));
+    // Sin salto al pasar por un error (revisión independiente 01-01): lo que hay debajo no se mueve.
+    const debajo = async () => (await p.locator('.continua').boundingBox()).y + (await p.evaluate(() => scrollY));
+    const b0 = await debajo(); await rellena(p.locator('#tb-final'), ''); const b1 = await debajo(); await rellena(p.locator('#tb-final'), '2300'); const b2 = await debajo();
+    ok(id + ' · sin salto al pasar por un error', Math.abs(b1 - b0) < 2 && Math.abs(b2 - b0) < 2, [b0, b1, b2].map(Math.round).join(' → '));
     // Pegado español e inglés.
     await rellena(p.locator('#tb-final'), '2.200,00 €'); const es = nb(await titulo(p));
     await rellena(p.locator('#tb-final'), '2,200.00'); const en = nb(await titulo(p));
@@ -73,13 +77,15 @@ for (const tipo of [chromium, webkit]) {
     ok(id + ' · filas vacías no cuentan', nb(await titulo(p)) === '9,97 %');
     // Vaciar: foco al primer campo, mensaje concreto; restaurar ejemplo.
     await p.locator('[data-vaciar]').click();
-    ok(id + ' · vaciar: foco en la primera fecha y mensaje', (await p.evaluate(() => document.activeElement?.id)) === 'tb-desde' && /fecha en que empiezas/.test(await estado(p)));
+    ok(id + ' · vaciar: foco en la primera fecha, invitación y ningún campo en error', (await p.evaluate(() => document.activeElement?.id)) === 'tb-desde' && /Escribe tus fechas/.test(await estado(p)) && (await p.locator('#tabla [aria-invalid]').count()) === 0);
     await p.locator('[data-ejemplo]').click();
     ok(id + ' · restaurar ejemplo', nb(await titulo(p)) === '10,46 %' && (await p.locator('#tb-final').inputValue()) === '2200');
     // Teclado: Tab llega a los botones con foco visible.
     await p.locator('[data-ejemplo]').focus(); await p.keyboard.press(b.browserType().name() === 'webkit' ? 'Alt+Tab' : 'Tab');   // Safari: Opción+Tab recorre los botones
     const vis = await p.evaluate(() => { const e = document.activeElement; const s = getComputedStyle(e); return e.matches('[data-imprimir]') && (s.outlineStyle !== 'none' || s.boxShadow !== 'none'); });
     ok(id + ' · teclado: foco visible en Imprimir', vis);
+    await p.locator('#tb-desde').focus();
+    ok(id + ' · foco visible en la fecha', await p.evaluate(() => getComputedStyle(document.activeElement).outlineStyle !== 'none'));
     // Comparación: abrirla no cambia los datos escritos.
     await rellena(p.locator('#tb-final'), '2500'); const antes = nb(await titulo(p));
     await p.locator('.tb-comparar > summary').click();
@@ -93,6 +99,8 @@ for (const tipo of [chromium, webkit]) {
     ok(id + ' · sin cifras en almacenamiento, URL ni medición', guardado.ls === 0 && guardado.ss === 0 && guardado.url === URL0 && !guardado.cookies && marcos.every(s => s === '/herramientas/r/rentabilidad-cartera-aportaciones/'), JSON.stringify({ ...guardado, marcos }));
     // Impresión: solo la herramienta y el resultado.
     await p.emulateMedia({ media: 'print' });
+    const negro = await p.evaluate(() => [...document.querySelectorAll('#tabla .v-titulo, #tabla dt, #tabla dd, .source p')].every(e => getComputedStyle(e).color === 'rgb(0, 0, 0)'));
+    ok(id + ' · impresión: texto en negro y fuente impresa', negro && await p.evaluate(() => getComputedStyle(document.querySelector('.source')).display !== 'none'));
     const imp = await p.evaluate(() => ({ cab: getComputedStyle(document.querySelector('header')).display, bot: getComputedStyle(document.querySelector('[data-anadir]')).display, res: getComputedStyle(document.querySelector('[data-veredicto]')).display, cta: getComputedStyle(document.querySelector('.cta-aurix')).display }));
     ok(id + ' · impresión: resultado sí; cabecera, botones y CTA no', imp.cab === 'none' && imp.bot === 'none' && imp.res !== 'none' && imp.cta === 'none', JSON.stringify(imp));
     await p.emulateMedia({ media: 'screen' });

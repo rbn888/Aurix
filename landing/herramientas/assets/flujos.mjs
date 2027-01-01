@@ -76,7 +76,8 @@ export function activarFlujos(cfg, calcular) {
   const res = raiz.querySelector('[data-res]'), ver = raiz.querySelector('[data-veredicto]'), estado = raiz.querySelector('.salida [role="status"]');
   const anadir = raiz.querySelector('[data-anadir]');
   estado.id = 'tb-error';
-  let tocado = false;
+  let tocado = false, vaciado = false;
+  const caja = raiz.querySelector('.salida .res');   // en móvil .salida es display:contents: el alto se guarda aquí
   const filasDom = () => [...cuerpo.querySelectorAll('[data-fila-pos]')];
   function renumerar() {
     filasDom().forEach((fila, i) => {
@@ -101,16 +102,20 @@ export function activarFlujos(cfg, calcular) {
       const r = calcular(...leer(), h);
       ver.innerHTML = veredictoHtml(r); ver.hidden = false;
       res.innerHTML = resultadoHtml(r); res.hidden = false;
-      estado.textContent = ''; marcar(null);
+      estado.textContent = ''; marcar(null); caja.style.minHeight = ''; vaciado = false;
       if (tocado && r.medible) usoReal(); else sinUso();
     } catch (e) {
+      // Sin salto (revisión 01-01): el bloque conserva su alto mientras se corrige un dato.
+      const alto = ver.hidden ? 0 : caja.getBoundingClientRect().bottom - ver.getBoundingClientRect().top;
       sinUso(); ver.hidden = true; res.hidden = true;
-      estado.textContent = e.message || 'Comprueba los datos.';
-      marcar(e);
+      if (alto) caja.style.minHeight = alto - parseFloat(getComputedStyle(caja).marginTop) + 'px';   // el margen de .res sigue ahí
+      // Tras «Vaciar», una invitación a escribir; el error, solo cuando la persona ya ha escrito algo.
+      estado.textContent = vaciado ? 'Escribe tus fechas y valores para ver tu resultado.' : e.message || 'Comprueba los datos.';
+      marcar(vaciado ? null : e);
     }
   }
-  raiz.addEventListener('input', () => { tocado = true; pintar(); });
-  raiz.addEventListener('change', () => { tocado = true; pintar(); });
+  raiz.addEventListener('input', () => { tocado = true; vaciado = false; pintar(); });
+  raiz.addEventListener('change', () => { tocado = true; vaciado = false; pintar(); });
   raiz.addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;
     if (b.matches('[data-anadir]')) {
@@ -125,7 +130,7 @@ export function activarFlujos(cfg, calcular) {
     } else if (b.matches('[data-vaciar]')) {
       cuerpo.innerHTML = '';
       (cfg.extras || []).forEach(x => { raiz.querySelector('#tb-' + x.k).value = ''; });
-      renumerar(); raiz.querySelector('#tb-' + cfg.extras[0].k).focus(); tocado = true; pintar();
+      renumerar(); raiz.querySelector('#tb-' + cfg.extras[0].k).focus(); tocado = true; vaciado = true; caja.style.minHeight = ''; pintar();
     } else if (b.matches('[data-ejemplo]')) {
       cuerpo.innerHTML = inicial;
       (cfg.extras || []).forEach(x => { const c = raiz.querySelector('#tb-' + x.k); c.value = c.defaultValue; });
