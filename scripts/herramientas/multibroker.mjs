@@ -99,6 +99,7 @@ function hojaResumen(conEjemplo) {
   }
   filas.push([]);
   filas.push(['Escribe en la columna A los nombres de tus cuentas, tal y como aparecen en Posiciones.']);
+  filas.push([B('Para pasarlo a Aurix: un archivo por bróker. Si subes dos brókeres en el mismo archivo, Aurix los suma como una sola cuenta.')]);
   filas.push(['Los importes de monedas distintas solo se suman después de pasarlos a euros con el tipo de cambio que escribas. Si falta, esa fila no cuenta y Posiciones lo avisa.']);
   if (conEjemplo) filas.push(['El tipo de cambio de USD (0,92) es de ejemplo: pon el de hoy. Las instrucciones están en la última hoja.']);
   else filas.push(['Las instrucciones están en la última hoja.']);
@@ -128,7 +129,8 @@ function hojaInstrucciones(conEjemplo) {
     L('La comisión y la nota son para ti: Aurix no las importa.'),
     [],
     [B('4. Pasarlo a Aurix')],
-    L('Aurix importa un archivo por cuenta. Si solo tienes una cuenta, sube este mismo Excel: Aurix lee la hoja Posiciones.'),
+    [B('Un archivo por bróker. Aurix no lee la columna Cuenta: si subes dos brókeres en el mismo archivo, los suma como una sola cuenta.')],
+    L('Si solo tienes una cuenta, sube este mismo Excel: Aurix lee la primera hoja (Posiciones).'),
     L('Con varias cuentas: copia las filas de cada cuenta (con la fila de títulos) a una hoja nueva y guárdala como CSV.'),
     L('En Aurix: Añadir → Añadir activo → «¿Tienes muchos? Impórtalos desde Excel o CSV». Sube el archivo y escribe el nombre de la cuenta.'),
     L('Aurix lee Nombre, ISIN, Ticker, Cantidad, Precio de compra, Moneda y Fecha (y Tipo en Operaciones). El resto de columnas se ignora.'),
