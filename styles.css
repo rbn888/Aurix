@@ -25776,6 +25776,17 @@ html[data-aurix-premium-ui="off"] .settings-body--nav .settings-panes > .setting
    oculto por diseño (DSH.DONUT.01); allí sólo cambia que la cápsula ya no corta su texto. */
 .aurix-signal-row > #aurixSignal { min-width: 0; }
 .hero-left .aurix-signal--health { display: block; }
+/* A100-02 · 05 · I01 — Radiografía directa, al pie de la ventana de composición. */
+.aurix-composition-xray:empty { display: none; }
+.aurix-xray { margin: 4px 20px 18px; padding: 14px 16px; border: 1px solid rgba(120,160,255,0.16); border-radius: 14px; background: rgba(255,255,255,0.03); }
+.aurix-xray .axr-t { margin: 0 0 4px; font-size: 12px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: rgba(150,185,255,0.85); }
+.aurix-xray .axr-sub, .aurix-xray .axr-note { margin: 0 0 10px; font-size: 12.5px; line-height: 1.45; color: rgba(196,212,240,0.75); }
+.aurix-xray .axr-layers, .aurix-xray .axr-funds { list-style: none; margin: 0 0 10px; padding: 0; display: grid; gap: 6px; }
+.aurix-xray .axr-layers li, .aurix-xray .axr-funds li { display: flex; justify-content: space-between; gap: 12px; font-size: 13.5px; color: rgba(230,238,252,0.92); }
+.aurix-xray .axr-v { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.aurix-xray .axr-funds li { font-size: 12.5px; color: rgba(196,212,240,0.82); }
+.aurix-xray .axr-fact { margin: 4px 0 0; font-size: 12.5px; line-height: 1.45; color: rgba(196,212,240,0.82); }
+@media (max-width: 480px) { .aurix-xray { margin: 4px 12px 14px; padding: 12px; } }
 /* Cuenta sin activos: nada que analizar, la píldora no se pinta (Pulir A100-01 §10). */
 .hero-left .aurix-signal--health[data-empty] { display: none; }
 /* …y «Ver reparto» no se queda empujado a la derecha con el hueco de la píldora delante. */
