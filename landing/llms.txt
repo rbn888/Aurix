@@ -1,0 +1,16 @@
+# Aurix
+
+> Aurix reúne tus inversiones y te muestra cuánto depende tu cartera de cada una. Análisis de cartera y patrimonio, gratis para empezar. La web pública ofrece herramientas educativas gratuitas, sin registro; la app está en app.aurixsystem.io.
+
+Todo el contenido es información educativa, no asesoramiento financiero. Cada herramienta indica sus fuentes, su fecha de edición y cómo calcula.
+
+## Secciones
+
+- [Herramientas financieras](https://aurixsystem.io/herramientas/): calculadoras, conversores y plantillas gratuitas, con páginas locales para España, México, Colombia, Chile, Perú y Argentina
+- [Metodología y fuentes](https://aurixsystem.io/herramientas/metodologia/): cómo se calculan y se revisan las herramientas
+- [Academia Aurix](https://aurixsystem.io/academy/): cursos de inversión, cripto y finanzas personales
+- [Aurix en inglés](https://aurixsystem.io/en/)
+
+## Opcional
+
+- [Mapa del sitio](https://aurixsystem.io/sitemap.xml)

@@ -40,7 +40,8 @@ export function rastrear(raiz) {
       titulo: ((cab.match(/<title>([^<]*)<\/title>/i) || [])[1] || '').trim(),
       canonical: (cab.match(/<link\s+rel="canonical"\s+href="([^"]*)"/i) || [])[1] || null,
       descripcion: (cab.match(/<meta\s+name="description"\s+content="([^"]*)"/i) || [])[1] || null,
-      h1: (html.match(/<h1[\s>]/gi) || []).length,
+      // Los <h1 dentro de <script> (plantillas de texto de Academy) no son DOM: no cuentan (aviso de Academy, 01-01).
+      h1: (html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, '').match(/<h1[\s>]/gi) || []).length,
       lang: (html.match(/<html[^>]*\slang="([^"]+)"/i) || [])[1] || null,
       alternas: [...cab.matchAll(/<link\s+rel="alternate"\s+hreflang="([^"]+)"\s+href="([^"]+)"/gi)].map(x => [x[1], x[2]]),
       enlaces: [...html.matchAll(/<a\s[^>]*href="([^"]+)"/gi)].map(x => x[1].replace(/&amp;/g, '&')),

@@ -10,9 +10,8 @@ import {rastrear} from './rastreo.mjs';
 
 const LANDING = new URL('../../landing/', import.meta.url).pathname;
 // Estado conocido a 01-01-2027, fuera de este departamento o pendiente de decisión (ver docs/seo-enero01/):
-// Academy tiene un H1 por curso (dueña: Academy); las 12 comparativas y la guía de patrimonio solo se enlazan entre sí.
+// Las 12 comparativas y la guía de patrimonio solo se enlazan entre sí.
 const CONOCIDAS = new Set([
-  'h1 /academy/',
   ...['kubera', 'delta', 'getquin', 'sharesight', 'snowball', 'empower'].flatMap(c => ['inalcanzable-desde-portada /compare/' + c + '/', 'inalcanzable-desde-portada /es/comparar/aurix-vs-' + c + '/']),
   'inalcanzable-desde-portada /guides/net-worth/',
 ]);
