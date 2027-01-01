@@ -9553,7 +9553,7 @@ const T = {
     signalHealthCta:             'Ver análisis',
     // A100-02 · 05 · I01 — Radiografía directa (contrato de Fiabilidad). Borrador de Intelligence, pendiente de Marketing.
     xr_title:     'Radiografía directa',
-    xr_sub:       'Lo que Aurix ve de tus posiciones. Tus fondos y ETF, por fuera: su interior no se analiza.',
+    xr_sub:       'Lo que Aurix ve de tus posiciones. De tus fondos, ETF y otros productos solo se ve el total: su composición interna no se analiza.',   // Marketing
     xr_direct:    'Directa (acciones, cripto, metales, liquidez…)',
     xr_known:     'Dentro de fondos, analizada',
     xr_unknown:   'Sin analizar por dentro (fondos, ETF y otros)',
@@ -13442,7 +13442,7 @@ const T = {
     signalInsightsCta:           'View analysis',
     signalHealthCta:             'View analysis',
     xr_title:     'Direct breakdown',
-    xr_sub:       'What Aurix sees of your holdings. Your funds and ETFs, from the outside: their contents are not analysed.',
+    xr_sub:       'What Aurix can see in your holdings. For your funds, ETFs and other products only the total is visible: their internal holdings are not analysed.',
     xr_direct:    'Direct (stocks, crypto, metals, cash…)',
     xr_known:     'Inside funds, analysed',
     xr_unknown:   'Not analysed inside (funds, ETFs and other)',
