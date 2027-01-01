@@ -1,0 +1,225 @@
+PASS chromium 320 · ejemplo inicial 10,46 %
+PASS chromium 320 · sin desborde lateral · 320
+PASS chromium 320 · sin salto al recalcular · 15,71 %
+PASS chromium 320 · sin salto al pasar por un error · 3214 → 3214 → 3214
+PASS chromium 320 · pegado 2.200,00 € y 2,200.00 · 10,46 % / 10,46 %
+PASS chromium 320 · coma ambigua: error asociado al campo
+PASS chromium 320 · error resuelto: campo limpio
+PASS chromium 320 · fecha fuera del periodo marcada
+PASS chromium 320 · aportación en diciembre 18,54 %
+PASS chromium 320 · año bisiesto 9,97 % · 9,97 %
+PASS chromium 320 · doble toque en Añadir · 3 filas
+PASS chromium 320 · quitar no pierde el foco · Quitar movimiento 2
+PASS chromium 320 · filas vacías no cuentan
+PASS chromium 320 · vaciar: foco en la primera fecha, invitación y ningún campo en error
+PASS chromium 320 · restaurar ejemplo
+PASS chromium 320 · teclado: foco visible en Imprimir
+PASS chromium 320 · foco visible en la fecha
+PASS chromium 320 · comparación 10,46 % y 18,54 % sin tocar tus datos
+PASS chromium 320 · sin cifras en almacenamiento, URL ni medición · {"ls":0,"ss":0,"url":"https://aurixsystem.io/herramientas/calculadoras/rentabilidad-cartera-aportaciones/","cookies":"","marcos":["/herramientas/r/rentabilidad-cartera-aportaciones/"]}
+PASS chromium 320 · impresión: texto en negro y fuente impresa
+PASS chromium 320 · impresión: resultado sí; cabecera, botones y CTA no · {"cab":"none","bot":"none","res":"flex","cta":"none"}
+PASS chromium 320 · sin errores de JavaScript
+PASS chromium 390 · ejemplo inicial 10,46 %
+PASS chromium 390 · sin desborde lateral · 390
+PASS chromium 390 · sin salto al recalcular · 15,71 %
+PASS chromium 390 · sin salto al pasar por un error · 2551 → 2551 → 2551
+PASS chromium 390 · pegado 2.200,00 € y 2,200.00 · 10,46 % / 10,46 %
+PASS chromium 390 · coma ambigua: error asociado al campo
+PASS chromium 390 · error resuelto: campo limpio
+PASS chromium 390 · fecha fuera del periodo marcada
+PASS chromium 390 · aportación en diciembre 18,54 %
+PASS chromium 390 · año bisiesto 9,97 % · 9,97 %
+PASS chromium 390 · doble toque en Añadir · 3 filas
+PASS chromium 390 · quitar no pierde el foco · Quitar movimiento 2
+PASS chromium 390 · filas vacías no cuentan
+PASS chromium 390 · vaciar: foco en la primera fecha, invitación y ningún campo en error
+PASS chromium 390 · restaurar ejemplo
+PASS chromium 390 · teclado: foco visible en Imprimir
+PASS chromium 390 · foco visible en la fecha
+PASS chromium 390 · comparación 10,46 % y 18,54 % sin tocar tus datos
+PASS chromium 390 · sin cifras en almacenamiento, URL ni medición · {"ls":0,"ss":0,"url":"https://aurixsystem.io/herramientas/calculadoras/rentabilidad-cartera-aportaciones/","cookies":"","marcos":["/herramientas/r/rentabilidad-cartera-aportaciones/"]}
+PASS chromium 390 · impresión: texto en negro y fuente impresa
+PASS chromium 390 · impresión: resultado sí; cabecera, botones y CTA no · {"cab":"none","bot":"none","res":"flex","cta":"none"}
+PASS chromium 390 · sin errores de JavaScript
+PASS chromium 768 · ejemplo inicial 10,46 %
+PASS chromium 768 · sin desborde lateral · 768
+PASS chromium 768 · sin salto al recalcular · 15,71 %
+PASS chromium 768 · sin salto al pasar por un error · 1761 → 1761 → 1761
+PASS chromium 768 · pegado 2.200,00 € y 2,200.00 · 10,46 % / 10,46 %
+PASS chromium 768 · coma ambigua: error asociado al campo
+PASS chromium 768 · error resuelto: campo limpio
+PASS chromium 768 · fecha fuera del periodo marcada
+PASS chromium 768 · aportación en diciembre 18,54 %
+PASS chromium 768 · año bisiesto 9,97 % · 9,97 %
+PASS chromium 768 · doble toque en Añadir · 3 filas
+PASS chromium 768 · quitar no pierde el foco · Quitar movimiento 2
+PASS chromium 768 · filas vacías no cuentan
+PASS chromium 768 · vaciar: foco en la primera fecha, invitación y ningún campo en error
+PASS chromium 768 · restaurar ejemplo
+PASS chromium 768 · teclado: foco visible en Imprimir
+PASS chromium 768 · foco visible en la fecha
+PASS chromium 768 · comparación 10,46 % y 18,54 % sin tocar tus datos
+PASS chromium 768 · sin cifras en almacenamiento, URL ni medición · {"ls":0,"ss":0,"url":"https://aurixsystem.io/herramientas/calculadoras/rentabilidad-cartera-aportaciones/","cookies":"","marcos":["/herramientas/r/rentabilidad-cartera-aportaciones/"]}
+PASS chromium 768 · impresión: texto en negro y fuente impresa
+PASS chromium 768 · impresión: resultado sí; cabecera, botones y CTA no · {"cab":"none","bot":"none","res":"flex","cta":"none"}
+PASS chromium 768 · sin errores de JavaScript
+PASS chromium 1440 · ejemplo inicial 10,46 %
+PASS chromium 1440 · sin desborde lateral · 1440
+PASS chromium 1440 · sin salto al recalcular · 15,71 %
+PASS chromium 1440 · sin salto al pasar por un error · 1751 → 1751 → 1751
+PASS chromium 1440 · pegado 2.200,00 € y 2,200.00 · 10,46 % / 10,46 %
+PASS chromium 1440 · coma ambigua: error asociado al campo
+PASS chromium 1440 · error resuelto: campo limpio
+PASS chromium 1440 · fecha fuera del periodo marcada
+PASS chromium 1440 · aportación en diciembre 18,54 %
+PASS chromium 1440 · año bisiesto 9,97 % · 9,97 %
+PASS chromium 1440 · doble toque en Añadir · 2 filas
+PASS chromium 1440 · quitar no pierde el foco · Quitar movimiento 1
+PASS chromium 1440 · filas vacías no cuentan
+PASS chromium 1440 · vaciar: foco en la primera fecha, invitación y ningún campo en error
+PASS chromium 1440 · restaurar ejemplo
+PASS chromium 1440 · teclado: foco visible en Imprimir
+PASS chromium 1440 · foco visible en la fecha
+PASS chromium 1440 · comparación 10,46 % y 18,54 % sin tocar tus datos
+PASS chromium 1440 · sin cifras en almacenamiento, URL ni medición · {"ls":0,"ss":0,"url":"https://aurixsystem.io/herramientas/calculadoras/rentabilidad-cartera-aportaciones/","cookies":"","marcos":["/herramientas/r/rentabilidad-cartera-aportaciones/"]}
+PASS chromium 1440 · impresión: texto en negro y fuente impresa
+PASS chromium 1440 · impresión: resultado sí; cabecera, botones y CTA no · {"cab":"none","bot":"none","res":"flex","cta":"none"}
+PASS chromium 1440 · sin errores de JavaScript
+PASS chromium 1440-zoom200 · ejemplo inicial 10,46 %
+PASS chromium 1440-zoom200 · sin desborde lateral · 720
+PASS chromium 1440-zoom200 · sin salto al recalcular · 15,71 %
+PASS chromium 1440-zoom200 · sin salto al pasar por un error · 2131 → 2131 → 2131
+PASS chromium 1440-zoom200 · pegado 2.200,00 € y 2,200.00 · 10,46 % / 10,46 %
+PASS chromium 1440-zoom200 · coma ambigua: error asociado al campo
+PASS chromium 1440-zoom200 · error resuelto: campo limpio
+PASS chromium 1440-zoom200 · fecha fuera del periodo marcada
+PASS chromium 1440-zoom200 · aportación en diciembre 18,54 %
+PASS chromium 1440-zoom200 · año bisiesto 9,97 % · 9,97 %
+PASS chromium 1440-zoom200 · doble toque en Añadir · 2 filas
+PASS chromium 1440-zoom200 · quitar no pierde el foco · Quitar movimiento 1
+PASS chromium 1440-zoom200 · filas vacías no cuentan
+PASS chromium 1440-zoom200 · vaciar: foco en la primera fecha, invitación y ningún campo en error
+PASS chromium 1440-zoom200 · restaurar ejemplo
+PASS chromium 1440-zoom200 · teclado: foco visible en Imprimir
+PASS chromium 1440-zoom200 · foco visible en la fecha
+PASS chromium 1440-zoom200 · comparación 10,46 % y 18,54 % sin tocar tus datos
+PASS chromium 1440-zoom200 · sin cifras en almacenamiento, URL ni medición · {"ls":0,"ss":0,"url":"https://aurixsystem.io/herramientas/calculadoras/rentabilidad-cartera-aportaciones/","cookies":"","marcos":["/herramientas/r/rentabilidad-cartera-aportaciones/"]}
+PASS chromium 1440-zoom200 · impresión: texto en negro y fuente impresa
+PASS chromium 1440-zoom200 · impresión: resultado sí; cabecera, botones y CTA no · {"cab":"none","bot":"none","res":"flex","cta":"none"}
+PASS chromium 1440-zoom200 · sin errores de JavaScript
+PASS chromium sin JavaScript · ejemplo, comparación, método y aviso
+PASS chromium · CSV de ejemplo enlazado, con fechas ISO · /herramientas/descargas/rentabilidad-con-aportaciones-ejemplo.csv
+PASS webkit 320 · ejemplo inicial 10,46 %
+PASS webkit 320 · sin desborde lateral · 320
+PASS webkit 320 · sin salto al recalcular · 15,71 %
+PASS webkit 320 · sin salto al pasar por un error · 3214 → 3214 → 3214
+PASS webkit 320 · pegado 2.200,00 € y 2,200.00 · 10,46 % / 10,46 %
+PASS webkit 320 · coma ambigua: error asociado al campo
+PASS webkit 320 · error resuelto: campo limpio
+PASS webkit 320 · fecha fuera del periodo marcada
+PASS webkit 320 · aportación en diciembre 18,54 %
+PASS webkit 320 · año bisiesto 9,97 % · 9,97 %
+PASS webkit 320 · doble toque en Añadir · 3 filas
+PASS webkit 320 · quitar no pierde el foco · Quitar movimiento 2
+PASS webkit 320 · filas vacías no cuentan
+PASS webkit 320 · vaciar: foco en la primera fecha, invitación y ningún campo en error
+PASS webkit 320 · restaurar ejemplo
+PASS webkit 320 · teclado: foco visible en Imprimir
+PASS webkit 320 · foco visible en la fecha
+PASS webkit 320 · comparación 10,46 % y 18,54 % sin tocar tus datos
+PASS webkit 320 · sin cifras en almacenamiento, URL ni medición · {"ls":0,"ss":0,"url":"https://aurixsystem.io/herramientas/calculadoras/rentabilidad-cartera-aportaciones/","cookies":"","marcos":["/herramientas/r/rentabilidad-cartera-aportaciones/"]}
+PASS webkit 320 · impresión: texto en negro y fuente impresa
+PASS webkit 320 · impresión: resultado sí; cabecera, botones y CTA no · {"cab":"none","bot":"none","res":"flex","cta":"none"}
+PASS webkit 320 · sin errores de JavaScript
+PASS webkit 390 · ejemplo inicial 10,46 %
+PASS webkit 390 · sin desborde lateral · 390
+PASS webkit 390 · sin salto al recalcular · 15,71 %
+PASS webkit 390 · sin salto al pasar por un error · 2573 → 2573 → 2573
+PASS webkit 390 · pegado 2.200,00 € y 2,200.00 · 10,46 % / 10,46 %
+PASS webkit 390 · coma ambigua: error asociado al campo
+PASS webkit 390 · error resuelto: campo limpio
+PASS webkit 390 · fecha fuera del periodo marcada
+PASS webkit 390 · aportación en diciembre 18,54 %
+PASS webkit 390 · año bisiesto 9,97 % · 9,97 %
+PASS webkit 390 · doble toque en Añadir · 3 filas
+PASS webkit 390 · quitar no pierde el foco · Quitar movimiento 2
+PASS webkit 390 · filas vacías no cuentan
+PASS webkit 390 · vaciar: foco en la primera fecha, invitación y ningún campo en error
+PASS webkit 390 · restaurar ejemplo
+PASS webkit 390 · teclado: foco visible en Imprimir
+PASS webkit 390 · foco visible en la fecha
+PASS webkit 390 · comparación 10,46 % y 18,54 % sin tocar tus datos
+PASS webkit 390 · sin cifras en almacenamiento, URL ni medición · {"ls":0,"ss":0,"url":"https://aurixsystem.io/herramientas/calculadoras/rentabilidad-cartera-aportaciones/","cookies":"","marcos":["/herramientas/r/rentabilidad-cartera-aportaciones/"]}
+PASS webkit 390 · impresión: texto en negro y fuente impresa
+PASS webkit 390 · impresión: resultado sí; cabecera, botones y CTA no · {"cab":"none","bot":"none","res":"flex","cta":"none"}
+PASS webkit 390 · sin errores de JavaScript
+PASS webkit 768 · ejemplo inicial 10,46 %
+PASS webkit 768 · sin desborde lateral · 768
+PASS webkit 768 · sin salto al recalcular · 15,71 %
+PASS webkit 768 · sin salto al pasar por un error · 1760 → 1760 → 1760
+PASS webkit 768 · pegado 2.200,00 € y 2,200.00 · 10,46 % / 10,46 %
+PASS webkit 768 · coma ambigua: error asociado al campo
+PASS webkit 768 · error resuelto: campo limpio
+PASS webkit 768 · fecha fuera del periodo marcada
+PASS webkit 768 · aportación en diciembre 18,54 %
+PASS webkit 768 · año bisiesto 9,97 % · 9,97 %
+PASS webkit 768 · doble toque en Añadir · 3 filas
+PASS webkit 768 · quitar no pierde el foco · Quitar movimiento 2
+PASS webkit 768 · filas vacías no cuentan
+PASS webkit 768 · vaciar: foco en la primera fecha, invitación y ningún campo en error
+PASS webkit 768 · restaurar ejemplo
+PASS webkit 768 · teclado: foco visible en Imprimir
+PASS webkit 768 · foco visible en la fecha
+PASS webkit 768 · comparación 10,46 % y 18,54 % sin tocar tus datos
+PASS webkit 768 · sin cifras en almacenamiento, URL ni medición · {"ls":0,"ss":0,"url":"https://aurixsystem.io/herramientas/calculadoras/rentabilidad-cartera-aportaciones/","cookies":"","marcos":["/herramientas/r/rentabilidad-cartera-aportaciones/"]}
+PASS webkit 768 · impresión: texto en negro y fuente impresa
+PASS webkit 768 · impresión: resultado sí; cabecera, botones y CTA no · {"cab":"none","bot":"none","res":"flex","cta":"none"}
+PASS webkit 768 · sin errores de JavaScript
+PASS webkit 1440 · ejemplo inicial 10,46 %
+PASS webkit 1440 · sin desborde lateral · 1440
+PASS webkit 1440 · sin salto al recalcular · 15,71 %
+PASS webkit 1440 · sin salto al pasar por un error · 1751 → 1751 → 1751
+PASS webkit 1440 · pegado 2.200,00 € y 2,200.00 · 10,46 % / 10,46 %
+PASS webkit 1440 · coma ambigua: error asociado al campo
+PASS webkit 1440 · error resuelto: campo limpio
+PASS webkit 1440 · fecha fuera del periodo marcada
+PASS webkit 1440 · aportación en diciembre 18,54 %
+PASS webkit 1440 · año bisiesto 9,97 % · 9,97 %
+PASS webkit 1440 · doble toque en Añadir · 2 filas
+PASS webkit 1440 · quitar no pierde el foco · Quitar movimiento 1
+PASS webkit 1440 · filas vacías no cuentan
+PASS webkit 1440 · vaciar: foco en la primera fecha, invitación y ningún campo en error
+PASS webkit 1440 · restaurar ejemplo
+PASS webkit 1440 · teclado: foco visible en Imprimir
+PASS webkit 1440 · foco visible en la fecha
+PASS webkit 1440 · comparación 10,46 % y 18,54 % sin tocar tus datos
+PASS webkit 1440 · sin cifras en almacenamiento, URL ni medición · {"ls":0,"ss":0,"url":"https://aurixsystem.io/herramientas/calculadoras/rentabilidad-cartera-aportaciones/","cookies":"","marcos":["/herramientas/r/rentabilidad-cartera-aportaciones/"]}
+PASS webkit 1440 · impresión: texto en negro y fuente impresa
+PASS webkit 1440 · impresión: resultado sí; cabecera, botones y CTA no · {"cab":"none","bot":"none","res":"flex","cta":"none"}
+PASS webkit 1440 · sin errores de JavaScript
+PASS webkit 1440-zoom200 · ejemplo inicial 10,46 %
+PASS webkit 1440-zoom200 · sin desborde lateral · 720
+PASS webkit 1440-zoom200 · sin salto al recalcular · 15,71 %
+PASS webkit 1440-zoom200 · sin salto al pasar por un error · 2131 → 2131 → 2131
+PASS webkit 1440-zoom200 · pegado 2.200,00 € y 2,200.00 · 10,46 % / 10,46 %
+PASS webkit 1440-zoom200 · coma ambigua: error asociado al campo
+PASS webkit 1440-zoom200 · error resuelto: campo limpio
+PASS webkit 1440-zoom200 · fecha fuera del periodo marcada
+PASS webkit 1440-zoom200 · aportación en diciembre 18,54 %
+PASS webkit 1440-zoom200 · año bisiesto 9,97 % · 9,97 %
+PASS webkit 1440-zoom200 · doble toque en Añadir · 2 filas
+PASS webkit 1440-zoom200 · quitar no pierde el foco · Quitar movimiento 1
+PASS webkit 1440-zoom200 · filas vacías no cuentan
+PASS webkit 1440-zoom200 · vaciar: foco en la primera fecha, invitación y ningún campo en error
+PASS webkit 1440-zoom200 · restaurar ejemplo
+PASS webkit 1440-zoom200 · teclado: foco visible en Imprimir
+PASS webkit 1440-zoom200 · foco visible en la fecha
+PASS webkit 1440-zoom200 · comparación 10,46 % y 18,54 % sin tocar tus datos
+PASS webkit 1440-zoom200 · sin cifras en almacenamiento, URL ni medición · {"ls":0,"ss":0,"url":"https://aurixsystem.io/herramientas/calculadoras/rentabilidad-cartera-aportaciones/","cookies":"","marcos":["/herramientas/r/rentabilidad-cartera-aportaciones/"]}
+PASS webkit 1440-zoom200 · impresión: texto en negro y fuente impresa
+PASS webkit 1440-zoom200 · impresión: resultado sí; cabecera, botones y CTA no · {"cab":"none","bot":"none","res":"flex","cta":"none"}
+PASS webkit 1440-zoom200 · sin errores de JavaScript
+PASS webkit sin JavaScript · ejemplo, comparación, método y aviso
+PASS webkit · CSV de ejemplo enlazado, con fechas ISO · /herramientas/descargas/rentabilidad-con-aportaciones-ejemplo.csv
+PASS ninguna petición fuera de aurixsystem.io (la analítica se corta en la prueba)

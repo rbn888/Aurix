@@ -1,0 +1,13 @@
+Batería de diciembre sobre la versión final (4d6557e4), un navegador cada vez, 543 s:
+a15: 482/482 PASS
+a25: verificación independiente A25: 52/52 cifras iguales
+aud-chromium: chromium 145 páginas · {}
+aud-teclado: chromium 145 páginas · {}
+aud-webkit: webkit 145 páginas · {}
+buscador: 169/169
+fechas: 64/64
+funcional: 55/55
+p10: 620/620
+pilotos: 31/31
+unitarias: 126/126 (node --test scripts/herramientas/*.test.mjs)
+oráculo de Dirección: 16/16 (python3 -I docs/seo-enero01/QA/referencia.py = casos.json)

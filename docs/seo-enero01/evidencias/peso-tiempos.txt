@@ -1,0 +1,9 @@
+Local (python http.server), Chromium, 390 px, mediana de 5 cargas, peticiones externas cortadas. antes = publicado el 31-12 (cd24f9e6); después = rama.
+/herramientas/calculadoras/rentabilidad-cartera-aportaciones/ · antes · no existe
+/herramientas/calculadoras/rentabilidad-cartera-aportaciones/ · despues · DOMContentLoaded 19 ms · load 40 ms · 273.5 KB transferidos (8 recursos)
+/herramientas/calculadoras/rentabilidad-anualizada/ · antes · DOMContentLoaded 10 ms · load 27 ms · 251.9 KB transferidos (7 recursos)
+/herramientas/calculadoras/rentabilidad-anualizada/ · despues · DOMContentLoaded 10 ms · load 26 ms · 252.0 KB transferidos (7 recursos)
+/cl/conversores/convertir-uf-a-pesos/ · antes · DOMContentLoaded 27 ms · load 28 ms · 251.1 KB transferidos (7 recursos)
+/cl/conversores/convertir-uf-a-pesos/ · despues · DOMContentLoaded 10 ms · load 27 ms · 251.3 KB transferidos (7 recursos)
+/herramientas/ · antes · DOMContentLoaded 12 ms · load 30 ms · 292.8 KB transferidos (6 recursos)
+/herramientas/ · despues · DOMContentLoaded 12 ms · load 30 ms · 293.3 KB transferidos (6 recursos)

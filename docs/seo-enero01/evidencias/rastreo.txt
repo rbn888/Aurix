@@ -1,0 +1,16 @@
+páginas 417 · indexables 162 · sitemap 162 · profundidad máxima 2
+incidencias por tipo (todas del estado conocido): {'h1': 1, 'inalcanzable-desde-portada': 13}
+ - h1 /academy/ 20 H1
+ - inalcanzable-desde-portada /compare/kubera/ 
+ - inalcanzable-desde-portada /compare/delta/ 
+ - inalcanzable-desde-portada /compare/getquin/ 
+ - inalcanzable-desde-portada /compare/sharesight/ 
+ - inalcanzable-desde-portada /compare/snowball/ 
+ - inalcanzable-desde-portada /compare/empower/ 
+ - inalcanzable-desde-portada /es/comparar/aurix-vs-kubera/ 
+ - inalcanzable-desde-portada /es/comparar/aurix-vs-delta/ 
+ - inalcanzable-desde-portada /es/comparar/aurix-vs-getquin/ 
+ - inalcanzable-desde-portada /es/comparar/aurix-vs-sharesight/ 
+ - inalcanzable-desde-portada /es/comparar/aurix-vs-snowball/ 
+ - inalcanzable-desde-portada /es/comparar/aurix-vs-empower/ 
+ - inalcanzable-desde-portada /guides/net-worth/ 
