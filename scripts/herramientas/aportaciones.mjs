@@ -39,7 +39,8 @@ function rentabilidadAportaciones(filas, x, h) {
     movs.push({iso: f.fecha, d, v, sale: f.tipo === 'Retirada'});
   });
   const entra = movs.filter(m => !m.sale).reduce((s, m) => s + m.v, 0), sale = movs.filter(m => m.sale).reduce((s, m) => s + m.v, 0);
-  const cambio = v1 - v0 - entra + sale;
+  // En céntimos: un cambio de 0 € es exactamente 0 y su signo no depende de restos de coma flotante (revisión R1 01-01).
+  const c = n => Math.round(n * 100), cambio = (c(v1) - c(v0) - movs.reduce((s, m) => s + (m.sale ? -c(m.v) : c(m.v)), 0)) / 100;
   const iso = d => new Date(d * 864e5).toISOString().slice(0, 10);
   const periodo = h.fecha(x.desde) + ' – ' + h.fecha(x.hasta);
   const datos = [['Cambio en euros (final − inicial − aportaciones + retiradas)', h.dineroSigno(cambio)], ['Valor al empezar', h.dinero(v0)],
@@ -47,7 +48,7 @@ function rentabilidadAportaciones(filas, x, h) {
   const lineas = [[x.desde, 'Valor al empezar', v0, 0], ...movs.map(m => [m.iso, m.sale ? 'Retirada' : 'Aportación', m.v, 1]), [x.hasta, 'Valor al acabar', v1, 2]]
     .sort((a, b) => a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : a[3] - b[3]);
   const tabla = {cab: ['Fecha', 'Movimiento', 'Importe'], filas: lineas.map(([f, t, v]) => [h.fecha(f), t, h.dinero(v)])};
-  const ganancia = (cambio >= 0 ? 'Ganaste ' : 'Perdiste ') + h.dinero(Math.abs(cambio)) + ' descontando lo que aportaste y retiraste.';
+  const ganancia = cambio === 0 ? 'Ni ganaste ni perdiste, descontando lo que aportaste y retiraste.' : (cambio > 0 ? 'Ganaste ' : 'Perdiste ') + h.dinero(Math.abs(cambio)) + ' descontando lo que aportaste y retiraste.';
   const sinTasa = (pre, detalle, nota) => ({pre, titulo: h.dineroSigno(cambio), detalle, datos, tabla, notas: [nota], medible: true});
   if (v0 === 0 && entra === 0) throw fallo('Sin valor al empezar ni aportaciones no hay dinero sobre el que medir la rentabilidad. Escribe el valor al empezar o una aportación.', {extra: 'inicial'});
   if (v1 === 0 && sale === 0)
@@ -57,15 +58,20 @@ function rentabilidadAportaciones(filas, x, h) {
   const MOTIVO = {
     corto: 'Entre el primer y el último movimiento neto hay menos de 365 días. Para no extrapolar un periodo corto a un año entero, la herramienta muestra solo el cambio en euros.',
     ambiguo: 'Hay una retirada seguida de otra aportación. Con esa secuencia, este método simplificado no puede garantizar una única rentabilidad anual, así que solo muestra el cambio en euros.',
-    fuera: 'La rentabilidad anual quedaría fuera del intervalo que calcula esta herramienta (entre −99,9999 % y +100.000 % al año). Revisa los importes y las fechas.',
+    fuera: r.lado === 'abajo' ? 'Pérdida casi total: la rentabilidad personal anual es inferior a −99,9999 %, el límite que calcula esta herramienta.'
+      : 'La rentabilidad anual superaría el +100.000 % al año, el límite que calcula esta herramienta. Revisa los importes y las fechas.',
     sin_base: 'Con estos movimientos no hay dinero invertido al principio y recuperado al final sobre el que medir una rentabilidad anual. Revisa los valores y el tipo de cada movimiento.',
     fecha: 'Revisa las fechas.'};
-  if (r.estado !== 'ok') return sinTasa('Cambio en euros · sin rentabilidad anual', ganancia, MOTIVO[r.estado]);
+  if (r.estado !== 'ok') return sinTasa(r.lado === 'abajo' ? 'Pérdida casi total' : 'Cambio en euros · sin rentabilidad anual', ganancia, MOTIVO[r.estado]);
   const notas = ['Es una rentabilidad ponderada por el dinero, la misma que TIR.NO.PER en Excel o Google Sheets: el tiempo en que tenías más dinero dentro pesa más. No es la rentabilidad fiscal ni la del gestor de un fondo.'];
-  if (v0 === 0) notas.push('Con valor al empezar 0, el periodo se mide desde tu primera aportación (' + h.fecha(iso(r.desde)) + ').');
-  else if (r.hasta < d1) notas.push('El valor al acabar es 0: el periodo se mide hasta tu última retirada (' + h.fecha(iso(r.hasta)) + ').');
-  return {pre: 'Tu rentabilidad personal anual', titulo: h.pct(Math.round(r.r * 1e10) / 1e8 + 0),   // a 8 decimales, como el oráculo: sin «−0,00 %»
-    detalle: ganancia + ' Periodo: ' + periodo + '.', datos, tabla, notas, medible: true};
+  // La tasa se mide entre el primer y el último día con dinero neto distinto de 0. Si no son las fechas escritas, se dice
+  // con un texto que vale para cualquier causa (revisión R2 01-01); solo se da el motivo cuando es un dato escrito: valor final 0.
+  if (r.desde > d0 || r.hasta < d1) notas.push('La tasa se mide del ' + h.fecha(iso(r.desde)) + ' al ' + h.fecha(iso(r.hasta)) +
+    ': no cuentan los días en que lo que entra y lo que sale, con el valor al empezar o al acabar, suma 0 € en neto.' + (v1 === 0 && r.hasta < d1 ? ' El valor al acabar es 0.' : ''));
+  // Porcentaje a 2 decimales con «−» tipográfico; si redondea a 0, el signo es el del cambio en euros.
+  const pct = Math.round(r.r * 1e4) / 100, signo = pct < 0 || (pct === 0 && cambio < 0) ? '−' : '';
+  return {pre: 'Tu rentabilidad personal anual', titulo: signo + h.pct(Math.abs(pct)),
+    detalle: ganancia + ' Periodo medido: ' + h.fecha(iso(r.desde)) + ' – ' + h.fecha(iso(r.hasta)) + '.', datos, tabla, notas, medible: true};
 }
 
 const ejemplo = {desde: '2025-01-01', inicial: '1000', hasta: '2026-01-01', final: '2200'};

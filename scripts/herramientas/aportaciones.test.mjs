@@ -72,7 +72,7 @@ test('pegado en español e inglés; la coma ambigua no pasa en silencio', () => 
   for (const t of ['2.200', '2,200', '1.000', '1,5,5', '12e3', 'mil', '-100', '−100', '1,234'])
     assert.throws(() => leerImporte(t, 'x'), Error, t);
   assert.equal(leerImporte('  ', 'x'), null);
-  error(() => con({final: '2.200'}), /puede ser mil o uno/, {extra: 'final'});
+  error(() => con({final: '2.200'}), /separa miles o decimales/, {extra: 'final'});
 });
 
 test('fechas: bisiesto, imposible, orden y dentro del periodo', () => {
@@ -92,7 +92,7 @@ test('estados: nunca un 0 % por error', () => {
   const amb = con({}, [{fecha: '2025-03-01', tipo: 'Retirada', importe: '500'}, {fecha: '2025-06-01', tipo: 'Aportación', importe: '800'}]);
   assert.match(amb.notas[0], /no puede garantizar una única/); assert.ok(!/%/.test(amb.titulo));
   const fuera = con({inicial: '1', final: '2000'}, []);
-  assert.match(fuera.notas[0], /fuera del intervalo/);
+  assert.match(fuera.notas[0], /superaría el \+100\.000 %/);
   const total = con({final: '0'});
   assert.equal(total.pre, 'Pérdida total'); assert.equal(nb(total.datos[0][1]), '−2.000,00 €');
   error(() => con({inicial: '0'}, []), /no hay dinero sobre el que medir/, {extra: 'inicial'});
@@ -131,4 +131,39 @@ test('la página no guarda cifras: sin almacenamiento, sin parámetros en la URL
   const html = fs.readFileSync(new URL('../../landing/herramientas/calculadoras/rentabilidad-cartera-aportaciones/index.html', import.meta.url), 'utf8');
   assert.ok(html.includes('10,46 %') && html.includes('18,54 %'), 'el HTML inicial trae el ejemplo y la comparación');
   assert.ok(html.includes('Activa JavaScript'));
+});
+
+test('revisión financiera R1 (01-01): textos, signos y periodo coherentes con el cálculo', () => {
+  const mov = (fecha, tipo, importe) => ({fecha, tipo, importe});
+  // 1 · último día compensado sin valor final 0: la nota no dice «valor al acabar es 0».
+  const a = con({inicial: '1000', hasta: '2026-06-01', final: '500'}, [mov('2026-03-01', 'Retirada', '800'), mov('2026-06-01', 'Aportación', '500')]);
+  assert.equal(nb(a.titulo), '−17,48 %');
+  assert.ok(!a.notas.some(n => /valor al acabar es 0/.test(n)));
+  assert.deepEqual(a.notas.slice(1).map(nb), ['La tasa se mide del 1 ene 2025 al 1 mar 2026' + ': no cuentan los días en que lo que entra y lo que sale, con el valor al empezar o al acabar, suma 0 € en neto.']);
+  // 2 · «−» tipográfico y sin «0,00 %» junto a una pérdida.
+  assert.equal(nb(con({inicial: '100000', final: '99999,99'}, []).titulo), '−0,00 %');
+  assert.equal(nb(con({inicial: '999999999', final: '999999998,99'}, []).titulo), '−0,00 %');
+  // 3 · un cambio de 0 € exacto no se anuncia como pérdida.
+  const z = con({inicial: '0,1', final: '0,3'}, [mov('2025-06-01', 'Aportación', '0,2')]);
+  assert.equal(nb(z.datos[0][1]), '0,00 €'); assert.match(z.detalle, /Ni ganaste ni perdiste/);
+  // 4 · pérdida casi total: se nombra como pérdida, no como error de datos.
+  const p = con({inicial: '100000', final: '0,01'}, []);
+  assert.equal(p.pre, 'Pérdida casi total'); assert.ok(!/Revisa/.test(p.notas[0]));
+  // 5 · primer día compensado: el periodo medido es el real y se explica.
+  const q = con({inicial: '1000', hasta: '2026-06-01', final: '1200'}, [mov('2025-01-01', 'Retirada', '1000'), mov('2025-03-01', 'Aportación', '1000')]);
+  assert.match(nb(q.detalle), /Periodo medido: 1 mar 2025 – 1 jun 2026/); assert.deepEqual(q.notas.slice(1).map(nb), ['La tasa se mide del 1 mar 2025 al 1 jun 2026' + ': no cuentan los días en que lo que entra y lo que sale, con el valor al empezar o al acabar, suma 0 € en neto.']);
+  // 6 · mensaje de la coma ambigua válido para cualquier importe.
+  assert.throws(() => leerImporte('10.000', 'x'), /«10\.000» no se sabe si el punto o la coma separa miles o decimales/);
+});
+
+test('revisión financiera R2 (01-01): la nota del periodo nunca afirma algo que no escribiste', () => {
+  const mov = (fecha, tipo, importe) => ({fecha, tipo, importe});
+  const a = con({inicial: '1000', hasta: '2026-06-01', final: '0'}, [mov('2026-03-01', 'Retirada', '900')]);
+  assert.equal(nb(a.titulo), '−8,67 %');
+  assert.deepEqual(a.notas.slice(1).map(nb), ['La tasa se mide del 1 ene 2025 al 1 mar 2026' + ': no cuentan los días en que lo que entra y lo que sale, con el valor al empezar o al acabar, suma 0 € en neto.' + ' El valor al acabar es 0.']);
+  const b = con({inicial: '0', hasta: '2026-06-01', final: '1100'}, [mov('2025-01-01', 'Aportación', '500'), mov('2025-01-01', 'Retirada', '500'), mov('2025-03-01', 'Aportación', '1000')]);
+  assert.ok(!b.notas.some(n => /primera aportación|compensa/.test(n)));
+  assert.deepEqual(b.notas.slice(1).map(nb), ['La tasa se mide del 1 mar 2025 al 1 jun 2026' + ': no cuentan los días en que lo que entra y lo que sale, con el valor al empezar o al acabar, suma 0 € en neto.']);
+  // Periodo normal: sin nota de periodo.
+  assert.equal(con({}).notas.length, 1);
 });

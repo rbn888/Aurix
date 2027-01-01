@@ -36,7 +36,8 @@ export function tasaFechada(flujos) {
     return { s, rel: n > 0 ? Math.abs(s) / n : Infinity };
   };
   let lo = -0.999999, hi = 1000;
-  if (signo(lo).s < 0 || signo(hi).s > 0) return { estado: 'fuera', dias };
+  if (signo(lo).s < 0) return { estado: 'fuera', lado: 'abajo', dias };
+  if (signo(hi).s > 0) return { estado: 'fuera', lado: 'arriba', dias };
   let m = 0;
   for (let i = 0; i < 200 && hi - lo > 0; i++) {
     m = (lo + hi) / 2;
@@ -57,7 +58,7 @@ export function leerImporte(texto, donde) {
   if (/^[−-]/.test(t)) mal('escribe el importe sin signo; elige «Retirada» si el dinero salió.');
   let n = null;
   if (/^\d+$/.test(t)) n = Number(t);
-  else if (/^\d{1,3}[.,]\d{3}$/.test(t)) mal('«' + t + '» puede ser mil o uno. Escríbelo sin separador de miles (1000) o con dos decimales (1000,00).');
+  else if (/^\d{1,3}[.,]\d{3}$/.test(t)) mal('en «' + t + '» no se sabe si el punto o la coma separa miles o decimales. Escríbelo sin separador de miles (1000) o con dos decimales (1000,00).');
   else if (/^\d+[.,]\d{1,2}$/.test(t)) n = Number(t.replace(',', '.'));
   else if (/^\d{1,3}(\.\d{3})+,\d{1,2}$/.test(t) || /^\d{1,3}(\.\d{3}){2,}$/.test(t)) n = Number(t.replace(/\./g, '').replace(',', '.'));
   else if (/^\d{1,3}(,\d{3})+\.\d{1,2}$/.test(t) || /^\d{1,3}(,\d{3}){2,}$/.test(t)) n = Number(t.replace(/,/g, ''));

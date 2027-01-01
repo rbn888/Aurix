@@ -48,7 +48,7 @@ for (const tipo of [chromium, webkit]) {
     ok(id + ' · pegado 2.200,00 € y 2,200.00', es === '10,46 %' && en === '10,46 %', es + ' / ' + en);
     await rellena(p.locator('#tb-final'), '2.200');
     const inv = await p.locator('#tb-final').getAttribute('aria-invalid'), desc = await p.locator('#tb-final').getAttribute('aria-describedby');
-    ok(id + ' · coma ambigua: error asociado al campo', inv === 'true' && desc === 'tb-error' && /mil o uno/.test(await estado(p)) && await p.locator('[data-veredicto]').isHidden());
+    ok(id + ' · coma ambigua: error asociado al campo', inv === 'true' && desc === 'tb-error' && /separa miles o decimales/.test(await estado(p)) && await p.locator('[data-veredicto]').isHidden());
     await rellena(p.locator('#tb-final'), '2200');
     ok(id + ' · error resuelto: campo limpio', (await p.locator('#tb-final').getAttribute('aria-invalid')) === null && nb(await titulo(p)) === '10,46 %');
     // Fecha de un movimiento fuera del periodo: el error apunta a esa fila.
