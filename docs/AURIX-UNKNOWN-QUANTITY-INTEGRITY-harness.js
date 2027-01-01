@@ -538,7 +538,11 @@ console.log('\n26–30 · Chart, Performance, Reader, Preview and User Health:')
     // 17M · P05 — la lista de activos de la ventana de reparto usa la MISMA cantidad utilizable que el
     // reparto y el total (revisión financiera 29-12): si no, la sublista sumaría más que su categoría.
     // Gate propio: docs/AURIX-A17M-P05-BREAKDOWN-harness.js.
-    '_aurixCompositionAssets'];
+    '_aurixCompositionAssets',
+    // A100-02 · 05 · I01 — la Radiografía directa reparte sobre el denominador del Hero (contrato de Fiabilidad):
+    // la MISMA cantidad utilizable que `investableValueUSD`, o sus capas sumarían distinto que el total.
+    // Gate propio: docs/AURIX-XRAY-DIRECT-harness.js.
+    '_aurixXrayData'];
   ok('30.3 the quantity rule is used ONLY where this SPEC declares it',
     (app.match(/_aurixUsableQuantity\(/g) || []).length === DECLARED_CALL_SITES.length + 2   // +1 definicion, +1 recomputeDerivedFinancialState
     && DECLARED_CALL_SITES.every(n => /_aurixUsableQuantity\(/.test(fnSrc(n)))

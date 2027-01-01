@@ -74245,13 +74245,7 @@ function _aurixIntelligencePreviewFacts() {
   // 1 · Single-position concentration — the aha fact. Investable denominator.
   const top = snap.topInvestedAsset;
   if (top && Number.isFinite(top.pctTotal) && top.pctTotal >= 1 && top.name) {
-    // Juicio único (`_aurixTopConcentrated`, el de Salud y el chip): «depende de» sólo con concentración; si no
-    // o sin el dato, la frase de nivel (Marketing A100-01). Sin él, un 8 % decía «depende de».
-    // Mismo universo que Salud (lo invertido, `_aurixIntelInvestedMix`) sin consultar el motor de Salud; una
-    // mayor inversión que es un fondo no se juzga, como en Salud.
-    let conc = null;
-    try { const mix = _aurixIntelInvestedMix(); conc = (mix && mix.available && !mix.topIsFund) ? _aurixTopConcentrated({ topInvPct: mix.topInvPct }) : null; } catch (_) { conc = null; }
-    out.facts.push({ kind: 'concentration', text: t(conc === true ? 'intprev_f_conc' : 'intprev_f_top')(top.pctTotal, top.name) });
+    out.facts.push({ kind: 'concentration', text: t('intprev_f_conc')(top.pctTotal, top.name) });
   }
   // 2 · Liquidity weight — canonical semantics, stated, never advised. Omitted
   // at 0%: Aurix only knows the liquidity the user registered, so "0%" would
@@ -74314,8 +74308,22 @@ function _aurixIntelligencePreviewFacts() {
 // con Intelligence Premium; aquí sólo se corrige el COPY de la exposición cripto («Cripto
 // representa…», sin artículo) con la cifra que ese mismo texto certificado ya trae.
 // Ni un cálculo nuevo: si la cifra no aparece tal cual, se publica el texto original.
+// Marketing A100-01 · «El N % de tu cartera depende de X» sólo con concentración (el juicio único de Salud y el
+// chip, sobre lo invertido, `_aurixIntelInvestedMix`, sin consultar el motor de Salud; una mayor inversión que es
+// un fondo no se juzga). Si no, la frase de nivel. Ni un cálculo nuevo: la cifra y el nombre son los del hecho
+// congelado, y sólo se reescribe si su texto es exactamente el de ese hecho.
+function _aurixIntPreviewConcText(text) {
+  try {
+    const snap = _aurixHealthSnapshot(), top = snap && snap.topInvestedAsset;
+    if (!top || text !== t('intprev_f_conc')(top.pctTotal, top.name)) return text;
+    const mix = _aurixIntelInvestedMix();
+    const conc = (mix && mix.available && !mix.topIsFund) ? _aurixTopConcentrated({ topInvPct: mix.topInvPct }) : null;
+    return conc === true ? text : t('intprev_f_top')(top.pctTotal, top.name);
+  } catch (_) { return text; }
+}
 function _aurixIntPreviewFactText(f) {
   const text = f && f.text ? String(f.text) : '';
+  if (f && f.kind === 'concentration') return _aurixIntPreviewConcText(text);
   if (!f || f.kind !== 'watch:crypto') return text;
   try {
     const tpl = t('intprev_f_crypto');

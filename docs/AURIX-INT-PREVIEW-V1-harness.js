@@ -86,7 +86,7 @@ vm.runInContext(konstSrc('_INT_PREVIEW_WATCH_ALLOWED'), sb);
 ['_aurixUsableQuantity','isInvestableAsset','investableAssets','investableValueUSD','getInvestableDistribution',
  '_intRealEstatePresence','buildLiquidityView','_aurixHealthSnapshot','_intccWatchAreas',
  '_aurixTopConcentrated',
- '_aurixIntelligencePreviewFacts',
+ '_aurixIntelligencePreviewFacts', '_aurixIntPreviewConcText', '_aurixIntPreviewFactText',
  '_aurixIntelligencePreviewHTML']
   .forEach(n => vm.runInContext(fnSrc(n), sb));
 // Juicio único (Marketing A100-01): «depende de» sólo con la mayor inversión ≥ 25 % de LO INVERTIDO. El reparto
