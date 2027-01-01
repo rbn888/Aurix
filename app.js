@@ -92021,6 +92021,11 @@ function _aurixMaybeFinishBoot(force) {
   if (force || allReady) {
     _aurixBootFinished = true;
     _aurixHideLoader();
+    // v967 · NINGÚN ESQUELETO PERMANENTE EN EL GRÁFICO. El esqueleto estático de index.html (`.perf-skel`) sólo lo
+    // sustituye el pintor; si el arranque termina por el tope de 9 s sin haber pasado por el camino normal, nadie lo
+    // llamaba y el esqueleto se quedaba para siempre (aviso de Pulir, A100-01/02). Ahora el pintor corre una vez al
+    // terminar el arranque y publica su propio estado: la línea, el vacío limpio o la carga con su aviso.
+    try { if (typeof renderWealthCurve === 'function') renderWealthCurve(false); } catch (_) {}
     try { setTimeout(_aurixRestoreTabAfterBoot, 0); } catch (_) {}
   }
 }
