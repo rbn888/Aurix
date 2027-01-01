@@ -607,6 +607,79 @@ body.tiene-avanzado .rec-eti::after{content:' · ya lo tienes'}
 .fp-pie{display:flex;gap:16px;align-items:center;justify-content:space-between;margin-top:16px;padding-top:16px;border-top:1px solid color-mix(in srgb,var(--linea) 80%,transparent)}
 .fp-pie p{flex:1;font-size:14px!important}.fp .btn.fp-cta{flex:none;background:linear-gradient(180deg,#f3dba6,var(--oro));color:#1a1205;border:0;box-shadow:0 10px 24px -12px color-mix(in srgb,var(--oro) 70%,transparent)}
 .fp .btn.fp-cta:disabled{background:var(--sup3);color:var(--tenue);box-shadow:none;cursor:default}
+/* ── Entrada de la academia (sin cursos todavía): tu espacio, todo lo que puedes aprender ── */
+.con-entrada{padding-top:24px}
+.ac-in{animation:ac-sube .7s cubic-bezier(.22,1,.36,1) both;animation-delay:calc(var(--d,0)*90ms)}
+@keyframes ac-sube{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.ac-hero{position:relative;overflow:hidden;overflow:clip;isolation:isolate;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:36px;align-items:center;
+  padding:48px 44px;border-radius:32px;background:#070b18;border:1px solid rgba(255,255,255,.08);color:#f3f6ff;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 40px 100px -50px rgba(20,40,120,.9)}
+.ac-aurora{position:absolute;inset:0;z-index:-1;pointer-events:none}
+.ac-aurora i{position:absolute;border-radius:50%;filter:blur(60px);opacity:.75;animation:ac-deriva 18s ease-in-out infinite alternate}
+.ac-aurora i:nth-child(1){width:55%;height:120%;left:-12%;top:-35%;background:radial-gradient(closest-side,#3f6bff,transparent)}
+.ac-aurora i:nth-child(2){width:45%;height:100%;left:30%;top:20%;background:radial-gradient(closest-side,#8b5cf6,transparent);animation-duration:22s;animation-delay:-6s;opacity:.55}
+.ac-aurora i:nth-child(3){width:45%;height:110%;right:-12%;top:-30%;background:radial-gradient(closest-side,#14b8a6,transparent);animation-duration:26s;animation-delay:-12s;opacity:.45}
+@keyframes ac-deriva{0%{transform:translate(0,0) scale(1)}50%{transform:translate(6%,8%) scale(1.12)}100%{transform:translate(-5%,-4%) scale(.95)}}
+.ac-hero-txt{position:relative}
+.ac-eyebrow{display:inline-flex;padding:5px 12px;border-radius:99px;font-size:11.5px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:#cfe0ff;
+  background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.ac-hero h1{margin:16px 0 12px;font-size:clamp(32px,4.6vw,54px);line-height:1.04;letter-spacing:-.04em;color:#fff}
+.ac-hero h1 em{font-style:normal;background:linear-gradient(90deg,#9cc0ff,#c4a6ff 45%,#6ee7d8);-webkit-background-clip:text;background-clip:text;color:transparent}
+.ac-lead{margin:0;max-width:520px;color:rgba(230,236,255,.78);font-size:18px;line-height:1.5}
+.ac-cifras{display:flex;flex-wrap:wrap;gap:12px 30px;list-style:none;padding:0;margin:26px 0 0}
+.ac-cifras li{display:flex;flex-direction:column;gap:2px}
+.ac-cifras b{font-size:28px;letter-spacing:-.03em;line-height:1.1;display:flex;align-items:center;min-height:31px;font-variant-numeric:tabular-nums;color:#fff}
+.ac-cifras b svg{width:26px;height:26px;color:#f3d38a}.ac-cifras span{font-size:12.5px;color:rgba(220,228,255,.6);font-weight:600}
+.ac-acciones{display:flex;flex-wrap:wrap;gap:10px;margin-top:28px}
+.ac-hero .btn.sec{background:rgba(255,255,255,.08)!important;color:#fff;border-color:rgba(255,255,255,.18)}
+.ac-mosaico{position:relative;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.ac-tesela{height:auto!important;min-height:72px;padding:12px 14px!important;border-radius:16px;border:1px solid rgba(255,255,255,.12);cursor:pointer;font:inherit;text-align:left;
+  flex-direction:column;align-items:flex-start!important;justify-content:flex-end;gap:2px;box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 16px 34px -20px rgba(0,0,0,.8);
+  animation:ac-sube .7s cubic-bezier(.22,1,.36,1) both,ac-flota 7s ease-in-out infinite;animation-delay:calc(var(--i)*70ms + 250ms),calc(var(--i)*-.8s);
+  transition:transform .25s var(--ease),box-shadow .3s var(--ease),border-color .25s var(--ease)}
+.ac-tesela:nth-child(even){margin-top:18px;margin-bottom:-18px}
+.ac-tesela:hover{border-color:rgba(255,255,255,.4);box-shadow:inset 0 1px 0 rgba(255,255,255,.2),0 22px 44px -18px rgba(0,0,0,.9);animation-play-state:paused}
+.ac-tesela-n{font-size:11px;font-weight:800;letter-spacing:.08em;opacity:.7}
+.ac-tesela b{font-size:14px;line-height:1.2;letter-spacing:-.01em}
+@keyframes ac-flota{0%,100%{translate:0 0}50%{translate:0 -6px}}
+.ac-caminos{margin-top:46px}
+.ac-rutas{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.ac-ruta{position:relative;overflow:hidden;display:flex;flex-direction:column;align-items:flex-start;gap:6px;text-align:left;font:inherit;color:inherit;cursor:pointer;padding:0 20px 20px;border-radius:22px;
+  background:var(--vidrio);border:1px solid var(--vidrio-borde);transition:transform .25s var(--ease),border-color .25s var(--ease),box-shadow .3s var(--ease)}
+.ac-ruta:hover{transform:translateY(-3px);border-color:rgba(var(--azulA),.45);box-shadow:0 22px 46px -26px rgba(var(--azulA),.75)}
+.ac-ruta-cab{display:flex;gap:4px;margin:0 -20px 14px;width:calc(100% + 40px);height:64px}
+.ac-ruta-cab i{flex:1;height:100%!important;padding:0!important;transition:flex .35s var(--ease)}
+.ac-ruta:hover .ac-ruta-cab i:first-child{flex:1.6}
+.ac-ruta-n{font-size:12px;font-weight:800;color:var(--acento);letter-spacing:.06em}
+.ac-ruta b{font-size:19px;letter-spacing:-.02em}
+.ac-ruta-cursos{font-size:13.5px;color:var(--suave);line-height:1.45}
+.ac-ruta-pie{margin-top:auto;padding-top:12px;display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:700;color:var(--acento)}.ac-ruta-pie svg{width:14px;height:14px;transition:transform .25s var(--ease)}
+.ac-ruta:hover .ac-ruta-pie svg{transform:translateX(3px)}
+.ac-premium{position:relative;overflow:hidden;overflow:clip;isolation:isolate;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:28px;align-items:center;margin-top:46px;padding:30px 32px;border-radius:28px;
+  border:1px solid color-mix(in srgb,var(--oro) 40%,var(--linea));background:linear-gradient(135deg,#120d04,#1b1408 45%,#0b0a10);color:#fbf3df}
+.ac-premium-brillo{position:absolute;z-index:-1;inset:-60% -10% auto auto;width:60%;height:200%;background:radial-gradient(closest-side,rgba(243,211,138,.28),transparent);filter:blur(20px);animation:ac-deriva 20s ease-in-out infinite alternate;pointer-events:none}
+.ac-premium h2{margin:10px 0 16px;font-size:28px;letter-spacing:-.03em;color:#fff}
+.ac-premium-lista{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:10px 26px}
+.ac-premium-lista li{display:flex;align-items:center;gap:8px;font-size:14.5px;color:rgba(251,243,223,.78)}.ac-premium-lista b{color:#fff}
+.ac-premium-lista svg{width:16px;height:16px;color:#f3d38a;flex:none}
+.ac-premium-cta{display:flex;flex-direction:column;align-items:stretch;gap:10px;min-width:250px;text-align:center}
+.ac-premium-valor{margin:0;display:flex;flex-direction:column;gap:2px}.ac-premium-valor small{font-size:12px;color:rgba(251,243,223,.6)}
+.ac-premium-valor b{font-size:30px;letter-spacing:-.03em;color:#fff}
+.ac-premium-nota{display:block;font-size:12px;color:var(--tenue);text-align:center}.ac-premium .ac-premium-nota{color:rgba(251,243,223,.55)}
+.cc-incl{display:inline-flex;align-items:center;gap:6px}.cc-incl svg{width:14px;height:14px;color:var(--oro)}
+.caja-premium{border-color:color-mix(in srgb,var(--oro) 34%,var(--linea))}
+.caja-premium .caja-tit{display:block;margin-top:8px}.caja-acceso{margin:8px 0 14px;color:var(--suave);font-size:14.5px;line-height:1.5}
+.caja-lista{list-style:none;margin:16px 0 0;padding:0;display:flex;flex-direction:column;gap:8px;font-size:14px}
+.caja-lista li{display:flex;align-items:center;gap:8px}.caja-lista svg{width:15px;height:15px;color:var(--acento);flex:none}
+.caja-valor{margin:16px 0 0;padding-top:14px;border-top:1px solid var(--linea);font-size:13px;color:var(--tenue)}.caja-valor b{color:var(--txt)}
+.ficha-premium-m{text-decoration:none;color:inherit;justify-content:space-between;border-color:color-mix(in srgb,var(--oro) 34%,var(--linea))!important}
+.ficha-premium-m b{font-size:15px!important;display:inline-flex;align-items:center;gap:6px}.ficha-premium-m b svg,.ficha-premium-m span svg{width:14px;height:14px;color:var(--oro)}
+.ficha-premium-m span{display:inline-flex;align-items:center;gap:4px;color:var(--acento)!important}
+@media (max-width:960px){.ac-hero{grid-template-columns:minmax(0,1fr);padding:34px 28px}.ac-rutas{grid-template-columns:repeat(2,minmax(0,1fr))}.ac-premium{grid-template-columns:minmax(0,1fr)}.ac-premium-cta{min-width:0}}
+@media (max-width:640px){.con-entrada{padding-top:14px}.ac-hero{padding:26px 18px;border-radius:24px;gap:24px}.ac-lead{font-size:16px}.ac-cifras{gap:10px 22px}.ac-cifras b{font-size:23px}
+  .ac-acciones .btn{flex:1 1 100%}.ac-mosaico{gap:8px}.ac-tesela{min-height:62px}.ac-tesela:nth-child(even){margin-top:0;margin-bottom:0}
+  .ac-rutas{grid-template-columns:minmax(0,1fr)}.ac-premium{padding:24px 20px;border-radius:24px}.ac-premium h2{font-size:24px}.ac-caminos,.ac-premium{margin-top:34px}}
+@media (prefers-reduced-motion:reduce){.ac-in,.ac-tesela,.ac-aurora i,.ac-premium-brillo{animation:none!important}.ac-ruta,.ac-tesela{transition:none}}
 .fp-ok .btn:not(.sec){background:linear-gradient(180deg,#f3dba6,var(--oro));color:#1a1205;border:0}
 .fp-ok{text-align:center;padding:30px 22px;animation:fp-entra .45s cubic-bezier(.22,1,.36,1) both}.fp-ok .fp-acciones{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:18px}
 .fp-alerta{border-color:color-mix(in srgb,var(--rojo) 40%,var(--linea))}.fp-alerta .fp-eyebrow{color:var(--rojo)}
@@ -942,6 +1015,8 @@ const AURIX = REAL && CFG.backend === 'aurix';
 const ESCAPARATE = CFG.escaparate === true;
 // Escaparate público: la única acción posible mientras la venta está cerrada es empezar en Aurix (prueba de Premium).
 const URL_ALTA = 'https://app.aurixsystem.io/login.html?utm_source=academy&utm_medium=web&utm_campaign=academy_catalogo';
+// Abre los planes de Premium en la app (intent=premium lo consume la app una vez; no cobra ni elige plan).
+const URL_PREMIUM = AURIX ? '/?intent=premium' : 'https://app.aurixsystem.io/login.html?intent=premium&utm_source=academy&utm_medium=web&utm_campaign=academy_premium';
 const pieEscaparate = () => `<div class="esc-cta" role="region" aria-label="Empieza en Aurix"><span><b>Empieza gratis en Aurix</b><small>30 días de Premium</small></span><a class="btn" href="${URL_ALTA}">Empezar</a></div>
   <footer class="esc-pie"><a href="https://aurixsystem.io/">Aurix</a><a href="https://aurixsystem.io/herramientas/">Herramientas</a><a href="https://app.aurixsystem.io/privacy.html">Privacidad</a><a href="https://app.aurixsystem.io/terms.html">Condiciones</a><a href="https://app.aurixsystem.io/legal-notice.html">Aviso legal</a><a href="https://app.aurixsystem.io/support.html">Soporte</a><a href="https://t.me/aurix_system" target="_blank" rel="noopener noreferrer">Telegram</a><a href="https://x.com/AurixSystem" target="_blank" rel="noopener noreferrer">X</a></footer>`;
 let sb = null;
@@ -1364,7 +1439,10 @@ function tarjetaRuta(c, etiqueta, solo) {
     : AURIX && prog && prog.acceso && ['founder', 'trial'].includes(prog.acceso.state)
     ? `<span class="cc-incl">${puedeElegir(c.id) ? 'Disponible para elegir' : 'Se abre en un próximo turno'}</span>
        <button class="btn sec peq" data-ir="#/oferta/${c.id}">Ver curso ${I.der}</button>`
-    : `<div class="cc-precio">${h(precioDe(c.id).precio)}<small>${CFG.ventaAbierta === false ? 'Disponible próximamente' : 'Pago único'}</small></div>
+    : CFG.ventaAbierta === false
+    ? `<span class="cc-incl">${I.estrella} Incluido en Premium</span>
+       <button class="btn sec peq" data-ir="#/oferta/${c.id}">Ver curso ${I.der}</button>`
+    : `<div class="cc-precio">${h(precioDe(c.id).precio)}<small>Pago único</small></div>
        <button class="btn sec peq" data-ir="#/oferta/${c.id}">Ver curso ${I.der}</button>`;
   return `<article class="cc ${mio ? 'mio' : ''}">
     <div class="portada ${c.id}"><span class="etq">${etiqueta}</span>${mio ? `<span class="etq">${I.ok} Tuyo</span>` : `<span class="cc-candado" aria-label="Bloqueado">${I.candado}</span>`}</div>
@@ -1376,21 +1454,84 @@ function tarjetaRuta(c, etiqueta, solo) {
       <div class="cc-pie">${pie}</div>
     </div></article>`;
 }
+// Entrada para quien aún no tiene cursos: qué es, cómo se aprende, por dónde empezar y cómo se accede.
+// Sin precios: el valor primero; cada curso enseña su temario completo y cómo abrirlo.
+function entradaAcademia(rutas) {
+  const total = DATOS.cursos.reduce((k, c) => k + c.plano.length, 0), preg = DATOS.cursos.reduce((k, c) => k + (c.preguntas || 0), 0);
+  const base = CURSOS.finanzas || DATOS.cursos[0];
+  const enAurix = AURIX && prog && prog.acceso && ['founder', 'trial'].includes(prog.acceso.state);
+  const nombre = !ESCAPARATE && prog.nombre ? prog.nombre.split(' ')[0] : '';
+  // Los diez cursos en el orden de las rutas: el mosaico enseña de un vistazo todo lo que hay dentro.
+  const orden = [...new Set(rutas.flatMap(ru => ru.cursos))];
+  const ctaPrincipal = ESCAPARATE ? `<a class="btn" href="${URL_ALTA}">Empieza gratis en Aurix ${I.der}</a>`
+    : `<button class="btn" data-ir="#/oferta/${base.id}">Empieza por la base ${I.der}</button>`;
+  return `<section class="ac-hero">
+    <div class="ac-aurora" aria-hidden="true"><i></i><i></i><i></i></div>
+    <div class="ac-hero-txt">
+      <span class="ac-eyebrow ac-in" style="--d:0">${h(CFG.nombre)}</span>
+      <h1 class="ac-in" style="--d:1">${ESCAPARATE ? 'Aprende a decidir con tu dinero' : nombre ? `${h(nombre)}, esta es <em>tu academia</em>` : 'Esta es <em>tu academia</em>'}</h1>
+      <p class="ac-lead ac-in" style="--d:2">${ESCAPARATE ? 'Diez cursos breves, hechos para España.' : 'Todo lo que puedes aprender para decidir con tu dinero.'}</p>
+      <ul class="ac-cifras ac-in" style="--d:3"><li><b data-contar="${DATOS.cursos.length}">${DATOS.cursos.length}</b><span>cursos</span></li><li><b data-contar="${total}">${total}</b><span>lecciones</span></li><li><b data-contar="${preg}">${preg}</b><span>preguntas</span></li><li><b>${I.premio}</b><span>certificado</span></li></ul>
+      <div class="ac-acciones ac-in" style="--d:4">${ctaPrincipal}<button class="btn sec" data-a-ruta="${h((rutas[0] || {}).id || '')}">Explorar las rutas</button></div>
+    </div>
+    <div class="ac-mosaico" aria-label="Los ${orden.length} cursos">${orden.map((c, k) => `<button class="ac-tesela portada ${c.id}" style="--i:${k}" data-ir="#/oferta/${c.id}"><span class="ac-tesela-n">${String(DATOS.cursos.indexOf(c) + 1).padStart(2, '0')}</span><b>${h(c.nombre)}</b></button>`).join('')}</div>
+  </section>
+  ${panelFundador()}
+  <section class="ac-caminos" aria-labelledby="ac-caminos-t">
+    <div class="ruta-cab"><div><h2 id="ac-caminos-t">Elige tu camino</h2></div></div>
+    <div class="ac-rutas">${rutas.map((ru, i) => `<button class="ac-ruta ac-in" style="--d:${5 + i}" data-a-ruta="${h(ru.id)}">
+      <span class="ac-ruta-cab">${ru.cursos.map(c => `<i class="portada ${c.id}"></i>`).join('')}</span>
+      <span class="ac-ruta-n">${String(i + 1).padStart(2, '0')}</span>
+      <b>${h(ru.titulo)}</b>
+      <span class="ac-ruta-cursos">${ru.cursos.map(c => h(c.nombre)).join(' · ')}</span>
+      <span class="ac-ruta-pie">${ru.cursos.length} ${ru.cursos.length === 1 ? 'curso' : 'cursos'} · ${ru.cursos.reduce((k, c) => k + c.plano.length, 0)} lecciones ${I.der}</span></button>`).join('')}</div>
+  </section>
+  ${enAurix || CFG.ventaAbierta !== false ? '' : `<section class="ac-premium" aria-labelledby="ac-premium-t">
+    <div class="ac-premium-brillo" aria-hidden="true"></div>
+    <div class="ac-premium-txt">
+      <span class="fp-eyebrow">${I.estrella} Aurix Premium</span>
+      <h2 id="ac-premium-t">Acceso completo</h2>
+      <ul class="ac-premium-lista">
+        <li>${I.libro}<span><b>${DATOS.cursos.length} cursos</b> y ${total} lecciones</span></li>
+        <li>${I.ok}<span><b>Proyecto y certificado</b> en cada curso</span></li>
+        <li>${I.reloj}<span><b>Al día</b>, revisado cada mes</span></li>
+      </ul>
+    </div>
+    <div class="ac-premium-cta">
+      ${ESCAPARATE ? '' : `<p class="ac-premium-valor"><small>Valor de los cursos por separado</small><b>${valorTotal()}</b></p>`}
+      <a class="btn oro" href="${URL_PREMIUM}">${ESCAPARATE ? 'Crear cuenta y ver Premium' : 'Ver Aurix Premium'} ${I.der}</a>
+      <small class="ac-premium-nota">Apertura por fases · miembros fundadores primero</small>
+    </div>
+  </section>`}`;
+}
+// Suma de los precios de catálogo de los diez cursos (precio normal, sin ofertas).
+const valorTotal = () => precioTxt(DATOS.cursos.reduce((k, c) => k + (parseFloat(String(c.precio || '0').replace(/[^\d,.]/g, '').replace(',', '.')) || 0), 0) + ' €');
+// Cifras de la entrada: cuentan hasta su valor una vez (el número final ya está escrito en el HTML).
+function contarCifras() {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  document.querySelectorAll('[data-contar]').forEach(el => {
+    const fin = Number(el.dataset.contar), t0 = performance.now(), dur = 1100;
+    const paso = t => { const k = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - k, 3); el.textContent = Math.round(fin * e); if (k < 1) requestAnimationFrame(paso); };
+    requestAnimationFrame(paso);
+  });
+}
 function vistaCursos() {
   seccion = 'cursos';
   const n = Object.keys(prog.cursos).length;
   const r = rachaSemanas(), ins = insignias(), lec = prog.hechas.length;
   const rutas = (CFG.rutas || []).map(ru => ({ ...ru, cursos: ru.cursos.map(id => CURSOS[id]).filter(Boolean) })).filter(ru => ru.cursos.length);
   const enCurso = DATOS.cursos.filter(c => tiene(c.id) && nHechas(c) > 0 && siguiente(c));
-  app.innerHTML = cabecera() + `<main class="pag catalogo">
-    <div class="saludo"><div><h1 class="tit">${prog.nombre ? `Hola, ${h(prog.nombre.split(' ')[0])}` : h(CFG.nombre)}</h1><p class="sub">${lec ? 'Retoma donde lo dejaste.' : 'Empieza por la base y elige después tu ruta, paso a paso.'}</p>${ESCAPARATE ? `<ul class="esc-garantias"><li>${I.ok} Hecha para España: Hacienda y CNMV</li><li>${I.ok} Sin vender productos ni decirte dónde invertir</li><li>${I.ok} Actualizada cada mes, con proyecto y certificado</li></ul>` : ''}</div>
-      ${n ? `<div class="logros"><span title="Semanas seguidas con al menos una lección">${I.llama}<b>${r}</b> ${r === 1 ? 'semana seguida' : 'semanas seguidas'}</span><span title="Módulos completados">${I.premio}<b>${ins}</b> ${ins === 1 ? 'insignia' : 'insignias'}</span><span>${I.ok}<b>${lec}</b> ${lec === 1 ? 'lección' : 'lecciones'}</span></div>` : ''}</div>
+  const entrada = !n && !lec;
+  app.innerHTML = cabecera() + `<main class="pag catalogo${entrada ? ' con-entrada' : ''}">
+    ${entrada ? entradaAcademia(rutas) : `<div class="saludo"><div><h1 class="tit">${prog.nombre ? `Hola, ${h(prog.nombre.split(' ')[0])}` : h(CFG.nombre)}</h1><p class="sub">${lec ? 'Retoma donde lo dejaste.' : 'Empieza por la base y elige después tu ruta, paso a paso.'}</p>${ESCAPARATE ? `<ul class="esc-garantias"><li>${I.ok} Hecha para España: Hacienda y CNMV</li><li>${I.ok} Sin vender productos ni decirte dónde invertir</li><li>${I.ok} Actualizada cada mes, con proyecto y certificado</li></ul>` : ''}</div>
+      ${n ? `<div class="logros"><span title="Semanas seguidas con al menos una lección">${I.llama}<b>${r}</b> ${r === 1 ? 'semana seguida' : 'semanas seguidas'}</span><span title="Módulos completados">${I.premio}<b>${ins}</b> ${ins === 1 ? 'insignia' : 'insignias'}</span><span>${I.ok}<b>${lec}</b> ${lec === 1 ? 'lección' : 'lecciones'}</span></div>` : ''}</div>`}
     ${enCurso.length ? `<section class="ruta"><div class="ruta-cab"><div><h2>Continúa</h2><p>Tus cursos en marcha.</p></div></div><div class="ruta-grid">${enCurso.map(c => tarjetaRuta(c, 'En curso')).join('')}</div></section>` : ''}
-    ${panelFundador()}
-    ${rutas.length > 1 ? `<nav class="rutas-nav" aria-label="Rutas">${rutas.map(ru => `<button class="chip" data-a-ruta="${h(ru.id)}">${h(ru.titulo)}</button>`).join('')}</nav>` : ''}
+    ${entrada ? '' : panelFundador()}
+    ${rutas.length > 1 && !entrada ? `<nav class="rutas-nav" aria-label="Rutas">${rutas.map(ru => `<button class="chip" data-a-ruta="${h(ru.id)}">${h(ru.titulo)}</button>`).join('')}</nav>` : ''}
     ${rutas.map(ru => `<section class="ruta" id="ruta-${h(ru.id)}"><div class="ruta-cab"><div><h2>${h(ru.titulo)}</h2><p>${h(ru.sub)}</p></div><span class="ruta-n">${ru.cursos.length} ${ru.cursos.length === 1 ? 'curso' : 'cursos'}</span></div>
       <div class="ruta-grid ${ru.cursos.length === 1 ? 'ruta-solo' : ru.niveles ? 'ruta-pasos' : ''}">${ru.cursos.map((c, i) => ru.cursos.length === 1 ? tarjetaRuta(c, 'Empieza aquí', true) : tarjetaRuta(c, ru.niveles ? `Paso ${i + 1} · ${ru.niveles[i] || ''}` : `Especialidad · ${i + 1}`)).join('')}</div></section>`).join('')}
   ${ESCAPARATE ? pieEscaparate() : ''}</main>`;
+  if (entrada) contarCifras();
 }
 
 // ── Comunidad ──
@@ -1717,9 +1858,11 @@ function vistaOferta(id) {
   if (!c) { location.hash = '#/cursos'; return; }
   if (tiene(id)) { location.hash = '#/curso/' + id; return; }
   const p = precioDe(id), ru = rutaDe(id), pl = plantillaDe(id);
+  // Venta cerrada y sin plaza para elegirlo: se explica cómo se abre (Premium) en vez de un precio sin compra.
+  const cerrada = CFG.ventaAbierta === false && !puedeElegir(id);
   const incluye = [`${c.plano.length} lecciones cortas, cada una con su test y explicación`, 'Prácticas sobre tu propia situación, no ejemplos de manual']
     .concat(pl ? [`Plantilla «${pl.titulo}» en PDF`] : [])
-    .concat(['Certificado guardado en tu perfil', 'Tuyo para siempre, con las correcciones y los datos al día']);
+    .concat(['Certificado guardado en tu perfil', cerrada ? 'Siempre al día: correcciones y datos revisados cada mes' : 'Tuyo para siempre, con las correcciones y los datos al día']);
   const logros = c.modulos.filter(m => !/^(Bienvenida|Cierre)/i.test(m.titulo)).map(m => m.competencia).filter(Boolean).slice(0, 5);
   app.innerHTML = cabecera() + `<main class="pag ficha">
     <button class="enlace volver" data-ir="#/cursos">← Todos los cursos</button>
@@ -1729,7 +1872,7 @@ function vistaOferta(id) {
         <h1>${h(c.nombre)}</h1>
         <p class="lead">${h(c.promesa || c.descripcion)}</p>
         <div class="stats" style="margin-bottom:22px"><span>${I.libro} ${c.modulos.length} módulos · ${c.plano.length} lecciones</span>${ESCAPARATE ? `<span>${I.ok} Prácticas con tus datos y proyecto final</span>` : `<span>${I.reloj} ${duracionCurso(c)} de lectura</span>`}<span>${I.test} ${c.preguntas} preguntas</span><span>${I.premio} Certificado</span></div>
-        <div class="ficha-precio-m"><b>${h(p.precio)}</b><span>${CFG.ventaAbierta === false ? 'Disponible próximamente' : 'Pago único, IVA incluido'}</span></div>
+        ${cerrada ? `<a class="ficha-precio-m ficha-premium-m" href="${URL_PREMIUM}"><b>${I.estrella} Incluido en Aurix Premium</b><span>Ver ${I.der}</span></a>` : `<div class="ficha-precio-m"><b>${h(p.precio)}</b><span>Pago único, IVA incluido</span></div>`}
         <p class="ficha-desc">${h(c.descripcion)}</p>
         ${logros.length ? `<section class="ficha-bloque"><h2 class="st">Al terminar sabrás</h2><ul class="incluye">${logros.map(x => `<li><span class="ok">${I.ok}</span><span>${h(x)}</span></li>`).join('')}</ul></section>` : ''}
         <section class="ficha-bloque"><h2 class="st">Qué incluye</h2><ul class="incluye">${incluye.map(x => `<li><span class="ok">${I.ok}</span><span>${h(x)}</span></li>`).join('')}</ul></section>
@@ -1737,19 +1880,28 @@ function vistaOferta(id) {
           <ul class="lecs">${m.lecciones.map((l, i) => `<li><div class="lec"><span class="n">${i + 1}</span><span class="t">${h(l.titulo)}</span><span class="m">${l.minutos} min</span></div></li>`).join('')}</ul></details>`).join('')}</div></section>
         ${(CFG.faq || []).length ? `<section class="faq"><h2 class="st">Preguntas frecuentes</h2>${CFG.faq.map(([q, r]) => `<details class="modulo"><summary><span class="mod-txt"><h2>${h(q)}</h2></span><span class="flecha">${I.abajo}</span></summary><p class="faq-r">${h(r)}</p></details>`).join('')}</section>` : ''}
       </div>
-      <aside class="caja-precio">
+      ${cerrada ? `<aside class="caja-precio caja-premium">
+        <span class="fp-eyebrow">${I.estrella} Aurix Premium</span>
+        <b class="caja-tit">${h(c.nombre)}</b>
+        <p class="caja-acceso">Incluido en el acceso completo de Aurix Premium.</p>
+        <a class="btn full oro" href="${URL_PREMIUM}">${ESCAPARATE ? 'Crear cuenta y ver Premium' : 'Ver Aurix Premium'} ${I.der}</a>
+        <small class="ac-premium-nota">Apertura por fases · miembros fundadores primero</small>
+        <ul class="caja-lista"><li>${I.ok} ${c.plano.length} lecciones con test y práctica</li><li>${I.ok} Proyecto final y certificado</li><li>${I.ok} Contenido revisado cada mes</li></ul>
+        <p class="caja-valor">Valor del curso por separado: <b>${h(p.precio)}</b></p>
+        ${ru && ru.sig ? `<div class="ficha-sig"><small>Siguiente paso de la ruta</small><button class="enlace" data-ir="#/oferta/${ru.sig.id}">${h(ru.sig.nombre)} →</button></div>` : ''}
+      </aside>` : `<aside class="caja-precio">
         <b class="caja-tit">${h(c.nombre)}</b>
         <div class="p">${h(p.precio)}</div>
         ${p.antes ? `<div class="antes">Precio normal: ${h(p.antes)}</div>` : ''}
         <small>${h(c.notaPrecio || '')}</small>
         ${p.enOferta ? `<p class="cuenta" data-fin="${p.fin}">${I.reloj} La oferta termina en <b>${cuentaAtras(p.fin)}</b></p>` : ''}
         ${puedeElegir(id) ? `<button class="btn full" data-elegir="${id}">Elegir este curso ${I.der}</button>` : ''}
-        <button class="btn full${puedeElegir(id) ? ' sec' : ''}" data-comprar="${id}">Comprar ahora ${I.der}</button>
+        ${CFG.ventaAbierta === false ? '' : `<button class="btn full${puedeElegir(id) ? ' sec' : ''}" data-comprar="${id}">Comprar ahora ${I.der}</button>`}
         ${(c.vistaPrevia || []).map(i => LEC[i]).filter(l => l && abierta(l)).map(l => `<button class="btn full sec" data-ir="#/leccion/${l.id}">Prueba una lección gratis</button>`).join('')}
         ${CFG.garantia ? `<p class="garantia">${I.ok} ${h(CFG.garantia)}</p>` : ''}
         ${ru && ru.sig ? `<div class="ficha-sig"><small>Siguiente paso de la ruta</small><button class="enlace" data-ir="#/oferta/${ru.sig.id}">${h(ru.sig.nombre)} →</button></div>` : ''}
         <p class="legal">${h(CFG.notaPortada)}</p>
-      </aside>
+      </aside>`}
     </div>${ESCAPARATE ? pieEscaparate() : ''}</main>`;
   window.scrollTo(0, 0);
   API.evento('oferta_vista', { curso: id, alumno: !!p.alumno, enOferta: !!p.enOferta });
