@@ -49,19 +49,20 @@ function twrFrenteTir(filas, x, h) {
   if (v0 === 0 && movs[0].sale) throw fallo('Si empiezas en 0, el primer movimiento tiene que ser una aportación.', {fila: movs[0].i, k: 'tipo'});
   // TWR: subperiodos entre movimientos. Un subperiodo sin dinero dentro (0 → 0) no cuenta; con dinero dentro que acaba
   // en 0 es una pérdida total; sin dinero dentro que acaba con valor, los datos no cuadran.
-  let despues = v0, factor = 1, total = false, inicio = v0 > 0 ? d0 : null, fin = d1;
-  const tramo = (antesV, campo, donde) => {
+  // Días con dinero dentro: solo los tramos que empiezan con valor (revisión R1: retirarlo todo y volver no suma días vacíos).
+  let despues = v0, factor = 1, total = false, dentro = 0, previo = d0;
+  const tramo = (antesV, d, campo, donde) => {
+    if (despues > 0) dentro += d - previo;
+    previo = d;
     if (despues === 0) { if (antesV !== 0) throw fallo('El valor ' + donde + ' tendría que ser 0: justo después del movimiento anterior no quedaba nada.', campo); return; }
     if (antesV === 0) { total = true; return; }
     factor *= antesV / despues;
   };
   movs.forEach(m => {
-    tramo(m.antes, {fila: m.i, k: 'antes'}, 'justo antes del movimiento ' + (m.i + 1));
-    if (inicio === null && !m.sale) inicio = m.d;
+    tramo(m.antes, m.d, {fila: m.i, k: 'antes'}, 'justo antes del movimiento ' + (m.i + 1));
     despues = m.antes + (m.sale ? -m.v : m.v);
   });
-  if (despues === 0 && v1 === 0) fin = movs[movs.length - 1].d;
-  tramo(v1, {extra: 'final'}, 'al acabar');
+  tramo(v1, d1, {extra: 'final'}, 'al acabar');
   const c = n => Math.round(n * 100), cambio = (c(v1) - c(v0) - movs.reduce((s, m) => s + (m.sale ? -c(m.v) : c(m.v)), 0)) / 100;
   const iso = d => new Date(d * 864e5).toISOString().slice(0, 10);
   const pctTxt = r => { const p = Math.round(r * 1e4) / 100; return (p < 0 ? '−' : '') + h.pct(Math.abs(p)); };
@@ -77,11 +78,12 @@ function twrFrenteTir(filas, x, h) {
   const datos = [['Cambio en euros (final − inicial − aportaciones + retiradas)', h.dineroSigno(cambio)], ['Tu rentabilidad personal (TIR, ponderada por el dinero)', tir], ['Periodo', periodo]];
   const notas = ['La TWR encadena lo que rindió la cartera entre un movimiento y el siguiente, sin que importe cuánto dinero había: es la forma en que un fondo publica su rentabilidad. La TIR pesa más los periodos en que tenías más dinero dentro: es tu rentabilidad personal, como TIR.NO.PER en Excel. Las dos son correctas y responden a preguntas distintas.'];
   if (total) return {pre: 'Pérdida total en un tramo', titulo: h.dineroSigno(cambio), detalle: 'En algún momento la cartera llegó a valer 0 con dinero dentro: la rentabilidad ponderada por el tiempo es del −100 % y no hay una comparación útil.', datos, tabla, notas, medible: true};
-  const dur = fin - inicio, twr = factor - 1;
+  const dur = dentro, twr = factor - 1;
   const anual = dur >= 365;
   const twrA = anual ? Math.pow(factor, 365 / dur) - 1 : null;
   datos.splice(1, 0, ['Rentabilidad ponderada por el tiempo (TWR) del periodo', pctTxt(twr)]);
-  if (!anual) notas.push('Entre el primer día con dinero dentro y el último hay menos de 365 días, así que la TWR se muestra para el periodo, sin pasarla a un año.');
+  datos.push(['Días con dinero dentro (los que se usan para pasar la TWR a un año)', h.entero(dur)]);
+  if (!anual) notas.push('Hay menos de 365 días con dinero dentro, así que la TWR se muestra para el periodo, sin pasarla a un año.');
   let detalle = 'Tu rentabilidad personal (TIR): ' + tir + '.';
   if (r.estado === 'ok' && anual) {
     const dif = Math.round(r.r * 1e4) - Math.round(twrA * 1e4);
@@ -98,16 +100,16 @@ const ficha = {
   ids: ['I30'], slug: 'twr-frente-a-tir', tipo: 'calculadoras', grupo: 'Inversión',
   titulo: 'Rentabilidad ponderada por el tiempo (TWR) frente a tu TIR',
   resumen: 'Con tus movimientos y el valor de la cartera justo antes de cada uno, compara la rentabilidad que publicaría un fondo con la tuya.',
-  metodo: 'TWR = el producto, para cada tramo entre movimientos, del valor justo antes del movimiento dividido entre el valor justo después del anterior, menos 1. Se pasa a un año con (1 + TWR) elevado a 365 ÷ días, solo si hay 365 días o más con dinero dentro. La TIR es la misma que la de la calculadora de rentabilidad con aportaciones (TIR.NO.PER). Ejemplo: 1.000 € el 1 de enero de 2025; el 1 de julio la cartera vale 1.200 € y aportas 1.000 €; el 1 de enero de 2026 vale 1.620 €. TWR = 1.200 ÷ 1.000 × 1.620 ÷ 2.200 − 1 = −11,64 %. TIR = −24,68 % al año: la aportación llegó justo antes de la caída, así que más dinero sufrió la bajada. Sin resultado si la cartera llega a valer 0 con dinero dentro o si se retira más de lo que hay. Una sola moneda y las mismas cuentas.',
+  metodo: 'TWR = el producto, para cada tramo entre movimientos, del valor justo antes del movimiento dividido entre el valor justo después del anterior, menos 1. Se pasa a un año con (1 + TWR) elevado a 365 ÷ días con dinero dentro, solo si son 365 o más. La TIR es la misma que la de la calculadora de rentabilidad con aportaciones (TIR.NO.PER). Ejemplo: 1.000 € el 1 de enero de 2025; el 1 de julio la cartera vale 1.200 € y aportas 1.000 €; el 1 de enero de 2026 vale 1.620 €. TWR = 1.200 ÷ 1.000 × 1.620 ÷ 2.200 − 1 = −11,64 %. TIR = −24,68 % al año: la aportación llegó justo antes de la caída, así que más dinero sufrió la bajada. Si la cartera llega a valer 0 con dinero dentro, la TWR es del −100 % y solo se muestran el cambio en euros y tu TIR; si se retira más de lo que hay, los datos no cuadran y no hay resultado. Una sola moneda y las mismas cuentas.',
   fuente: ['CFA Institute · Global Investment Performance Standards (GIPS)', 'https://www.gipsstandards.org/standards/'],
   fuentesExtra: [['Microsoft · Función TIR.NO.PER', 'https://support.microsoft.com/es-es/excel/functions/xirr-function']],
   relacionados: ['I29', 'I7', 'I27'], campos: [], calcular: null,
-  edicion: '2 de enero de 2027',
+  edicion: '1 de enero de 2027',
   calcularTabla: twrFrenteTir, modulo: 'flujos.mjs', estilos: 'flujos.css',
   tablaFilas: {
     fila: 'Movimiento', titulo: 'Tu cartera, tus movimientos y su valor justo antes', max: 60,
     intro: 'Ejemplo: 1.000 € al empezar; el 1 de julio la cartera vale 1.200 € y aportas 1.000 €; al acabar vale 1.620 €. Cámbialo por tus datos.',
-    supuestos: 'Supuestos: una sola moneda y las mismas cuentas. «Valor justo antes» es lo que valía la cartera antes de ese movimiento, sin contarlo. Un movimiento por día: si hubo varios, júntalos. Los traspasos entre tus cuentas no cuentan.',
+    supuestos: 'Supuestos: una sola moneda y las mismas cuentas. «Valor justo antes» es lo que valía la cartera antes de ese movimiento, sin contarlo. Un movimiento por día: si hubo varios, júntalos. Los traspasos entre tus cuentas no cuentan. Tu TWR puede seguir sin coincidir con la publicada por el fondo por comisiones que no están dentro del fondo, dividendos que cobras fuera o la fecha del valor liquidativo: aquí solo se separa el efecto del momento y el tamaño de tus movimientos.',
     columnas: [{k: 'fecha', nombre: 'Fecha', tipo: 'fecha', ancho: 'minmax(9.6rem,1fr)'}, {k: 'tipo', nombre: 'Movimiento', tipo: 'sel', opciones: ['Aportación', 'Retirada']},
       {k: 'importe', nombre: 'Importe (€)', tipo: 'num'}, {k: 'antes', nombre: 'Valor justo antes (€)', tipo: 'num'}],
     extras: [{k: 'desde', nombre: 'Fecha en que empiezas', tipo: 'fecha', valor: ejemplo.desde},

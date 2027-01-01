@@ -37,6 +37,11 @@ test('empezar en 0: el primer tramo sin dinero no cuenta', () => {
   assert.match(s.pre, /del periodo/);   // 334 días con dinero dentro
   assert.equal(s.titulo, '10,00 %');
 });
+test('retirarlo todo y volver: los días vacíos no cuentan para anualizar', () => {
+  const s = r({...X, final: '1100'}, [ap('2025-02-01', 1100, 1100, 'Retirada'), ap('2025-12-01', 1000, 0)]);
+  assert.match(s.pre, /del periodo/);   // 31 + 31 días con dinero dentro
+  assert.ok(s.datos.some(([k, v]) => /Días con dinero dentro/.test(k) && v === '62'));
+});
 test('errores con el campo señalado', () => {
   assert.throws(() => r({...X, final: '1000'}, [ap('2025-07-01', 2000, 1200, 'Retirada')]), e => e.fila === 0 && e.k === 'importe');
   assert.throws(() => r({...X, final: '1000'}, [ap('2025-07-01', 100, 1200), ap('2025-07-01', 100, 1300)]), e => e.fila === 1 && e.k === 'fecha');
