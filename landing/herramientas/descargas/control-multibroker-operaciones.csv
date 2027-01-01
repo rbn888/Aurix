@@ -1,0 +1,4 @@
+﻿Cuenta;Fecha;Tipo;Nombre;ISIN;Ticker;Cantidad;Precio;Moneda;Comisión
+Bróker B;2026-02-10;Compra;Apple Inc.;US0378331005;AAPL;5;190,25;USD;1
+Bróker B;2026-08-04;Venta;Apple Inc.;US0378331005;AAPL;1;214,7;USD;1
+Bróker B;2026-05-20;Compra;Vanguard FTSE All-World UCITS ETF;IE00BK5BQT80;;20;118,6;EUR;2

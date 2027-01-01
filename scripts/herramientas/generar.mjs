@@ -77,7 +77,7 @@ function guardar(ruta, contenido) {
 const FAMILIAS = {
   a: new Set('meses-de-autonomia gastos-irregulares-anuales calendario-vencimientos interes-compuesto ahorro-mensual-para-una-meta fondo-de-emergencia tasa-de-ahorro capital-jubilacion aportacion-mensual-fondo-indexado regla-del-72 regla-del-4 interes-simple-vs-compuesto dinero-parado-inflacion proyeccion-ahorro-afore pension-jubilacion-2026 control-gastos-mensuales ingresos-y-gastos-personales presupuesto-50-30-20 ahorrar-en-soles-o-dolares'.split(' ')),
   b: new Set('rentabilidad-cartera-aportaciones rebalanceo-varias-posiciones concentracion-cartera que-movio-tu-cartera comision-compras-periodicas solapamiento-fondos exposicion-indirecta peso-inversion-cartera sumar-mismo-etf-dos-brokeres rebalanceo-dos-activos patrimonio-neto patrimonio-neto-personal msci-world-sp500 fondo-indexado-o-etf comparar-comisiones-brokers coste-comision-fondo aurix-excel-kubera-getquin comisiones-brokers-apps-inversion-latinoamerica registro-dividendos'.split(' ')),
-  c: new Set('seguimiento-inversiones-excel efecto-divisa-inversion recuperar-una-caida diario-decisiones-inversion cierre-mensual-cartera rentabilidad-real rentabilidad-anualizada precio-medio-compra dividendo-bruto-neto dividendos-estados-unidos-w8ben ganancia-venta-acciones-fondos isr-dividendos-y-acciones-en-bolsa retencion-dividendos-persona-natural ganancia-acciones-articulo-107-2026-2027 rendimiento-cedears-pesos-dolares intereses-netos-deposito rentabilidad-letras-tesoro letra-deposito-cuenta-remunerada tin-tae-cuenta-remunerada rendimiento-cetes cetes-pagare-cuenta-rendimiento rendimiento-cdt cdt-o-cuenta-de-ahorros plazo-fijo-tradicional-o-uva deposito-a-plazo-uf-o-pesos deposito-o-fondo-mutuo interes-deposito-a-plazo garantia-depositos-plazo-fijo impuesto-intereses-depositos-renta-segunda retencion-isr-intereses-capital retencion-rendimientos-uvt-2026'.split(' '))
+  c: new Set('control-multibroker seguimiento-inversiones-excel efecto-divisa-inversion recuperar-una-caida diario-decisiones-inversion cierre-mensual-cartera rentabilidad-real rentabilidad-anualizada precio-medio-compra dividendo-bruto-neto dividendos-estados-unidos-w8ben ganancia-venta-acciones-fondos isr-dividendos-y-acciones-en-bolsa retencion-dividendos-persona-natural ganancia-acciones-articulo-107-2026-2027 rendimiento-cedears-pesos-dolares intereses-netos-deposito rentabilidad-letras-tesoro letra-deposito-cuenta-remunerada tin-tae-cuenta-remunerada rendimiento-cetes cetes-pagare-cuenta-rendimiento rendimiento-cdt cdt-o-cuenta-de-ahorros plazo-fijo-tradicional-o-uva deposito-a-plazo-uf-o-pesos deposito-o-fondo-mutuo interes-deposito-a-plazo garantia-depositos-plazo-fijo impuesto-intereses-depositos-renta-segunda retencion-isr-intereses-capital retencion-rendimientos-uvt-2026'.split(' '))
 };
 const PRESTAMOS = /hipotec|prestamo|credito|coche|renting|revolving|bola-de-nieve|alquil|vivienda|tae-prestamo|tcea|cat-credito|cae-credito|cuotas-sin|ratio-endeudamiento|plan-pagar-deudas|limites-tae|tir-vs-tin|diferencia-tin|convertir-(tin|tna|tea)|tasa-mensual|itp-|refinanciacion|precalificacion|que-es-ter/;
 const familiaDe = slug => ['a','b','c'].find(f => FAMILIAS[f].has(slug)) || (PRESTAMOS.test(slug) ? 'd' : 'e');
@@ -307,6 +307,8 @@ const PILOTOS = {
     tituloSeo: 'Calendario de vencimientos de depósitos a plazo | Aurix',
     edicion: '22 de diciembre de 2026',
   },
+  // A100-01 §7 · plantilla de Workspace; el título lleva la consulta «excel varios brókeres».
+  'control-multibroker': {tituloSeo: 'Plantilla Excel para varios brókeres y cuentas | Aurix', edicion: '1 de enero de 2027'},
   'sumar-mismo-etf-dos-brokeres': {
     tituloSeo: 'Cómo sumar el mismo ETF en dos brókeres | Aurix',
     edicion: '22 de diciembre de 2026',
@@ -431,6 +433,7 @@ function valorDe(c) { return c[4] === 'fecha' ? Date.parse(c[1] + 'T00:00:00Z') 
 // A22 · otras formas de pedir lo mismo (siglas, inglés de bróker, preguntas): solo alimentan el buscador del catálogo.
 const SINONIMOS = {
   'rentabilidad-cartera-aportaciones': 'tir xirr tir.no.per tir no per rentabilidad personal ponderada por dinero mwr money weighted aportaciones retiradas flujos fechas cuanto he ganado mi cartera',
+  'control-multibroker': 'multibroker multibróker varios brokers brókeres bancos cuentas consolidar excel plantilla importar csv',
   'sumar-mismo-etf-dos-brokeres': 'mismo etf dos brokers brokeres duplicado cuentas sumar posiciones unidades',
   'interes-compuesto': 'capitalizacion simular crecimiento inversion aportaciones tasa nominal efectiva',
   'concentracion-cartera': 'diversificacion riesgo cartera mayores posiciones',
@@ -516,6 +519,8 @@ const CONTEXTO = {
   // M2 de Marketing (noche 30-12) · «tras el resultado»: una frase que plantea la siguiente pregunta y una sola llamada.
   // Fuera hasta el 25-01: solapamiento (piloto A13). Exposición indirecta sigue con su simulador en la misma página.
   'meses-de-autonomia': ['T13', 'Revisar mis gastos anuales', 'Comprueba si has contado los gastos que se pagan una vez al año.', 'antes'],
+  // A100-01 §7 · de la plantilla de una cuenta a la de varias.
+  'seguimiento-inversiones-excel': ['T-10', 'Usar la plantilla para varios brókeres', '¿Tienes inversiones en más de un bróker o banco?'],
   'sumar-mismo-etf-dos-brokeres': ['I21', 'Calcular su peso en mi cartera', 'Ya tienes el total. ¿Qué parte de tu cartera representa?', 'antes'],
   'cierre-mensual-cartera': ['I27', 'Ver qué posiciones lo movieron', 'Ya tienes el cambio sin aportaciones. Para entenderlo, revisa qué posiciones subieron o bajaron.', 'antes'],
   'fondo-de-emergencia': ['E20', '¿Y si tus ingresos bajan? Mira cuántos meses aguantas'],
@@ -555,7 +560,7 @@ function tabla(t) {
 }
 const inicio = [['Aurix','/'],['Herramientas',hub]];
 function descargar(p) {
-  return '<section class="panel"><h2>Descarga la plantilla</h2><p>'+esc(p.textoDescarga||'El archivo de Excel contiene las fórmulas y se puede importar a Google Sheets. El CSV sirve para registrar datos.')+'</p><div class="actions">'+[[p.descarga,'Descargar Excel'],[p.csv,'Descargar CSV']].map(([f,t],i)=>{
+  return '<section class="panel"><h2>Descarga la plantilla</h2><p>'+esc(p.textoDescarga||'El archivo de Excel contiene las fórmulas y se puede importar a Google Sheets. El CSV sirve para registrar datos.')+'</p><div class="actions">'+[[p.descarga,'Descargar Excel'],[p.csv,'Descargar CSV'],...(p.mas||[])].map(([f,t],i)=>{
     if (!/^[a-z0-9-]+\.(xlsx|csv)$/.test(f) || !existsSync(join(landing,hub,'descargas',f))) throw Error('Falta descarga: '+f);
     return '<a '+(i===0?'class="action" ':'')+'download href="'+hub+'descargas/'+f+'">'+t+'</a>';
   }).join('')+'</div></section>';
@@ -620,7 +625,7 @@ for (const p of catalogo) {
 const COLOR_GRUPO = {'Inversión':'azul', 'Patrimonio':'azul', 'Jubilación':'azul', 'Vivienda':'ambar', 'Préstamos y deudas':'ambar', 'Préstamos':'ambar', 'Crédito':'ambar',
   'Ahorro':'verde', 'Plantillas':'verde', 'Fiscalidad':'violeta', 'Ingresos':'violeta', 'Conversores':'gris'};
 // Las plantillas toman el color de su TEMA, no de su formato (Marketing, 31-12); si no encajan claramente, verde.
-const PLANTILLA_TEMA = {'cierre-mensual-cartera':'azul', 'diario-decisiones-inversion':'azul', 'seguimiento-inversiones-excel':'azul', 'registro-dividendos':'azul',
+const PLANTILLA_TEMA = {'control-multibroker':'azul', 'cierre-mensual-cartera':'azul', 'diario-decisiones-inversion':'azul', 'seguimiento-inversiones-excel':'azul', 'registro-dividendos':'azul',
   'patrimonio-neto-personal':'azul', 'checklist-compra-vivienda':'ambar', 'plan-pagar-deudas':'ambar'};
 const colorDe = p => { const c = (p.grupo === 'Plantillas' && PLANTILLA_TEMA[p.slug]) || COLOR_GRUPO[p.grupo]; if (!c) throw Error('Catálogo: grupo sin color: ' + p.grupo); return c; };
 const ORDEN_COLOR = ['azul','ambar','verde','violeta','gris'];
