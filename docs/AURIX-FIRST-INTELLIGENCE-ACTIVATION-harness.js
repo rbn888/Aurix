@@ -29,16 +29,16 @@ console.log('\nA — Copy del recorrido:');
 {
   const pairs = [
     ['onbWelcomeTitle', "'Empecemos por conocer tus inversiones.'", `"Let's start with your investments."`],
-    ['onbWelcomeSub', "'Registra las inversiones que ya tienes. AURIX te ayudará a comprender mejor tu patrimonio.'", "'Add the investments you already own. AURIX will help you better understand your wealth.'"],
+    ['onbWelcomeSub', "'Registra las inversiones que ya tienes. Aurix te ayudará a comprender mejor tu patrimonio.'", "'Add the investments you already own. Aurix will help you better understand your wealth.'"],
     ['onbActTitle', "'Añade tu primer activo.'", "'Add your first asset.'"],
     ['onbActSub', "'Con tus datos, AURIX podrá ofrecerte una primera lectura de tu patrimonio.'", "'With your data, AURIX can offer you a first reading of your wealth.'"],
     ['onbAddAssetBtn', "'+ Añadir activo'", "'+ Add asset'"],
     ['onbSuccessTitle', "'Tu inversión se ha registrado correctamente.'", "'Your investment has been added successfully.'"],
-    ['onbSuccessSub', "'Tu patrimonio ya está actualizado en AURIX.'", "'Your wealth information is now updated in AURIX.'"],
+    ['onbSuccessSub', "'Tu patrimonio ya está actualizado en Aurix.'", "'Your wealth information is now updated in Aurix.'"],
     ['onbAddAnother', "'+ Añadir otro activo'", "'+ Add another asset'"],
     ['onbGoDashboard', "'Ver mi patrimonio'", "'View my wealth'"],
     ['fintelTitle', "'Tu primer análisis está listo.'", "'Your first analysis is ready.'"],
-    ['fintelDesc', "'AURIX ya ha analizado tus inversiones. Descubre qué revelan sobre tu patrimonio.'", "'AURIX has analyzed your investments. Discover what they reveal about your wealth.'"],
+    ['fintelDesc', "'Aurix ya ha analizado tus inversiones. Descubre qué revelan sobre tu patrimonio.'", "'Aurix has analyzed your investments. Discover what they reveal about your wealth.'"],
     ['fintelCta', "'Ver mi análisis'", "'View my analysis'"],
     ['fintelLater', "'Ahora no, ir a mi Panel'", "'Not now, go to my Dashboard'"],   // PREMIUM v871 · D — «Panel» en español
     ['fintelClose', "'Cerrar'", "'Close'"],

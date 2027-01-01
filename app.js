@@ -661,7 +661,7 @@ try { if (typeof window !== 'undefined') _aurixInstallDiagnosticsShare(window); 
 // APPJS_V y que el `app.js?v=` que index solicita. Si se queda atrás, `executedVersion`
 // nunca iguala a `expected`, la coherencia es imposible y el aviso "nueva versión
 // disponible" se queda fijo para siempre por muchas recargas que haga el usuario.
-try { if (typeof window !== 'undefined') window.__AURIX_APPJS_VERSION__ = '924'; } catch (_) {}
+try { if (typeof window !== 'undefined') window.__AURIX_APPJS_VERSION__ = '925'; } catch (_) {}
 
 // ── OWNER ÚNICO DEL AVISO "NUEVA VERSIÓN DISPONIBLE" ────────────────────────────
 // Esta app NO tiene Service Worker: todas las referencias a `navigator.serviceWorker` sólo
@@ -9325,7 +9325,7 @@ const T = {
     onbContinue:          'Continuar',
     onbBack:              'Atrás',
     onbWelcomeTitle:      'Empecemos por conocer tus inversiones.',
-    onbWelcomeSub:        'Registra las inversiones que ya tienes. AURIX te ayudará a comprender mejor tu patrimonio.',
+    onbWelcomeSub:        'Registra las inversiones que ya tienes. Aurix te ayudará a comprender mejor tu patrimonio.',
     onbWelcomeRail1:      'Unificar',
     onbWelcomeRail2:      'Comprender',
     onbWelcomeRail3:      'Decidir',
@@ -9371,7 +9371,7 @@ const T = {
     onbAddAssetBtn:       '+ Añadir activo',
     onbSuccessTitle:      'Tu inversión se ha registrado correctamente.',
     onbSuccessTitleN:     'Tus inversiones se han registrado correctamente.',
-    onbSuccessSub:        'Tu patrimonio ya está actualizado en AURIX.',
+    onbSuccessSub:        'Tu patrimonio ya está actualizado en Aurix.',
     onbSuccessBody1:      'Puedes añadir el resto de tu patrimonio cuando quieras.',
     onbSuccessBodyN:      n => `Llevas ${n} posiciones registradas. Puedes seguir añadiendo o ir a tu patrimonio.`,
     onbSuccessCount:      n => n === 1 ? '1 posición registrada' : `${n} posiciones registradas`,
@@ -9386,7 +9386,7 @@ const T = {
     // PRIMER ANÁLISIS DE INTELLIGENCE — ventana única tras el onboarding (ver `_aurixFirstIntel`).
     fintelEyebrow:        'AURIX INTELLIGENCE',
     fintelTitle:          'Tu primer análisis está listo.',
-    fintelDesc:           'AURIX ya ha analizado tus inversiones. Descubre qué revelan sobre tu patrimonio.',
+    fintelDesc:           'Aurix ya ha analizado tus inversiones. Descubre qué revelan sobre tu patrimonio.',
     fintelCta:            'Ver mi análisis',
     fintelLater:          'Ahora no, ir a mi Panel',
     fintelClose:          'Cerrar',
@@ -13217,7 +13217,7 @@ const T = {
     onbContinue:          'Continue',
     onbBack:              'Back',
     onbWelcomeTitle:      "Let's start with your investments.",
-    onbWelcomeSub:        'Add the investments you already own. AURIX will help you better understand your wealth.',
+    onbWelcomeSub:        'Add the investments you already own. Aurix will help you better understand your wealth.',
     onbWelcomeRail1:      'Unify',
     onbWelcomeRail2:      'Understand',
     onbWelcomeRail3:      'Decide',
@@ -13260,7 +13260,7 @@ const T = {
     onbAddAssetBtn:       '+ Add asset',
     onbSuccessTitle:      'Your investment has been added successfully.',
     onbSuccessTitleN:     'Your investments have been added successfully.',
-    onbSuccessSub:        'Your wealth information is now updated in AURIX.',
+    onbSuccessSub:        'Your wealth information is now updated in Aurix.',
     onbSuccessBody1:      'You can add the rest of your wealth whenever you like.',
     onbSuccessBodyN:      n => `You have ${n} positions recorded. Keep adding or go to your wealth.`,
     onbSuccessCount:      n => n === 1 ? '1 position recorded' : `${n} positions recorded`,
@@ -13274,7 +13274,7 @@ const T = {
     onbGoDashboard:       'View my wealth',
     fintelEyebrow:        'AURIX INTELLIGENCE',
     fintelTitle:          'Your first analysis is ready.',
-    fintelDesc:           'AURIX has analyzed your investments. Discover what they reveal about your wealth.',
+    fintelDesc:           'Aurix has analyzed your investments. Discover what they reveal about your wealth.',
     fintelCta:            'View my analysis',
     fintelLater:          'Not now, go to my Dashboard',
     fintelClose:          'Close',
@@ -101939,8 +101939,15 @@ function _aurixRepartoChip(h2) {
 function _aurixRepartoWhy(h2) {
   if (!h2 || _aurixRepartoChip(h2) === String(h2.label || '')) return '';
   if (h2.band === 'single_position') return t('rep_why_one');
+  // Marketing 31-12 · con «Concentración alta» el porqué es el de la Salud (mismo juicio, nombre y cifra):
+  // «pesan como unas N iguales» al lado de «alta» se leía como reparto amplio.
+  if (_aurixTopConcentrated(h2) === true) {
+    try { const r = _intccHealthReading(h2, null); return (r && r.read) || ''; } catch (_) { return ''; }
+  }
   const n = Number(h2.positions), e = Number(h2.effectiveN);
   if (!(n >= 3) || !Number.isFinite(e)) return '';
+  // Regla acordada: con el equivalente redondeado ≥ N la frase no informa («tus 5 pesan como unas 5»).
+  if (Math.round(e) >= n) return '';
   try { return t('rep_why_eff')(n, String(Math.round(e))); } catch (_) { return ''; }   // entero, como Inteligencia (Marketing 30-12)
 }
 function renderAurixSignal() {

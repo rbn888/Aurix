@@ -265,7 +265,11 @@ for (const eng of ENGINES) {
     log(`${eng} P04 ${JSON.stringify({ a, b })}`);
     ok(`${eng} · P04 · reparto concentrado y CERO avisos: el chip dice sólo la concentración y nada afirma «todo revisado»`,
       a.chip === 'Concentración alta' && a.pending === '0' && !/revisad|pendiente/i.test(a.heroAll || '') && !/cambio|aviso|revis/i.test(a.chip + (a.why || '')), JSON.stringify(a));
-    ok(`${eng} · P04 · el chip explica su dato (posiciones y a cuántas iguales equivale), en título y lector`, /inversiones/.test(a.why || '') && /Sin contar la liquidez/.test(a.why || '') && (a.title || '').indexOf(a.chip) === 0, JSON.stringify(a));
+    // Marketing 31-12 · con «Concentración alta» el porqué es la MISMA frase que la Salud de Intelligence (nunca
+    // «pesan como unas N iguales», que se leía como reparto amplio al lado de «alta»).
+    const whyTxt = String(a.why || '').replace(/^ · /, '');
+    ok(`${eng} · P04 · el chip con «Concentración alta» explica su dato con la frase de Salud, en título y lector`, /^Tus inversiones dependen mucho de/.test(whyTxt) && /de lo invertido/.test(whyTxt) && !/iguales/.test(whyTxt)
+      && (a.heroAll || '').indexOf(whyTxt.slice(0, 60)) >= 0 && (a.title || '').indexOf(a.chip) === 0, JSON.stringify(a));
     ok(`${eng} · P04 · caso inverso (banda alta con una inversión ≥ 25 %, CON avisos): el chip cambia solo y los avisos siguen en su sitio`,
       b.chip === 'Concentración alta' && Number(b.pending) > 0 && !/concentr/i.test(b.sub || ''), JSON.stringify(b));
 
