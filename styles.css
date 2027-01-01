@@ -25776,6 +25776,10 @@ html[data-aurix-premium-ui="off"] .settings-body--nav .settings-panes > .setting
    oculto por diseño (DSH.DONUT.01); allí sólo cambia que la cápsula ya no corta su texto. */
 .aurix-signal-row > #aurixSignal { min-width: 0; }
 .hero-left .aurix-signal--health { display: block; }
+/* Cuenta sin activos: nada que analizar, la píldora no se pinta (Pulir A100-01 §10). */
+.hero-left .aurix-signal--health[data-empty] { display: none; }
+/* …y «Ver reparto» no se queda empujado a la derecha con el hueco de la píldora delante. */
+.aurix-signal-row > #aurixSignal[data-empty] ~ .micro-composition-donut { margin-left: 0; }
 .aurix-signal--health .aurix-signal-body { display: inline; }
 .aurix-signal--health .aurix-signal-msg { display: inline; white-space: normal; overflow: visible; text-overflow: clip; }
 .aurix-signal--health .aurix-signal-cta { display: inline-flex; vertical-align: baseline; }

@@ -6752,7 +6752,11 @@ const T = {
     intv30_evo_why: (n, x, d, y, d0) => `${n} pesaba el ${x} de toda tu cartera el ${d}, frente al ${y} el ${d0}.`,   // Marketing: fecha a los dos lados (nunca «hace N días»)
     intv30_evo_review: 'Mira si el cambio vino de tus operaciones o del precio.',
     intv30_ax_conc: 'Concentración: cuánto pesa tu mayor inversión en toda tu cartera, liquidez incluida.',
-    intv30_ax_breadth: 'Amplitud: a cuántas categorías del mismo peso equivale tu reparto.',   // REVIEW: el eje publica categorías EFECTIVAS, no un conteo
+    intv30_ax_breadth: 'Amplitud: a cuántas categorías del mismo peso equivale tu reparto.',
+    // Marketing A100-01 (01-01-2027) · los tres ejes que faltaban: qué mide y sobre qué base, sin valorar.
+    intv30_ax_liq: 'Liquidez: qué parte de toda tu cartera no está invertida.',
+    intv30_ax_stab: 'Estabilidad: cuánto valor conservó lo invertido en su peor caída desde un máximo, sin contar aportaciones ni retiradas.',
+    intv30_ax_growth: 'Crecimiento: la rentabilidad de lo invertido desde que lo registraste en Aurix, sin contar aportaciones ni retiradas.',   // REVIEW: el eje publica categorías EFECTIVAS, no un conteo
     intv3_xq_split: (a, b) => `¿Qué parte de mi cartera está entre ${a} y ${b}?`,
     intv3_xa_split: (t, a, pa, b, pb) => `${a} y ${b} reúnen hoy el ${t} de tu cartera.`,
     intv9_xa_split_ev: (a, pa, b, pb) => `${a}, ${pa}; ${b}, ${pb}.`,
@@ -7395,15 +7399,17 @@ const T = {
     // para un usuario con inmuebles. La cifra no se toca; la precisión la recupera
     // el análisis completo, que es donde vive el desglose.
     intprev_f_conc:     (pct, name) => `El ${pct}\u202f% de tu cartera depende de ${name}.`,
+    // Marketing A100-01 · sin concentración (juicio único) no se dice «depende de»: sólo el nivel.
+    intprev_f_top:      (pct, name) => `Tu mayor inversión es ${name}: el ${pct}\u202f% de tu cartera.`,
     intprev_f_liq:      pct => `La liquidez representa el ${pct}\u202f% de tu cartera.`,
     // §1 — los bloqueados no revelan NADA: ni título, ni categoría, ni cifra, ni
     // activo, ni juicio. Sólo CUÁNTOS hay, que es verificable y no es una promesa.
     // Y sin la palabra «Premium» en ningún sitio visible antes del clic.
     intprev_cta:        'Volver al Panel',
-    intprev_cta_full:   'Ver mi análisis completo',
+    intprev_cta_full:   'Ver análisis completo · Premium',   // Marketing A100-01 §13: que no sorprenda el muro
     intprev_f_crypto:   pct => `Cripto representa cerca del ${pct}\u202f% de tu cartera.`,
     intprev_locked_t:   'Análisis bloqueado',
-    intprev_locked_s:   'Se desbloquea con tu análisis completo',
+    intprev_locked_s:   'Incluido en Premium',
     intprev_hold_empty_t: 'Aurix todavía no tiene con qué leer tu patrimonio',
     intprev_hold_empty_b: 'Registra tu primer activo y esta lectura aparecerá aquí, calculada sobre tus datos reales.',
     intprev_hold_inc_t:   'Aurix no puede confirmar ahora la valoración completa de tu cartera',
@@ -9223,8 +9229,8 @@ const T = {
     founderCta:               'Early Access · Próximamente',
     founderCtaNote:           'Aún no está abierto. Te avisaremos al activar el acceso fundador.',
     // AURIX-MONETIZATION-1 — Upgrade screen (dormant)
-    upgradeTitle:             'Función premium',
-    upgradeLead:              'Esta herramienta forma parte del plan premium de Aurix.',
+    upgradeTitle:             'Función Premium',
+    upgradeLead:              'Esta herramienta forma parte del plan Premium de Aurix.',
     settingsData:             'Datos y seguridad',
     settingsDangerZone:       'Zona peligrosa',
     settingsExport:           'Exportar datos',
@@ -10999,6 +11005,9 @@ const T = {
     intv30_evo_review: 'See whether the change came from your trades or from prices.',
     intv30_ax_conc: 'Concentration: how much your largest investment weighs in your whole portfolio, cash included.',
     intv30_ax_breadth: 'Breadth: how many equally weighted categories your spread amounts to.',
+    intv30_ax_liq: 'Cash: how much of your whole portfolio is not invested.',
+    intv30_ax_stab: 'Stability: how much value your investments kept in their worst fall from a peak, leaving out deposits and withdrawals.',
+    intv30_ax_growth: 'Growth: the return on your investments since you started tracking them in Aurix, leaving out deposits and withdrawals.',
     intv3_xq_split: (a, b) => `How much of my portfolio is in ${a} and ${b}?`,
     intv3_xa_split: (t, a, pa, b, pb) => `${a} and ${b} together hold ${t} of your portfolio today.`,
     intv9_xa_split_ev: (a, pa, b, pb) => `${a}, ${pa}; ${b}, ${pb}.`,
@@ -11438,12 +11447,13 @@ const T = {
     // §1 — the natural equivalent WITHOUT «investable» (see the ES note: same
     // trade-off, same reason, and these two keys are preview-only).
     intprev_f_conc:     (pct, name) => `${pct}% of your portfolio depends on ${name}.`,
+    intprev_f_top:      (pct, name) => `Your largest investment is ${name}: ${pct}% of your portfolio.`,
     intprev_f_liq:      pct => `Liquidity represents ${pct}% of your portfolio.`,
     intprev_cta:        'Back to Dashboard',
-    intprev_cta_full:   'View my full analysis',
+    intprev_cta_full:   'See full analysis · Premium',
     intprev_f_crypto:   pct => `Crypto is around ${pct}% of your portfolio.`,
     intprev_locked_t:   'Locked analysis',
-    intprev_locked_s:   'Unlocks with your full analysis',
+    intprev_locked_s:   'Included in Premium',
     intprev_hold_empty_t: 'Aurix has nothing to read your wealth from yet',
     intprev_hold_empty_b: 'Add your first asset and this reading will appear here, computed on your real data.',
     intprev_hold_inc_t:   'Aurix cannot confirm a complete valuation of your portfolio right now',
@@ -13134,7 +13144,7 @@ const T = {
     founderCtaNote:           'Not open yet. We will let you know when founder access goes live.',
     // AURIX-MONETIZATION-1 — Upgrade screen (dormant)
     upgradeTitle:             'Premium feature',
-    upgradeLead:              'This tool is part of Aurix premium.',
+    upgradeLead:              'This tool is part of Aurix Premium.',
     settingsData:             'Data & security',
     settingsDangerZone:       'Danger zone',
     settingsExport:           'Export data',
@@ -74109,7 +74119,13 @@ function _aurixIntelligencePreviewFacts() {
   // 1 · Single-position concentration — the aha fact. Investable denominator.
   const top = snap.topInvestedAsset;
   if (top && Number.isFinite(top.pctTotal) && top.pctTotal >= 1 && top.name) {
-    out.facts.push({ kind: 'concentration', text: t('intprev_f_conc')(top.pctTotal, top.name) });
+    // Juicio único (`_aurixTopConcentrated`, el de Salud y el chip): «depende de» sólo con concentración; si no
+    // o sin el dato, la frase de nivel (Marketing A100-01). Sin él, un 8 % decía «depende de».
+    // Mismo universo que Salud (lo invertido, `_aurixIntelInvestedMix`) sin consultar el motor de Salud; una
+    // mayor inversión que es un fondo no se juzga, como en Salud.
+    let conc = null;
+    try { const mix = _aurixIntelInvestedMix(); conc = (mix && mix.available && !mix.topIsFund) ? _aurixTopConcentrated({ topInvPct: mix.topInvPct }) : null; } catch (_) { conc = null; }
+    out.facts.push({ kind: 'concentration', text: t(conc === true ? 'intprev_f_conc' : 'intprev_f_top')(top.pctTotal, top.name) });
   }
   // 2 · Liquidity weight — canonical semantics, stated, never advised. Omitted
   // at 0%: Aurix only knows the liquidity the user registered, so "0%" would
@@ -74268,7 +74284,7 @@ function _aurixIntelligencePreviewHTML() {
   const cta = '<div class="intprev-ctas cvr-cta-zone">'
     + '<button type="button" class="intprev-cta cvr-cta" data-preview-event="preview_cta_premium"'
     +   ' data-premium-cta="intelligence.full" data-premium-source="intelligence-preview">'
-    +   esc(tx('intprev_cta_full', 'Ver el análisis completo')) + '</button>'
+    +   esc(tx('intprev_cta_full', 'Ver análisis completo · Premium')) + '</button>'
     + '</div>';
 
   let body;
@@ -75787,7 +75803,8 @@ function _intccRadarSvg(radar, dimsOverride) {
     const pos = `left:${fx(vx)}%;top:${fy(vy)}%`
       + (an === 'top' ? '' : `;--rl-k:${k.toFixed(3)};--rl-c:${c.toFixed(3)}`);
     // Marketing (30-12) · qué mide el eje, con su base; nunca un valor (un eje sin datos sigue sin cifra).
-    const hint = ({ concentration: 'intv30_ax_conc', breadth: 'intv30_ax_breadth', diversification: 'intv30_ax_breadth' })[d.key];
+    const hint = ({ concentration: 'intv30_ax_conc', breadth: 'intv30_ax_breadth', diversification: 'intv30_ax_breadth',
+      liquidity: 'intv30_ax_liq', stability: 'intv30_ax_stab', growth: 'intv30_ax_growth' })[d.key];
     const hintTxt = hint ? _intv4T(hint) : '';
     return `<span class="intcc-radar-vlabel" data-axis="${_intccEsc(d.key)}"`
       + ` data-measured="${isMeasured ? '1' : '0'}" data-anchor="${an}"`
@@ -99355,7 +99372,7 @@ function openUpgradeIntentOverlay(opts) {
     const ov = document.getElementById('upgradeOverlay');
     if (!ov) return false;
     const nameEl = document.getElementById('upgradeFeatureName');
-    if (nameEl) nameEl.textContent = featureKey ? _featureLabel(featureKey) : (lang === 'en' ? 'Premium feature' : 'Función premium');
+    if (nameEl) nameEl.textContent = featureKey ? _featureLabel(featureKey) : (lang === 'en' ? 'Premium feature' : 'Función Premium');
     // Sin precios en B3/B4. M.04 — el precio sigue NO estando aquí: este overlay
     // dice qué función es Premium y ofrece la ÚNICA ruta de compra, que es el
     // paywall. Un precio duplicado en dos superficies es un precio que puede
@@ -99382,7 +99399,7 @@ function openUpgradeModal(feature) {
   if (nameEl) {
     nameEl.textContent = feature
       ? _featureLabel(feature)
-      : (lang === 'en' ? 'Premium feature' : 'Función premium');
+      : (lang === 'en' ? 'Premium feature' : 'Función Premium');
   }
   if (typeof applyI18n === 'function') applyI18n();
   ov.classList.add('open');
@@ -102009,6 +102026,9 @@ function renderAurixSignal() {
     // vista: sin vaciar el texto, al borrar el último activo quedaba la Salud anterior.
     const msgEl = document.getElementById('aurixSignalMsg');
     if (msgEl) { msgEl.textContent = ''; msgEl.removeAttribute('title'); }
+    // Pulir A100-01 §10 · sin activos no hay nada que analizar: la píldora (punto sin frase) se retira. Marca
+    // propia en vez de `hidden`, que en la carga inicial haría aparecer la píldora de golpe y movería el hero.
+    sec.setAttribute('data-empty', '');
     return;
   }
   // DRILLDOWN-RACE-2 audit: Aurix Signal is a dashboard root widget.
@@ -102097,6 +102117,7 @@ function renderAurixSignal() {
   sec.setAttribute('data-tone', tone);
   _aurixSignalVisibility = 'visible:health:' + tone;
   sec.hidden = false;
+  sec.removeAttribute('data-empty');
   _aurixSignalBindResize();
 
   // Keyboard parity for role="button" — Enter/Space opens Intelligence too (INT.2R).
