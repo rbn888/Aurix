@@ -41,7 +41,12 @@ const HDR_OPS = ['Cuenta (bróker o banco)', 'Fecha', 'Tipo (elige en la lista)'
 const FX = 'Resumen!$A$17:$B$26';
 
 function hojaPosiciones(conEjemplo) {
-  const filas = [HDR_POS.map(B)];
+  // Q1 · cuántas cuentas distintas hay. Con más de una, lo dice: para Aurix, un archivo por cuenta (el importador
+  // no lee la columna Cuenta y fundiría el mismo fondo de dos brókeres). Va en la fila de títulos, columna Q: el
+  // importador ignora un título que no reconoce, así que no se lee como una fila de datos.
+  const cuentas = `SUMPRODUCT(($A$2:$A$${N + 1}<>"")/COUNTIF($A$2:$A$${N + 1},$A$2:$A$${N + 1}&""))`;
+  const filas = [[...HDR_POS.map(B), null,
+    {f: `IF(${cuentas}>1,"Este archivo tiene "&ROUND(${cuentas},0)&" cuentas: para Aurix, sube un archivo por cuenta","")`, s: 1}]];
   for (let i = 0; i < N; i++) {
     const r = i + 2, e = conEjemplo ? POSICIONES_MB[i] : null;
     filas.push([
@@ -51,14 +56,17 @@ function hojaPosiciones(conEjemplo) {
       {f: `IF(OR(E${r}="",I${r}=""),"",E${r}*I${r})`, s: 2},
       {f: `IF(OR(J${r}="",K${r}=""),"",K${r}-J${r})`, s: 2},
       {f: `IF(OR(L${r}="",J${r}=0),"",L${r}/J${r}*100)`, s: 2},
-      {f: `IF(K${r}="","",IFERROR(K${r}*VLOOKUP(G${r},${FX},2,FALSE),""))`, s: 2},
-      {f: `IF(AND(C${r}<>"",COUNTIFS($A$2:$A$${N + 1},A${r},$C$2:$C$${N + 1},C${r})>1),"Repetido en esta cuenta",` +
-          `IF(AND(K${r}<>"",N${r}=""),"Falta el tipo de cambio de "&G${r},` +
-          `IF(AND(OR(B${r}<>"",C${r}<>""),E${r}=""),"Falta la cantidad","")))`},
+      // Un tipo de cambio EN BLANCO no es 0: VLOOKUP devolvería 0 y la fila contaría 0 € sin avisar (Fiabilidad, A100).
+      {f: `IF(K${r}="","",IFERROR(IF(VLOOKUP(G${r},${FX},2,FALSE)>0,K${r}*VLOOKUP(G${r},${FX},2,FALSE),""),""))`, s: 2},
+      // Repetido por ISIN o, sin ISIN, por ticker, dentro de la MISMA cuenta.
+      {f: `IF(OR(AND(C${r}<>"",COUNTIFS($A$2:$A$${N + 1},A${r},$C$2:$C$${N + 1},C${r})>1),AND(C${r}="",D${r}<>"",COUNTIFS($A$2:$A$${N + 1},A${r},$D$2:$D$${N + 1},D${r})>1)),"Repetido en esta cuenta",` +
+          `IF(AND(OR(B${r}<>"",C${r}<>"",D${r}<>""),E${r}=""),"Falta la cantidad",` +
+          `IF(AND(K${r}<>"",G${r}=""),"Falta la moneda",` +
+          `IF(AND(K${r}<>"",N${r}=""),"Falta el tipo de cambio de "&G${r},""))))`},
     ]);
   }
   // Sin notas al pie: Aurix lee esta hoja tal cual (es la PRIMERA del libro) y una nota se leería como una fila.
-  return {nombre: 'Posiciones', anchos: [22, 34, 15, 9, 11, 15, 9, 14, 13, 13, 13, 17, 15, 18, 30],
+  return {nombre: 'Posiciones', anchos: [22, 34, 15, 9, 11, 15, 9, 14, 13, 13, 13, 17, 15, 18, 30, 3, 70],
     validaciones: [{rango: `H2:H${N + 1}`, fecha: true}], filas};
 }
 
@@ -85,9 +93,11 @@ function hojaResumen(conEjemplo) {
       {f: `IF(C${r}="","",REPT("■",ROUND(C${r}/5,0)))`}]);
   }
   filas.push([]);
-  filas.push([B('Total en EUR'), {f: `SUM(Posiciones!N2:N${N + 1})`, s: 3}]);   // fila 11
-  filas.push([]);
-  filas.push([B('Pendiente'), {f: `COUNTIF(Posiciones!$O$2:$O$${N + 1},"?*")`}, {t: 'avisos en Posiciones (repetidos, tipo de cambio o cantidad que faltan)'}]);   // fila 13
+  // El total es el de las cuentas de la lista (así los pesos suman 100 %); las que falten se cuentan en la fila 12.
+  filas.push([B('Total en EUR'), {f: 'SUM(B2:B9)', s: 3}]);   // fila 11
+  filas.push([B('Cuentas sin incluir'), {f: `ROUND(SUMPRODUCT((${P('A')}<>"")*(COUNTIF($A$2:$A$9,${P('A')})=0)/COUNTIF(${P('A')},${P('A')}&"")),0)`},
+    {t: 'cuentas de Posiciones que no están en esta lista (no cuentan en el total)'}]);   // fila 12
+  filas.push([B('Pendiente'), {f: `COUNTIF(Posiciones!$O$2:$O$${N + 1},"?*")`}, {t: 'avisos en Posiciones (repetidos, o cantidad, moneda o tipo de cambio que faltan)'}]);   // fila 13
   filas.push([]);
   filas.push([B('Tipos de cambio'), null, {t: 'Escribe cuántos euros vale 1 unidad de cada moneda. Consulta el de hoy.'}]);   // fila 15
   filas.push([B('Moneda'), B('1 unidad = … EUR'), B('Valor en su moneda'), B('Valor en EUR')]);   // fila 16
@@ -152,7 +162,9 @@ export const CSV_OPS_HDR = ['Cuenta', 'Fecha', 'Tipo', 'Nombre', 'ISIN', 'Ticker
 export function escribirMultibroker(dir = destino) {
   writeFileSync(dir + 'control-multibroker.xlsx', libro([hojaPosiciones(true), hojaResumen(true), hojaOperaciones(true), hojaInstrucciones(true)]));
   writeFileSync(dir + 'control-multibroker-vacia.xlsx', libro([hojaPosiciones(false), hojaResumen(false), hojaOperaciones(false), hojaInstrucciones(false)]));
-  writeFileSync(dir + 'control-multibroker-posiciones.csv', csv([CSV_POS_HDR, ...POSICIONES_MB.map(e => e.slice(0, 8))]));
+  // UN CSV POR CUENTA, como pide el importador: el ejemplo enseña la regla, no lo contrario (Fiabilidad, A100).
+  CUENTAS_MB.forEach(c => writeFileSync(dir + 'control-multibroker-' + c.toLowerCase().replace(/ó/g, 'o').replace(/\s+/g, '-') + '.csv',
+    csv([CSV_POS_HDR, ...POSICIONES_MB.filter(e => e[0] === c).map(e => e.slice(0, 8))])));
   writeFileSync(dir + 'control-multibroker-operaciones.csv', csv([CSV_OPS_HDR, ...OPERACIONES_MB]));
   writeFileSync(dir + 'control-multibroker-vacia.csv', csv([CSV_POS_HDR]));
 }
