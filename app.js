@@ -36078,8 +36078,8 @@ function _wsRePersistLink() {
   if (typeof _wsToolEditId !== 'undefined' && _wsToolEditId) { try { _wsToolCommit(null, false); } catch (_) {} }
 }
 function _wsRePanelCommit() {
+  if (typeof _aurixAppAction === 'function') _aurixAppAction();   // A100-01 §15 · acción significativa del usuario (uno al día)
   try { save(); } catch (_) {}
-  _aurixAppAction();   // A100-01 §15 · acción significativa del usuario (uno al día)
   try { if (typeof render === 'function') render(false); } catch (_) {}
   try { if (typeof onPortfolioChange === 'function') onPortfolioChange(false); } catch (_) {}
 }
@@ -89276,8 +89276,8 @@ assetForm.addEventListener('submit', e => {
         location:      _newLoc,            // WL.2: optional Wealth Location metadata
       });
     }
+    if (typeof _aurixAppAction === 'function') _aurixAppAction();   // A100-01 §15 · acción significativa del usuario (uno al día)
     save();
-    _aurixAppAction();   // A100-01 §15 · acción significativa del usuario (uno al día)
     render(true);
     closeModal();
     _flashAssetCard(reFlashId);
@@ -89352,8 +89352,8 @@ assetForm.addEventListener('submit', e => {
       });
       _ledgerTrade(assets.find(a => a.id === manualFlashId), 'buy', qty, _mBuyPx, _mBuyTs);
     }
+    if (typeof _aurixAppAction === 'function') _aurixAppAction();   // A100-01 §15 · acción significativa del usuario (uno al día)
     save();
-    _aurixAppAction();   // A100-01 §15 · acción significativa del usuario (uno al día)
     render(true);
     closeModal();
     _flashAssetCard(manualFlashId);
@@ -89535,8 +89535,8 @@ assetForm.addEventListener('submit', e => {
     symbols: Array.isArray(assets) ? assets.map(a => a && (a.ticker || a.symbol)) : [],
     authed: !!currentUser,
   });
+  if (typeof _aurixAppAction === 'function') _aurixAppAction();   // A100-01 §15 · acción significativa del usuario (uno al día)
   save();
-  _aurixAppAction();   // A100-01 §15 · acción significativa del usuario (uno al día)
   render(true);
   closeModal();
   _flashAssetCard(normalFlashId);
@@ -89761,8 +89761,8 @@ reduceForm.addEventListener('submit', e => {
 
   const sellToastName = (typeof getDisplayName === 'function') ? getDisplayName(asset) : (asset.name || asset.ticker || '');
   _persistEmptyPortfolioIfNeeded('reduce');
+  if (typeof _aurixAppAction === 'function') _aurixAppAction();   // A100-01 §15 · acción significativa del usuario (uno al día)
   save();
-  _aurixAppAction();   // A100-01 §15 · acción significativa del usuario (uno al día)
   render(true);
   closeReduceModal();
   if (!wasRemoved) _flashAssetCard(reduceTargetId);
@@ -89906,8 +89906,8 @@ addForm.addEventListener('submit', e => {
   const addFlashId   = asset.id;
   const addFlashType = asset.type;
   const addToastName = (typeof getDisplayName === 'function') ? getDisplayName(asset) : (asset.name || asset.ticker || '');
+  if (typeof _aurixAppAction === 'function') _aurixAppAction();   // A100-01 §15 · acción significativa del usuario (uno al día)
   save();
-  _aurixAppAction();   // A100-01 §15 · acción significativa del usuario (uno al día)
   render(true);
   closeAddModal();
   _flashAssetCard(addFlashId);
@@ -90012,8 +90012,8 @@ assetsListEl.addEventListener('click', e => {
         // v920 · SYNC-UNION: con la columna de lápidas, borrar el último activo NO es un reset (su lápida basta; un reset
         // borraría lo de otro dispositivo). Sin ella, como en v919.
         if (!_aurixDeletedColumnSeen) _persistEmptyPortfolioIfNeeded('delete');
+        if (typeof _aurixAppAction === 'function') _aurixAppAction();   // A100-01 §15 · acción significativa del usuario (uno al día)
         save('delete-asset');
-        _aurixAppAction();   // A100-01 §15 · acción significativa del usuario (uno al día)
         render(true);
         _flashCategoryCard(delType);
         onPortfolioChange(true);
@@ -90283,8 +90283,8 @@ liquidityForm.addEventListener('submit', e => {
                                      assetId: existingCash.id, ticker: existingCash.ticker, source: source || undefined });
   } catch (_) {}
 
+  if (typeof _aurixAppAction === 'function') _aurixAppAction();   // A100-01 §15 · acción significativa del usuario (uno al día)
   save();
-  _aurixAppAction();   // A100-01 §15 · acción significativa del usuario (uno al día)
   render(true);
   closeLiquidityModal();
   onPortfolioChange(true);
@@ -90527,8 +90527,8 @@ function addTransaction(assetId, type, qty, price, execDate) {
   if (execDate) tx.execDate = execDate;   // v913 · sólo se muestra (ver _aurixValidExecDate)
   asset.transactions.push(tx);
   if (type === 'buy') recordBuy(tx);
+  if (typeof _aurixAppAction === 'function') _aurixAppAction();   // A100-01 §15 · acción significativa del usuario (uno al día)
   save();
-  _aurixAppAction();   // A100-01 §15 · acción significativa del usuario (uno al día)
 }
 
 let _txAssetId       = null;
@@ -90663,8 +90663,8 @@ txForm.addEventListener('submit', e => {
       if (_txDate) edited.execDate = _txDate; else delete edited.execDate;
       asset.transactions[_editingTxIndex] = edited;
       syncCostBasisFromTransactions(asset);
+      if (typeof _aurixAppAction === 'function') _aurixAppAction();   // A100-01 §15 · acción significativa del usuario (uno al día)
       save();
-      _aurixAppAction();   // A100-01 §15 · acción significativa del usuario (uno al día)
       render();
       onPortfolioChange(true);
       const editedAssetId = _txAssetId;
@@ -90835,8 +90835,8 @@ document.getElementById('adTxList').addEventListener('click', e => {
     try { _aurixRecordTxTombstone(asset, asset.transactions[idx]); } catch (_) {}   // v920 · SYNC-UNION
     { const rm = asset.transactions.splice(idx, 1)[0]; if (typeof _aurixAcctOutRehome === 'function') _aurixAcctOutRehome(asset, rm); }   // un traspaso que llevaba no se pierde
     syncCostBasisFromTransactions(asset);
+    if (typeof _aurixAppAction === 'function') _aurixAppAction();   // A100-01 §15 · acción significativa del usuario (uno al día)
     save('edit-transaction');
-    _aurixAppAction();   // A100-01 §15 · acción significativa del usuario (uno al día)
     render();
     onPortfolioChange(true);
     openAssetDetailModal(assetId);
@@ -90926,8 +90926,8 @@ function _aurixEditTxPrice(assetId, ts, type, newPrice) {
   if (Math.abs(dRealized) > 1e-9) asset.realizedPnL = Number(asset.realizedPnL || 0) + dRealized;
   syncCostBasisFromTransactions(asset);
   try { _aurixJournalAppend('edit_transaction', asset.id, { ts: tx.ts, side: type, field: 'price', before: oldPx, after: px, realizedDelta: dRealized }, null); } catch (_) {}
+  if (typeof _aurixAppAction === 'function') _aurixAppAction();   // A100-01 §15 · acción significativa del usuario (uno al día)
   save('edit-transaction');
-  _aurixAppAction();   // A100-01 §15 · acción significativa del usuario (uno al día)
   try { render(); } catch (_) {}
   try { onPortfolioChange(true); } catch (_) {}
   return { ok: true };
@@ -90987,8 +90987,8 @@ async function _mngDelete() {
   assets = assets.filter(x => x.id !== id);
   // v920 · SYNC-UNION: con la columna de lápidas, borrar el último activo NO es un reset (su lápida basta)
   if (!_aurixDeletedColumnSeen) { try { _persistEmptyPortfolioIfNeeded('delete'); } catch (_) {} }
+  if (typeof _aurixAppAction === 'function') _aurixAppAction();   // A100-01 §15 · acción significativa del usuario (uno al día)
   save('delete-asset'); closeAssetManage(); render(true);
-  _aurixAppAction();   // A100-01 §15 · acción significativa del usuario (uno al día)
   try { _flashCategoryCard(delType); } catch (_) {}
   onPortfolioChange(true);
 }
@@ -91174,8 +91174,8 @@ async function _adsDeleteActive() {
   assets = assets.filter(x => x.id !== id);
   // v920 · SYNC-UNION: con la columna de lápidas, borrar el último activo NO es un reset (su lápida basta)
   if (!_aurixDeletedColumnSeen) { try { _persistEmptyPortfolioIfNeeded('delete'); } catch (_) {} }
+  if (typeof _aurixAppAction === 'function') _aurixAppAction();   // A100-01 §15 · acción significativa del usuario (uno al día)
   save('delete-asset');
-  _aurixAppAction();   // A100-01 §15 · acción significativa del usuario (uno al día)
   closeAssetDetail();
   try { _flashCategoryCard(delType); } catch (_) {}
   onPortfolioChange(true);
@@ -104523,8 +104523,8 @@ function aurixImportRevert(impId, opts) {
   if (!touched) return false;
   // El diario es de sólo añadir: la reversión se apunta como un acto propio (sus compras y ventas siguen en él).
   try { _aurixJournalAppend('import_revert', null, { imp: impId, positions: touched, conflict: !!(opts && opts.force) }, null); } catch (_) {}
+  if (typeof _aurixAppAction === 'function') _aurixAppAction();   // A100-01 §15 · acción significativa del usuario (uno al día)
   save(); render(true);
-  _aurixAppAction();   // A100-01 §15 · acción significativa del usuario (uno al día)
   try { onPortfolioChange(true); } catch (_) {}
   try { _aurixShowToast(t('imp_undone'), { variant: 'success', duration: 3200 }); } catch (_) {}
   return true;
@@ -104677,8 +104677,8 @@ function aurixImpResolveConflict(c, choice) {
   }
   else return false;
   try { _aurixJournalAppend('import_conflict', null, { kind: c.kind, a: c.a, b: c.b, choice }, null); } catch (_) {}
+  if (typeof _aurixAppAction === 'function') _aurixAppAction();   // A100-01 §15 · acción significativa del usuario (uno al día)
   save(); render(true);
-  _aurixAppAction();   // A100-01 §15 · acción significativa del usuario (uno al día)
   try { onPortfolioChange(true); } catch (_) {}
   return true;
 }
@@ -104895,13 +104895,13 @@ function _impCommit() {
   } catch (_) {}
   _aurixImpOrigin = null;   // A17M · L2 · P13 — tras un alta correcta no se reabre el origen
   save();
-  _aurixAppAction();   // A100-01 §15 · acción significativa del usuario (uno al día)
   render(true);
   _aurixImpClose();
   try { _flashAssetCard(lastId); _flashCategoryCard(lastType); } catch (_) {}
   onPortfolioChange(true);
   try { _aurixShowToast(t('imp_done')(added), { variant: 'success', duration: 3200, tag: 'asset-added' }); } catch (_) {}
   try { _aurixRecordFunnelStep('import_done'); } catch (_) {}
+  if (typeof _aurixAppAction === 'function') _aurixAppAction();   // A100-01 §15 · acción significativa del usuario (uno al día)
   _aurixImp = null;
 }
 

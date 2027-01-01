@@ -67,7 +67,7 @@ const tick = () => new Promise(r => setImmediate(r));
   }
 
   console.log('\n2 — Quién lo emite:');
-  const hooks = [...app.matchAll(/_aurixAppAction\(\);   \/\/ A100-01/g)].length;
+  const hooks = [...app.matchAll(/typeof _aurixAppAction === 'function'\) _aurixAppAction\(\);   \/\/ A100-01/g)].length;
   ok('2.1 17 guardados del usuario (alta, venta, edición, liquidez, importación, borrado)', hooks === 17, hooks);
   const AUTO = ['getFallbackData', '_refreshPricesImpl', '_aurixDoctorScanModel', '_aurixRecAfterWrite', 'autoSaveToBackend', '_aurixSyncUnion', 'save'];
   const inAuto = AUTO.filter(n => { const s = fnSource(n); return s && /_aurixAppAction\(/.test(s); });

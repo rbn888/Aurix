@@ -80,8 +80,11 @@ async function run(ENG, browser, w, lang) {
   ok(`${T} misma altura, título y CTA a la misma altura en las dos`, Math.abs(ci.box.h - cw.box.h) <= 1 && Math.abs(ci.titleDy - cw.titleDy) <= 1 && Math.abs(ci.ctaFromBottom - cw.ctaFromBottom) <= 1, JSON.stringify([ci.box.h, cw.box.h, ci.titleDy, cw.titleDy, ci.ctaFromBottom, cw.ctaFromBottom]));
   const twoCols = Math.abs(ci.box.t - cw.box.t) <= 1 && ci.box.r <= cw.box.l;
   ok(`${T} ${w > 700 ? 'dos columnas' : 'una columna'}`, w > 700 ? twoCols : (cw.box.t >= ci.box.b), JSON.stringify([ci.box, cw.box]));
-  // v847 SE RE-DECIDE: las tarjetas ya no llevan etiqueta de plan ni dicen «Premium» en ningún sitio.
-  ok(`${T} sin etiqueta ni palabra «Premium» en las tarjetas`, !ci.tier && !cw.tier && !/premium/i.test(ci.txt + cw.txt), JSON.stringify([ci.tier, cw.tier]));
+  // v882 SE RE-DECIDE (PREMIUM-UNIFICADO, decisión del founder): cada tarjeta lleva el rótulo «Premium» grabado, y
+  // sólo ése — sin etiqueta de plan aparte (`.pgw-tier`) y sin precio —. La etiqueta de la prueba («30 días gratis»)
+  // puede acompañarlo cuando la cuenta la puede usar. Lo de la v847 ya no es el contrato.
+  const onlyEyebrow = c => !c.tier && (c.txt.match(/premium/gi) || []).length === 1 && !/€|\$/.test(c.txt);
+  ok(`${T} tarjetas: sólo el rótulo «Premium», sin etiqueta de plan ni precio`, onlyEyebrow(ci) && onlyEyebrow(cw), JSON.stringify([ci.tier, cw.tier, (ci.txt.match(/premium/gi) || []).length, (cw.txt.match(/premium/gi) || []).length]));
   ok(`${T} CTA primario táctil (≥44 px) y dentro de la tarjeta`, ci.ctaH >= 44 && cw.ctaH >= 44 && ci.inView && cw.inView);
   ok(`${T} Intelligence: la ÚNICA lectura es el primer hecho certificado de su portada`, d.facts && d.facts.state === 'ok' && ci.real.length === 1 && ci.real[0] === d.facts.first, JSON.stringify([ci.real, d.facts]));
   ok(`${T} Intelligence: dos capas bloqueadas inequívocas, sin cifras`, ci.locked.length === 2 && ci.locked.every(x => !/\d/.test(x) && (en ? /locked/ : /bloqueado/).test(x)), JSON.stringify(ci.locked));
@@ -243,7 +246,8 @@ async function personas(ENG, browser) {
     const orbFocus = await P.ev(`getComputedStyle(document.querySelector('.pgw-card.is-int .pgw-orb')).filter`);
     ok(`${ENG}.${w} foco: la esfera se enciende claramente`, orbRest === 'none' && /brightness\(1\.2[0-9]/.test(orbFocus), JSON.stringify([orbRest, orbFocus]));
     await P.ev(`document.querySelector('.pgw-card.is-ws .pgw-cta').focus()`);
-    ok(`${ENG}.${w} teclado: nombre y descripción accesibles`, /Workspace/.test(kf.name) && /pgw-ws-t/.test(kf.desc || ''));
+    // «Workspace» se llama «Espacio» en español (dsc_ws_cta: «Explorar Espacio»): el nombre accesible es el del idioma.
+    ok(`${ENG}.${w} teclado: nombre y descripción accesibles`, /Workspace|Espacio/.test(kf.name) && /pgw-ws-t/.test(kf.desc || ''), JSON.stringify(kf.name));
     await P.p.keyboard.press('Enter'); await P.p.waitForTimeout(700);
     ok(`${ENG}.${w} teclado: Enter lleva a la portada`, (await P.ev('currentTab')) === 'workspace');
     await P.ctx.close();
