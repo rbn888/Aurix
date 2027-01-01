@@ -12,6 +12,7 @@ import interactivas from './interactivas.mjs';
 import cartera from './cartera.mjs';
 import organica10 from './organica10.mjs';
 import aportaciones, {csvEjemplo} from './aportaciones.mjs';
+import twr from './twr.mjs';
 import {aplicarEjemplos} from './ejemplos-a25.mjs';
 import {ayudaDe, esOpcional, partirEtiqueta, etiquetaDe} from './ayudas.mjs';
 import {mostrar, veredicto} from '../../landing/herramientas/assets/calculo.mjs';
@@ -28,7 +29,7 @@ const tipos = {calculadoras:'Calculadoras', comparar:'Comparadores', fiscalidad:
 // Vaciar el conjunto publica la fase siguiente. Un enlace contextual hacia una ficha retenida se omite; hacia una
 // inexistente, sigue siendo un error.
 const RETENIDAS = new Set();
-const todas = [...comunes, ...interactivas, ...cartera, ...organica10, ...aportaciones, ...guias, ...educacion, ...espana, ...regiones, ...plantillas, ...adicionales];
+const todas = [...comunes, ...interactivas, ...cartera, ...organica10, ...aportaciones, ...twr, ...guias, ...educacion, ...espana, ...regiones, ...plantillas, ...adicionales];
 aplicarEjemplos(todas);   // A25 · ejemplo reproducible y límite en 6 páginas (paquete A)
 const retenidosIds = new Set(todas.filter(p => RETENIDAS.has(p.slug)).flatMap(p => p.ids));
 const catalogo = todas.filter(p => !RETENIDAS.has(p.slug));
@@ -76,7 +77,7 @@ function guardar(ruta, contenido) {
 // Familias del embudo: deciden QUÉ mensaje de Aurix acompaña a cada recurso. No afectan al SEO.
 const FAMILIAS = {
   a: new Set('meses-de-autonomia gastos-irregulares-anuales calendario-vencimientos interes-compuesto ahorro-mensual-para-una-meta fondo-de-emergencia tasa-de-ahorro capital-jubilacion aportacion-mensual-fondo-indexado regla-del-72 regla-del-4 interes-simple-vs-compuesto dinero-parado-inflacion proyeccion-ahorro-afore pension-jubilacion-2026 control-gastos-mensuales ingresos-y-gastos-personales presupuesto-50-30-20 ahorrar-en-soles-o-dolares'.split(' ')),
-  b: new Set('rentabilidad-cartera-aportaciones rebalanceo-varias-posiciones concentracion-cartera que-movio-tu-cartera comision-compras-periodicas solapamiento-fondos exposicion-indirecta peso-inversion-cartera sumar-mismo-etf-dos-brokeres rebalanceo-dos-activos patrimonio-neto patrimonio-neto-personal msci-world-sp500 fondo-indexado-o-etf comparar-comisiones-brokers coste-comision-fondo aurix-excel-kubera-getquin comisiones-brokers-apps-inversion-latinoamerica registro-dividendos'.split(' ')),
+  b: new Set('twr-frente-a-tir rentabilidad-cartera-aportaciones rebalanceo-varias-posiciones concentracion-cartera que-movio-tu-cartera comision-compras-periodicas solapamiento-fondos exposicion-indirecta peso-inversion-cartera sumar-mismo-etf-dos-brokeres rebalanceo-dos-activos patrimonio-neto patrimonio-neto-personal msci-world-sp500 fondo-indexado-o-etf comparar-comisiones-brokers coste-comision-fondo aurix-excel-kubera-getquin comisiones-brokers-apps-inversion-latinoamerica registro-dividendos'.split(' ')),
   c: new Set('control-multibroker seguimiento-inversiones-excel efecto-divisa-inversion recuperar-una-caida diario-decisiones-inversion cierre-mensual-cartera rentabilidad-real rentabilidad-anualizada precio-medio-compra dividendo-bruto-neto dividendos-estados-unidos-w8ben ganancia-venta-acciones-fondos isr-dividendos-y-acciones-en-bolsa retencion-dividendos-persona-natural ganancia-acciones-articulo-107-2026-2027 rendimiento-cedears-pesos-dolares intereses-netos-deposito rentabilidad-letras-tesoro letra-deposito-cuenta-remunerada tin-tae-cuenta-remunerada rendimiento-cetes cetes-pagare-cuenta-rendimiento rendimiento-cdt cdt-o-cuenta-de-ahorros plazo-fijo-tradicional-o-uva deposito-a-plazo-uf-o-pesos deposito-o-fondo-mutuo interes-deposito-a-plazo garantia-depositos-plazo-fijo impuesto-intereses-depositos-renta-segunda retencion-isr-intereses-capital retencion-rendimientos-uvt-2026'.split(' '))
 };
 const PRESTAMOS = /hipotec|prestamo|credito|coche|renting|revolving|bola-de-nieve|alquil|vivienda|tae-prestamo|tcea|cat-credito|cae-credito|cuotas-sin|ratio-endeudamiento|plan-pagar-deudas|limites-tae|tir-vs-tin|diferencia-tin|convertir-(tin|tna|tea)|tasa-mensual|itp-|refinanciacion|precalificacion|que-es-ter/;
@@ -214,6 +215,7 @@ const TITULO_CORTO = {
 // lo que se ve en el resultado de búsqueda (descripción y, en una, el título); el texto visible de la página no cambia.
 // Cada frase dice lo que la herramienta pide y devuelve de verdad. Los pilotos A13 (4x1000, depósito a plazo) no están.
 const DESCRIPCION = {
+  'twr-frente-a-tir': 'Compara la rentabilidad ponderada por el tiempo (TWR), la que publica un fondo, con tu TIR personal con los mismos movimientos. Con ejemplo y sin registro.',
   'rentabilidad-cartera-aportaciones': 'Calcula tu rentabilidad anual con aportaciones y retiradas en distintas fechas, como TIR.NO.PER de Excel. Con ejemplo, método y sin registro.',
   'cae-credito-consumo': 'Calcula la CAE y el costo total de tu crédito de consumo con el monto líquido, la cuota y el número de cuotas. Gratis, sin registrarte y con ejemplo.',
   'tcea-prestamo-cuotas-fijas': 'Calcula la TCEA de tu préstamo con el monto neto, la cuota del cronograma y el número de cuotas, y entiende en qué se diferencia de la TEA. Gratis.',
@@ -285,6 +287,8 @@ const PILOTOS = {
   'rebalanceo-varias-posiciones': {titulo: '¿Cuánto mover para volver a tu reparto?', tituloSeo: 'Rebalancear una cartera de varias posiciones | Aurix', edicion: '28 de diciembre de 2026'},
   'concentracion-cartera': {titulo: '¿De cuántas posiciones depende tu cartera?', tituloSeo: 'Concentración de cartera: cinco mayores y divisa | Aurix', edicion: '28 de diciembre de 2026'},
   // 01-01 · Dirección: H1 con la pregunta; pestaña de 60 caracteres como máximo («y retiradas» va en la descripción).
+  // A100-02 · bloque 04 · 1.
+  'twr-frente-a-tir': {titulo: '¿Por qué tu rentabilidad no coincide con la del fondo?', tituloSeo: 'TWR frente a TIR: la rentabilidad del fondo y la tuya | Aurix'},
   'rentabilidad-cartera-aportaciones': {titulo: '¿Qué rentabilidad has obtenido con tus aportaciones?', tituloSeo: 'Calculadora de rentabilidad con aportaciones | Aurix'},
   'que-movio-tu-cartera': {titulo: '¿Qué posiciones movieron tu cartera?', tituloSeo: 'Qué posiciones movieron tu cartera entre dos fechas | Aurix', edicion: '28 de diciembre de 2026'},
   'comision-compras-periodicas': {titulo: '¿Cuánto te cuesta una comisión fija en compras pequeñas?', tituloSeo: 'Comisión fija: comprar cada mes o cada trimestre | Aurix', edicion: '28 de diciembre de 2026'},
@@ -432,6 +436,7 @@ function comparaTabla(p) {
 function valorDe(c) { return c[4] === 'fecha' ? Date.parse(c[1] + 'T00:00:00Z') / 864e5 : c[1]; }
 // A22 · otras formas de pedir lo mismo (siglas, inglés de bróker, preguntas): solo alimentan el buscador del catálogo.
 const SINONIMOS = {
+  'twr-frente-a-tir': 'twr tir mwr xirr rentabilidad ponderada por tiempo time weighted money weighted fondo no coincide mi rentabilidad gestor diferencia aportaciones',
   'rentabilidad-cartera-aportaciones': 'tir xirr tir.no.per tir no per rentabilidad personal ponderada por dinero mwr money weighted aportaciones retiradas flujos fechas cuanto he ganado mi cartera',
   'control-multibroker': 'multibroker multibróker varios brokers brókeres bancos cuentas consolidar excel plantilla importar csv',
   'sumar-mismo-etf-dos-brokeres': 'mismo etf dos brokers brokeres duplicado cuentas sumar posiciones unidades',
@@ -529,6 +534,8 @@ const CONTEXTO = {
   'suscripciones-y-renovaciones': ['T13', 'Prepara los gastos irregulares del año'],
   // 01-01 · Dirección: la CAGR no admite movimientos; quien aportó o retiró dinero sigue en la calculadora con fechas.
   'rentabilidad-anualizada': ['I29', 'Calcular mi rentabilidad con aportaciones', '¿Has aportado o retirado dinero en distintas fechas?', 'antes'],
+  // A100-02 · bloque 04 · 2: la TWR lleva a la TIR personal con los mismos datos.
+  'twr-frente-a-tir': ['I29', 'Calcular solo mi rentabilidad personal', 'Sin valores intermedios: solo fechas, movimientos y los valores al empezar y al acabar.', 'antes'],
   'rentabilidad-cartera-aportaciones': ['T11', 'Haz el cierre de cada mes', 'Para seguirla mes a mes, anota cada cierre con lo que aportaste y cuánto cambió tu cartera.', 'antes'],
   'importe-neto-transferencia-internacional': ['X1', '¿Cuánto de tu resultado viene del tipo de cambio?'],
 };
