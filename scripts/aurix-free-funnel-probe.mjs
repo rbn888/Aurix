@@ -255,9 +255,11 @@ async function personas(ENG, browser) {
 }
 
 const { s, url: P_URL } = await serve();
-for (const [ENG, L] of [['CR', chromium], ['WK', webkit]]) {
+// FFN_ENG=CR|WK y FFN_W=390,1440 acotan la ejecución (por defecto, todo). Útil en el Mac de 8 GB.
+const _eng = String(process.env.FFN_ENG || 'CR,WK').split(','), _ws = process.env.FFN_W ? String(process.env.FFN_W).split(',').map(Number) : [360, 390, 768, 1024, 1440];
+for (const [ENG, L] of [['CR', chromium], ['WK', webkit]].filter(([e]) => _eng.includes(e))) {
   const b = await L.launch();
-  for (const w of [360, 390, 768, 1024, 1440]) for (const lang of ['es', 'en']) await run(ENG, b, w, lang);
+  for (const w of _ws) for (const lang of ['es', 'en']) await run(ENG, b, w, lang);
   await personas(ENG, b);
   await b.close();
 }

@@ -393,14 +393,17 @@ for (const cap of ['compound', 'realestate']) {
       capButtons:document.querySelectorAll('#aurixWorkspace .wsfc-cap button, #aurixWorkspace button.wsfc-cap').length,
       opens:[].map.call(document.querySelectorAll('#aurixWorkspace [data-wsfc-open]'),function(e){return e.getAttribute('data-wsfc-open');}),
       eyebrow:(document.querySelector('#aurixWorkspace .wsfc-eyebrow')||{}).innerText||'',
-      freeLabel:(document.querySelector('#aurixWorkspace .wsfc-block-label')||{}).innerText||''
+      freeLabel:(document.querySelector('#aurixWorkspace .wsfc-block-label')||{}).innerText||'',
+      published:(typeof _wsfcPublishedCaps==='function')?_wsfcPublishedCaps().length:-1
     });
   })()`);
   ok('B.portada · una sola card, sin tarjetas de acceso ni imágenes de producto',
     c.cards === 0 && c.imgs.length === 0 && c.freeLabel === '',
     JSON.stringify({ tarjetas: c.cards, imgs: c.imgs.length, rotulo: c.freeLabel }));
-  ok('B.portada · las OCHO capacidades se publican como ACCIONES, con su nombre',
-    c.caps.length === 8 && c.caps.every(x => x.length > 3), JSON.stringify(c.caps));
+  // RE-DECIDIDO (A100): eran OCHO hasta que se publicó el Comparador. El contrato es «todas las capacidades
+  // PUBLICADAS, con su nombre», así que el recuento sale del catálogo (`_wsfcPublishedCaps`), no de un número fijo.
+  ok('B.portada · TODAS las capacidades publicadas (' + c.published + ') se publican como ACCIONES, con su nombre',
+    c.published >= 8 && c.caps.length === c.published && c.caps.every(x => x.length > 3), JSON.stringify({ publicadas: c.published, caps: c.caps }));
   ok('B.portada · las capacidades NO son botones ni abren rutas',
     c.capButtons === 0 && c.opens.length === 0, JSON.stringify({ btns: c.capButtons, opens: c.opens }));
   ok('B.portada · fuera «Empieza ahora» / «Start now»',
@@ -421,14 +424,16 @@ ok('B.y lleva al flujo comercial autorizado', await ev(`(function(){
 })()`));
 await ev(`if(window.closeAurixPremiumModal)window.closeAurixPremiumModal(); true`);
 // el CTA de la portada
-ok('B.CTA «Descubrir Workspace completo» abre el pago SIN modal intermedio', await ev(`(function(){
+// RE-DECIDIDO (A100): en español el CTA dice «Descubrir Espacio completo» desde v872 (Workspace → Espacio). Se
+// compara con la clave de diccionario, no con un literal que cambia con el nombre.
+ok('B.CTA de la portada («' + await ev(`t('wsfc_cta')`) + '») abre el pago SIN modal intermedio', await ev(`(function(){
   _wshView='free_cover'; renderWorkspaceHome();
   var b=document.querySelector('#aurixWorkspace .wsfc-cta'); if(!b) return false;
   var lbl=b.innerText||'';
   b.click();
   var pay=document.querySelector('.aurix-premium-overlay');
   var mid=document.getElementById('upgradeOverlay');
-  return /Descubrir Workspace completo/.test(lbl) && !!(pay&&pay.style.display==='flex') && !(mid&&mid.classList.contains('open'));
+  return lbl.trim() === String(t('wsfc_cta')).trim() && !!(pay&&pay.style.display==='flex') && !(mid&&mid.classList.contains('open'));
 })()`));
 ok('B.cancelar el pago devuelve a la portada Free', await ev(`(function(){
   if(window.closeAurixPremiumModal)window.closeAurixPremiumModal();
@@ -475,20 +480,27 @@ await ev(`window.aurixFounderView(false); true`);
 if (run('C')) {
 console.log('\nC · INPUTS NUMÉRICOS — DOM → EVENTO → HANDLER → ESTADO → RENDER');
 // ══════════════════════════════════════════════════════════════════════════
+// RE-DECIDIDO (A100): cada montaje fija la VISTA igual que la app (`_wshView='tool'`). Sin eso, tras la sección B la
+// vista seguía en 'home' y cualquier repintado asíncrono de Espacio (sincronización, derechos) pintaba Mi espacio
+// encima del formulario a mitad de la edición: la sonda veía campos «desaparecer» que un usuario nunca pierde.
 const MOUNT = {
-  compound:   `_wsToolActive='compound';_wsToolInputs=_wsToolDefaultsFor('compound');_wsToolEditId=null;_wsToolDirty=false;c.innerHTML=_wsRenderTool();`,
-  realestate: `_wsToolActive='realestate';_wsToolInputs=_wsToolDefaultsFor('realestate');_wsReDraft=_wsReNewDraft();c.innerHTML=_wsRenderTool();`,
-  loan:       `_wsToolActive='loan';_wsToolInputs=_wsToolDefaultsFor('loan');_wsToolEditId=null;c.innerHTML=_wsRenderTool();`,
+  compound:   `_wsToolActive='compound';_wsToolInputs=_wsToolDefaultsFor('compound');_wsToolEditId=null;_wsToolDirty=false;_wshView='tool';c.innerHTML=_wsRenderTool();`,
+  realestate: `_wsToolActive='realestate';_wsToolInputs=_wsToolDefaultsFor('realestate');_wsReDraft=_wsReNewDraft();_wshView='tool';c.innerHTML=_wsRenderTool();`,
+  loan:       `_wsToolActive='loan';_wsToolInputs=_wsToolDefaultsFor('loan');_wsToolEditId=null;_wshView='tool';c.innerHTML=_wsRenderTool();`,
   scenario:   `_wshView='scenario';c.innerHTML=_renderScenarioBuilder();`,
-  budget:     `_wsToolActive='budget';_wsToolInputs=_wsToolDefaultsFor('budget');_wsToolEditId=null;c.innerHTML=_wsRenderTool();`,
-  receivables:`_wsToolActive='receivables';_wsToolInputs=_wsToolDefaultsFor('receivables');_wsRecvDraft=_wsRecvNewDraft();c.innerHTML=_wsRenderTool();`,
+  budget:     `_wsToolActive='budget';_wsToolInputs=_wsToolDefaultsFor('budget');_wsToolEditId=null;_wshView='tool';c.innerHTML=_wsRenderTool();`,
+  receivables:`_wsToolActive='receivables';_wsToolInputs=_wsToolDefaultsFor('receivables');_wsRecvDraft=_wsRecvNewDraft();_wshView='tool';c.innerHTML=_wsRenderTool();`,
   goals:      `_wshView='goals';c.innerHTML=_renderGoals();`,
-  journal:    `_wsToolActive='journal';_wsToolInputs=_wsToolDefaultsFor('journal');_wsJrnDraft=_wsJrnNewDraft();c.innerHTML=_wsRenderTool();`,
+  journal:    `_wsToolActive='journal';_wsToolInputs=_wsToolDefaultsFor('journal');_wsJrnDraft=_wsJrnNewDraft();_wshView='tool';c.innerHTML=_wsRenderTool();`,
 };
 const ATTRS = ['wstool-input', 'wsre-input', 'wsrecv-input', 'wsjrn-input', 'wsap-input', 'wsg-form', 'wsg-input', 'wsb-param', 'wsloan-cmp-input'];
 async function mount(name) {
   return J(`(function(){_wshWireOnce();var c=document.getElementById('aurixWorkspace');c.style.display='block';
     ${MOUNT[name]}
+    // RE-DECIDIDO (A100): desde el cierre de Espacio de dic-2026 los campos opcionales viven plegados en «Más
+    // detalles» (<details> nativo). Un usuario lo abre antes de escribir; la sonda hace lo mismo, no teclea a ciegas
+    // en un campo oculto (eso daba «realestate.mortgage» vacío sin que el campo tuviera ningún defecto).
+    [].forEach.call(c.querySelectorAll('details.wsx-more'),function(d){d.open=true;});
     var out=[];
     [].forEach.call(c.querySelectorAll('input[inputmode="decimal"]'),function(i){
       var attr=null,k=null;
@@ -499,8 +511,10 @@ async function mount(name) {
 }
 const q = f => `[data-${f.attr}="${f.k}"]`;
 const dom = f => ev(`(function(){var e=document.querySelector('${q(f)}');return e?e.value:'<<GONE>>';})()`);
-const focusAll = f => ev(`(function(){var e=document.querySelector('${q(f)}');e.focus();e.setSelectionRange(0,e.value.length);return e.value;})()`);
-const blur = f => ev(`(function(){var e=document.querySelector('${q(f)}');e.blur();})()`);
+// Un campo que desaparece a mitad de la edición es un HALLAZGO, no un motivo para que la sonda se caiga: se
+// devuelve '<<GONE>>' (como `dom`) y la comprobación lo registra con el nombre del campo.
+const focusAll = f => ev(`(function(){var e=document.querySelector('${q(f)}');if(!e)return '<<GONE>>';e.focus();e.setSelectionRange(0,e.value.length);return e.value;})()`);
+const blur = f => ev(`(function(){var e=document.querySelector('${q(f)}');if(e)e.blur();})()`);
 const numOf = v => ev(`_wsNum(${JSON.stringify(String(v))})`);
 
 // ── EL PRESUPUESTO DE ESTA MATRIZ, DICHO ───────────────────────────────────
@@ -535,9 +549,10 @@ for (const [w, h, mobile, L, vpName, depth] of MATRIX) {
       for (const f of fields) {
         checked++;
         // 1 · vaciar. En la combinación completa, TECLA A TECLA.
+        if (await dom(f) === '<<GONE>>') { bad.push(name + '.' + f.attr + '=' + f.k + ':no-existe-al-editar'); continue; }
         const len = String(await dom(f)).length;
         await focusAll(f);
-        if (depth === 'full') { await ev(`(function(){var e=document.querySelector('${q(f)}');e.setSelectionRange(e.value.length,e.value.length);})()`); await backspace(len); }
+        if (depth === 'full') { await ev(`(function(){var e=document.querySelector('${q(f)}');if(!e)return '<<GONE>>';e.setSelectionRange(e.value.length,e.value.length);})()`); await backspace(len); }
         else { await backspace(1); }
         await sleep(40);
         if (await dom(f) !== '') bad.push(name + '.' + f.k + ':vaciar=' + JSON.stringify(await dom(f)));
@@ -545,10 +560,10 @@ for (const [w, h, mobile, L, vpName, depth] of MATRIX) {
         await blur(f); await sleep(80);
         if (await dom(f) !== '') bad.push(name + '.' + f.k + ':vacio-blur=' + JSON.stringify(await dom(f)));
         // 3 · seleccionar todo y sustituir
-        await focusAll(f); await typeStr('1234'); await sleep(40);
+        await focusAll(f); await typeStr('1234'); await sleep(80);
         if (await dom(f) !== '1234') bad.push(name + '.' + f.k + ':sustituir=' + JSON.stringify(await dom(f)));
         // 4 · el cursor no salta mientras se escribe
-        const cur = await ev(`(function(){var e=document.querySelector('${q(f)}');return e.selectionStart;})()`);
+        const cur = await ev(`(function(){var e=document.querySelector('${q(f)}');return e?e.selectionStart:-1;})()`);
         if (cur !== 4) bad.push(name + '.' + f.k + ':cursor=' + cur);
         // 5 · pegar (inserción REAL del navegador, no un ClipboardEvent sintético)
         await focusAll(f); await paste('2500'); await sleep(50);
@@ -568,7 +583,8 @@ for (const [w, h, mobile, L, vpName, depth] of MATRIX) {
         const isTerm = /^(years?|year|plazo)$/i.test(String(f.k));
         const grouped = isTerm ? (L === 'es' ? '1.000' : '1,000') : (L === 'es' ? '250.000' : '250,000');
         const expect = isTerm ? 1000 : 250000;
-        await focusAll(f); await typeStr(grouped);
+        // La misma pausa tras teclear que el paso 6: sin ella, con la máquina cargada, se leía el valor anterior.
+        await focusAll(f); await typeStr(grouped); await sleep(40);
         await blur(f); await sleep(90);
         const n2 = await numOf(await dom(f));
         if (n2 !== expect) bad.push(name + '.' + f.k + ':miles→' + n2);
@@ -616,13 +632,27 @@ const reset = () => ev(`(function(){
 const space = () => J(`(function(){_wshView='home';_wsTab='space';_wshRepaintHome();
   var cols=document.querySelectorAll('#aurixWorkspace .wsh-mse2-col');
   var cards=[].map.call(document.querySelectorAll('#aurixWorkspace .wsh-mse2-card'),function(x){
-    return {type:x.getAttribute('data-wsmse-type'),name:(x.querySelector('.wsh-mse2-name')||{}).innerText,col:x.closest('.wsh-mse2-col')===cols[0]?'tpl':'tool'};});
+    return {type:x.getAttribute('data-wsmse-type'),name:(x.querySelector('.wsh-mse2-name')||{}).innerText,col:x.closest('.wsh-mse2-col')===cols[0]?'tpl':'tool',
+      docs:Number(x.getAttribute('data-wsmse-docs')||0),aria:x.getAttribute('aria-label')||''};});
   return JSON.stringify({cols:cols.length,cards:cards,
     subs:document.querySelectorAll('#aurixWorkspace .wsh-mse2-sub').length});})()`);
-const nameModal = async name => ev(`(function(){
+// RE-DECIDIDO (A100) · EL GUARDADO PREGUNTA. Con documentos del mismo tipo (o con uno abierto) «Guardar» abre una
+// elección («Guardar como nuevo» / «Actualizar» / «Reemplazar…») antes del nombre. La sonda elige como un usuario:
+// la opción PRINCIPAL (índice 0) o la que se le indique.
+const choose = async (idx = 0) => {
+  for (let i = 0; i < 20; i++) { if (await ev(`!!document.querySelector('#wsConfirmModal [data-wschoice="${idx}"]')`)) break; await sleep(50); }
+  return ev(`(function(){var b=document.querySelector('#wsConfirmModal [data-wschoice="${idx}"]'); if(b) b.click(); return !!b;})()`);
+};
+const live = () => J(`JSON.stringify((JSON.parse(localStorage.getItem('aurix_ws_projects_v1')||'[]')).filter(function(p){return !p.deletedAt;}).map(function(p){return {id:p.id,n:p.customName};}))`);
+// El modal de nombre aparece tras la transición del anterior: se espera a su campo (hasta 1 s) en vez de escribir en
+// un modal que todavía se está cerrando (eso tiraba la sonda con «Cannot set properties of null»).
+const nameModal = async name => {
+  for (let i = 0; i < 20; i++) { if (await ev(`!!(document.getElementById('wsConfirmModal')&&document.getElementById('wsConfirmModal').querySelector('#wsRenameInput'))`)) break; await sleep(50); }
+  return ev(`(function(){
   var m=document.getElementById('wsConfirmModal'); if(!m) return false;
-  var i=m.querySelector('#wsRenameInput'); i.value=${JSON.stringify(name)};
+  var i=m.querySelector('#wsRenameInput'); if(!i) return false; i.value=${JSON.stringify(name)};
   m.querySelector('[data-wsmodal="ok"]').click(); return true;})()`);
+};
 // Se abre POR EL CAMINO REAL: desde Mi espacio. `_wsOpenTool` pasa por el
 // despachador, que es idempotente por vista —abrir DOS VECES la misma herramienta
 // sin salir de ella no repinta, así que la barra de guardado seguiría mostrando el
@@ -650,7 +680,8 @@ await openTool('budget'); await sleep(150);
 await clickSave(); await sleep(120);
 ok('D.4 guardar por primera vez → modal obligatorio', await ev(`(function(){
   var m=document.getElementById('wsConfirmModal');
-  return !!m && !!m.querySelector('#wsRenameInput[required]') && /Guardar en Mi espacio/.test(m.innerText);})()`));
+  // RE-DECIDIDO (A100): el título es el de la clave wsname_save_title («Guardar documento»), no un literal antiguo.
+  return !!m && !!m.querySelector('#wsRenameInput[required]') && m.innerText.indexOf(t('wsname_save_title')) !== -1;})()`));
 ok('D.4b el campo obligatorio vacío no guarda y lo dice', await ev(`(function(){
   var m=document.getElementById('wsConfirmModal');
   m.querySelector('#wsRenameInput').value='';
@@ -666,22 +697,26 @@ ok('D.5 cancelar el modal → no persiste nada', await ev(`(function(){
   return !document.getElementById('wsConfirmModal') && saved===0;})()`));
 // dos instancias con nombres distintos
 await clickSave(); await nameModal('Presupuesto personal'); await sleep(120);
-await openTool('budget'); await sleep(120);
-await clickSave(); await nameModal('Presupuesto empresa'); await sleep(120);
-let d6 = await space();
-ok('D.6 dos presupuestos con nombres distintos → aparecen los dos',
-  d6.cards.filter(c => c.type === 'doc').length === 2
-  && /Presupuesto personal/.test(JSON.stringify(d6.cards)) && /Presupuesto empresa/.test(JSON.stringify(d6.cards)),
-  JSON.stringify(d6.cards));
+// El segundo presupuesto se abre EN BLANCO (sin documento abierto) y se guarda «como nuevo».
+await ev(`(function(){ _wshView='home'; _wsTab='space'; _wshRepaintHome(); _wsToolEditId=null; _wsToolInputs=_wsToolDefaultsFor('budget'); _wsOpenTool('budget'); return true;})()`); await sleep(150);
+await ev(`_wsToolEditId=null; true`);
+await clickSave(); await choose(0); await nameModal('Presupuesto empresa'); await sleep(140);
+let d6 = await space(), d6l = await live();
+// RE-DECIDIDO (cierre quirúrgico de Mi espacio): UNA tarjeta por capacidad, que dice cuántos documentos tiene; los
+// nombres de los documentos están en el almacén y en su selector, no en una fila por documento.
+ok('D.6 dos presupuestos con nombres distintos → dos documentos, una tarjeta de Presupuesto que lo dice',
+  d6l.length === 2 && /Presupuesto personal/.test(JSON.stringify(d6l)) && /Presupuesto empresa/.test(JSON.stringify(d6l))
+  && d6.cards.filter(c => c.type === 'cap' && c.docs === 2).length === 1, JSON.stringify({ docs: d6l, cards: d6.cards }));
 // nombre repetido
-await openTool('budget'); await sleep(120);
-await clickSave(); await nameModal('Presupuesto empresa'); await sleep(120);
-let d7 = await J(`JSON.stringify((JSON.parse(localStorage.getItem('aurix_ws_projects_v1')||'[]')).filter(function(p){return !p.deletedAt;}).map(function(p){return {id:p.id,n:p.customName};}))`);
+await ev(`(function(){ _wshView='home'; _wsTab='space'; _wshRepaintHome(); _wsToolEditId=null; _wsToolInputs=_wsToolDefaultsFor('budget'); _wsOpenTool('budget'); return true;})()`); await sleep(150);
+await ev(`_wsToolEditId=null; true`);
+await clickSave(); await choose(0); await nameModal('Presupuesto empresa'); await sleep(140);
+let d7 = await live();
 ok('D.7 nombre repetido → IDs distintos, sin sobrescritura',
   d7.length === 3 && new Set(d7.map(x => x.id)).size === 3, JSON.stringify(d7));
-// actualizar no duplica
-await clickSave(); await sleep(140);
-let d8 = await J(`JSON.stringify((JSON.parse(localStorage.getItem('aurix_ws_projects_v1')||'[]')).filter(function(p){return !p.deletedAt;}).length)`);
+// actualizar no duplica: con el documento abierto, la opción principal es «Actualizar»
+await clickSave(); await choose(0); await sleep(140);
+let d8 = (await live()).length;
 ok('D.8 guardar un documento existente → actualiza, no duplica', d8 === 3, String(d8));
 // guardar como
 await ev(`(function(){var b=document.querySelector('#aurixWorkspace [data-wstool-saveas]'); if(b) b.click(); return !!b;})()`);
@@ -708,10 +743,10 @@ ok('D.11 eliminar pide confirmación, deja tombstone y no afecta a los demás', 
   return !!gone && !!gone.deletedAt && live===3;})()`));
 // recargar
 await load(390, 844, true); await showWs(); await persona('premium');
-let d12 = await space();
-ok('D.12 recargar → reaparecen con su nombre',
-  d12.cards.filter(c => c.type === 'doc').length === 3
-  && /Presupuesto personal/.test(JSON.stringify(d12.cards)), JSON.stringify(d12.cards.map(c => c.name)));
+let d12 = await space(), d12l = await live();
+ok('D.12 recargar → siguen los tres documentos (una tarjeta de Presupuesto con 3) y su nombre',
+  d12l.length === 3 && /Presupuesto personal/.test(JSON.stringify(d12l))
+  && d12.cards.filter(c => c.type === 'cap' && c.docs === 3).length === 1, JSON.stringify({ docs: d12l, cards: d12.cards.map(c => [c.name, c.docs]) }));
 // aislamiento entre cuentas: el cambio de usuario aparca las claves por dueño
 ok('D.14 las claves de trabajo están declaradas como user-scoped (aislamiento)',
   await ev(`(function(){ try { return USER_SCOPED_WORK_KEYS.indexOf('aurix_ws_projects_v1')!==-1 && USER_SCOPED_WORK_KEYS.indexOf('aurix_ws_pinned_v1')!==-1; } catch(_) { return false; } })()`));
@@ -824,7 +859,11 @@ for (const [w, h] of VIEWPORTS) {
         minFontOff: (window.__minFontOff || []).slice(0, 6)
       });})()`);
     measurements[w + 'x' + h + '/' + L] = m;
-    const sym = m.colCount === 2 && Math.abs(m.colBox[0].w - m.colBox[1].w) <= 1 && m.colBox[0].y === m.colBox[1].y
+    // RE-DECIDIDO (A100): en móvil Mi espacio APILA sus dos columnas (Plantillas encima de Herramientas) desde el
+    // cierre de dic-2026; lado a lado queda para anchos mayores. Simétricas = mismo ancho y mismo relleno, y alineadas
+    // o en la misma fila (lado a lado) o en la misma columna (apiladas).
+    const sym = m.colCount === 2 && Math.abs(m.colBox[0].w - m.colBox[1].w) <= 1
+      && (m.colBox[0].y === m.colBox[1].y || Math.abs(m.colBox[0].x - m.colBox[1].x) <= 1)
       && m.colPad[0] === m.colPad[1];
     ok(`E.${w}×${h} ${L.toUpperCase()} columnas simétricas`, sym, JSON.stringify({ box: m.colBox, pad: m.colPad }));
     ok(`E.${w}×${h} ${L.toUpperCase()} los dos títulos en UNA línea y sin recortar`,
