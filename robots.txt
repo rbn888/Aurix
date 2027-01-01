@@ -1,0 +1,7 @@
+# app.aurixsystem.io es la aplicación (cuentas, acceso y academia de clientes): sus páginas llevan noindex.
+# No se bloquea el rastreo a propósito: un Disallow ocultaría ese noindex y la URL podría salir sin contenido.
+# La web pública que sí se indexa está en aurixsystem.io.
+User-agent: *
+Allow: /
+
+Sitemap: https://aurixsystem.io/sitemap.xml

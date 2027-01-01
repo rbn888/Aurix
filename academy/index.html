@@ -665,6 +665,13 @@ body.tiene-avanzado .rec-eti::after{content:' · ya lo tienes'}
 .ac-premium-cta{display:flex;flex-direction:column;align-items:stretch;gap:10px;min-width:250px;text-align:center}
 .ac-premium-valor{margin:0;display:flex;flex-direction:column;gap:2px}.ac-premium-valor small{font-size:12px;color:rgba(251,243,223,.6)}
 .ac-premium-valor b{font-size:30px;letter-spacing:-.03em;color:#fff}
+.ac-metodo{margin-top:46px;padding-top:30px;border-top:1px solid var(--linea)}
+.ac-metodo h2{margin:0 0 16px;font-size:20px;letter-spacing:-.02em}
+.ac-metodo-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.ac-metodo-grid b{display:flex;align-items:center;gap:8px;font-size:15px}.ac-metodo-grid b svg{width:16px;height:16px;color:var(--acento);flex:none}
+.ac-metodo-grid p{margin:6px 0 0;color:var(--suave);font-size:14px;line-height:1.5}
+.ac-metodo-pie{margin:18px 0 0;font-size:13px;color:var(--tenue)}
+@media (max-width:760px){.ac-metodo-grid{grid-template-columns:minmax(0,1fr)}}
 .ac-premium-nota{display:block;font-size:12px;color:var(--tenue);text-align:center}.ac-premium .ac-premium-nota{color:rgba(251,243,223,.55)}
 .cc-incl{display:inline-flex;align-items:center;gap:6px}.cc-incl svg{width:14px;height:14px;color:var(--oro)}
 .caja-premium{border-color:color-mix(in srgb,var(--oro) 34%,var(--linea))}
@@ -1511,6 +1518,17 @@ function entradaAcademia(rutas) {
 }
 // Suma de los precios de catálogo de los diez cursos (precio normal, sin ofertas).
 const valorTotal = () => precioTxt(DATOS.cursos.reduce((k, c) => k + (parseFloat(String(c.precio || '0').replace(/[^\d,.]/g, '').replace(',', '.')) || 0), 0) + ' €');
+// Cómo se hacen los cursos (sólo en el escaparate): quién los escribe, con qué fuentes y cada cuánto se revisan.
+// Todo es verificable en el registro de verificación y el calendario de mantenimiento.
+const metodologia = () => `<section class="ac-metodo" aria-labelledby="ac-metodo-t">
+  <h2 id="ac-metodo-t">Cómo hacemos los cursos</h2>
+  <div class="ac-metodo-grid">
+    <div><b>${I.escudo} Fuentes oficiales</b><p>Lo fiscal y lo normativo se contrasta con AEAT, CNMV, BOE, Banco de España y EUR-Lex, y cada dato queda registrado.</p></div>
+    <div><b>${I.reloj} Revisados cada mes</b><p>Cifras y normas se revisan cada mes. Si algo cambia, se corrige en la lección.</p></div>
+    <div><b>${I.ok} Sin conflicto de interés</b><p>No vendemos productos ni cobramos comisiones. Enseñamos a decidir, nunca qué comprar.</p></div>
+  </div>
+  <p class="ac-metodo-pie">Escritos y revisados por el equipo de Aurix. Contenido educativo: no es asesoramiento financiero.</p>
+</section>`;
 // Cifras de la entrada: cuentan hasta su valor una vez (el número final ya está escrito en el HTML).
 function contarCifras() {
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
@@ -1535,6 +1553,7 @@ function vistaCursos() {
     ${rutas.length > 1 && !entrada ? `<nav class="rutas-nav" aria-label="Rutas">${rutas.map(ru => `<button class="chip" data-a-ruta="${h(ru.id)}">${h(ru.titulo)}</button>`).join('')}</nav>` : ''}
     ${rutas.map(ru => `<section class="ruta" id="ruta-${h(ru.id)}"><div class="ruta-cab"><div><h2>${h(ru.titulo)}</h2><p>${h(ru.sub)}</p></div><span class="ruta-n">${ru.cursos.length} ${ru.cursos.length === 1 ? 'curso' : 'cursos'}</span></div>
       <div class="ruta-grid ${ru.cursos.length === 1 ? 'ruta-solo' : ru.niveles ? 'ruta-pasos' : ''}">${ru.cursos.map((c, i) => ru.cursos.length === 1 ? tarjetaRuta(c, 'Empieza aquí', true) : tarjetaRuta(c, ru.niveles ? `Paso ${i + 1} · ${ru.niveles[i] || ''}` : `Especialidad · ${i + 1}`)).join('')}</div></section>`).join('')}
+  ${ESCAPARATE ? metodologia() : ''}
   ${ESCAPARATE ? pieEscaparate() : ''}</main>`;
   if (entrada) contarCifras();
 }

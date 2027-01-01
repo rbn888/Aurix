@@ -39,6 +39,8 @@ const FILES = [
   'support.html', 'privacy.html', 'terms.html', 'legal-notice.html', 'legal.css', 'legal.js',
   'app.js', 'styles.css', 'config.js', 'aurora-bg.js', 'orb.js', 'academy-entry.js', 'founders-offer.js', 'founders-profile.js',
   'version.json', 'manifest.webmanifest', '.nojekyll',
+  // A100-01 · sin robots.txt el dominio de la app respondía 404 a los buscadores: el de la app no bloquea (deja ver el noindex).
+  'robots.txt',
   'icon.svg', 'icon-maskable.svg', 'apple-touch-icon.png',
   'icon-192.png', 'icon-512.png', 'icon-512-maskable.png',
 ];
