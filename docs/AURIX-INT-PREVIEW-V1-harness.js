@@ -49,11 +49,12 @@ sb.t = k => ({
   intprev_badge:  'Inteligencia · tu cartera',
   intprev_title:  'Esto es lo que Aurix ya entiende de tu patrimonio',
   intprev_f_conc: (pct, name) => `El ${pct}% de tu patrimonio depende de ${name}.`,
+  intprev_f_top:  (pct, name) => `Tu mayor inversión es ${name}: el ${pct}% de tu cartera.`,
   intprev_f_liq:  pct => `La liquidez representa el ${pct}% de tu patrimonio.`,
   intprev_q_label:'La pregunta siguiente',
   intprev_q:      '¿Cómo ha cambiado esta exposición en el tiempo?',
   intprev_cta:    'Volver al Dashboard',
-  intprev_cta_full:'Ver el análisis completo',
+  intprev_cta_full:'Ver análisis completo · Premium',
   intprev_hold_empty_t:'Aurix todavía no tiene con qué leer tu patrimonio',
   intprev_hold_empty_b:'Registra tu primer activo y esta lectura aparecerá aquí, calculada sobre tus datos reales.',
   intprev_hold_inc_t:  'Aurix no puede confirmar ahora la valoración completa de tu cartera',
@@ -66,7 +67,7 @@ sb.t = k => ({
     : `Aurix ha encontrado ${n} análisis más sobre tu patrimonio.`,
   intprev_locked_aria: 'Análisis todavía sin desbloquear',
   intprev_locked_t:   'Análisis bloqueado',
-  intprev_locked_s:   'Se desbloquea con tu análisis completo',
+  intprev_locked_s:   'Incluido en Premium',
   intprev_hold_none_t: 'Aurix está leyendo tu estructura patrimonial',
   intprev_hold_none_b: 'Todavía no hay un hecho que Aurix pueda afirmar con la precisión suficiente sobre tu cartera actual.',
   intcc_w_dep_t:'Dependencia de activo principal', intcc_w_dep_b:name=>`Buena parte de tu cartera se apoya en ${name}.`,
@@ -84,9 +85,18 @@ sb._aurixAssessValuationCompleteness = () => sb.__val;
 vm.runInContext(konstSrc('_INT_PREVIEW_WATCH_ALLOWED'), sb);
 ['_aurixUsableQuantity','isInvestableAsset','investableAssets','investableValueUSD','getInvestableDistribution',
  '_intRealEstatePresence','buildLiquidityView','_aurixHealthSnapshot','_intccWatchAreas',
- '_aurixIntelligencePreviewFacts',
+ '_aurixTopConcentrated',
+ '_aurixIntelligencePreviewFacts', '_aurixIntPreviewConcText', '_aurixIntPreviewFactText',
  '_aurixIntelligencePreviewHTML']
   .forEach(n => vm.runInContext(fnSrc(n), sb));
+// Juicio único (Marketing A100-01): «depende de» sólo con la mayor inversión ≥ 25 % de LO INVERTIDO. El reparto
+// invertido se deriva aquí de la misma cartera del caso (sin liquidez ni inmuebles); el juicio es el real.
+sb._AURIX_FACT_MATERIAL = { concentrationPct: 25 };
+vm.runInContext(`function _aurixIntelInvestedMix(){ var rows = investableAssets().filter(function(a){ return a.type !== 'cash'; })
+  .map(function(a){ return { usd: investableValueUSD([a]), fund: a.type === 'etf' || a.type === 'fund' }; }).filter(function(r){ return r.usd > 0; });
+  var tot = rows.reduce(function(t, r){ return t + r.usd; }, 0); if (!rows.length || !(tot > 0)) return { available: false };
+  var top = rows.reduce(function(m, r){ return r.usd > m.usd ? r : m; }, rows[0]);
+  return { available: true, topIsFund: top.fund, topInvPct: top.usd / tot * 100 }; }`, sb);
 
 const facts = () => vm.runInContext('_aurixIntelligencePreviewFacts()', sb);
 const html  = () => vm.runInContext('_aurixIntelligencePreviewHTML()', sb);
@@ -158,6 +168,20 @@ console.log('\n2 · Real portfolio data:');
     // El gancho `preview_cta_click` era el del botón «Volver al Dashboard», retirado
     // por §D (un solo CTA). El que queda es el de conversión, que es el que importa.
     && /data-preview-event="intelligence_preview_view"/.test(h) && /data-preview-event="preview_cta_premium"/.test(h));
+}
+
+// ── 2b · juicio único (Marketing A100-01): sin concentración, frase de nivel ──────────────
+console.log('\n2b · «depende de» sólo con concentración:');
+{
+  // Cinco inversiones de 20.000 (20 % de lo invertido cada una) + liquidez: NO hay concentración.
+  setPortfolio(['AAA','BBB','CCC','DDD','EEE'].map(n => ({ name:n, type:'stock', qty:100, price:200 }))
+    .concat([{ name:'EUR', type:'cash', qty:10000 }]));
+  const h = html();
+  ok('2b.1 por debajo del umbral: «Tu mayor inversión es X: el N % de tu cartera», nunca «depende de»',
+    /Tu mayor inversión es [A-E]{3}: el \d+% de tu cartera\./.test(h) && !/depende de/.test(h), h.match(/Tu mayor[^<]*|El \d+% de[^<]*/)?.[0]);
+  // Fondo como mayor inversión: Salud no lo juzga, la portada tampoco.
+  setPortfolio([{ name:'FUND', type:'etf', qty:1, price:60000 }, { name:'AAPL', type:'stock', qty:100, price:200 }]);
+  ok('2b.2 con un fondo como mayor inversión: frase de nivel', /Tu mayor inversión es FUND/.test(html()) && !/depende de/.test(html()));
 }
 
 // ── 3 · investable denominator · real estate never contaminates ──────────────
@@ -278,8 +302,13 @@ console.log('\n6 · No uncertified claim:');
   // Lo que se exige es que no haya TEXTO VISIBLE que nombre el plan. Los ganchos de
   // instrumentación (`data-premium-cta`, `data-preview-event="preview_cta_premium"`)
   // no son texto: se descuentan, y lo que queda es el markup renderizado tal cual.
-  ok('6.7 la anticipación no nombra el plan ni promete una fecha',
-    !/premium/i.test(h.replace(/\sdata-(premium|preview)-[a-z]+="[^"]*"/g, ''))
+  // RE-DECIDIDO (Marketing, A100-01 §13, 01-01-2027): el recién llegado creía que el botón era el siguiente
+  // paso gratuito. El plan se NOMBRA, y sólo en el botón y en el rótulo del bloqueado («· Premium», «Incluido
+  // en Premium»): sin precio, sin fecha, sin urgencia y sin promesa.
+  const _vis = h.replace(/\sdata-(premium|preview)-[a-z]+="[^"]*"/g, '');
+  ok('6.7 la anticipación nombra el plan sólo en el botón y el bloqueado, sin precio ni fecha',
+    (_vis.replace(/Ver análisis completo · Premium|Incluido en Premium/g, '').match(/premium/ig) || []).length === 0
+    && !/€|\$|\/mes|hoy|últim|solo por/i.test(_vis.replace(/<[^>]*>/g, ''))
     && !/próximamente/i.test(h)
     // SPEC PORTADAS FREE DE CONVERSIÓN: cuantificar lo oculto es hablar de lo oculto.
     // Antes se EXIGÍA la frase «N análisis más»; ahora se exige que no exista.
@@ -355,7 +384,7 @@ console.log('\n8 · Layout contract:');
 console.log('\n9 · i18n parity:');
 {
   const keys = ['intprev_badge','intprev_title','intprev_sub','intprev_bridge','intprev_bridge_b',
-    'intprev_f_conc','intprev_f_liq','intprev_cta_full',
+    'intprev_f_conc','intprev_f_top','intprev_f_liq','intprev_cta_full',
     'intprev_cta','intprev_hold_empty_t','intprev_hold_empty_b','intprev_hold_inc_t',
     'intprev_hold_inc_b','intprev_hold_none_t','intprev_hold_none_b'];
   const missing = keys.filter(k => (app.split(k + ':').length - 1) < 2);
@@ -429,7 +458,7 @@ console.log('\n10 · Dos visibles y un bloque oculto, y del oculto no se emite n
       const li = h.slice(h.indexOf('<li class="intprev-fact is-locked"'));
       const one = li.slice(0, li.indexOf('</li>') + 5);
       return /class="intprev-lock"/.test(one)
-        && one.replace(/<[^>]*>/g, '').trim() === 'Análisis bloqueado' + 'Se desbloquea con tu análisis completo'
+        && one.replace(/<[^>]*>/g, '').trim() === 'Análisis bloqueado' + 'Incluido en Premium'
         && !/intprev-fact-label|intprev-fact-text/.test(one);
     })());
   ok('10.8 el bloque oculto se lee como bloqueado: sin aria-hidden ni aria-label propios',

@@ -155,11 +155,11 @@ async function run(ENG, browser, w, lang) {
   ok(`${T} portadas: la tarjeta cabe en su escenario y sin desbordamiento horizontal`, a.cardInStage && b.cardInStage && !a.overX && !b.overX);
   ok(`${T} portadas: no nombran el plan (sin distintivo Premium)`, !a.tier && !b.tier);
   ok(`${T} portadas: el escenario se funde con el negro global (sin superficie propia)`, [a, b].every(x => /^rgba\(0, 0, 0, 0\)\|none$/.test(x.stageBg)), JSON.stringify([a.stageBg, b.stageBg]));
-  // v847 · copy de la exposición cripto en la portada: «Cripto representa…» (nunca «La cripto…»); EN intacto.
-  // Copy sin jerga (Marketing, vigente): «tu cartera», nunca «financiera»; en español el % va con espacio («88 %»).
-  ok(`${T} Intelligence: copy de cripto correcto`, a.visibleFacts.some(x => en ? /^Crypto is around \d+% of your portfolio\.$/.test(x) : /^Cripto representa cerca del \d+ % de tu cartera\.$/.test(x)) && !a.visibleFacts.some(x => /La cripto/.test(x)), JSON.stringify(a.visibleFacts));
+  // v847 · copy de la exposición cripto en la portada: «Cripto representa…» (nunca «La cripto…»). Después el copy
+  // dejó «financiera» («tu cartera», regla de Rubén) y el «%» va con espacio fino en ES: la sonda se había quedado atrás.
+  ok(`${T} Intelligence: copy de cripto correcto`, a.visibleFacts.some(x => en ? /^Crypto is around \d+% of your portfolio\.$/.test(x) : /^Cripto representa cerca del \d+[\s\u202f]?% de tu cartera\.$/.test(x)) && !a.visibleFacts.some(x => /La cripto/.test(x)), JSON.stringify(a.visibleFacts));
   ok(`${T} Intelligence: los hechos visibles se conservan`, a.visibleFacts.length >= 1 && a.visibleFacts[0] === ci.real[0], JSON.stringify(a.visibleFacts));
-  ok(`${T} Intelligence: la capa bloqueada tiene candado y rótulo, sin barras de skeleton`, !a.redact && a.locked.length >= 1 && a.lockIcon === a.locked.length && a.locked.every(x => x.replace(/\s+/g, '') === (en ? 'Locked analysisUnlocks with your full analysis' : 'Análisis bloqueadoSe desbloquea con tu análisis completo').replace(/\s+/g, '')), JSON.stringify(a.locked));
+  ok(`${T} Intelligence: la capa bloqueada tiene candado y rótulo, sin barras de skeleton`, !a.redact && a.locked.length >= 1 && a.lockIcon === a.locked.length && a.locked.every(x => x.replace(/\s+/g, '') === (en ? 'Locked analysisIncluded in Premium' : 'Análisis bloqueadoIncluido en Premium').replace(/\s+/g, '')), JSON.stringify(a.locked));
   ok(`${T} Workspace: conserva sus capacidades reales`, b.caps === d.pub.length, String(b.caps));
   const cls = await P.ev('window.__cls');
   if (cls !== -1) ok(`${T} sin desplazamiento de maquetación en todo el recorrido (CLS ≤ 0,01)`, cls <= 0.01, String(cls));

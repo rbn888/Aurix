@@ -249,7 +249,7 @@ const INT = async n => J(`(function(){
     sub:(host.querySelector('.intprev-sub')||{}).innerText||'',
     bridge:(host.querySelector('.intprev-bridge')||{}).innerText||'',
     bridgeB:(host.querySelector('.intprev-bridge-b')||{}).innerText||'',
-    premiumWord:/premium/i.test(txt), invertibleWord:/invertible/i.test(txt),
+    premiumWord:/premium/i.test(txt.replace(/Ver análisis completo · Premium|Incluido en Premium/g,'')), invertibleWord:/invertible/i.test(txt),
     counterWord:/análisis más|analyses|análisis más/i.test(txt),
     qLabel:host.querySelectorAll('.intprev-q-label,.intprev-q,.intprev-locked-n').length,
     lockedAttr:st?st.getAttribute('data-preview-locked'):null
@@ -260,26 +260,28 @@ ok('A.1 con datos suficientes: exactamente DOS análisis visibles', a.visible ==
 ok('A.2 y exactamente UN bloque oculto', a.locked === 1, 'locked=' + a.locked);
 ok('A.1b los dos visibles son hallazgos MATERIALMENTE distintos (no dos variaciones)',
   a.visibleText.length === 2 && a.visibleText[0] !== a.visibleText[1]
-  && /47%/.test(a.visibleText[0]) && /liquidez|Liquidity/i.test(a.visibleText[1]), a.visibleText.join(' | '));
+  && /47[\s\u202f]?%/.test(a.visibleText[0]) && /liquidez|Liquidity/i.test(a.visibleText[1]), a.visibleText.join(' | '));
 ok('A.1c secuencia PROMESA → PRUEBA → PUENTE → CTA completa',
   /AURIX INTELLIGENCE/i.test(a.eyebrow) && a.title.length > 10 && a.sub.length > 20
   && a.bridge.length > 5 && a.bridgeB.length > 20,
   JSON.stringify({ e: a.eyebrow, t: a.title.slice(0, 30), s: a.sub.slice(0, 30), b: a.bridge }));
 ok('A.1d los tres bloques miden EXACTAMENTE igual', new Set(a.boxes).size === 1, JSON.stringify(a.boxes));
 ok('A.3 el análisis visible es el del caso observado',
-  /El 47% de tu patrimonio depende de Bitcoin\./.test(a.visibleText.join(' ')), a.visibleText.join(' | '));
+  /El 47[\s\u202f]?% de tu cartera depende de Bitcoin\./.test(a.visibleText.join(' ')), a.visibleText.join(' | '));
 ok('A.4 la palabra «invertible» no aparece en la portada', a.invertibleWord === false);
 // A.5/A.6 SE RE-DECIDEN (CIERRE PREMIUM DEL EMBUDO FREE): las barras parecían un skeleton de carga.
 // El bloque oculto dice ahora QUÉ es con un rótulo FIJO del diccionario —el mismo para cualquier
 // cartera— y por eso se lee (sin aria-hidden). Lo que no cambia: del hecho oculto no sale NADA.
-const LOCKED_TXT = ['Análisis bloqueado', 'Se desbloquea con tu análisis completo'];
+const LOCKED_TXT = ['Análisis bloqueado', 'Incluido en Premium'];   // Marketing A100-01 §13
 ok('A.5 los bloqueados sólo dicen su rótulo genérico: CERO texto del hecho oculto',
   a.lockedText.every(x => x.split('|').every(t => t.replace(/\s+/g, '') === LOCKED_TXT.join('').replace(/\s+/g, ''))), JSON.stringify(a.lockedText));
 ok('A.6 el bloque oculto se lee como bloqueado: sin aria-hidden ni aria-label propios',
   a.lockedHidden === false && a.lockedAria.every(x => x === null), JSON.stringify({ hidden: a.lockedHidden, aria: a.lockedAria }));
-ok('A.7 CERO menciones a «Premium» antes del clic', a.premiumWord === false);
-ok('A.8 UN solo CTA, y es «Ver mi análisis completo»',
-  a.ctas === 1 && /Ver mi análisis completo/.test(a.ctaLabel || ''), a.ctas + ' / ' + a.ctaLabel);
+// A.7 RE-DECIDIDO (Marketing, A100-01 §13, 01-01-2027): el plan se nombra SÓLO en el CTA y en el rótulo del
+// bloqueado, para que el muro no sorprenda; en ningún otro texto de la portada.
+ok('A.7 «Premium» sólo en el CTA y en el rótulo del bloqueado', a.premiumWord === false);
+ok('A.8 UN solo CTA, y es «Ver análisis completo · Premium»',
+  a.ctas === 1 && /Ver análisis completo · Premium/.test(a.ctaLabel || ''), a.ctas + ' / ' + a.ctaLabel);
 ok('A.9 el CTA declara la feature del owner canónico', a.ctaFeature === 'intelligence.full', String(a.ctaFeature));
 // A.10 se INVIERTE. Antes exigía que la portada dijera cuántos análisis quedaban
 // ocultos; cuantificar lo oculto es hablar de lo oculto, y la SPEC de conversión lo
@@ -291,7 +293,7 @@ let a2 = await INT(1);
 ok('A.11 con UN solo hecho fiable: 1 visible + 2 ocultos (jamás se inventa un segundo)',
   a2.visible === 1 && a2.locked === 2, a2.visible + '/' + a2.locked);
 ok('A.11b y el único visible sigue siendo un hecho REAL del motor',
-  /47%/.test(a2.visibleText.join(' ')), a2.visibleText.join(' | '));
+  /47[\s\u202f]?%/.test(a2.visibleText.join(' ')), a2.visibleText.join(' | '));
 // El CTA abre el paywall CANÓNICO, no un overlay intermedio. Se repinta la portada
 // de tres hechos primero: A.11 la dejó con dos, y comprobar «intacta» sobre otro
 // render sería comprobar otra cosa.

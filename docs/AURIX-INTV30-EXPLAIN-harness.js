@@ -15,7 +15,7 @@ const ok = (n, c, extra) => { if (c) { pass++; console.log('  ✓ ' + n); } else
 console.log('AURIX-INTV30-EXPLAIN — por qué importa y qué revisar\n');
 
 const KEYS = ['intv30_h_why', 'intv30_h_review', 'intv30_t3_why', 'intv30_t3_review', 'intv30_liq_why', 'intv30_liq_review', 'intv30_today_review',
-  'intv30_drv_why', 'intv30_drv_review', 'intv30_evo_why', 'intv30_evo_review', 'intv30_ax_conc', 'intv30_ax_breadth'];
+  'intv30_drv_why', 'intv30_drv_review', 'intv30_evo_why', 'intv30_evo_review', 'intv30_ax_conc', 'intv30_ax_breadth', 'intv30_ax_liq', 'intv30_ax_stab', 'intv30_ax_growth'];
 ok('los textos existen en ES y EN', KEYS.every(k => (app.match(new RegExp('\\b' + k + ':', 'g')) || []).length === 2), KEYS.filter(k => (app.match(new RegExp('\\b' + k + ':', 'g')) || []).length !== 2).join(','));
 ok('textos de Marketing (ES)', /intv30_h_why: \(n, p\) => `Si \$\{n\} bajara un 10\\u202f% y lo demás no se moviera, toda tu cartera bajaría un \$\{p\}\.`/.test(app)
   && /intv30_t3_why: 'Si todo subiera o bajara el mismo porcentaje, estas tres moverían tu cartera más que todas tus otras inversiones juntas\.'/.test(app)
@@ -33,6 +33,12 @@ ok('Tu evolución: sólo si la mayor cambió, con las mismas filas y la base de 
 ok('Radar: describe qué mide el eje (su base), nunca un valor', /concentration: 'intv30_ax_conc', breadth: 'intv30_ax_breadth', diversification: 'intv30_ax_breadth'/.test(app)
   && /intv30_ax_conc: 'Concentración: cuánto pesa tu mayor inversión en toda tu cartera, liquidez incluida\.'/.test(app)
   && /intv30_ax_breadth: 'Amplitud: a cuántas categorías del mismo peso equivale tu reparto\.'/.test(app));   // REVIEW: categorías efectivas
+// Marketing A100-01 · los cinco ejes explican su base; Estabilidad y Crecimiento, sin flujos (el índice neutraliza
+// aportaciones y retiradas) y Crecimiento «desde que lo registraste», nunca como si Aurix tuviera el dinero.
+ok('Radar: los cinco ejes tienen su línea, sin valorar', /liquidity: 'intv30_ax_liq', stability: 'intv30_ax_stab', growth: 'intv30_ax_growth'/.test(app)
+  && /intv30_ax_stab: 'Estabilidad: [^']*sin contar aportaciones ni retiradas\.'/.test(app)
+  && /intv30_ax_growth: 'Crecimiento: la rentabilidad de lo invertido desde que lo registraste en Aurix, sin contar aportaciones ni retiradas\.'/.test(app)
+  && !/intv30_ax_(liq|stab|growth): '[^']*\b(buen[oa]?|mal[oa]?|bien|deberías|recomend)\b/i.test(app));
 ok('REVIEW · titular: «más que todas tus otras inversiones juntas» (nunca «las demás», que incluiría la liquidez)', /intv30_t3_why: '[^']*todas tus otras inversiones juntas\.'/.test(app));
 ok('Marketing · evolución con fecha a los dos lados, sin «ahora» ni «hace N días»', /intv30_evo_why: \(n, x, d, y, d0\) => `\$\{n\} pesaba el \$\{x\} de toda tu cartera el \$\{d\}, frente al \$\{y\} el \$\{d0\}\.`/.test(app) && !/pesa ahora el/.test(app));
 ok('REVIEW · Salud: ni con fondo ni pidiendo comprobar lo ya contestado', /if \(score && score\.fundLimited\) return '';/.test(fnSrc('_intv30HealthHtml') || '') && /answered \? '' : _intv4T\('intv30_h_review'\)/.test(fnSrc('_intv30HealthHtml') || ''));
