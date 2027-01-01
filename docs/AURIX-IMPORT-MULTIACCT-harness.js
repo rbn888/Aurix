@@ -8,7 +8,7 @@ const i0 = app.indexOf('const _IMP_MAX_BYTES'), iC = app.indexOf('function _impC
 let pass = 0, fail = 0;
 function ok(n, c, x) { if (c) { pass++; console.log('  ✓ ' + n); } else { fail++; console.log('  ✗ ' + n + (x !== undefined ? '  →  ' + JSON.stringify(x) : '')); } }
 const cx = { console, Math, Number, String, Object, Array, Map, Set, JSON, Date, RegExp, isFinite, parseFloat, parseInt, TextDecoder, Uint8Array,
-  _aurixIsIsin: v => /^[A-Z]{2}[A-Z0-9]{9}\d$/.test(String(v || '').toUpperCase()), t: k => k, lang: 'es', document: { addEventListener() {}, getElementById() { return null; }, querySelector() { return null; } }, window: { addEventListener() {} } };
+  _aurixIsIsin: v => /^[A-Z]{2}[A-Z0-9]{9}\d$/.test(String(v || '').toUpperCase()), t: k => k, lang: 'es', assets: [], _aurixAcctBalances: a => new Map((a.accts || []).map(x => [x, 1])), document: { addEventListener() {}, getElementById() { return null; }, querySelector() { return null; } }, window: { addEventListener() {} } };
 vm.createContext(cx);
 vm.runInContext(app.slice(i0, iC), cx);
 const csv = txt => cx._impBuildPositions(cx._impParseCsv(txt));
@@ -39,7 +39,7 @@ ok('8 · en inglés, una sola cuenta: se importa sin preguntar', !b8.error && b8
   ok('10 · «' + h + '» NO es la columna de cuenta', cx._impFieldOf(h) !== 'acct', cx._impFieldOf(h)));
 // La pantalla: avisa, ofrece una por vez o juntas, y la elegida queda como cuenta de la importación.
 ok('11 · la pantalla de varias cuentas existe y se abre desde el error', /built\.error === 'multiacct'[\s\S]{0,160}_impRenderMultiAcct\(/.test(app));
-ok('12 · la cuenta elegida pasa a ser la cuenta de la importación', /if \(acctLabel\) \{ st\.acct = _aurixAcctKey\(acctLabel\); if \(st\.acct\) _impApplyAcct\(st\); \}/.test(app));
+ok('12 · la cuenta elegida pasa a ser la cuenta de la importación', /if \(acctLabel\) \{ st\.acct = _impAcctCanon\(acctLabel\); if \(st\.acct\) _impApplyAcct\(st\); \}/.test(app));
 ok('13 · textos en ES y EN', (app.match(/imp_multi_title:/g) || []).length === 2 && (app.match(/imp_multi_all:/g) || []).length === 2);
 // Decimales y fechas (A100-02 · 01).
 const d1 = csv('ISIN;Cantidad;Precio\nIE00B4L5Y983;0,005;90\n');
@@ -55,5 +55,20 @@ ok('18 · fechas ISO ⇒ sin aviso', !d5.error && d5.dateAmb === false, d5.dateA
 const d6 = csv('ISIN;Cantidad;Precio;Fecha\nIE00B4L5Y983;1;90;05/05/2026\n');
 ok('19 · 05/05 se lee igual en los dos órdenes ⇒ sin aviso', !d6.error && d6.dateAmb === false, d6.dateAmb);
 ok('20 · el aviso de fechas se pinta en la revisión, ES y EN', /st\.dateAmb \? `<p class="imp-note is-warn">\$\{escHtml\(t\('imp_date_amb'\)\)\}/.test(app) && (app.match(/imp_date_amb:/g) || []).length === 2);
+// Revisión independiente de Ingeniería (02-01): misma normalización para agrupar y para la cuenta de la importación.
+cx._aurixAcctKnown = () => ['Bróker A', 'Degiro'];   // las cuentas que ya tiene la cartera (la real lee los saldos de `assets`)
+ok('21 · «DEGIRO» reutiliza la cuenta «Degiro» que ya existe (antes quedaban dos: 10 + 10 = 20)', cx._impAcctCanon('DEGIRO') === 'Degiro', cx._impAcctCanon('DEGIRO'));
+ok('22 · «broker a» reutiliza «Bróker A» (acentos y mayúsculas)', cx._impAcctCanon('  broker   a ') === 'Bróker A', cx._impAcctCanon('  broker   a '));
+ok('23 · una cuenta nueva se queda con su nombre', cx._impAcctCanon('IBKR') === 'IBKR');
+ok('24 · la cuenta tecleada a mano en la revisión pasa por la misma normalización', /st\.acct = _impAcctCanon\(ac\.value\)/.test(app) && /st\.acct = _impAcctCanon\(acctLabel\)/.test(app));
+const m1 = csv('Cuenta;ISIN;Cantidad\nCuenta €;IE00B4L5Y983;10\nCuenta $;IE00B4L5Y983;5\n');
+ok('25 · «Cuenta €» y «Cuenta $» son dos cuentas (antes se fundían)', m1.error === 'multiacct' && m1.accounts.length === 2, m1.error || m1.accounts);
+const m2 = csv('Cuenta;ISIN;Cantidad\nБрокер;IE00B4L5Y983;10\n;IE00B4L5Y983;5\n');
+ok('26 · un nombre en otro alfabeto no es «sin cuenta»', m2.error === 'multiacct' && m2.accounts.length === 2 && m2.accounts.some(a => a.key === 'брокер'), m2.accounts);
+const MX = 'Cuenta;ISIN;Cantidad\nDEGIRO;IE00B4L5Y983;10\nIBKR;US0378331005;0\nIBKR;US0378331005;3\n';
+const z = cx._impBuildPositions(Object.assign(cx._impParseCsv(MX), { onlyAcct: cx._impAcctNorm('DEGIRO') }));
+ok('27 · la revisión de DEGIRO no anuncia la fila con cantidad 0 de IBKR', !z.error && z.skipped.zero.length === 0, z.skipped);
+['Account ID', 'Nº cuenta', 'Cuenta de valores', 'Broker name', 'Compte', 'Konto', 'Conto', 'Depot'].forEach(h =>
+  ok('28 · «' + h + '» es la columna de cuenta', cx._impFieldOf(h) === 'acct', cx._impFieldOf(h)));
 console.log('\n' + (fail ? 'FAIL' : 'PASS') + ' — ' + pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);

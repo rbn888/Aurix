@@ -103546,6 +103546,18 @@ function _impNorm(s) {
   return String(s == null ? '' : s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
     .replace(/[^a-z0-9]+/g, ' ').trim();
 }
+// A100-02 · la CUENTA de una fila se compara sin mayúsculas, acentos ni espacios de más, pero conservando símbolos y
+// cualquier alfabeto («Cuenta €» ≠ «Cuenta $»; un nombre en cirílico no es «sin cuenta»). La misma clave sirve para
+// reconocer una cuenta que ya existe en la cartera escrita de otra forma («Degiro» = «DEGIRO») y reutilizar la suya.
+function _impAcctNorm(s) {
+  return String(s == null ? '' : s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+}
+function _impAcctCanon(label) {
+  const k = _aurixAcctKey(label), n = _impAcctNorm(k);
+  if (!n) return k;
+  try { const hit = (typeof _aurixAcctKnown === 'function' ? _aurixAcctKnown() : []).find(a => _impAcctNorm(a) === n); if (hit) return hit; } catch (_) {}
+  return k;
+}
 // ── Lectura de archivos ──
 function _impDecodeText(buf) {
   const u8 = new Uint8Array(buf);
@@ -103671,7 +103683,7 @@ function _impFieldOf(h) {
   if (/^amount$/.test(n)) return 'amountQty';
   if (/^(moneda|currency|divisa|ccy|moneda local|local currency|currency code)$/.test(n)) return 'ccy';
   // A100-02 · la cuenta o entidad de cada fila: dos cuentas en un archivo no se suman en silencio.
-  if (/^(cuenta|account|broker|entidad|banco|bank|plataforma|platform|depositario|custodian|custodio|institucion|institution|cartera|portfolio|account name|nombre de cuenta|nombre de la cuenta)$/.test(n)) return 'acct';
+  if (/^(cuenta|account|broker|entidad|banco|bank|plataforma|platform|depositario|custodian|custodio|institucion|institution|cartera|portfolio|account name|account id|account number|nombre de cuenta|nombre de la cuenta|n cuenta|no cuenta|num cuenta|numero de cuenta|cuenta de valores|broker name|compte|konto|conto|depot|depotnummer)$/.test(n)) return 'acct';
   if (/^(tipo|type|operacion|transaction type|side|movimiento|tipo de operacion|tipo operacion|buy sell|compra venta|action|accion|direction|direccion)$/.test(n)) return 'side';
   if (/\b(fecha|date|dia|day)\b/.test(n) && !/valor|value/.test(n)) return 'date';
   if (/\b(precio|price|coste|cost)\b/.test(n) && !/\b(total|basis|costes|costs|comision|commission|fee|fees|transaccion)\b/.test(n)) {
@@ -103789,6 +103801,9 @@ function _impBuildPositions(parsed) {
   const rowNo = idx => h.headerIdx + idx + 2, skipped = { bad: [], zero: [], other: 0 };
   const recs = [];
   body.forEach((r, idx) => {
+    // A100-02 · con una cuenta elegida, las filas de las demás ni se cuentan (ni como saltadas).
+    const acct = map.acct != null ? String(r[map.acct] == null ? '' : r[map.acct]).trim() : '';
+    if (parsed.onlyAcct != null && _impAcctNorm(acct) !== parsed.onlyAcct) return;
     let isin = map.isin != null ? String(r[map.isin] || '').trim().toUpperCase() : '';
     let ticker = map.ticker != null ? String(r[map.ticker] || '').trim() : '';
     if (map.isinOrTicker != null) { const v = String(r[map.isinOrTicker] || '').trim(); if (_aurixIsIsin(v)) isin = isin || v.toUpperCase(); else ticker = ticker || v; }
@@ -103806,8 +103821,6 @@ function _impBuildPositions(parsed) {
     let price = map.price != null ? Math.abs(_impNum(r[map.price], dec.price)) : NaN;
     if (!(price > 0) && map.total != null) { const tot = Math.abs(_impNum(r[map.total], dec.total)); if (tot > 0) price = tot / qty; }
     const ccy = map.ccy != null ? String(r[map.ccy] || '').trim().toUpperCase() : '';
-    const acct = map.acct != null ? String(r[map.acct] == null ? '' : r[map.acct]).trim() : '';
-    if (parsed.onlyAcct != null && _impNorm(acct) !== parsed.onlyAcct) return;   // A100-02 · sólo la cuenta elegida
     recs.push({ idx, isin, ticker, name, qty, side, ambQty, price: price > 0 ? price : null, acct,
       ccy: /^[A-Z]{3}$/.test(ccy) ? ccy : '', date: map.date != null ? _impDate(r[map.date], dOrder, parsed.xlsx) : null });
   });
@@ -103816,7 +103829,7 @@ function _impBuildPositions(parsed) {
   // importarlas juntas a sabiendas. Con una sola cuenta, igual que antes.
   if (parsed.onlyAcct == null && !parsed.allAccts && map.acct != null) {
     const accts = new Map();
-    recs.forEach(r => { const k = _impNorm(r.acct); const a = accts.get(k) || { key: k, label: r.acct, n: 0 }; a.n++; accts.set(k, a); });
+    recs.forEach(r => { const k = _impAcctNorm(r.acct); const a = accts.get(k) || { key: k, label: r.acct, n: 0 }; a.n++; accts.set(k, a); });
     if (accts.size > 1) return { error: 'multiacct', accounts: [...accts.values()] };
   }
   // A22 · un archivo cuyas filas son TODAS cantidad 0 (p. ej. tras un traspaso) lo dice: no se importa ni se toca nada.
@@ -104145,7 +104158,7 @@ async function _impContinue(fileName, parsed, acctLabel) {
   if (st.aborted || _aurixImp !== st) return;
   st.items.forEach(x => { x.onBase = x.on; });
   // A100-02 · la cuenta elegida del archivo es la cuenta de esta importación (se puede cambiar en la revisión).
-  if (acctLabel) { st.acct = _aurixAcctKey(acctLabel); if (st.acct) _impApplyAcct(st); }
+  if (acctLabel) { st.acct = _impAcctCanon(acctLabel); if (st.acct) _impApplyAcct(st); }
   _impRenderReview();
 }
 function _impRenderReview() {
@@ -104243,7 +104256,7 @@ function _impRenderReview() {
     li.querySelector('[data-imp-px]').addEventListener('input', e => { const s = String(e.target.value).trim(); const v = s ? _aurixImpReadNum(s) : null; it.pxEdit = s ? v : null; it.pxTouched = true; e.target.toggleAttribute('aria-invalid', !!s && !(v > 0)); });
   });
   const ac = b.querySelector('[data-imp-acct]');
-  if (ac) ac.addEventListener('change', () => { st.acct = _aurixAcctKey(ac.value); _impApplyAcct(st); _impRenderReview(); });
+  if (ac) ac.addEventListener('change', () => { st.acct = _impAcctCanon(ac.value); _impApplyAcct(st); _impRenderReview(); });   // A100-02 · «DEGIRO» = la «Degiro» que ya existe
   b.querySelector('[data-imp-again]').addEventListener('click', () => { st.aborted = true; _aurixImp = null; _impRenderPick(); });
   b.querySelector('[data-imp-go]').addEventListener('click', _impCommit);
   sync();

@@ -17,7 +17,7 @@ const consts = app.match(/const _IMP_MAX_BYTES = [^\n]+\n/)[0] + app.match(/cons
 vm.runInContext(consts + `
   function _aurixIsIsin(s) { return /^[A-Z]{2}[A-Z0-9]{9}[0-9]$/.test(String(s || '').toUpperCase().trim()); }
   function _aurixValidExecDate(v) { return /^\\d{4}-\\d{2}-\\d{2}$/.test(v) ? v : null; }
-` + ['_impNorm', '_impParseCsv', '_impFieldOf', '_impFindHeader', '_impDecimalFor', '_impAmbiguousCol', '_impNum', '_impDateAmbiguous', '_impDateOrder', '_impDate', '_impSide', '_impBuildPositions'].map(fnSrc).join('\n'), cx);
+` + ['_impNorm', '_impAcctNorm', '_impParseCsv', '_impFieldOf', '_impFindHeader', '_impDecimalFor', '_impAmbiguousCol', '_impNum', '_impDateAmbiguous', '_impDateOrder', '_impDate', '_impSide', '_impBuildPositions'].map(fnSrc).join('\n'), cx);
 const csv = txt => vm.runInContext(`_impBuildPositions(_impParseCsv(${JSON.stringify(txt.replace(/^﻿/, ''))}))`, cx);
 const field = h => vm.runInContext(`_impFieldOf(${JSON.stringify(h)})`, cx);
 console.log('AURIX-A100-MULTIBROKER\n');
