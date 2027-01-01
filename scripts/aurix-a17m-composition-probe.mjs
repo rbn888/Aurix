@@ -165,16 +165,23 @@ const MEASURE = `(function(){
     hscroll: document.documentElement.scrollWidth > innerWidth + 1 || md.scrollWidth > md.clientWidth + 1,
     aboveNav: zNav==null || zOv > zNav, rows: rows.length }; })()`;
 // Desplaza el contenedor que de verdad se desplaza hasta el final y comprueba que la última fila y la lectura se ven sin tapar.
+// A100-02 · I01 — la Radiografía directa va DEBAJO de la lectura: bajar del todo la muestra a ella, así que la
+// última fila y la lectura ya no caben a la vez en el fondo. El contrato sigue siendo «todo alcanzable»: se
+// comprueba cada pieza llevándola a la vista dentro de la ventana, y la Radiografía en el fondo.
 const BOTTOM = `(function(){
   var md=document.querySelector('#compositionOverlay .modal'), body=md.querySelector('.aurix-composition-body');
+  var m=md.getBoundingClientRect();
+  var inModal=function(el){ var r=el.getBoundingClientRect(); return r.bottom <= m.bottom + 0.5 && r.top >= m.top; };
+  var bring=function(el){ try { el.scrollIntoView({ block: 'nearest' }); } catch(_){} };
+  var rows=[].slice.call(md.querySelectorAll('#compositionLegend .acl-row')); var last=rows[rows.length-1];
+  var lastOk=true;
+  if (last) { bring(last); var r=last.getBoundingClientRect(); var e=document.elementFromPoint(r.left+Math.min(40,r.width/2), r.top+r.height/2);
+    lastOk = inModal(last) && !!e && !!e.closest && e.closest('.acl-row') === last; }
+  var rd=md.querySelector('.aurix-composition-read'); var readOk=!rd.innerHTML; if (!readOk) { bring(rd); readOk = inModal(rd); }
   [md, body].forEach(function(e){ e.scrollTop = e.scrollHeight; });
-  var rows=[].slice.call(md.querySelectorAll('#compositionLegend .acl-row')); var last=rows[rows.length-1]; if(!last) return { lastOk: true };
-  var r=last.getBoundingClientRect(), m=md.getBoundingClientRect();
-  var e=document.elementFromPoint(r.left+Math.min(40,r.width/2), r.top+r.height/2);
-  var rd=md.querySelector('.aurix-composition-read'); var rr=rd.getBoundingClientRect();
-  var readOk = !rd.innerHTML || (rr.bottom <= m.bottom + 0.5 && rr.top >= m.top);
+  var xr=md.querySelector('.aurix-xray'); var xrayOk = !xr || inModal(xr) || xr.getBoundingClientRect().bottom <= m.bottom + 0.5;
   var x=document.getElementById('compositionClose').getBoundingClientRect(); var cx=document.elementFromPoint(x.left+x.width/2, x.top+x.height/2);
-  return { lastOk: r.bottom <= m.bottom + 0.5 && r.top >= m.top && !!e && !!e.closest && e.closest('.acl-row') === last, readOk: readOk,
+  return { lastOk: lastOk, readOk: readOk && xrayOk, xrayOk: xrayOk,
     closeAfterScroll: !!cx && !!cx.closest && !!cx.closest('#compositionClose'), scrolled: md.scrollTop + body.scrollTop }; })()`;
 const FREE = `(function(){ var fe=Object.create(null); _AURIX_ENT_CANON.forEach(function(k){ fe[k]=false; });
   _aurixEnt=Object.assign({}, _aurixEnt, { plan:'free', status:'none', features: fe }); _aurixEntApplyToUi(fe); return true; })()`;

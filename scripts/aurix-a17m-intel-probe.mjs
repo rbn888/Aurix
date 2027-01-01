@@ -211,7 +211,7 @@ for (const eng of ENGINES) {
     await page.evaluate(`(function(){ assets.forEach(function(a){ _aurixQuoteFreshAt[String(a.id)] = Date.now(); }); _aurixCapitalFlowsIncomplete = false; _aurixHydrateAssetMemory(); switchTab('intelligence'); })()`);
     await page.waitForTimeout(3000);
     const SERIES = (kind) => `(function(){ var orig=window.__origPerf || (window.__origPerf=_aurixInvestablePerformance); var now=_intv21Now(); var D=864e5; var ts, vs;
-      ${kind === 'partial' ? "var d0=new Date(now); d0.setHours(9,0,0,0); var s=new Date(d0); s.setDate(4); ts=[s.getTime(), s.getTime()+8*D, s.getTime()+17*D, now-60e3]; vs=[100,101.2,99.4,102.1];" : ''}
+      ${kind === 'partial' ? "var s=new Date(now-25*D); s.setHours(9,0,0,0); ts=[s.getTime(), s.getTime()+8*D, s.getTime()+17*D, now-60e3]; vs=[100,101.2,99.4,102.1];" : ''}
       ${kind === 'full' ? "ts=[]; vs=[]; for (var i=0;i<=30;i++){ ts.push(now-30*D+i*D-60e3); vs.push(100+Math.sin(i/3)*2+i*0.05); }" : ''}
       // Un solo dato: también la serie de valor (snapshots) se queda en una observación, como en una cuenta nueva.
       window.__ees = window.__ees || _aurixEligibleInvestableSeries;
@@ -232,8 +232,10 @@ for (const eng of ENGINES) {
       await page.evaluate(pick30); await page.waitForTimeout(500);
       const e = await page.evaluate(EVO);
       log(`chromium P03 ${kind} ${JSON.stringify(e)}`);
-      if (kind === 'partial') ok(`${eng} · P03 · serie del 4 al 29 con 4 observaciones: «Desde el 4 dic» y «Del 4 dic al 29 dic · 4 observaciones», nunca «En 30 días»`,
-        !!e && /Desde el 4 dic/.test(e.txt) && /Del 4 dic( 2026)? al \d+ dic( 2026)? · 4 observaciones/.test(e.cov || '') && !/En 30 días/.test(e.txt), JSON.stringify(e));
+      // La serie empezaba «el día 4 del mes en curso»: el 2 de enero caía en el futuro. Ahora empieza hace 25 días
+      // (menos de 29 ⇒ ventana parcial) y se comprueba la forma de la etiqueta, no una fecha fija.
+      if (kind === 'partial') ok(`${eng} · P03 · serie de 25 días con 4 observaciones: «Desde el D mmm» y «Del D mmm al D mmm · 4 observaciones», nunca «En 30 días»`,
+        !!e && /Desde el \d{1,2} \S{3}/.test(e.txt) && /Del \d{1,2} \S{3}( \d{4})? al \d{1,2} \S{3}( \d{4})? · 4 observaciones/.test(e.cov || '') && !/En 30 días/.test(e.txt), JSON.stringify(e));
       if (kind === 'full') ok(`${eng} · P03 · ventana completa: «En 30 días» y cobertura de 31 observaciones`, !!e && /En 30 días/.test(e.txt) && /· 31 observaciones/.test(e.cov || '') && !/Desde el/.test(e.txt), JSON.stringify(e));
       if (kind === 'one') ok(`${eng} · P03 · un solo dato: sin ventana afirmada ni rentabilidad del periodo`, !e || (!/En 30 días/.test(e.txt) && !/Desde el/.test(e.txt)), JSON.stringify(e));
       await page.locator('.intv21-evo').first().screenshot({ path: `${SHOTS}/${eng}_p03_${kind}.png` }).catch(() => {});
