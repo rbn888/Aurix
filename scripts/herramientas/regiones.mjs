@@ -269,15 +269,18 @@ agregar('PE', ['E4'], 'convertir-tea-a-tem', 'Conversor de TEA a TEM en Perú', 
   anual => [['Tasa efectiva mensual', 100 * Math.expm1(Math.log1p(anual / 100) / 12), '%']]);
 
 const convertirIndice = (unidades, importe, cotizacion) => [['Valor en pesos de las unidades indicadas', unidades * cotizacion, 'dinero'], ['Unidades equivalentes al importe en pesos', importe / cotizacion, 'unidades']];
-function conversorIndice(pais, ids, unidad, fecha, ejemplo, fuente, articulo) {
+function conversorIndice(pais, ids, unidad, fecha, ejemplo, fuente, articulo, etiqueta = `Pesos por ${unidad} en tu fecha`, nota = '') {
   agregar(pais, ids, `convertir-${unidad.toLowerCase()}-a-pesos`, `Conversor de ${unidad} a pesos y de pesos a ${unidad}`, 'Conversores',
     `Convierte un importe en ${unidad} a moneda local o calcula cuántas unidades corresponden a una suma en pesos.`,
-    `Las dos conversiones son independientes. Multiplica las unidades por la cotización y divide los pesos por esa misma cifra para el sentido inverso. El valor precargado corresponde al ${fecha}. Para otra fecha, consulta la serie oficial y sustituye el valor.`, fuente,
-    [[`Cantidad en ${unidad}`, 10, 0, 1e12, 'any'], dinero(`Importe en pesos (${monedas[pais]})`, 100000), valor(`Pesos por ${unidad} en tu fecha`, ejemplo)], convertirIndice, articulo);
+    `Las dos conversiones son independientes. Multiplica las unidades por la cotización y divide los pesos por esa misma cifra para el sentido inverso. El valor precargado corresponde al ${fecha}.${nota} Para otra fecha, consulta la serie oficial y sustituye el valor.`, fuente,
+    [[`Cantidad en ${unidad}`, 10, 0, 1e12, 'any'], dinero(`Importe en pesos (${monedas[pais]})`, 100000), valor(etiqueta, ejemplo)], convertirIndice, articulo);
 }
-conversorIndice('CL', ['E5','G27'], 'UF', '14/12/2026', 41542,
-  ['SII Chile · Tabla oficial diaria de la UF en 2026','https://www.sii.cl/valores_y_fechas/uf/uf2026.htm'],
-  [['¿Por qué puede subir el dividendo en pesos?', 'La UF es una unidad reajustable vinculada al IPC. Una obligación de 10 UF conserva esa cantidad de unidades, mientras que los pesos necesarios para pagarla varían con la fecha. Confirma cuál establece tu contrato.']]);
+// 01-01 · La UF cambia cada día y la mayoría de las búsquedas piden su valor de hoy («cuánto es 30 UF»): el valor
+// precargado se fecha en la propia etiqueta (SII, tabla de 2027: 41.686,55 el 01-01-2027), nunca como «actual».
+conversorIndice('CL', ['E5','G27'], 'UF', '1/1/2027', 41686.55,
+  ['SII Chile · Tabla oficial diaria de la UF en 2027','https://www.sii.cl/valores_y_fechas/uf/uf2027.htm'],
+  [['¿Por qué cambian los pesos de una misma cantidad de UF?', 'La UF es una unidad reajustable vinculada al IPC. Una obligación de 10 UF conserva esa cantidad de unidades, mientras que los pesos necesarios para pagarla varían con la fecha. Confirma cuál establece tu contrato.']],
+  'Pesos por UF el 1/1/2027 (cámbialo por el de tu fecha)', ' La UF cambia cada día: el Banco Central de Chile publica cada mes los valores hasta el día 9 del mes siguiente y el SII los recoge en su tabla diaria.');
 conversorIndice('CO', ['E7'], 'UVR', '14/12/2026', 422.0357,
   ['Banco de la República · Boletín 28 de 2026, valores de la UVR','https://www.banrep.gov.co/sites/default/files/reglamentacion/archivos/junta-directiva-boletin-28-2026.pdf'],
   [['Qué fecha aplicar', 'El banco central certifica la unidad para cada día. En un crédito puede haber fechas distintas para el desembolso, la actualización del saldo y el pago de una cuota. Para contrastar tu extracto usa exactamente la fecha del movimiento.']]);
@@ -565,7 +568,9 @@ ampliar('F8', { fuentesAdicionales: [['SAT · Acumulación de dividendos e impue
 ampliar('F9', { fuentesAdicionales: [['CONASAMI · Salarios mínimos vigentes desde enero de 2026','https://www.gob.mx/conasami/articulos/se-publican-en-el-diario-oficial-de-la-federacion-los-salarios-minimos-vigentes-a-partir-del-1-de-enero-de-2026?idiom=es']] });
 ampliar('F10', { fuentesAdicionales: [uvt, uvt2026], relacionados: ['A7'], edicion: '31 de diciembre de 2026' });
 ampliar('F12', { fuentesAdicionales: [uvt, uvt2026], edicion: '31 de diciembre de 2026' });
-ampliar('F14', { edicion: '30 de diciembre de 2026', fuentesAdicionales: [deId('E5').fuente], relacionados: ['E5','H11'] });
+// 01-01 · F14 conserva la tabla de 2026: su ejemplo es del 14-12-2026 (E5 ya cita la de 2027).
+ampliar('F14', { edicion: '30 de diciembre de 2026', fuentesAdicionales: [['SII Chile · Tabla oficial diaria de la UF en 2026','https://www.sii.cl/valores_y_fechas/uf/uf2026.htm']], relacionados: ['E5','H11'] });
+ampliar('E5', { edicion: '1 de enero de 2027' });
 ampliar('F15', { fuentesAdicionales: [['ARCA · Alcance del impuesto cedular','https://www.arca.gob.ar/impuesto-cedular/definiciones/default.asp']], relacionados: ['I10','A8'] });
 ampliar('F16', { fuentesAdicionales: [['SEDESA · Garantía, exclusiones y tasas de referencia','https://www.sedesa.com.ar/sistema-de-garantia-de-los-depositos/'],fuentes.plazo], relacionados: ['A8'] });
 ampliar('F17', { fuentesAdicionales: [['SUNAT · Tasa aplicable a otras rentas de segunda categoría','https://orientacion.sunat.gob.pe/otras-rentas-de-segunda-categoria'],['SBS · Alcance del inciso i) del artículo 19','https://www.sbs.gob.pe/Portals/0/9-OFICIO-N-68371-2026-SBS-PL-439.pdf']], relacionados: ['A10'] });
