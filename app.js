@@ -9556,14 +9556,15 @@ const T = {
     xr_sub:       'Lo que Aurix ve de tus posiciones. Tus fondos y ETF, por fuera: su interior no se analiza.',
     xr_direct:    'Directa (acciones, cripto, metales, liquidez…)',
     xr_known:     'Dentro de fondos, analizada',
-    xr_unknown:   'Dentro de fondos, sin analizar',
+    xr_unknown:   'Sin analizar por dentro (fondos, ETF y otros)',
     xr_closed:    'composición no analizada',
     xr_top_pos:   (n, p) => `Mayor posición: ${n}, el ${p} de tu cartera.`,
-    xr_top_fund:  'Es un fondo: lo que hay dentro no está analizado.',
+    xr_top_fund:  'Lo que hay dentro no está analizado.',
     xr_top_cat:   (c, p) => `Mayor categoría: ${c}, el ${p}.`,
     xr_ccy:       l => `Divisa de cotización: ${l}.`,
     xr_ccy_funds: 'La divisa de lo que hay dentro de tus fondos no está analizada.',
     xr_stale:     l => `Precio con más de 3 días: ${l}.`,
+    xr_undated:   l => `Sin fecha de precio: ${l}.`,
     xr_coverage:  (a, b) => `${a} de tus ${b} posiciones tienen precio hoy. La radiografía aparecerá cuando lo tengan todas.`,
     compositionTitle:            'Composición de cartera',
     compositionOpen:             'Ver composición de cartera',
@@ -13444,14 +13445,15 @@ const T = {
     xr_sub:       'What Aurix sees of your holdings. Your funds and ETFs, from the outside: their contents are not analysed.',
     xr_direct:    'Direct (stocks, crypto, metals, cash…)',
     xr_known:     'Inside funds, analysed',
-    xr_unknown:   'Inside funds, not analysed',
+    xr_unknown:   'Not analysed inside (funds, ETFs and other)',
     xr_closed:    'composition not analysed',
     xr_top_pos:   (n, p) => `Largest holding: ${n}, ${p} of your portfolio.`,
-    xr_top_fund:  'It is a fund: what is inside is not analysed.',
+    xr_top_fund:  'What is inside is not analysed.',
     xr_top_cat:   (c, p) => `Largest category: ${c}, ${p}.`,
     xr_ccy:       l => `Quote currency: ${l}.`,
     xr_ccy_funds: 'The currency of what is inside your funds is not analysed.',
     xr_stale:     l => `Price older than 3 days: ${l}.`,
+    xr_undated:   l => `No price date: ${l}.`,
     xr_coverage:  (a, b) => `${a} of your ${b} holdings have a price today. The breakdown will appear once they all do.`,
     compositionTitle:            'Portfolio composition',
     compositionOpen:             'View portfolio composition',
@@ -38893,11 +38895,13 @@ function _aurixCompositionScenario(entries) {
 //  · antigüedad: un precio de más de 3 días se avisa;
 //  · Free y Premium: las mismas cifras; Premium añade el detalle de los fondos.
 const _AURIX_XRAY_STALE_MS = 3 * 864e5;
-function _aurixXrayIsFund(a) { return !!(a && (a.type === 'etf' || a.type === 'fund')); }
+// Caja cerrada (Fiabilidad): fondos, ETF y «Otros» (plan de pensiones, no cotizado, crowdfunding, estructurado…):
+// su interior no se conoce, así que nunca suman a «Directa».
+function _aurixXrayIsFund(a) { return !!(a && (a.type === 'etf' || a.type === 'fund' || a.type === 'other')); }
 function _aurixXrayCompute(list, o) {
   o = o || {};
   const out = { state: 'none', total: 0, direct: 0, knownIndirect: 0, unknownIndirect: 0, funds: [], topPos: null, topCat: null,
-    ccy: [], stale: [], priced: 0, count: 0 };
+    ccy: [], stale: [], undated: [], priced: 0, count: 0 };
   const rows = (Array.isArray(list) ? list : []).filter(a => a && !o.isRealEstate(a) && Number.isFinite(o.qty(a)));
   out.count = rows.length;
   if (!rows.length) return out;
@@ -38919,6 +38923,7 @@ function _aurixXrayCompute(list, o) {
     const q = String(a.assetCurrency || 'USD').toUpperCase(); ccys.set(q, (ccys.get(q) || 0) + pct);
     const fresh = o.freshAt(a);
     if (Number.isFinite(fresh) && o.now - fresh > _AURIX_XRAY_STALE_MS) out.stale.push(o.name(a));
+    else if (!Number.isFinite(fresh) && a.type !== 'cash') out.undated.push(o.name(a));   // desconocido no es fresco
   }
   out.topPos = top ? { name: top.name, pct: top.pct, fund: top.fund } : null;
   let tc = null; cats.forEach((pct, c) => { if (!tc || pct > tc.pct) tc = { cat: c, pct }; });
@@ -38966,6 +38971,7 @@ function _aurixXrayHtml() {
       x.topCat ? t('xr_top_cat')(catLabel(x.topCat.cat), P(x.topCat.pct)) : '',
       x.ccy.length ? t('xr_ccy')(x.ccy.map(c => c.code + ' ' + P(c.pct)).join(' · ')) + (x.unknownIndirect > 0 ? ' ' + t('xr_ccy_funds') : '') : '',
       x.stale.length ? t('xr_stale')(x.stale.join(', ')) : '',
+      x.undated.length ? t('xr_undated')(x.undated.join(', ')) : '',
     ].filter(Boolean).map(s => `<p class="axr-fact">${esc(s)}</p>`).join('');
     return `<section class="aurix-xray" aria-labelledby="axrTitle"><h4 class="axr-t" id="axrTitle">${esc(t('xr_title'))}</h4>`
       + `<p class="axr-sub">${esc(t('xr_sub'))}</p><ul class="axr-layers">${rows}</ul>${funds}${facts}</section>`;
