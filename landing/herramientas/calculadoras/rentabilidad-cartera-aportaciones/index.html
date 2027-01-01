@@ -1,0 +1,115 @@
+<!doctype html>
+<!-- generado: herramientas -->
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Calculadora de rentabilidad con aportaciones | Aurix</title>
+<meta name="description" content="Calcula tu rentabilidad anual con aportaciones y retiradas en distintas fechas, como TIR.NO.PER de Excel. Con ejemplo, método y sin registro."><link rel="canonical" href="https://aurixsystem.io/herramientas/calculadoras/rentabilidad-cartera-aportaciones/">
+
+<meta name="theme-color" content="#080e19"><link rel="icon" href="/icon.svg" type="image/svg+xml">
+<meta property="og:site_name" content="Aurix"><meta property="og:title" content="¿Qué rentabilidad has obtenido con tus aportaciones?"><meta property="og:description" content="Calcula tu rentabilidad anual con aportaciones y retiradas en distintas fechas, como TIR.NO.PER de Excel. Con ejemplo, método y sin registro.">
+<meta property="og:url" content="https://aurixsystem.io/herramientas/calculadoras/rentabilidad-cartera-aportaciones/"><meta property="og:type" content="website"><meta property="og:image" content="https://aurixsystem.io/og-aurix-v3-es.png"><meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="/herramientas/assets/recursos.css"><link rel="stylesheet" href="/herramientas/assets/flujos.css">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebApplication","@id":"https://aurixsystem.io/herramientas/calculadoras/rentabilidad-cartera-aportaciones/","url":"https://aurixsystem.io/herramientas/calculadoras/rentabilidad-cartera-aportaciones/","name":"¿Qué rentabilidad has obtenido con tus aportaciones?","description":"Calcula tu rentabilidad anual con aportaciones y retiradas en distintas fechas, como TIR.NO.PER de Excel. Con ejemplo, método y sin registro.","inLanguage":"es","applicationCategory":"FinanceApplication","operatingSystem":"Web","offers":{"@type":"Offer","price":"0","priceCurrency":"EUR"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Aurix","item":"https://aurixsystem.io/"},{"@type":"ListItem","position":2,"name":"Herramientas","item":"https://aurixsystem.io/herramientas/"},{"@type":"ListItem","position":3,"name":"Calculadoras","item":"https://aurixsystem.io/herramientas/#calculadoras"},{"@type":"ListItem","position":4,"name":"¿Qué rentabilidad has obtenido con tus aportaciones?","item":"https://aurixsystem.io/herramientas/calculadoras/rentabilidad-cartera-aportaciones/"}]}]}</script>
+<script defer src="/_vercel/insights/script.js"></script>
+</head>
+<body><a class="skip" href="#contenido">Saltar al contenido</a>
+<header><div class="wrap top"><a class="brand" href="/" aria-label="Aurix, página principal">AURIX</a><nav class="top-r" aria-label="Principal"><a href="/herramientas/">Herramientas financieras</a><a class="top-cta" href="/herramientas/ir/rentabilidad-cartera-aportaciones/">Probar Aurix</a></nav></div></header>
+<main id="contenido" class="wrap"><div class="intro"><nav class="crumbs" aria-label="Ruta de navegación"><a href="/">Aurix</a><span aria-hidden="true">/</span><a href="/herramientas/">Herramientas</a><span aria-hidden="true">/</span><a href="/herramientas/#calculadoras">Calculadoras</a><span aria-hidden="true">/</span><span aria-current="page">¿Qué rentabilidad has obtenido con tus aportaciones?</span></nav><h1>¿Qué rentabilidad has obtenido con tus aportaciones?</h1><p class="lead">Indica cuánto tenías al empezar, qué dinero entró o salió y cuánto tienes al final. Las fechas importan.</p></div>
+<section class="panel calc bk tb" id="tabla" aria-labelledby="calc-titulo" style="--tb-cols:minmax(9.6rem,1fr) minmax(0,1fr) minmax(0,1fr) 5.6rem">
+<div class="calc-head"><h2 id="calc-titulo">Haz tus cuentas</h2><p class="small">Ejemplo: 1.000 € al empezar, otra aportación de 1.000 € el 1 de febrero y 2.200 € al acabar. Cámbialo por tus datos.</p></div>
+<div class="datos"><p class="paso"><span>1</span>Tu cartera y el dinero que entró o salió</p>
+<div class="fields tb-extras"><div class="control"><div class="lab"><label for="tb-desde">Fecha en que empiezas</label></div><input type="date" id="tb-desde" autocomplete="off" spellcheck="false" value="2025-01-01"></div><div class="control"><div class="lab"><label for="tb-inicial">Valor al empezar</label><details class="help"><summary aria-label="Qué significa: Valor al empezar"><span aria-hidden="true">?</span></summary><p>Lo que valía tu cartera ese día, antes de los movimientos de ese día. Escribe 0 si empezaste de cero.</p></details></div><div class="inp"><input type="text" id="tb-inicial" inputmode="decimal" autocomplete="off" spellcheck="false" value="1000"><span class="u">€</span></div></div><div class="control"><div class="lab"><label for="tb-hasta">Fecha en que acabas</label></div><input type="date" id="tb-hasta" autocomplete="off" spellcheck="false" value="2026-01-01"></div><div class="control"><div class="lab"><label for="tb-final">Valor al acabar</label><details class="help"><summary aria-label="Qué significa: Valor al acabar"><span aria-hidden="true">?</span></summary><p>Lo que vale tu cartera ese día, después de los movimientos de ese día.</p></details></div><div class="inp"><input type="text" id="tb-final" inputmode="decimal" autocomplete="off" spellcheck="false" value="2200"><span class="u">€</span></div></div></div>
+<div class="tb-cab" aria-hidden="true"><span>Fecha</span><span>Movimiento</span><span>Importe (€)</span><span></span></div>
+<div data-filas><div class="tb-fila" data-fila-pos><label class="tb-c"><span>Fecha</span><input type="date" data-k="fecha" autocomplete="off" spellcheck="false" value="2025-02-01"></label><label class="tb-c"><span>Movimiento</span><select data-k="tipo"><option selected>Aportación</option><option>Retirada</option></select></label><label class="tb-c"><span>Importe (€)</span><input type="text" data-k="importe" inputmode="decimal" autocomplete="off" spellcheck="false" value="1000"></label><button type="button" class="bk-quitar" data-quitar hidden aria-label="Quitar movimiento 1">Quitar</button></div></div>
+<template data-fila><div class="tb-fila" data-fila-pos><label class="tb-c"><span>Fecha</span><input type="date" data-k="fecha" autocomplete="off" spellcheck="false" value=""></label><label class="tb-c"><span>Movimiento</span><select data-k="tipo"><option>Aportación</option><option>Retirada</option></select></label><label class="tb-c"><span>Importe (€)</span><input type="text" data-k="importe" inputmode="decimal" autocomplete="off" spellcheck="false" value=""></label><button type="button" class="bk-quitar" data-quitar hidden aria-label="Quitar movimiento">Quitar</button></div></template>
+<div class="actions bk-acciones"><button type="button" class="bk-mas" data-anadir hidden>Añadir movimiento</button><button type="button" class="bk-vaciar" data-vaciar hidden>Vaciar</button><button type="button" class="bk-vaciar" data-ejemplo hidden>Restaurar ejemplo</button><button type="button" class="bk-imprimir" data-imprimir hidden>Imprimir resumen</button></div>
+<p class="small tb-csv"><a download href="/herramientas/descargas/rentabilidad-con-aportaciones-ejemplo.csv">Descargar el ejemplo en CSV</a> (fechas AAAA-MM-DD). Solo contiene el ejemplo, no tus datos.</p>
+
+<p class="small" data-sin-js>Activa JavaScript para añadir filas y recalcular.</p></div>
+<div class="salida" aria-live="polite" aria-atomic="true"><p class="paso"><span>2</span>Tu resultado</p>
+<p class="small supuestos">Supuestos: una sola moneda y las mismas cuentas al empezar y al acabar. El valor al empezar es de antes de los movimientos de ese día y el valor al acabar, de después. Los traspasos entre tus cuentas no cuentan.</p>
+<div class="veredicto neutro" data-veredicto><span class="v-pre">Tu rentabilidad personal anual</span><strong class="v-titulo">10,46 %</strong><span class="v-detalle">Ganaste 200,00 € descontando lo que aportaste y retiraste. Periodo: 1 ene 2025 – 1 ene 2026.</span></div>
+<div class="res"><div data-res><dl><div><dt>Cambio en euros (final − inicial − aportaciones + retiradas)</dt><dd>+200,00 €</dd></div><div><dt>Valor al empezar</dt><dd>1.000,00 €</dd></div><div><dt>Aportaciones</dt><dd>1.000,00 €</dd></div><div><dt>Retiradas</dt><dd>0,00 €</dd></div><div><dt>Valor al acabar</dt><dd>2.200,00 €</dd></div><div><dt>Periodo</dt><dd>1 ene 2025 – 1 ene 2026 (365 días)</dd></div></dl><div class="scroll"><table><thead><tr><th scope="col">Fecha</th><th scope="col">Movimiento</th><th scope="col">Importe</th></tr></thead><tbody><tr><td data-label="Fecha">1 ene 2025</td><td data-label="Movimiento">Valor al empezar</td><td data-label="Importe">1.000,00 €</td></tr><tr><td data-label="Fecha">1 feb 2025</td><td data-label="Movimiento">Aportación</td><td data-label="Importe">1.000,00 €</td></tr><tr><td data-label="Fecha">1 ene 2026</td><td data-label="Movimiento">Valor al acabar</td><td data-label="Importe">2.200,00 €</td></tr></tbody></table></div><p class="small">Es una rentabilidad ponderada por el dinero, la misma que TIR.NO.PER en Excel o Google Sheets: el tiempo en que tenías más dinero dentro pesa más. No es la rentabilidad fiscal ni la del gestor de un fondo.</p></div><p role="status"></p>
+<p class="small">Los datos se procesan en este dispositivo y no se envían a Aurix.</p></div></div>
+<noscript>El resultado corresponde a los datos del ejemplo. Activa JavaScript para modificarlos.</noscript></section><details class="panel tb-comparar"><summary>Compara: la misma aportación en febrero o en diciembre</summary><div class="scroll"><table><thead><tr><th scope="col"></th><th scope="col">Aportas 1.000 € el 1 de febrero</th><th scope="col">Aportas 1.000 € el 1 de diciembre</th></tr></thead><tbody><tr><td data-label="">Cambio en euros</td><td data-label="Aportas 1.000 € el 1 de febrero">+200,00 €</td><td data-label="Aportas 1.000 € el 1 de diciembre">+200,00 €</td></tr><tr><td data-label="">Rentabilidad personal anual</td><td data-label="Aportas 1.000 € el 1 de febrero">10,46 %</td><td data-label="Aportas 1.000 € el 1 de diciembre">18,54 %</td></tr></tbody></table></div><p>Los dos empiezan con 1.000 €, aportan 1.000 € y acaban con 2.200 €: el cambio es +200 € en los dos. Con la aportación en febrero, los 200 € se ganaron con 2.000 € dentro durante once meses: un 10,46 % al año. Con la aportación en diciembre, durante once meses solo había 1.000 € dentro, así que los mismos 200 € suponen un 18,54 %. No significa que aportar tarde sea mejor: el porcentaje mide cómo rindió el dinero mientras estuvo dentro, no cuánto ganaste.</p></details>
+<section class="panel continua" aria-label="Siguiente cálculo"><p class="eyebrow">Siguiente cálculo</p><p>Para seguirla mes a mes, anota cada cierre con lo que aportaste y cuánto cambió tu cartera.</p><p><a class="action" href="/herramientas/plantillas/cierre-mensual-cartera/">Haz el cierre de cada mes →</a></p></section>
+<section class="cta-aurix" aria-labelledby="cta-t"><div class="cta-txt"><p class="eyebrow">Aurix</p><h2 id="cta-t">Ahora, con tu cartera real</h2><p>Añade tus inversiones y Aurix te dice cómo está repartido tu dinero y de qué posiciones depende. Gratis.</p><a data-cta="tarjeta" class="cta-btn" href="/herramientas/ir/rentabilidad-cartera-aportaciones/">Ver mi reparto <span aria-hidden="true">→</span></a></div><figure class="cta-img"><img src="/assets/hero-dashboard-v3-full-es.jpg" srcset="/assets/hero-dashboard-v3-full-es.jpg 1x, /assets/hero-dashboard-v3-full-es-2x.jpg 2x" width="1248" height="406" alt="Panel de Aurix con un patrimonio de ejemplo" loading="lazy" decoding="async"><figcaption>Datos de ejemplo</figcaption></figure></section>
+<section class="how"><h2>Cómo se calcula</h2><p>Cambio en euros = valor al acabar − valor al empezar − aportaciones + retiradas. Rentabilidad personal anual: la tasa r que hace cero la suma de cada movimiento dividido entre (1 + r) elevado a los días desde el primero ÷ 365, con el valor al empezar y las aportaciones en negativo y las retiradas y el valor al acabar en positivo, como TIR.NO.PER en Excel o Google Sheets. Los movimientos del mismo día se suman. Se resuelve por bisección entre −99,9999 % y +100.000 % y se comprueba que el resultado anula la suma. Ejemplo: 1.000 € el 1 de enero de 2025, 1.000 € más el 1 de febrero y 2.200 € el 1 de enero de 2026: cambio de +200 € y un 10,46 % anual. Si los 1.000 € entran el 1 de diciembre, el cambio sigue siendo +200 €, pero la rentabilidad es del 18,54 %, porque esos 200 € se ganaron casi todo el año con 1.000 € dentro, no con 2.000 €. Para no dar una cifra poco fiable, solo calcula la tasa con al menos 365 días entre el primer y el último movimiento neto y cuando todo el dinero entra antes de salir; en los demás casos muestra el cambio en euros y el motivo. Una sola moneda y un mismo perímetro: los traspasos entre tus cuentas, las reinversiones y los dividendos que se quedan dentro no son aportaciones ni retiradas. No es la rentabilidad fiscal ni la del gestor de un fondo.</p></section>
+<section class="source"><h2>Fuentes y alcance</h2><p><a href="https://support.microsoft.com/es-es/excel/functions/xirr-function">Microsoft · Función TIR.NO.PER</a> · <a href="https://support.google.com/docs/answer/3093266?hl=es">Google · TIR.NO.PER (XIRR) en Hojas de cálculo</a></p><p class="small">Equipo Aurix · Edición del 1 de enero de 2027. Información educativa. <a href="/herramientas/metodologia/">Consulta la metodología</a>.</p></section>
+<section><h2>Recursos relacionados</h2><ul class="cards"><li data-terminos="Patrimonio Separa lo que aportaste o retiraste en el mes del cambio de valor de tu cartera, con el mismo perímetro y las mismas fechas."><a href="/herramientas/plantillas/cierre-mensual-cartera/"><small>Todos los países · Patrimonio</small>Cierre mensual de tu cartera: aportaciones y cambio de valor</a></li>
+<li data-terminos="Inversión Convierte el cambio entre el valor inicial y final de una inversión en una tasa anual compuesta comparable."><a href="/herramientas/calculadoras/rentabilidad-anualizada/"><small>Todos los países · Inversión</small>Calculadora de rentabilidad anualizada (CAGR)</a></li>
+<li data-terminos="Inversión Compara dos fotos de tu cartera: cuánto cambió cada posición sin contar lo que aportaste o retiraste, cuánto aportó al cambio total y cómo se movió su peso."><a href="/herramientas/calculadoras/que-movio-tu-cartera/"><small>Todos los países · Inversión</small>Qué posiciones movieron tu cartera entre dos fechas</a></li>
+<li data-terminos="Inversión Estima la diferencia de capital final entre dos escenarios con iguales aportaciones y rentabilidad bruta, uno de ellos con gastos recurrentes."><a href="/herramientas/calculadoras/coste-comision-fondo/"><small>Todos los países · Inversión</small>Cuánto cuesta la comisión anual de un fondo</a></li></ul></section>
+</main>
+<footer><div class="wrap"><a class="brand" href="/">AURIX</a><a href="/herramientas/metodologia/">Metodología y fuentes</a><a href="https://app.aurixsystem.io/privacy.html?lang=es">Privacidad</a><a href="https://app.aurixsystem.io/support.html?lang=es">Contacto</a></div></footer>
+<script type="module">
+document.documentElement.dataset.medir = '/herramientas/r/rentabilidad-cartera-aportaciones/';
+import {activarFlujos as activarTabla, tasaFechada, leerImporte} from '/herramientas/assets/flujos.mjs';
+activarTabla({"fila":"Movimiento","max":60,"columnas":[{"k":"fecha","nombre":"Fecha","tipo":"fecha"},{"k":"tipo","nombre":"Movimiento","tipo":"sel"},{"k":"importe","nombre":"Importe (€)","tipo":"num"}],"extras":[{"k":"desde"},{"k":"inicial"},{"k":"hasta"},{"k":"final"}],"calendario":null}, function rentabilidadAportaciones(filas, x, h) {
+  const fallo = (m, donde) => Object.assign(new Error(m), donde);
+  const dia = (iso, donde, campo) => {
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso || ''));
+    if (!m) throw fallo('Escribe ' + donde + '.', campo);
+    const t = Date.UTC(+m[1], +m[2] - 1, +m[3]), d = new Date(t);
+    if (d.getUTCMonth() !== +m[2] - 1 || d.getUTCDate() !== +m[3]) throw fallo('Revisa ' + donde + ': ese día no existe.', campo);
+    if (+m[1] < 1900 || +m[1] > 2100) throw fallo('Revisa ' + donde + ': usa un año entre 1900 y 2100.', campo);
+    return t / 864e5;
+  };
+  const importe = (texto, donde, campo, obligatorio) => {
+    let n;
+    try { n = leerImporte(texto, donde); } catch (e) { throw fallo(e.message, campo); }
+    if (n === null && obligatorio) throw fallo('Escribe ' + donde + ' (0 si no había nada).', campo);
+    return n;
+  };
+  const d0 = dia(x.desde, 'la fecha en que empiezas', {extra: 'desde'});
+  const v0 = importe(x.inicial, 'el valor al empezar', {extra: 'inicial'}, true);
+  const d1 = dia(x.hasta, 'la fecha en que acabas', {extra: 'hasta'});
+  if (d1 <= d0) throw fallo('La fecha en que acabas tiene que ser posterior a la fecha en que empiezas.', {extra: 'hasta'});
+  if (d1 - d0 > 36525) throw fallo('Revisa las fechas: el periodo admite hasta 100 años.', {extra: 'hasta'});
+  const v1 = importe(x.final, 'el valor al acabar', {extra: 'final'}, true);
+  const movs = [];
+  filas.forEach((f, i) => {
+    const vacia = !String(f.fecha || '').trim() && !String(f.importe || '').trim();
+    if (vacia) return;
+    const donde = ' del movimiento ' + (i + 1);
+    const d = dia(f.fecha, 'la fecha' + donde, {fila: i, k: 'fecha'});
+    if (d < d0 || d > d1) throw fallo('La fecha' + donde + ' tiene que estar entre la fecha en que empiezas y la fecha en que acabas.', {fila: i, k: 'fecha'});
+    const v = importe(f.importe, 'el importe' + donde, {fila: i, k: 'importe'}, false);
+    if (v === null || v === 0) throw fallo('Escribe el importe' + donde + ' o quítalo.', {fila: i, k: 'importe'});
+    movs.push({iso: f.fecha, d, v, sale: f.tipo === 'Retirada'});
+  });
+  const entra = movs.filter(m => !m.sale).reduce((s, m) => s + m.v, 0), sale = movs.filter(m => m.sale).reduce((s, m) => s + m.v, 0);
+  const cambio = v1 - v0 - entra + sale;
+  const iso = d => new Date(d * 864e5).toISOString().slice(0, 10);
+  const periodo = h.fecha(x.desde) + ' – ' + h.fecha(x.hasta);
+  const datos = [['Cambio en euros (final − inicial − aportaciones + retiradas)', h.dineroSigno(cambio)], ['Valor al empezar', h.dinero(v0)],
+    ['Aportaciones', h.dinero(entra)], ['Retiradas', h.dinero(sale)], ['Valor al acabar', h.dinero(v1)], ['Periodo', periodo + ' (' + h.entero(d1 - d0) + ' días)']];
+  const lineas = [[x.desde, 'Valor al empezar', v0, 0], ...movs.map(m => [m.iso, m.sale ? 'Retirada' : 'Aportación', m.v, 1]), [x.hasta, 'Valor al acabar', v1, 2]]
+    .sort((a, b) => a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : a[3] - b[3]);
+  const tabla = {cab: ['Fecha', 'Movimiento', 'Importe'], filas: lineas.map(([f, t, v]) => [h.fecha(f), t, h.dinero(v)])};
+  const ganancia = (cambio >= 0 ? 'Ganaste ' : 'Perdiste ') + h.dinero(Math.abs(cambio)) + ' descontando lo que aportaste y retiraste.';
+  const sinTasa = (pre, detalle, nota) => ({pre, titulo: h.dineroSigno(cambio), detalle, datos, tabla, notas: [nota], medible: true});
+  if (v0 === 0 && entra === 0) throw fallo('Sin valor al empezar ni aportaciones no hay dinero sobre el que medir la rentabilidad. Escribe el valor al empezar o una aportación.', {extra: 'inicial'});
+  if (v1 === 0 && sale === 0)
+    return sinTasa('Pérdida total', 'El valor al acabar es 0 y no retiraste nada: perdiste el 100 % de lo que tenías y aportaste.', 'Con una pérdida total no hay una tasa anual que calcular: la rentabilidad personal es del −100 %.');
+  const flujos = [[iso(d0), -v0], ...movs.map(m => [m.iso, m.sale ? m.v : -m.v]), [iso(d1), v1]];
+  const r = tasaFechada(flujos);
+  const MOTIVO = {
+    corto: 'Entre el primer y el último movimiento neto hay menos de 365 días. Para no extrapolar un periodo corto a un año entero, la herramienta muestra solo el cambio en euros.',
+    ambiguo: 'Hay una retirada seguida de otra aportación. Con esa secuencia, este método simplificado no puede garantizar una única rentabilidad anual, así que solo muestra el cambio en euros.',
+    fuera: 'La rentabilidad anual quedaría fuera del intervalo que calcula esta herramienta (entre −99,9999 % y +100.000 % al año). Revisa los importes y las fechas.',
+    sin_base: 'Con estos movimientos no hay dinero invertido al principio y recuperado al final sobre el que medir una rentabilidad anual. Revisa los valores y el tipo de cada movimiento.',
+    fecha: 'Revisa las fechas.'};
+  if (r.estado !== 'ok') return sinTasa('Cambio en euros · sin rentabilidad anual', ganancia, MOTIVO[r.estado]);
+  const notas = ['Es una rentabilidad ponderada por el dinero, la misma que TIR.NO.PER en Excel o Google Sheets: el tiempo en que tenías más dinero dentro pesa más. No es la rentabilidad fiscal ni la del gestor de un fondo.'];
+  if (v0 === 0) notas.push('Con valor al empezar 0, el periodo se mide desde tu primera aportación (' + h.fecha(iso(r.desde)) + ').');
+  else if (r.hasta < d1) notas.push('El valor al acabar es 0: el periodo se mide hasta tu última retirada (' + h.fecha(iso(r.hasta)) + ').');
+  return {pre: 'Tu rentabilidad personal anual', titulo: h.pct(Math.round(r.r * 1e10) / 1e8 + 0),   // a 8 decimales, como el oráculo: sin «−0,00 %»
+    detalle: ganancia + ' Periodo: ' + periodo + '.', datos, tabla, notas, medible: true};
+});
+document.querySelectorAll('[data-cta]').forEach(a => a.addEventListener('click', () => window.va?.('event', { name: 'cta_aurix', data: { recurso: location.pathname, lugar: a.dataset.cta } })));
+</script>
+<script>/* Org. 10 · si la imagen de la tarjeta no carga, la tarjeta se queda en una columna (sin marco vacío) */document.querySelectorAll('.cta-img img').forEach(function(i){var f=function(){var c=i.closest('.cta-aurix');if(c)c.classList.add('sin-img')};i.addEventListener('error',f);if(i.complete&&i.getAttribute('src')&&!i.naturalWidth&&i.offsetParent)f()});</script>
+<script>/* AUR-008 · la campaña de origen (utm_*) acompaña a los enlaces internos sin guardarse en el dispositivo */(function(){try{var q=new URLSearchParams(location.search),p=[];['utm_source','utm_medium','utm_campaign','utm_content'].forEach(function(n){var r=String(q.get(n)||'');if(/[@:/]/.test(r))return;var v=r.toLowerCase().replace(/[^a-z0-9_-]/g,'').slice(0,40);if(v)p.push(n+'='+v)});if(!p.length)return;document.querySelectorAll('a[href^="/"]').forEach(function(a){var h=a.getAttribute('href');a.setAttribute('href',h+(h.indexOf('?')<0?'?':'&')+p.join('&'))})}catch(e){}})();</script>
+</body></html>
