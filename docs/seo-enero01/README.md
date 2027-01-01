@@ -12,6 +12,8 @@
 | 1b · App (generado) | `f200d77b` | `services/seo-resources.js` con el recurso nuevo. **Lo publica Ingeniería con la app**, subiendo `?v=4`→`?v=5` en login.html:428. Mientras no lo publique, el alta funciona igual y la atribución queda en «external» + `utm_content` | — |
 | 2 · Oportunidad | `348146c5` | UF a pesos: valor del 01-01-2027 fechado en la etiqueta (SII 2027) y corrección del texto erróneo «dividendo en pesos» | /cl/conversores/convertir-uf-a-pesos/ |
 | 3 · Técnico | `f140bdd9` | Rastreo repetible (`scripts/herramientas/rastreo.mjs` + `.test.mjs`) | — |
+| 2b · Oportunidad (A100-01) | `2b604341` | UVA a pesos: valor del BCRA del 01-01-2027 (2.264,49) fechado en la etiqueta | /ar/conversores/convertir-uva-a-pesos/ |
+| 3b · Técnico (A100-01) | `bfd9ca4c` | `<lastmod>` desde la edición de cada herramienta (148 de 162), `llms.txt` y rastreo sin contar los H1 dentro de `<script>` | /sitemap.xml · /llms.txt |
 | 4 · Marketing | `fec01949` | Hoja `cierre-y-que-movio-cartera.xlsx` y `ejemplo-citable.html` (noindex,follow, fuera del sitemap) | /herramientas/descargas/… |
 
 **Lo que no cambia:**
@@ -102,7 +104,9 @@
 
 ## Reversión
 
-- **Todo:** `git revert --no-edit fec01949 4d6557e4 e5257cfb 348146c5 f140bdd9 f200d77b e89285c3`.
+- **Todo:** `git revert --no-edit bfd9ca4c 2b604341 fec01949 4d6557e4 e5257cfb 348146c5 f140bdd9 f200d77b e89285c3`.
 - **Herramienta sola:** `4d6557e4 e5257cfb f200d77b e89285c3`.
 - **UF sola:** `348146c5`.
+- **UVA sola:** `2b604341`.
+- **lastmod, llms.txt y rastreo:** `bfd9ca4c`.
 - **Descargas de Marketing:** `fec01949`.
