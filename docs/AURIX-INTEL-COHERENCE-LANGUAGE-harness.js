@@ -475,8 +475,10 @@ console.log('\n9 · El extremo histórico se fecha cuando no coincide con el dat
     run('_intv4TopIsLiquidity("eur")', ctx) === true && run('_intv4TopIsLiquidity("btc")', ctx) === false
     && run('_intv4TopIsLiquidity("nope")', ctx) === true
     && /_intv4TopIsLiquidity\(c\.assetId\)/.test(app.slice(app.indexOf("'ctx_conc_' + span") - 600, app.indexOf("'ctx_conc_' + span"))));
+  // «Hace 5 min» cruza la medianoche si la batería corre entre las 00:00 y las 00:05 (falló así el 02-01 a las 00:02):
+  // el dato de AHORA es, siempre, de hoy.
   ok('9.9 «hoy» sólo si el dato es de hoy; si no, su fecha',
-    run('_intv4When(' + (NOW - 5 * MIN) + ')', ctx) === 'hoy' && /^en el dato del /.test(run('_intv4When(' + (NOW - 2 * DAY) + ')', ctx)));
+    run('_intv4When(' + NOW + ')', ctx) === 'hoy' && /^en el dato del /.test(run('_intv4When(' + (NOW - 2 * DAY) + ')', ctx)));
   // Descubrimiento «liquidez frente a una necesidad declarada»: antes unía un delta
   // HISTÓRICO con el `cashPct` VIVO («ha bajado 3 puntos, hasta el 29 %»).
   const disc = (vals) => run('_intelDiscoveryText(' + JSON.stringify({ code: 'liquidity_fell_while_need_declared', values: vals }) + ')', ctx);
