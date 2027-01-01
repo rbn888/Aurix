@@ -40,6 +40,9 @@ const X24 = P24.map((_, i) => ({ x: 60 + i * (850 / 95), y: 100 }));
 { const p = Array.from({ length: 30 }, (_, i) => ({ time: Date.UTC(2026, 11, 10) + i * 36e5 })), x = p.map((_, i) => ({ x: 60 + i * 29 }));
   const s = spans(run(p, x, 'all'));
   ok('4 · una marca que se repetiría (mismo mes) se omite: nunca dos iguales', s.length === 1, JSON.stringify(s.map(q => q.txt))); }
+{ const p = Array.from({ length: 97 }, (_, i) => ({ time: T0 + i * 15 * 60000 })), x = p.map((_, i) => ({ x: 60 + i * (850 / 96) }));
+  const s = spans(run(p, x, '24h'));
+  ok('4b · 24H: el principio y el final (misma hora, ayer y hoy) se muestran los dos', s.length === 4 && s[0].txt === s[3].txt, JSON.stringify(s.map(q => q.txt))); }
 ok('5 · sin datos suficientes, no se pinta nada', run([{ time: T0 }], [{ x: 1 }], '24h') === '' && run([], [], '24h') === '');
 ok('6 · sólo escritorio y tablet (en móvil no hay eje)', /const _xLabels = \(_yAxisOn && rc\.ok && typeof _aurixTimeAxisLabels === 'function'\)/.test(app) && /\(_xLabels \? '<div class="wsc-xlabs">' \+ _xLabels \+ '<\/div>' : ''\)/.test(app));
 ok('7 · mismo estilo que las cifras del eje Y (tipografía de la app, 11 px) y alineación de extremos',

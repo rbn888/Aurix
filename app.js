@@ -60144,7 +60144,8 @@ function _aurixTimeAxisLabels(pts, px, range, W) {
       const tx = x0 + f * (x1 - x0); let best = 0, bd = Infinity;
       for (let k = 0; k < px.length; k++) { const dd = Math.abs(Number(px[k].x) - tx); if (dd < bd) { bd = dd; best = k; } }
       if (used.has(best) || !Number.isFinite(Number(pts[best] && pts[best].time))) return;
-      const txt = fmt(pts[best].time); if (!txt || seen.has(txt)) return;
+      // En 24H el principio y el final comparten hora (ayer y hoy): no es una repetición, se muestran los dos.
+      const txt = fmt(pts[best].time); if (!txt || (r !== '24h' && seen.has(txt))) return;
       used.add(best); seen.add(txt);
       const cls = i === 0 ? ' wsc-xlab-first' : (i === T.length - 1 ? ' wsc-xlab-last' : '');
       out += '<span class="wsc-xlab' + cls + '" style="left:' + (Number(px[best].x) / W * 100).toFixed(2) + '%">' + txt + '</span>';
