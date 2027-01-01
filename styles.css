@@ -36022,3 +36022,13 @@ html body .header:not(.header--scrolled) { background: transparent !important; }
   right: 2px; font: 500 11px/1 var(--font-sans, Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif);
   font-variant-numeric: tabular-nums; letter-spacing: 0; color: rgba(196, 208, 228, 0.78); opacity: 1; text-shadow: none;
 }
+
+/* v967 · EJE DE TIEMPO del gráfico patrimonial (escritorio y tablet): mismas reglas que las cifras del eje Y
+   (tipografía de la app, 11 px, gris suave). La primera marca se alinea a la izquierda y la última a la derecha para
+   no salirse de la caja. En móvil no se pinta. */
+.hero-right .wsc-xlab {
+  bottom: 2px; font: 500 11px/1 var(--font-sans, Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif);
+  font-variant-numeric: tabular-nums; letter-spacing: 0; color: rgba(196, 208, 228, 0.7); opacity: 1;
+}
+.hero-right .wsc-xlab.wsc-xlab-first { transform: none; }
+.hero-right .wsc-xlab.wsc-xlab-last  { transform: translateX(-100%); }

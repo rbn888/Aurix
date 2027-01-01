@@ -60123,6 +60123,35 @@ function _aurixChartUpdateLog(reason, emg) {
 // rounded VALUES. A new snapshot with the same values but a newer ts produces the SAME signature ⇒ the
 // SVG is NOT rebuilt and no animation replays. Stored per surface in _aurixLastVisualSig.
 const _aurixLastVisualSig = {};
+// v967 · EJE DE TIEMPO DEL GRÁFICO PATRIMONIAL. Cada marca se coloca sobre el punto REAL más cercano a 0 %, ⅓, ⅔ y
+// 100 % del ancho dibujado, con la hora de ESE punto: nunca se interpola una fecha (con un hueco, el eje no puede
+// mentir sobre cuándo ocurrió cada tramo). Formato por rango: 24H horas · 7D día de la semana y día · 30D día y mes ·
+// 1A/TOTAL mes y año. Marcas repetidas (p. ej. dos veces el mismo día) se omiten.
+function _aurixTimeAxisLabels(pts, px, range, W) {
+  try {
+    if (!Array.isArray(pts) || !Array.isArray(px) || pts.length < 2 || px.length !== pts.length || !(W > 0)) return '';
+    const r = String(range || '').toLowerCase(), loc = (typeof lang !== 'undefined' && lang === 'en') ? 'en-GB' : 'es-ES';
+    const fmt = ts => { const d = new Date(Number(ts));
+      if (r === '24h') return d.toLocaleTimeString(loc, { hour: '2-digit', minute: '2-digit' });
+      if (r === '7d')  return d.toLocaleDateString(loc, { weekday: 'short', day: 'numeric' }).replace(',', '');
+      if (r === '30d') return d.toLocaleDateString(loc, { day: 'numeric', month: 'short' }).replace('.', '');
+      return d.toLocaleDateString(loc, { month: 'short', year: '2-digit' }).replace('.', ''); };
+    const x0 = Number(px[0].x), x1 = Number(px[px.length - 1].x);
+    if (!(x1 > x0)) return '';
+    const T = [0, 1 / 3, 2 / 3, 1], used = new Set(), seen = new Set();
+    let out = '';
+    T.forEach((f, i) => {
+      const tx = x0 + f * (x1 - x0); let best = 0, bd = Infinity;
+      for (let k = 0; k < px.length; k++) { const dd = Math.abs(Number(px[k].x) - tx); if (dd < bd) { bd = dd; best = k; } }
+      if (used.has(best) || !Number.isFinite(Number(pts[best] && pts[best].time))) return;
+      const txt = fmt(pts[best].time); if (!txt || seen.has(txt)) return;
+      used.add(best); seen.add(txt);
+      const cls = i === 0 ? ' wsc-xlab-first' : (i === T.length - 1 ? ' wsc-xlab-last' : '');
+      out += '<span class="wsc-xlab' + cls + '" style="left:' + (Number(px[best].x) / W * 100).toFixed(2) + '%">' + txt + '</span>';
+    });
+    return out;
+  } catch (_) { return ''; }
+}
 function _aurixVisualChartSignature(emg, surface) {
   try {
     const vals = (emg && Array.isArray(emg.points)) ? emg.points.map(p => Math.round(p.value * 100)).join(',') : '';
@@ -60329,6 +60358,8 @@ function _wscPaintEmergency(changeEl, hostEl, opts) {
   _yticks.forEach(tk => { _grid += '<line class="wsc-grid" x1="' + _gx1 + '" y1="' + tk.y.toFixed(1) + '" x2="' + _gx2 + '" y2="' + tk.y.toFixed(1) + '" vector-effect="non-scaling-stroke"/>'; });
   [0, 0.25, 0.5, 0.75, 1].forEach(f => { const gx = (W * 0.06 + f * (W - W * 0.06 - _rPad)).toFixed(1); _grid += '<line class="wsc-grid wsc-grid-v" x1="' + gx + '" y1="' + (H * 0.14).toFixed(1) + '" x2="' + gx + '" y2="' + (H - H * 0.14).toFixed(1) + '" vector-effect="non-scaling-stroke"/>'; });
   const _yLabels = _yAxisOn ? _yticks.map(tk => '<span class="wsc-ylab" style="top:' + (tk.y / H * 100).toFixed(2) + '%">' + tk.text + '</span>').join('') : '';
+  // v967 · EJE DE TIEMPO (escritorio y tablet): 4 marcas sobre PUNTOS REALES de la curva, cada una con su propia hora.
+  const _xLabels = (_yAxisOn && rc.ok && typeof _aurixTimeAxisLabels === 'function') ? _aurixTimeAxisLabels(rc.visiblePoints, rc.visiblePixels, emg.range, W) : '';
   hostEl.innerHTML =
     '<div class="wsc wsc-' + tone + '">' +
       '<div class="wsc-plot">' +
@@ -60348,6 +60379,7 @@ function _wscPaintEmergency(changeEl, hostEl, opts) {
           '<path class="wsc-line" d="' + _lineD + '" pathLength="1" fill="none" vector-effect="non-scaling-stroke" shape-rendering="geometricPrecision" style="stroke-width:' + _polish.strokeWidth + 'px" filter="url(#wscGlow-' + uid + ')" pointer-events="none"/>' +
         '</svg>' +
         '<div class="wsc-ylabs">' + _yLabels + '</div>' +
+        (_xLabels ? '<div class="wsc-xlabs">' + _xLabels + '</div>' : '') +
         _lastDot + _aurixReconJoinHtml(_reconJoinTs, rc.ok ? rc.visiblePoints : null, _px, W) +
       '</div>' +
     '</div>';
