@@ -1,0 +1,59 @@
+'use strict';
+// AURIX-IMPORT-MULTIACCT-harness — A100-02 · 01. Un archivo con VARIAS CUENTAS (columna Cuenta / Bróker / Entidad…)
+// ya no se suma en silencio: el importador REAL (parser + _impBuildPositions) devuelve la lista de cuentas, y con una
+// cuenta elegida sólo entran sus filas. Sin columna de cuenta, o con una sola, exactamente igual que antes.
+const fs = require('fs'), vm = require('vm'), path = require('path');
+const app = fs.readFileSync(path.join(__dirname, '..', 'app.js'), 'utf8');
+const i0 = app.indexOf('const _IMP_MAX_BYTES'), iC = app.indexOf('function _impCommit()');
+let pass = 0, fail = 0;
+function ok(n, c, x) { if (c) { pass++; console.log('  ✓ ' + n); } else { fail++; console.log('  ✗ ' + n + (x !== undefined ? '  →  ' + JSON.stringify(x) : '')); } }
+const cx = { console, Math, Number, String, Object, Array, Map, Set, JSON, Date, RegExp, isFinite, parseFloat, parseInt, TextDecoder, Uint8Array,
+  _aurixIsIsin: v => /^[A-Z]{2}[A-Z0-9]{9}\d$/.test(String(v || '').toUpperCase()), t: k => k, lang: 'es', document: { addEventListener() {}, getElementById() { return null; }, querySelector() { return null; } }, window: { addEventListener() {} } };
+vm.createContext(cx);
+vm.runInContext(app.slice(i0, iC), cx);
+const csv = txt => cx._impBuildPositions(cx._impParseCsv(txt));
+const qtyOf = (b, k) => { const it = (b.items || []).find(x => (x.isin || x.ticker || x.name) === k || x.isin === k || x.ticker === k); return it ? it.qty : null; };
+console.log('AURIX-IMPORT-MULTIACCT\n');
+const MULTI = 'Cuenta;ISIN;Nombre;Cantidad;Precio;Moneda\nBróker A;IE00B4L5Y983;MSCI World;10;90;EUR\nBróker B;IE00B4L5Y983;MSCI World;5;95;EUR\nBróker A;US0378331005;Apple;2;150;USD\n';
+const b1 = csv(MULTI);
+ok('1 · dos cuentas ⇒ se avisa, no se importa nada todavía', b1.error === 'multiacct', b1.error);
+ok('1b · con la lista de cuentas y sus filas', b1.accounts && b1.accounts.length === 2 && b1.accounts.find(a => a.label === 'Bróker A').n === 2 && b1.accounts.find(a => a.label === 'Bróker B').n === 1, b1.accounts);
+const pA = Object.assign(cx._impParseCsv(MULTI), { onlyAcct: cx._impNorm('Bróker A') });
+const bA = cx._impBuildPositions(pA);
+ok('2 · sólo «Bróker A»: el MSCI World con 10, no 15', !bA.error && bA.items.length === 2 && bA.items.some(it => it.qty === 10) && !bA.items.some(it => it.qty === 15), bA.items && bA.items.map(i => i.qty));
+const bB = cx._impBuildPositions(Object.assign(cx._impParseCsv(MULTI), { onlyAcct: cx._impNorm('Bróker B') }));
+ok('3 · sólo «Bróker B»: una posición de 5', !bB.error && bB.items.length === 1 && bB.items[0].qty === 5, bB.items && bB.items.map(i => i.qty));
+const bAll = cx._impBuildPositions(Object.assign(cx._impParseCsv(MULTI), { allAccts: true }));
+ok('4 · «juntas» a sabiendas: se suman como antes (15)', !bAll.error && bAll.items.some(it => it.qty === 15), bAll.items && bAll.items.map(i => i.qty));
+const b5 = csv('Cuenta;ISIN;Cantidad;Precio\nBróker A;IE00B4L5Y983;10;90\nbróker a ;US0378331005;2;150\n');
+ok('5 · la misma cuenta escrita distinto (mayúsculas, espacios) es UNA cuenta', !b5.error && b5.items.length === 2, b5.error || b5.items.length);
+const b6 = csv('ISIN;Cantidad;Precio\nIE00B4L5Y983;10;90\nIE00B4L5Y983;5;95\n');
+ok('6 · sin columna de cuenta: igual que antes (un grupo)', !b6.error && b6.items.length === 1, b6.error || b6.items.length);
+const b7 = csv('Broker;Ticker;Shares;Price\nIBKR;AAPL;3;190\n;MSFT;1;400\n');
+ok('7 · una fila sin cuenta junto a otra con cuenta: se avisa («sin cuenta» aparte)', b7.error === 'multiacct' && b7.accounts.some(a => a.key === ''), b7.accounts);
+const b8 = csv('Account;Ticker;Quantity;Price\nMain;AAPL;3;190\nMain;MSFT;1;400\n');
+ok('8 · en inglés, una sola cuenta: se importa sin preguntar', !b8.error && b8.items.length === 2, b8.error);
+['cuenta', 'Bróker', 'Entidad', 'Account', 'Broker', 'Banco', 'Plataforma', 'Custodian'].forEach(h =>
+  ok('9 · «' + h + '» es la columna de cuenta', cx._impFieldOf(h) === 'acct', cx._impFieldOf(h)));
+['Tipo de cuenta', 'Account currency', 'Número de cuenta bancaria'].forEach(h =>
+  ok('10 · «' + h + '» NO es la columna de cuenta', cx._impFieldOf(h) !== 'acct', cx._impFieldOf(h)));
+// La pantalla: avisa, ofrece una por vez o juntas, y la elegida queda como cuenta de la importación.
+ok('11 · la pantalla de varias cuentas existe y se abre desde el error', /built\.error === 'multiacct'[\s\S]{0,160}_impRenderMultiAcct\(/.test(app));
+ok('12 · la cuenta elegida pasa a ser la cuenta de la importación', /if \(acctLabel\) \{ st\.acct = _aurixAcctKey\(acctLabel\); if \(st\.acct\) _impApplyAcct\(st\); \}/.test(app));
+ok('13 · textos en ES y EN', (app.match(/imp_multi_title:/g) || []).length === 2 && (app.match(/imp_multi_all:/g) || []).length === 2);
+// Decimales y fechas (A100-02 · 01).
+const d1 = csv('ISIN;Cantidad;Precio\nIE00B4L5Y983;0,005;90\n');
+ok('14 · «0,005» es un decimal (0,005), no 5 ni ambiguo', !d1.error && Math.abs(d1.items[0].qty - 0.005) < 1e-12 && !d1.items[0].ambQty, d1.items && [d1.items[0].qty, d1.items[0].ambQty]);
+const d2 = csv('ISIN;Cantidad;Precio\nIE00B4L5Y983;1.250;90\n');
+ok('15 · «1.250» suelto sigue marcado como ambiguo', !d2.error && d2.items[0].ambQty === true, d2.items && d2.items[0].ambQty);
+const d3 = csv('ISIN;Cantidad;Precio;Fecha\nIE00B4L5Y983;1;90;03/04/2026\nUS0378331005;1;150;05/06/2026\n');
+ok('16 · fechas que no deciden el orden (03/04, 05/06) ⇒ aviso', !d3.error && d3.dateAmb === true, d3.dateAmb);
+const d4 = csv('ISIN;Cantidad;Precio;Fecha\nIE00B4L5Y983;1;90;03/04/2026\nUS0378331005;1;150;25/06/2026\n');
+ok('17 · una fecha con día > 12 decide el orden ⇒ sin aviso', !d4.error && d4.dateAmb === false, d4.dateAmb);
+const d5 = csv('ISIN;Cantidad;Precio;Fecha\nIE00B4L5Y983;1;90;2026-04-03\n');
+ok('18 · fechas ISO ⇒ sin aviso', !d5.error && d5.dateAmb === false, d5.dateAmb);
+const d6 = csv('ISIN;Cantidad;Precio;Fecha\nIE00B4L5Y983;1;90;05/05/2026\n');
+ok('19 · 05/05 se lee igual en los dos órdenes ⇒ sin aviso', !d6.error && d6.dateAmb === false, d6.dateAmb);
+ok('20 · el aviso de fechas se pinta en la revisión, ES y EN', /st\.dateAmb \? `<p class="imp-note is-warn">\$\{escHtml\(t\('imp_date_amb'\)\)\}/.test(app) && (app.match(/imp_date_amb:/g) || []).length === 2);
+console.log('\n' + (fail ? 'FAIL' : 'PASS') + ' — ' + pass + ' passed, ' + fail + ' failed');
+process.exit(fail ? 1 : 0);

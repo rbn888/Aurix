@@ -5408,6 +5408,12 @@ const T = {
     imp_conflict_keep_both: 'Las dos están bien',
     imp_conflict_decision: (pos, a, b) => `${pos}: en dos dispositivos se eligió distinto para este conflicto, y se deshicieron las dos importaciones (la del ${a} y la del ${b}). Elige qué queda.`,
     imp_undone:       'Importación deshecha: tu cartera vuelve a estar como antes.',
+    imp_date_amb:     'Las fechas del archivo se han leído como día/mes/año (03/04 = 3 de abril): ninguna decide el orden. Si tu archivo usa mes/día, corrígelas antes de añadir.',
+    imp_multi_title:  'Este archivo tiene varias cuentas',
+    imp_multi_lead:   n => `Trae posiciones de ${n} cuentas distintas. Si se importan juntas, el mismo activo de dos cuentas se suma en una sola posición. Importa una cuenta cada vez: después vuelve a subir el archivo y elige la siguiente.`,
+    imp_multi_one:    (a, n) => `Importar solo «${a}» (${n} ${n === 1 ? 'fila' : 'filas'})`,
+    imp_multi_blank:  'sin cuenta',
+    imp_multi_all:    'Importarlas juntas (se suman)',
     imp_err_zero:     rows => rows.length === 1 ? `La fila del archivo tiene cantidad 0 (fila ${rows[0]}): no se importa nada y tu cartera no ha cambiado. Si ya no tienes ese activo, ciérralo a mano desde la posición.` : `Todas las filas del archivo tienen cantidad 0 (filas ${rows.slice(0, 12).join(', ')}${rows.length > 12 ? '…' : ''}): no se importa nada y tu cartera no ha cambiado. Si ya no tienes esos activos, ciérralos a mano desde cada posición.`,
     imp_review_title: 'Revisa antes de añadir',
     imp_review_lead:  (f, a, b) => `Hemos leído «${f}»: ${a} de ${b} activos listos. Revisa cantidades y precios; solo se añade lo que dejes marcado.`,
@@ -9811,6 +9817,12 @@ const T = {
     imp_conflict_keep_both: 'Both are fine',
     imp_conflict_decision: (pos, a, b) => `${pos}: two devices chose differently for this conflict, and both imports were undone (the one from ${a} and the one from ${b}). Choose what stays.`,
     imp_undone:       'Import undone: your portfolio is back as it was.',
+    imp_date_amb:     'The file’s dates were read as day/month/year (03/04 = 3 April): none of them settles the order. If your file uses month/day, correct them before adding.',
+    imp_multi_title:  'This file has several accounts',
+    imp_multi_lead:   n => `It holds positions from ${n} different accounts. Imported together, the same asset in two accounts is added up into a single position. Import one account at a time: then upload the file again and choose the next one.`,
+    imp_multi_one:    (a, n) => `Import only “${a}” (${n} ${n === 1 ? 'row' : 'rows'})`,
+    imp_multi_blank:  'no account',
+    imp_multi_all:    'Import them together (added up)',
     imp_err_zero:     rows => rows.length === 1 ? `The file's row has quantity 0 (row ${rows[0]}): nothing is imported and your portfolio has not changed. If you no longer hold that asset, close it by hand from the position.` : `Every row in the file has quantity 0 (rows ${rows.slice(0, 12).join(', ')}${rows.length > 12 ? '…' : ''}): nothing is imported and your portfolio has not changed. If you no longer hold those assets, close them by hand from each position.`,
     imp_review_title: 'Review before adding',
     imp_review_lead:  (f, a, b) => `We read “${f}”: ${a} of ${b} assets ready. Check quantities and prices; only what you leave ticked is added.`,
@@ -103617,6 +103629,8 @@ function _impFieldOf(h) {
   if (/^(cantidad|quantity|qty|shares|acciones|participaciones|titulos|unidades|units|numero|n acciones|num|position|posicion|holdings|volumen|n titulos|numero de titulos|numero de acciones|numero de participaciones|cantidad de acciones)$/.test(n)) return 'qty';
   if (/^amount$/.test(n)) return 'amountQty';
   if (/^(moneda|currency|divisa|ccy|moneda local|local currency|currency code)$/.test(n)) return 'ccy';
+  // A100-02 · la cuenta o entidad de cada fila: dos cuentas en un archivo no se suman en silencio.
+  if (/^(cuenta|account|broker|entidad|banco|bank|plataforma|platform|depositario|custodian|custodio|institucion|institution|cartera|portfolio|account name|nombre de cuenta|nombre de la cuenta)$/.test(n)) return 'acct';
   if (/^(tipo|type|operacion|transaction type|side|movimiento|tipo de operacion|tipo operacion|buy sell|compra venta|action|accion|direction|direccion)$/.test(n)) return 'side';
   if (/\b(fecha|date|dia|day)\b/.test(n) && !/valor|value/.test(n)) return 'date';
   if (/\b(precio|price|coste|cost)\b/.test(n) && !/\b(total|basis|costes|costs|comision|commission|fee|fees|transaccion)\b/.test(n)) {
@@ -103656,8 +103670,9 @@ function _impDecimalFor(vals, delim) {
     const s = String(v).replace(/[^\d.,-]/g, '');
     const lc = s.lastIndexOf(','), ld = s.lastIndexOf('.');
     if (lc >= 0 && ld >= 0) { if (lc > ld) comma++; else dot++; return; }
-    if (lc >= 0 && !/^-?\d{1,3}(,\d{3})+$/.test(s)) comma++;
-    if (ld >= 0 && !/^-?\d{1,3}(\.\d{3})+$/.test(s)) dot++;
+    // A100-02 · «0,005» no es un millar (un grupo de millares nunca empieza por 0): es un decimal.
+    if (lc >= 0 && !/^-?[1-9]\d{0,2}(,\d{3})+$/.test(s)) comma++;
+    if (ld >= 0 && !/^-?[1-9]\d{0,2}(\.\d{3})+$/.test(s)) dot++;
   });
   if (comma > dot) return ',';
   if (dot > comma) return '.';
@@ -103667,7 +103682,7 @@ function _impAmbiguousCol(vals) {
   let clue = false, amb = false;
   vals.forEach(v => {
     const s = String(v).replace(/[^\d.,-]/g, '');
-    if (/^-?\d{1,3}([.,]\d{3})+$/.test(s)) amb = true;
+    if (/^-?[1-9]\d{0,2}([.,]\d{3})+$/.test(s)) amb = true;
     else if (/[.,]/.test(s)) clue = true;
   });
   return amb && !clue;
@@ -103682,6 +103697,13 @@ function _impNum(v, dec) {
   if (dec === ',') s = s.replace(/\./g, '').replace(',', '.'); else s = s.replace(/,/g, '');
   const n = parseFloat(s);
   return Number.isFinite(n) ? (neg ? -n : n) : NaN;
+}
+// A100-02 · ¿se leyeron las fechas día/mes SIN ninguna prueba? Ninguna fecha del archivo tiene un número > 12 que
+// decida el orden, y alguna cambiaría de día si fuera mes/día (03/04 ≠ 04/03). Entonces se dice en la revisión.
+function _impDateAmbiguous(vals) {
+  let decided = false, swap = false;
+  vals.forEach(v => { const m = /^(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{2,4})/.exec(String(v).trim()); if (!m) return; if (+m[1] > 12 || +m[2] > 12) decided = true; else if (+m[1] !== +m[2]) swap = true; });
+  return swap && !decided;
 }
 function _impDateOrder(vals) {
   let dmy = 0, mdy = 0;
@@ -103720,6 +103742,7 @@ function _impBuildPositions(parsed) {
   const colVals = j => body.map(r => r[j]).filter(v => v != null && String(v).trim() !== '');
   const dec = {}; ['qty', 'price', 'total'].forEach(k => { if (map[k] != null) dec[k] = _impDecimalFor(colVals(map[k]), parsed.delim); });
   const dOrder = map.date != null ? _impDateOrder(colVals(map.date)) : 'dmy';
+  const dateAmb = map.date != null && _impDateAmbiguous(colVals(map.date));
   const qtyAmb = _impAmbiguousCol(colVals(map.qty));
   // A16 · el número de fila del archivo viaja hasta la vista previa, y lo que se queda fuera se cuenta con su fila.
   const rowNo = idx => h.headerIdx + idx + 2, skipped = { bad: [], zero: [], other: 0 };
@@ -103737,14 +103760,24 @@ function _impBuildPositions(parsed) {
     const sideRaw = map.side != null ? _impSide(r[map.side]) : null;
     if (sideRaw === 'other') { skipped.other++; return; }              // dividendos, comisiones, ingresos…
     const side = sideRaw || (qty < 0 ? 'sell' : 'buy');
-    const ambQty = qtyAmb && /^-?\d{1,3}([.,]\d{3})+$/.test(String(r[map.qty]).replace(/[^\d.,-]/g, ''));
+    const ambQty = qtyAmb && /^-?[1-9]\d{0,2}([.,]\d{3})+$/.test(String(r[map.qty]).replace(/[^\d.,-]/g, ''));
     qty = Math.abs(qty);
     let price = map.price != null ? Math.abs(_impNum(r[map.price], dec.price)) : NaN;
     if (!(price > 0) && map.total != null) { const tot = Math.abs(_impNum(r[map.total], dec.total)); if (tot > 0) price = tot / qty; }
     const ccy = map.ccy != null ? String(r[map.ccy] || '').trim().toUpperCase() : '';
-    recs.push({ idx, isin, ticker, name, qty, side, ambQty, price: price > 0 ? price : null,
+    const acct = map.acct != null ? String(r[map.acct] == null ? '' : r[map.acct]).trim() : '';
+    if (parsed.onlyAcct != null && _impNorm(acct) !== parsed.onlyAcct) return;   // A100-02 · sólo la cuenta elegida
+    recs.push({ idx, isin, ticker, name, qty, side, ambQty, price: price > 0 ? price : null, acct,
       ccy: /^[A-Z]{3}$/.test(ccy) ? ccy : '', date: map.date != null ? _impDate(r[map.date], dOrder, parsed.xlsx) : null });
   });
+  // A100-02 · VARIAS CUENTAS EN UN ARCHIVO. Sin elegir, el mismo activo de dos cuentas se sumaba en una posición sin
+  // decirlo. Se avisa con la lista (filas por cuenta; «sin cuenta» si alguna fila no la trae) y se deja elegir una, o
+  // importarlas juntas a sabiendas. Con una sola cuenta, igual que antes.
+  if (parsed.onlyAcct == null && !parsed.allAccts && map.acct != null) {
+    const accts = new Map();
+    recs.forEach(r => { const k = _impNorm(r.acct); const a = accts.get(k) || { key: k, label: r.acct, n: 0 }; a.n++; accts.set(k, a); });
+    if (accts.size > 1) return { error: 'multiacct', accounts: [...accts.values()] };
+  }
   // A22 · un archivo cuyas filas son TODAS cantidad 0 (p. ej. tras un traspaso) lo dice: no se importa ni se toca nada.
   if (!recs.length) return (skipped.zero.length && !skipped.bad.length && !skipped.other) ? { error: 'zero', rows: skipped.zero } : { error: 'empty' };
   const key = r => r.isin || _impNorm(r.ticker) || _impNorm(r.name);
@@ -103802,7 +103835,7 @@ function _impBuildPositions(parsed) {
       seq: ord.filter(r => r.side === 'buy' || r.side === 'sell').map(r => ({ s: r.side, q: r.qty, p: r.price > 0 ? r.price : null, d: r.date || null })) });
   });
   return { items: items.slice(0, _IMP_MAX_POS), closed, ops: recs.length, cut: items.length > _IMP_MAX_POS,
-    skipped, cutRows: !!parsed.cutRows, sided: map.side != null };
+    skipped, cutRows: !!parsed.cutRows, sided: map.side != null, dateAmb };
 }
 
 // ── Reconocer cada activo con el buscador del alta ──
@@ -104025,13 +104058,40 @@ async function _impHandleFile(file) {
     try { _aurixRecordFunnelStep(m === 'toobig' ? 'import_err_big' : m === 'xls' ? 'import_err_xls' : 'import_err_read'); } catch (_) {}   // AUR-002
     return _impRenderPick(t(m === 'toobig' ? 'imp_err_big' : m === 'xls' ? 'imp_err_xls' : 'imp_err_read'));
   }
+  return _impContinue(file.name, parsed);
+}
+// A100-02 · varias cuentas: una por vez, o juntas a sabiendas. La elegida queda como cuenta de la importación.
+function _impRenderMultiAcct(fileName, parsed, accounts) {
+  const b = _impBody(); if (!b) return;
+  b.innerHTML = `
+    <h3 class="imp-title" id="impTitle" tabindex="-1">${escHtml(t('imp_multi_title'))}</h3>
+    <p class="imp-lead">${escHtml(t('imp_multi_lead')(accounts.length))}</p>
+    <div class="imp-actions imp-multi">${accounts.map((a, i) => `<button type="button" class="imp-cta" data-imp-acct-one="${i}">${escHtml(t('imp_multi_one')(a.label || t('imp_multi_blank'), a.n))}</button>`).join('')}</div>
+    <div class="imp-actions">
+      <button type="button" class="imp-link" data-imp-again>${escHtml(t('imp_other'))}</button>
+      <button type="button" class="imp-link" data-imp-acct-all>${escHtml(t('imp_multi_all'))}</button>
+    </div>`;
+  b.querySelectorAll('[data-imp-acct-one]').forEach(btn => btn.addEventListener('click', () => {
+    const a = accounts[+btn.dataset.impAcctOne];
+    _impContinue(fileName, Object.assign({}, parsed, { onlyAcct: a.key }), a.label || null);
+  }));
+  b.querySelector('[data-imp-acct-all]').addEventListener('click', () => _impContinue(fileName, Object.assign({}, parsed, { allAccts: true })));
+  b.querySelector('[data-imp-again]').addEventListener('click', () => _impRenderPick());
+  try { const h = document.getElementById('impTitle'); if (h) h.focus({ preventScroll: true }); } catch (_) {}
+}
+async function _impContinue(fileName, parsed, acctLabel) {
+  const b = _impBody(); if (!b) return;
   const built = _impBuildPositions(parsed);
+  if (built.error === 'multiacct') {
+    try { _aurixRecordFunnelStep('import_multiacct'); } catch (_) {}
+    return _impRenderMultiAcct(fileName, parsed, built.accounts);
+  }
   if (built.error) {
     try { _aurixRecordFunnelStep(built.error === 'columns' ? 'import_err_columns' : 'import_err_empty'); } catch (_) {}   // AUR-002
     return _impRenderPick(built.error === 'zero' ? t('imp_err_zero')(built.rows) : t(built.error === 'columns' ? 'imp_err_cols' : 'imp_err_empty'));
   }
-  const st = { name: file.name, items: built.items, closed: built.closed, ops: built.ops, cut: built.cut,
-    skipped: built.skipped, cutRows: built.cutRows, sided: !!built.sided, aborted: false };
+  const st = { name: fileName, items: built.items, closed: built.closed, ops: built.ops, cut: built.cut,
+    skipped: built.skipped, cutRows: built.cutRows, sided: !!built.sided, dateAmb: !!built.dateAmb, aborted: false };
   _aurixImp = st;
   try { _aurixRecordFunnelStep('import_parsed'); } catch (_) {}
   const tick = () => {
@@ -104043,6 +104103,8 @@ async function _impHandleFile(file) {
   await _impResolveAll(st, tick);
   if (st.aborted || _aurixImp !== st) return;
   st.items.forEach(x => { x.onBase = x.on; });
+  // A100-02 · la cuenta elegida del archivo es la cuenta de esta importación (se puede cambiar en la revisión).
+  if (acctLabel) { st.acct = _aurixAcctKey(acctLabel); if (st.acct) _impApplyAcct(st); }
   _impRenderReview();
 }
 function _impRenderReview() {
@@ -104105,6 +104167,7 @@ function _impRenderReview() {
     ${st.skipped && st.skipped.zero && st.skipped.zero.length ? `<p class="imp-note">${escHtml(t('imp_skip_zero')(st.skipped.zero))}</p>` : ''}
     ${st.skipped && st.skipped.other ? `<p class="imp-note">${escHtml(t('imp_skip_other')(st.skipped.other))}</p>` : ''}
     ${st.cutRows ? `<p class="imp-note is-warn">${escHtml(t('imp_cut_rows'))}</p>` : ''}
+    ${st.dateAmb ? `<p class="imp-note is-warn">${escHtml(t('imp_date_amb'))}</p>` : ''}
     ${st.cut ? `<p class="imp-note">${escHtml(t('imp_cut'))}</p>` : ''}
     <p class="imp-note">${escHtml(t('imp_review_note'))}</p>
     <div class="imp-actions">

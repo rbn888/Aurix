@@ -17,15 +17,16 @@ const consts = app.match(/const _IMP_MAX_BYTES = [^\n]+\n/)[0] + app.match(/cons
 vm.runInContext(consts + `
   function _aurixIsIsin(s) { return /^[A-Z]{2}[A-Z0-9]{9}[0-9]$/.test(String(s || '').toUpperCase().trim()); }
   function _aurixValidExecDate(v) { return /^\\d{4}-\\d{2}-\\d{2}$/.test(v) ? v : null; }
-` + ['_impNorm', '_impParseCsv', '_impFieldOf', '_impFindHeader', '_impDecimalFor', '_impAmbiguousCol', '_impNum', '_impDateOrder', '_impDate', '_impSide', '_impBuildPositions'].map(fnSrc).join('\n'), cx);
+` + ['_impNorm', '_impParseCsv', '_impFieldOf', '_impFindHeader', '_impDecimalFor', '_impAmbiguousCol', '_impNum', '_impDateAmbiguous', '_impDateOrder', '_impDate', '_impSide', '_impBuildPositions'].map(fnSrc).join('\n'), cx);
 const csv = txt => vm.runInContext(`_impBuildPositions(_impParseCsv(${JSON.stringify(txt.replace(/^﻿/, ''))}))`, cx);
 const field = h => vm.runInContext(`_impFieldOf(${JSON.stringify(h)})`, cx);
 console.log('AURIX-A100-MULTIBROKER\n');
 
 const pos = dl('control-multibroker-broker-a.csv');
 const hdr = pos.replace(/^﻿/, '').split(/\r?\n/)[0].split(';');
-ok('1 · la cabecera del CSV es la que lee el importador (Cuenta se ignora)',
-  JSON.stringify(hdr.map(field)) === JSON.stringify([null, 'name', 'isin', 'ticker', 'qty', 'price', 'ccy', 'date']), JSON.stringify(hdr.map(field)));
+// A100-02 · la columna Cuenta ya la lee el importador: un archivo con varias cuentas avisa en vez de sumarlas.
+ok('1 · la cabecera del CSV es la que lee el importador (Cuenta = cuenta de la fila)',
+  JSON.stringify(hdr.map(field)) === JSON.stringify(['acct', 'name', 'isin', 'ticker', 'qty', 'price', 'ccy', 'date']), JSON.stringify(hdr.map(field)));
 let r = csv(pos);
 const world = r.items && r.items.find(x => x.isin === 'IE00B4L5Y983');
 // UN CSV POR CUENTA: el mismo fondo en Bróker A (12,5) y Bróker C (5,25) NO se funde (Fiabilidad, A100).

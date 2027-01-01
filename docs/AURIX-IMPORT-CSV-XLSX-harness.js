@@ -19,7 +19,7 @@ vm.runInContext(consts + `
   var baseCurrency = 'EUR', FX = { USD: 0.9, EUR: 1 }, LIVE = true;
   function _aurixFxLiveBetween(a, b) { return a === b || LIVE; }
   function toBase(v, c) { return v * FX[c]; }
-` + ['_impNorm', '_impDecodeText', '_impParseCsv', '_impFieldOf', '_impFindHeader', '_impDecimalFor', '_impAmbiguousCol', '_impNum', '_impDateOrder', '_impDate', '_impSide', '_impBuildPositions', '_impPriceToNative'].map(fnSrc).join('\n'), cx);
+` + ['_impNorm', '_impDecodeText', '_impParseCsv', '_impFieldOf', '_impFindHeader', '_impDecimalFor', '_impAmbiguousCol', '_impNum', '_impDateAmbiguous', '_impDateOrder', '_impDate', '_impSide', '_impBuildPositions', '_impPriceToNative'].map(fnSrc).join('\n'), cx);
 const csv = txt => vm.runInContext(`_impBuildPositions(_impParseCsv(${JSON.stringify(txt)}))`, cx);
 console.log('AURIX-IMPORT-CSV-XLSX\n');
 
