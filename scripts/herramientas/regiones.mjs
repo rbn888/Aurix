@@ -284,8 +284,11 @@ conversorIndice('CL', ['E5','G27'], 'UF', '1/1/2027', 41686.55,
 conversorIndice('CO', ['E7'], 'UVR', '14/12/2026', 422.0357,
   ['Banco de la República · Boletín 28 de 2026, valores de la UVR','https://www.banrep.gov.co/sites/default/files/reglamentacion/archivos/junta-directiva-boletin-28-2026.pdf'],
   [['Qué fecha aplicar', 'El banco central certifica la unidad para cada día. En un crédito puede haber fechas distintas para el desembolso, la actualización del saldo y el pago de una cuota. Para contrastar tu extracto usa exactamente la fecha del movimiento.']]);
-conversorIndice('AR', ['E6'], 'UVA', '23/11/2026', 2206.78, fuentes.bcra,
-  [['UVA y UVI', 'El BCRA publica ambas unidades por separado. Elegí la serie UVA si es la que figura en tu préstamo o depósito y copiá el valor del día previsto en el contrato.']]);
+// 01-01 · A100-01 SEO-03: la UVA sube en Google (194 impr. en posición 10,2 del 24 al 30-12) con un valor del 23/11 sin
+// fecha en la etiqueta. Mismo trato que la UF: valor del BCRA (serie 31, API de estadísticas v4.0) del 01-01-2027, fechado.
+conversorIndice('AR', ['E6'], 'UVA', '1/1/2027', 2264.49, fuentes.bcra,
+  [['UVA y UVI', 'El BCRA publica ambas unidades por separado. Elegí la serie UVA si es la que figura en tu préstamo o depósito y copiá el valor del día previsto en el contrato.']],
+  'Pesos por UVA el 1/1/2027 (cambialo por el de tu fecha)', ' El BCRA publica un valor de la UVA para cada día del calendario.');
 
 agregar('AR', ['I10'], 'rendimiento-cedears-pesos-dolares', 'Rendimiento de CEDEARs en pesos y dólares', 'Inversión',
   'Compará el retorno de tu operación en pesos con el resultado medido al tipo de cambio CCL de cada fecha.',
@@ -571,6 +574,7 @@ ampliar('F12', { fuentesAdicionales: [uvt, uvt2026], edicion: '31 de diciembre d
 // 01-01 · F14 conserva la tabla de 2026: su ejemplo es del 14-12-2026 (E5 ya cita la de 2027).
 ampliar('F14', { edicion: '30 de diciembre de 2026', fuentesAdicionales: [['SII Chile · Tabla oficial diaria de la UF en 2026','https://www.sii.cl/valores_y_fechas/uf/uf2026.htm']], relacionados: ['E5','H11'] });
 ampliar('E5', { edicion: '1 de enero de 2027' });
+ampliar('E6', { edicion: '1 de enero de 2027' });
 ampliar('F15', { fuentesAdicionales: [['ARCA · Alcance del impuesto cedular','https://www.arca.gob.ar/impuesto-cedular/definiciones/default.asp']], relacionados: ['I10','A8'] });
 ampliar('F16', { fuentesAdicionales: [['SEDESA · Garantía, exclusiones y tasas de referencia','https://www.sedesa.com.ar/sistema-de-garantia-de-los-depositos/'],fuentes.plazo], relacionados: ['A8'] });
 ampliar('F17', { fuentesAdicionales: [['SUNAT · Tasa aplicable a otras rentas de segunda categoría','https://orientacion.sunat.gob.pe/otras-rentas-de-segunda-categoria'],['SBS · Alcance del inciso i) del artículo 19','https://www.sbs.gob.pe/Portals/0/9-OFICIO-N-68371-2026-SBS-PL-439.pdf']], relacionados: ['A10'] });
