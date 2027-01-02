@@ -2,8 +2,9 @@
 // Sigue el CONTRATO REAL del importador de Aurix (app.js · _impFieldOf / _impBuildPositions), no uno supuesto:
 //   · reconoce por NOMBRE las columnas Nombre, ISIN, Ticker, Cantidad, Precio de compra (o Precio), Moneda, Fecha y Tipo
 //     (Compra / Venta); «Coste total» se lee como importe total si falta el precio. El resto de columnas se ignora.
-//   · la CUENTA no es una columna del archivo: se escribe en la app («Cuenta de este archivo») y vale para todo el
-//     archivo. Por eso se importa UN archivo por cuenta.
+//   · desde v970 la columna «Cuenta» SÍ se lee: con varias cuentas en el mismo archivo, Aurix lo avisa y deja importar
+//     UNA cada vez (se vuelve a subir el archivo y se elige la siguiente), sin sumar en silencio el mismo fondo de dos
+//     brókeres. Por eso la cabecera es exactamente «Cuenta» (antes «Cuenta (bróker o banco)», que no se reconoce).
 //   · comisiones, dividendos y traspasos no se importan como tales (una fila de traspaso deja el grupo «incompleto»).
 //   · decimales con coma o punto (se decide por columna), fechas AAAA-MM-DD, dd/mm/aaaa o fecha real de Excel.
 // Los totales nunca suman monedas distintas sin convertir: la hoja pide el tipo de cambio y, si falta, lo dice.
@@ -33,20 +34,20 @@ export const OPERACIONES_MB = [
 export const CUENTAS_MB = ['Bróker A', 'Bróker B', 'Bróker C'];
 export const CAMBIOS_MB = [['EUR', 1], ['USD', 0.92]];   // «1 unidad = X EUR». El de USD es de EJEMPLO.
 
-const HDR_POS = ['Cuenta (bróker o banco)', 'Nombre', 'ISIN', 'Ticker', 'Cantidad', 'Precio de compra', 'Moneda', 'Fecha de compra',
+const HDR_POS = ['Cuenta', 'Nombre', 'ISIN', 'Ticker', 'Cantidad', 'Precio de compra', 'Moneda', 'Fecha de compra',
   'Precio actual', 'Coste total', 'Valor actual', 'Ganancia o pérdida', '% sobre el coste', 'Valor actual en EUR', 'Aviso'];
-const HDR_OPS = ['Cuenta (bróker o banco)', 'Fecha', 'Tipo (elige en la lista)', 'Nombre', 'ISIN', 'Ticker', 'Cantidad', 'Precio', 'Moneda', 'Comisión', 'Nota'];
+const HDR_OPS = ['Cuenta', 'Fecha', 'Tipo (elige en la lista)', 'Nombre', 'ISIN', 'Ticker', 'Cantidad', 'Precio', 'Moneda', 'Comisión', 'Nota'];
 
 // Rango de tipos de cambio en «Resumen» (A17:B26): moneda y cuántos EUR vale 1 unidad.
 const FX = 'Resumen!$A$17:$B$26';
 
 function hojaPosiciones(conEjemplo) {
-  // Q1 · cuántas cuentas distintas hay. Con más de una, lo dice: para Aurix, un archivo por cuenta (el importador
+  // Q1 · cuántas cuentas distintas hay. Con más de una, explica cómo las importa Aurix: una cada vez (el importador
   // no lee la columna Cuenta y fundiría el mismo fondo de dos brókeres). Va en la fila de títulos, columna Q: el
   // importador ignora un título que no reconoce, así que no se lee como una fila de datos.
   const cuentas = `SUMPRODUCT(($A$2:$A$${N + 1}<>"")/COUNTIF($A$2:$A$${N + 1},$A$2:$A$${N + 1}&""))`;
   const filas = [[...HDR_POS.map(B), null,
-    {f: `IF(${cuentas}>1,"Este archivo tiene "&ROUND(${cuentas},0)&" cuentas: para Aurix, sube un archivo por cuenta","")`, s: 1}]];
+    {f: `IF(${cuentas}>1,"Este archivo tiene "&ROUND(${cuentas},0)&" cuentas: al importarlo, Aurix te deja elegir una cada vez","")`, s: 1}]];
   for (let i = 0; i < N; i++) {
     const r = i + 2, e = conEjemplo ? POSICIONES_MB[i] : null;
     filas.push([
@@ -109,7 +110,7 @@ function hojaResumen(conEjemplo) {
   }
   filas.push([]);
   filas.push(['Escribe en la columna A los nombres de tus cuentas, tal y como aparecen en Posiciones.']);
-  filas.push([B('Para pasarlo a Aurix: un archivo por bróker. Si subes dos brókeres en el mismo archivo, Aurix los suma como una sola cuenta.')]);
+  filas.push([B('Para pasarlo a Aurix: sube el archivo entero. Si tiene varias cuentas, Aurix te lo dice y importas una cada vez.')]);
   filas.push(['Los importes de monedas distintas solo se suman después de pasarlos a euros con el tipo de cambio que escribas. Si falta, esa fila no cuenta y Posiciones lo avisa.']);
   if (conEjemplo) filas.push(['El tipo de cambio de USD (0,92) es de ejemplo: pon el de hoy. Las instrucciones están en la última hoja.']);
   else filas.push(['Las instrucciones están en la última hoja.']);
@@ -139,10 +140,9 @@ function hojaInstrucciones(conEjemplo) {
     L('La comisión y la nota son para ti: Aurix no las importa.'),
     [],
     [B('4. Pasarlo a Aurix')],
-    [B('Un archivo por bróker. Aurix no lee la columna Cuenta: si subes dos brókeres en el mismo archivo, los suma como una sola cuenta.')],
-    L('Si solo tienes una cuenta, sube este mismo Excel: Aurix lee la primera hoja (Posiciones).'),
-    L('Con varias cuentas: copia las filas de cada cuenta (con la fila de títulos) a una hoja nueva y guárdala como CSV.'),
-    L('En Aurix: Añadir → Añadir activo → «¿Tienes muchos? Impórtalos desde Excel o CSV». Sube el archivo y escribe el nombre de la cuenta.'),
+    L('En Aurix: Añadir → Añadir activo → «¿Tienes muchos? Impórtalos desde Excel o CSV», y sube este mismo Excel: Aurix lee la primera hoja (Posiciones).'),
+    [B('Con varias cuentas, Aurix lee la columna Cuenta, te avisa y eliges cuál importar. Después vuelves a subir el archivo y eliges la siguiente.')],
+    L('Así el mismo fondo en dos brókeres queda en su cuenta y no se suma. Si prefieres, también puedes subir un CSV por cuenta.'),
     L('Aurix lee Nombre, ISIN, Ticker, Cantidad, Precio de compra, Moneda y Fecha (y Tipo en Operaciones). El resto de columnas se ignora.'),
     L('Antes de añadir nada, Aurix te enseña lo que ha reconocido para que lo revises. El archivo se lee en tu dispositivo.'),
     [],
