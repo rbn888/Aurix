@@ -661,7 +661,7 @@ try { if (typeof window !== 'undefined') _aurixInstallDiagnosticsShare(window); 
 // APPJS_V y que el `app.js?v=` que index solicita. Si se queda atrás, `executedVersion`
 // nunca iguala a `expected`, la coherencia es imposible y el aviso "nueva versión
 // disponible" se queda fijo para siempre por muchas recargas que haga el usuario.
-try { if (typeof window !== 'undefined') window.__AURIX_APPJS_VERSION__ = '930'; } catch (_) {}
+try { if (typeof window !== 'undefined') window.__AURIX_APPJS_VERSION__ = '931'; } catch (_) {}
 
 // ── OWNER ÚNICO DEL AVISO "NUEVA VERSIÓN DISPONIBLE" ────────────────────────────
 // Esta app NO tiene Service Worker: todas las referencias a `navigator.serviceWorker` sólo
@@ -1464,6 +1464,7 @@ function scheduleSave() {
 }
 
 async function autoSaveToBackend(attempt = 1) {
+  if (_aurixAccountContextStale()) { _aurixOnStaleAccountContext('backend-save'); return; }   // P0 · 02-01-2027
   if (_isSaving || !currentUser || !supabaseClient) {
     _persistDebug('[persist-save-backend] skip', { reason: _isSaving ? 'in-flight' : (!currentUser ? 'no-user' : 'no-client') });
     return;
@@ -4197,6 +4198,7 @@ function scheduleWatchlistFlush() {
 // Devuelve el resultado ('ok' | 'partial' | 'fail' | 'skipped' | 'blocked' | 'deferred') para
 // quien necesite saberlo —el orden del Dashboard informa de un fallo—; el resto lo ignora.
 async function _flushStatePersistence(reason) {
+  if (_aurixAccountContextStale()) { _aurixOnStaleAccountContext('state-flush'); return 'skipped'; }   // P0 · 02-01-2027
   if (!supabaseClient || !currentUser) return 'skipped';
   if (typeof _aurixResetInProgress !== 'undefined' && _aurixResetInProgress) return 'skipped';
   // SPEC MULTI-DEVICE STATE HARDENING — reconciliation WRITE BARRIER. Never publish persistent state
@@ -5127,8 +5129,14 @@ function _aurixShowStorageRecoveryScreen(ctx) {
 if (supabaseClient && !window.__AUTH_LISTENER__) {
   window.__AUTH_LISTENER__ = true;
 
-  supabaseClient.auth.onAuthStateChange(async (event) => {
+  supabaseClient.auth.onAuthStateChange(async (event, sess) => {
     try { _aurixAuthTrace('index:auth-event', { event: event }); } catch (_) {}
+    // P0 · 02-01-2027 · otra cuenta ha iniciado sesión en otra pestaña (la sesión se comparte por origen): esta pestaña
+    // tiene la memoria de la cuenta anterior ⇒ no sigue viva con ella; se recarga y arranca limpia.
+    try {
+      const _sid = sess && sess.user && sess.user.id;
+      if (_sid && typeof _aurixActiveUserId !== 'undefined' && _aurixActiveUserId && _sid !== _aurixActiveUserId) { _aurixOnStaleAccountContext('auth:' + event); return; }
+    } catch (_) {}
     if (event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED') {
       // M.02 B3 — un token refrescado es el OTRO momento en que se revalida el
       // entitlement (ver `_aurixEntRevalidate`): acota el kill switch en una pestaña de
@@ -13836,9 +13844,12 @@ function _aurixJournalRead() {
   try { const raw = JSON.parse(localStorage.getItem(_AURIX_JOURNAL_KEY) || '[]'); return Array.isArray(raw) ? raw : []; }
   catch (_) { return []; }
 }
+function _aurixJournalForeign(e) {
+  try { return !!(e && e.userId && typeof _aurixActiveUserId !== 'undefined' && _aurixActiveUserId && e.userId !== _aurixActiveUserId); } catch (_) { return true; }
+}
 function _aurixJournalLatestSnapshot() {
   const evs = _aurixJournalRead();
-  for (let i = evs.length - 1; i >= 0; i--) { if (evs[i] && evs[i].snapshot) return { type: evs[i].type, snapshot: evs[i].snapshot, event: evs[i] }; }
+  for (let i = evs.length - 1; i >= 0; i--) { if (evs[i] && evs[i].snapshot && !_aurixJournalForeign(evs[i])) return { type: evs[i].type, snapshot: evs[i].snapshot, event: evs[i] }; }
   return null;
 }
 function _aurixJournalLatestAssetCount() {
@@ -13888,7 +13899,7 @@ function rebuildPortfolioFromEvents(events) {
   try {
     const evs = Array.isArray(events) ? events : _aurixJournalRead();
     for (let i = evs.length - 1; i >= 0; i--) {
-      const e = evs[i]; if (!e || !e.snapshot) continue;
+      const e = evs[i]; if (!e || !e.snapshot || _aurixJournalForeign(e)) continue;
       if (e.type === 'reset_portfolio') return [];
       const snap = e.snapshot;
       return convertFromNewToFlat(snap.assets || [], snap.holdings || [], _aurixLegacyFallbackById());
@@ -13964,6 +13975,33 @@ function _aurixCacheIsForeign() {
 // Called the moment auth resolves: if the cache belongs to a DIFFERENT user, purge it (and the
 // in-memory set) so the next load can never surface the previous user's portfolio. Then stamp the
 // current owner. Returns true if it purged a foreign cache.
+// P0 · 02-01-2027 · CONTEXTO DE CUENTA OBSOLETO. El sello de propietario (`aurix_cache_owner`) lo COMPARTEN todas
+// las pestañas y ventanas del navegador, y solo puede haber una sesión Supabase por origen. Una pestaña que sigue viva
+// con la memoria del usuario ANTERIOR (p. ej. A sale en otra pestaña y B entra) reescribía la cartera de A en el
+// almacenamiento compartido y re-sellaba A; la pestaña de B la adoptaba (candado de integridad + diario) y la subía
+// con su user_id. Regla: si el sello o la sesión no son de la cuenta de ESTA pestaña, no se escribe nada (ni local
+// ni servidor) y la pestaña se recarga para arrancar limpia con la cuenta que toque.
+function _aurixAccountContextStale() {
+  try {
+    if (typeof _aurixActiveUserId === 'undefined' || !_aurixActiveUserId) return false;
+    const own = _aurixCacheOwner();
+    if (own && own !== _aurixActiveUserId) return true;
+    if (typeof currentUser !== 'undefined' && currentUser && currentUser.id && currentUser.id !== _aurixActiveUserId) return true;
+    return false;
+  } catch (_) { return true; }
+}
+let _aurixStaleReloadDone = false;
+function _aurixOnStaleAccountContext(reason) {
+  try { console.error('[ISOLATION][STALE_CONTEXT] esta pestaña tiene la memoria de otra cuenta; se recarga sin escribir (' + reason + ')'); } catch (_) {}
+  if (_aurixStaleReloadDone) return;
+  _aurixStaleReloadDone = true;
+  try { window.location.reload(); } catch (_) {}
+}
+try {
+  window.addEventListener('storage', (e) => {
+    try { if (e && e.key === 'aurix_cache_owner' && e.newValue && _aurixActiveUserId && e.newValue !== _aurixActiveUserId) _aurixOnStaleAccountContext('storage'); } catch (_) {}
+  });
+} catch (_) {}
 function _aurixEnforceCacheOwner(userId) {
   try {
     _aurixActiveUserId = userId || _aurixActiveUserId;
@@ -15519,6 +15557,8 @@ function save(context) {
     _aurixStampAssetEdits(assets);   // v920 · SYNC-UNION
     const { assets: catalogAssets, holdings } = convertToNewModel(assets);
     const _res = saveData({ assets: catalogAssets, holdings }, context);
+    // P0 · 02-01-2027 · bloqueo por contexto de OTRA cuenta: no se recarga `assets = load()` (adoptaría la cartera ajena).
+    if (_res && _res.blocked && _res.foreign) { _aurixOnStaleAccountContext('save'); return; }
     if (_res && _res.blocked) {
       // P0-DATA-INTEGRITY-LOCK — destructive reduction without explicit context was blocked on
       // disk. Restore the in-memory set from the last valid persisted state so the debounced
@@ -15998,6 +16038,7 @@ function _aurixLoadCapitalFlowsRaw() {
 }
 
 function _aurixSaveCapitalFlows(arr) {
+  if (_aurixAccountContextStale()) { _aurixOnStaleAccountContext('flows-local'); return; }   // P0 · 02-01-2027
   try { localStorage.setItem(_AURIX_CAPITAL_FLOWS_KEY, JSON.stringify(arr)); } catch (_) {}
 }
 
@@ -16196,6 +16237,7 @@ function _aurixFlowRowFromLocal(f, withIntent, withRecorded, withProv) {
   return row;
 }
 async function _aurixCapitalFlowsPush(flows) {
+  if (_aurixAccountContextStale()) { _aurixOnStaleAccountContext('flows-push'); return false; }   // P0 · 02-01-2027
   try {
     if (typeof supabaseClient === 'undefined' || !supabaseClient) return false;
     if (typeof currentUser === 'undefined' || !currentUser || !currentUser.id) return false;
@@ -17526,6 +17568,10 @@ function convertToLegacyFormat(catalogAssets, holdings) {
 }
 
 function saveData({ assets: catalogAssets, holdings }, context) {
+  // P0 · 02-01-2027 · contexto de cuenta obsoleto: no escribe, no re-sella y no restaura (ver _aurixAccountContextStale).
+  if (_aurixAccountContextStale()) {
+    return { blocked: true, foreign: true, verdict: { allowed: false, reason: 'stale-account-context' } };
+  }
   // P0-DATA-INTEGRITY-LOCK — block a destructive local write (fewer assets/holdings/tx) unless an
   // explicit user-destructive context authorises it. A blocked write leaves the last valid
   // portfolio untouched on disk (no overwrite), so a bad load/migration/sync cannot become loss.
