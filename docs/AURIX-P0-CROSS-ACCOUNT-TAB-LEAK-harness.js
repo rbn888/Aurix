@@ -747,6 +747,75 @@ function parkedUnder(tb, uid) {
   ok('J.1 un evento sin userId añadido después del sello v2 no se lee', ja.run('_aurixJournalRead().length') === jn0 && (lsJson('aurix_portfolio_events') || []).length === jn0 + 1,
     'leídos=' + ja.run('_aurixJournalRead().length') + ' guardados=' + (lsJson('aurix_portfolio_events') || []).length);
 
+  // ═══ V5 · revisión de 7c172331: fallo cerrado VISIBLE ═══
+  const quota = (limitExtra) => { const total = () => { let n = 0; MAP.forEach((v, k) => { n += k.length + v.length; }); return n; };
+    const LIMIT = total() + limitExtra, o = Map.prototype.set;
+    MAP.set = function (k, v) { const prev = this.has(k) ? (k.length + this.get(k).length) : 0; if (total() - prev + k.length + String(v).length > LIMIT) { const e = new Error('quota'); e.name = 'QuotaExceededError'; throw e; } return o.call(this, k, v); };
+    return () => { MAP.set = o; }; };
+  console.log('\nV5.1 · herencia con el almacén lleno: no se sella a medias');
+  resetWorld(); setSession(A);
+  const FL = Array.from({ length: 60 }, (_, i) => flow('flow-m' + i, 100 + i));
+  const qo = tab('v51-old', 'old').boot(A); qo.run('_aurixSaveCapitalFlows(' + JSON.stringify(FL) + ');'); seedA(qo); qo.run('_aurixSaveCapitalFlows(' + JSON.stringify(FL) + ');'); await qo.flush();
+  DB.capital_flows[A] = {}; FL.slice(0, 30).forEach(f => { DB.capital_flows[A][f.id] = { flow_id: f.id, ts: new Date(f.ts).toISOString(), kind: 'deposit', amount: f.amount, currency: 'USD', amount_usd: f.amountUSD, revision: 1 }; });
+  let unq = quota(600);
+  const qn = tab('v51-new').boot(A, 'ok-row'); await qn.flush();
+  ok('V5.1a sin sitio para huellas/estampados el sello v2 NO se pone (se reintenta)', !HAS_V2 || !MAP.get('aurix_owner_v2'));
+  await qn.run('_aurixCapitalFlowsPull()'); await qn.flush();
+  ok('V5.1b y mientras tanto los 60 flujos se leen y los 30 sin red llegan al servidor', qn.run('_aurixLoadCapitalFlowsLive().length') === 60 && Object.keys(DB.capital_flows[A]).length === 60,
+    qn.run('_aurixLoadCapitalFlowsLive().length') + ' / ' + Object.keys(DB.capital_flows[A]).length);
+  unq();
+  // confirmación del pull que no se puede guardar ⇒ ledger incompleto
+  resetWorld(); setSession(A);
+  const qc = tab('v51-c').boot(A); await qc.flush();
+  mapSet('antigua', 'aurixCapitalFlows', JSON.stringify([AFLOW]));                  // sin dueño, escrito por código antiguo
+  DB.capital_flows[A] = { 'flow-a': { flow_id: 'flow-a', ts: new Date(AFLOW.ts).toISOString(), kind: 'deposit', amount: 5000, currency: 'USD', amount_usd: 5000, revision: 1 } };
+  unq = quota(0);
+  await qc.run('_aurixCapitalFlowsPull()'); await qc.flush(); unq();
+  ok('V5.1c si la confirmación no cabe, el ledger NO se declara completo', qc.run('_aurixCapitalFlowsIncomplete') === true);
+
+  console.log('\nV5.2 · dispositivo que tuvo otra cuenta: lo sin dueño deja el ledger incompleto (no se publica rentabilidad)');
+  resetWorld(); setSession(B);
+  const sb = tab('v52-oldB', 'old').boot(B); sb.run('_aurixSaveCapitalFlows(' + JSON.stringify([BFLOW]) + ');'); await sb.flush();
+  setSession(A);
+  const sa = tab('v52-oldA', 'old').boot(A); seedA(sa); sa.run('_aurixSaveCapitalFlows(_aurixLoadCapitalFlowsRaw().concat([' + JSON.stringify(AFLOW2) + ']));'); await sa.flush();
+  DB.capital_flows[A] = { 'flow-a': { flow_id: 'flow-a', ts: new Date(AFLOW.ts).toISOString(), kind: 'deposit', amount: 5000, currency: 'USD', amount_usd: 5000, revision: 1 } };
+  const sn = tab('v52-newA').boot(A, 'ok-row'); await sn.run('_aurixCapitalFlowsPull()'); await sn.flush();
+  ok('V5.2a flow-a (confirmado por el servidor) se lee; flow-a2 (sin confirmar) no, y no se borra', flowsOf(sn).indexOf('"flow-a"') >= 0 && flowsOf(sn).indexOf('flow-a2') < 0 && hasAny(lsJson('aurixCapitalFlows'), ['flow-a2']));
+  ok('V5.2b y el ledger queda INCOMPLETO (no se publica el rendimiento) con aviso visible', sn.run('_aurixCapitalFlowsIncomplete') === true && (!HAS_V2 || sn.run('typeof _aurixUnattributedShown !== "undefined" && _aurixUnattributedShown') === true));
+  ok('V5.2c el Workspace sin dueño no se borra', hasAny(lsJson('aurix_ws_projects_v1'), ['proj-a']));
+
+  console.log('\nV5.3 · lo no leído no se sobrescribe (historial de una pestaña antigua del mismo usuario)');
+  resetWorld(); setSession(A);
+  const ho = tab('v53-old', 'old').boot(A); seedA(ho); await ho.flush();
+  tab('v53-new').boot(A, 'ok-row');
+  ho.run('for (let i = 0; i < 43; i++) portfolioHistory.push({ ts: 1761000000000 + i * 900000, value: 192000 + i }); saveHistory();');
+  const hr = tab('v53-new-recarga').boot(A, 'ok-row');
+  hr.run('portfolioHistory = [...portfolioHistory, { ts: 1769999999999, value: 1 }]; saveHistory();');
+  ok('V5.3a la pestaña nueva no sustituye los 45 puntos que no pudo leer por los suyos', JSON.parse(MAP.get('portfolio_history')).length === 45, JSON.parse(MAP.get('portfolio_history')).length + ' puntos');
+  ok('V5.3b y el flush no subirá esa serie (columna omitida mientras la copia local no sea legible)', !HAS_V2 || (hr.run('typeof _aurixGateUnreadable === "function" && _aurixGateUnreadable("portfolio_history")') === true &&
+    /if \(_aurixGateUnreadable\('portfolio_history'\)\) delete payload\.portfolio_history;/.test(APP_NEW)));
+  ok('V5.3c con aviso visible', !HAS_V2 || hr.run('typeof _aurixUnattributedShown !== "undefined" && _aurixUnattributedShown') === true);
+
+  console.log('\nV5.4 · cuota sin margen: la huella no crece');
+  resetWorld(); setSession(A);
+  const zo = tab('v54-old', 'old').boot(A); seedA(zo); await zo.flush();
+  await tab('v54-new0').boot(A, 'ok-row').flush();
+  unq = quota(0);
+  const zt = tab('v54-new').boot(A, 'ok-row'); let zerr = null;
+  try { zt.run('portfolioHistory = portfolioHistory.map(p => Object.assign({}, p, { value: p.value + 1 })); saveHistory();'); } catch (e) { zerr = e && e.name; }
+  unq();
+  ok('V5.4 una reescritura del mismo tamaño cabe (huella de tamaño fijo) y se lee al recargar', zerr == null && tab('v54-rl').boot(A, 'ok-row').run('JSON.stringify(portfolioHistory.map(p => p.value))') === '[190001,191001]', 'err=' + zerr);
+
+  console.log('\nV5.5 · diario con un evento sin dueño: la caché no cae al camino lento');
+  resetWorld(); setSession(A);
+  const pj = tab('v55-A').boot(A); await pj.flush();
+  pj.run('var __ev = []; for (let i = 0; i < 200; i++) __ev.push({ eventId: "e" + i, userId: (i === 0 ? null : currentUser.id), type: "update" });');
+  mapSet('otra', 'aurix_portfolio_events', pj.run('JSON.stringify(__ev)'));
+  pj.run('_aurixJournalRead(); _aurixJournalAppend("update", null, null, null); _aurixJournalAppend("update", null, null, null);');
+  ok('V5.5 tras anexar, la caché sigue describiendo el almacén (vía rápida) y lo sin dueño no se lee ni se pierde', !HAS_V2 ||
+    (pj.run('typeof _aurixItemMemo !== "undefined" && _aurixItemMemo["aurix_portfolio_events"] && _aurixItemMemo["aurix_portfolio_events"].raw') === MAP.get('aurix_portfolio_events') &&
+     pj.run('_aurixJournalRead().length') === 201 && (lsJson('aurix_portfolio_events') || []).length === 202));
+
   // ═══ S12 · preferencias y pago ═══
   console.log('\nS12 · preferencias sin dueño y llamadas con el token compartido');
   resetWorld(); setSession(A);
@@ -778,6 +847,8 @@ function parkedUnder(tb, uid) {
   //    reescribir»: el llamador no puede traer lo que no ha leído (el pull lo confirma aparte).
   //  · (v4) retirar la evidencia al cambiar de cuenta: sólo decide en qué hueco (el del que sale o el «sin dueño")
   //    queda algo que en ambos casos sigue sin leerse hasta que el servidor lo confirme.
+  //  · (v5) comprobar la escritura de la confirmación del pull: si falla, lo confirmado sigue sin dueño y la regla
+  //    «lo sin dueño deja el ledger incompleto» ya lo marca (V5.1c muere si se quitan las dos).
   //  · la comprobación del sid y la de la sesión compartida en onAuthStateChange se cubren la una a la otra
   //    (S6.1 y S6.3 matan la combinación; cada una sola la cubre la otra).
 
