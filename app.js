@@ -5413,6 +5413,7 @@ const T = {
     imp_multi_lead:   n => `Trae posiciones de ${n} cuentas distintas. Si se importan juntas, el mismo activo de dos cuentas se suma en una sola posición. Importa una cuenta cada vez: después vuelve a subir el archivo y elige la siguiente.`,
     imp_multi_one:    (a, n) => `Importar solo «${a}» (${n} ${n === 1 ? 'fila' : 'filas'})`,
     imp_multi_blank:  'sin cuenta',
+    imp_acct_twin:    (tw, a) => `Esta posición ya está en «${tw.join('», «')}», que se escribe casi igual que «${a}». Si es la misma cuenta, escribe «${tw[0]}» como cuenta de este archivo; si es otra, elige qué hacer y márcala.`,
     imp_multi_soft:   n => `Una columna del archivo trae ${n} valores distintos. Puede ser la gestora de cada fondo, y no tu cuenta: en ese caso, impórtalas juntas. Si de verdad son cuentas distintas, elige una.`,
     imp_multi_all_soft: 'Importarlas juntas',
     imp_multi_all:    'Importarlas juntas (se suman)',
@@ -9845,6 +9846,7 @@ const T = {
     imp_multi_lead:   n => `It holds positions from ${n} different accounts. Imported together, the same asset in two accounts is added up into a single position. Import one account at a time: then upload the file again and choose the next one.`,
     imp_multi_one:    (a, n) => `Import only “${a}” (${n} ${n === 1 ? 'row' : 'rows'})`,
     imp_multi_blank:  'no account',
+    imp_acct_twin:    (tw, a) => `This holding is already in “${tw.join('”, “')}”, spelled almost like “${a}”. If it is the same account, type “${tw[0]}” as this file’s account; if it is another one, choose what to do and tick it.`,
     imp_multi_soft:   n => `A column in the file has ${n} different values. It may be each fund’s manager rather than your account: if so, import them together. If they really are different accounts, choose one.`,
     imp_multi_all_soft: 'Import them together',
     imp_multi_all:    'Import them together (added up)',
@@ -103999,7 +104001,14 @@ function _impBuildPositions(parsed) {
   if (parsed.onlyAcct == null && !parsed.allAccts && map.acct != null) {
     const accts = new Map();
     recs.forEach(r => { const k = _impAcctNorm(r.acct); const a = accts.get(k) || { key: k, label: r.acct, n: 0 }; a.n++; accts.set(k, a); });
-    if (accts.size > 1) return { error: 'multiacct', accounts: [...accts.values()], soft: !!map.acctIsSoft };
+    // Un encabezado ambiguo deja de serlo si el MISMO activo aparece con dos valores: eso no es la gestora, son cuentas.
+    let soft = !!map.acctIsSoft;
+    if (soft) {
+      const byAsset = new Map();
+      recs.forEach(r => { const a = r.isin || _impNorm(r.ticker) || _impNorm(r.name); const set = byAsset.get(a) || new Set(); set.add(_impAcctNorm(r.acct)); byAsset.set(a, set); });
+      if ([...byAsset.values()].some(x => x.size > 1)) soft = false;
+    }
+    if (accts.size > 1) return { error: 'multiacct', accounts: [...accts.values()], soft };
   }
   // A22 · un archivo cuyas filas son TODAS cantidad 0 (p. ej. tras un traspaso) lo dice: no se importa ni se toca nada.
   if (!recs.length) return (skipped.zero.length && !skipped.bad.length && !skipped.other) ? { error: 'zero', rows: skipped.zero } : { error: 'empty' };
@@ -104358,6 +104367,7 @@ function _impRenderReview() {
     if (it.ambId) notes.push(t('imp_amb_id'));
     if (it.ccyOtherHeld) notes.push(t('imp_ccy_other')(e.ticker || it.ticker || '', it.ccyOtherHeld, it.ccyAsset || ''));
     if (it.sameAs) notes.push(t('imp_same_as'));
+    if (it.acctTwin) notes.push(t('imp_acct_twin')(it.acctTwin, _aurixAcctKey(st.acct)));
     if (it.warnPx) notes.push(t('imp_warn_px'));
     if (it.fxPending) notes.push(t('imp_fx_pending') + ' (' + pxStr(it.price) + ' ' + (it.ccy || '') + ')');
     if (!it.buyPx && !it.fxPending) notes.push(t('imp_no_px'));
@@ -104376,7 +104386,7 @@ function _impRenderReview() {
         ${it.histBlocked ? `<div class="imp-note is-warn">${escHtml(t('imp_mode_hist_blocked')(_aurixAcctKey(st.acct)))}</div>` : ''}
         ${(it.mode === 'saldo' || it.mode === 'adopt') && !(it.opsFile && it.hist && it.hist.exact && it.qtyEdit == null) && +((it.qtyEdit != null ? it.qtyEdit : it.qty) - (it.mode === 'saldo' ? (it.acctMine || 0) : (it.acctUntag || 0))).toFixed(8) < 0 ? `<div class="imp-note is-warn">${escHtml(t('imp_mode_down'))}</div>` : ''}
         ${it.date ? `<div class="imp-note">${escHtml(t('imp_since')(new Date(it.date + 'T12:00:00').toLocaleDateString(lang === 'en' ? 'en-GB' : 'es-ES', { day: 'numeric', month: 'short', year: 'numeric' })))}</div>` : ''}
-        ${notes.length ? `<div class="imp-note${it.warnPx || it.owned || it.incomplete || it.ambQty || it.ccyAssumed || it.dup || it.ambId || it.sameAs || it.ccyOtherHeld ? ' is-warn' : ''}">${escHtml(notes.join(' · '))}</div>` : ''}
+        ${notes.length ? `<div class="imp-note${it.acctTwin || it.warnPx || it.owned || it.incomplete || it.ambQty || it.ccyAssumed || it.dup || it.ambId || it.sameAs || it.ccyOtherHeld ? ' is-warn' : ''}">${escHtml(notes.join(' · '))}</div>` : ''}
         ${ownedSum ? `<div class="imp-note is-warn" data-imp-sum><span data-imp-sum-off${it.on ? ' hidden' : ''}>${escHtml(t('imp_owned_ask')(dec(+(+it.haveQty).toPrecision(12)), it.haveQty === it.qty))}</span><span data-imp-sum-on${it.on ? '' : ' hidden'}>${escHtml(_impOwnedSumText(it))}</span></div>` : ''}
         ${it.snap ? `<button type="button" class="imp-link" data-imp-once="${escHtml(dec(it.snap.qty))}">${escHtml(t('imp_snap_last')(dec(it.snap.qty)))}</button>` : ''}
         ${it.dup && it.dup.only ? `<button type="button" class="imp-link" data-imp-once="${escHtml(dec(it.dup.qty))}">${escHtml(t('imp_dup_once')(dec(it.dup.qty)))}</button>` : ''}
@@ -104631,6 +104641,14 @@ function _impApplyAcct(st) {
     if (it.mode && !modes.includes(it.mode)) it.mode = null;
     it.acctEqual = _impAcctEqual(it);
     it.on = _impAcctOn(it);
+    // A100-02 · CUENTA GEMELA (revisión de Ingeniería): la posición ya tiene saldo en una cuenta que se escribe casi
+    // igual («Degiro» / «DEGIRO» / «degiro») y NO en la elegida. Sumar sin preguntar duplicaba (10 + 10 = 20). No se
+    // adivina si es la misma cuenta: la fila sale DESMARCADA, sin modo, y la revisión dice cuál escribir.
+    it.acctTwin = null;
+    if (!(mine > 0)) {
+      const n0 = _impAcctNorm(acct), twins = [...bal.entries()].filter(([k, v]) => k && k !== acct && v > 0 && _impAcctNorm(k) === n0).map(([k]) => k);
+      if (twins.length) { it.acctTwin = twins; it.mode = null; it.on = false; }
+    }
   });
 }
 function _impModeText(it, m, acct) {

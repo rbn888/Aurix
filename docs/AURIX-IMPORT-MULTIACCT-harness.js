@@ -85,5 +85,23 @@ ok('34 · columna «Cuenta»: se avisa sin soft (separar es la opción principal
 const both = csv('Cuenta;Entidad;ISIN;Cantidad\nA;Vanguard;IE00B4L5Y983;10\nA;iShares;US0378331005;5\n');
 ok('35 · «Cuenta» y «Entidad» a la vez: manda «Cuenta» (una sola cuenta ⇒ sin preguntar)', !both.error && both.items.length === 2, both.error);
 ok('36 · la pantalla con encabezado ambiguo pone «Importarlas juntas» como botón principal', /soft \? `[\s\S]{0,400}class="imp-cta" data-imp-acct-all/.test(app) && (app.match(/imp_multi_soft:/g) || []).length === 2);
+// Tercera revisión de Ingeniería (02-01): la CUENTA GEMELA se decide en la posición, no en la etiqueta.
+{ const keep = { t: cx._impTargetOf, b: cx._aurixAcctBalances, e: cx._impAcctEqual, o: cx._impAcctOn };
+  const pos = { id: 'W' };
+  cx._impTargetOf = () => pos;
+  cx._aurixAcctBalances = () => new Map([['Degiro', 10], ['DEGIRO', 0]]);
+  const mk = acct => { const st = { acct, items: [{ status: 'ok', qty: 10, on: true, ops: 1, seq: [] }] }; cx._impApplyAcct(st); return st.items[0]; };
+  let it = mk('DEGIRO');
+  ok('37 · W en «Degiro», cuenta elegida «DEGIRO»: la fila sale DESMARCADA y sin modo (antes sumar ⇒ 20)', it.on === false && it.mode === null && JSON.stringify(it.acctTwin) === '["Degiro"]', { on: it.on, mode: it.mode, tw: it.acctTwin });
+  it = mk('degiro');
+  ok('38 · … igual con «degiro» (ninguna exacta)', it.on === false && it.mode === null && !!it.acctTwin, { on: it.on, mode: it.mode });
+  it = mk('Degiro');
+  ok('39 · con la cuenta exacta «Degiro»: actualizar el saldo (10, no 20)', it.mode === 'saldo' && !it.acctTwin, { mode: it.mode });
+  it = mk('IBKR');
+  ok('40 · una cuenta de verdad distinta (IBKR): sumar, como antes', it.mode === 'sumar' && !it.acctTwin, { mode: it.mode });
+  ok('41 · el aviso de cuenta gemela existe en ES y EN y se pinta en la revisión', (app.match(/imp_acct_twin:/g) || []).length === 2 && /if \(it\.acctTwin\) notes\.push\(t\('imp_acct_twin'\)/.test(app));
+  Object.assign(cx, { _impTargetOf: keep.t, _aurixAcctBalances: keep.b }); }
+const same = csv('Entidad;ISIN;Cantidad\nVanguard;IE00B4L5Y983;10\niShares;IE00B4L5Y983;5\n');
+ok('42 · «Entidad» con el MISMO ISIN en dos valores: son cuentas, no gestoras ⇒ separar es lo principal', same.error === 'multiacct' && same.soft === false, { e: same.error, soft: same.soft });
 console.log('\n' + (fail ? 'FAIL' : 'PASS') + ' — ' + pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);

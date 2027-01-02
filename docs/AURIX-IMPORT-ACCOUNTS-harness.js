@@ -191,6 +191,13 @@ function caso(nombre, esperado, T, extra) {
     caso('Traspaso terminado (B recibe los 12,5 de A): 20,25 y SIN mover capital', 20.25, T, { ok: i && (i.modes || []).includes('traspaso') && f0 === f1 && JSON.stringify(balances(T)) === '[["B",20.25]]', why: JSON.stringify({ i, f0, f1, bal: balances(T) }) }); }
   { const T = tab(); await imp(T, '12.50', 'A'); await new Promise(r => setTimeout(r, 5)); await T.load('f.csv', F('7.75')); T.run('_aurixImp.acct = "B"; _impApplyAcct(_aurixImp); _aurixImpClose()'); T.commit();
     caso('Cancelar B', 12.5, T); }
+  // A100-02 · CUENTA GEMELA (revisión de Ingeniería, 02-01): «DEGIRO» y «degiro» cuando la posición está en «Degiro».
+  { const T = tab(); await imp(T, '10', 'Degiro'); const i = await imp(T, '10', 'DEGIRO');
+    caso('Cuenta gemela «DEGIRO» (la posición está en «Degiro»): sale desmarcada y NO se suma (10, no 20)', 10, T, { ok: i && i.on === false && i.mode === null && JSON.stringify(balances(T)) === '[["Degiro",10]]', why: JSON.stringify({ i, bal: balances(T) }) }); }
+  { const T = tab(); await imp(T, '10', 'Degiro'); const i = await imp(T, '10', 'degiro');
+    caso('Cuenta gemela «degiro»: tampoco se suma (10)', 10, T, { ok: i && i.on === false, why: JSON.stringify({ i, bal: balances(T) }) }); }
+  { const T = tab(); await imp(T, '10', 'Degiro'); await imp(T, '10', 'IBKR');
+    caso('Una cuenta de verdad distinta (IBKR) sigue sumando: 20', 20, T); }
   { const T = tab(); await imp(T, '12.50', 'A'); await new Promise(r => setTimeout(r, 5)); await T.load('f.csv', F('13.50')); T.run('_aurixImp.acct = "A"; _impApplyAcct(_aurixImp)'); T.commit(); T.commit();
     caso('Doble pulsación al confirmar la actualización: una sola escritura', 13.5, T); }
 
