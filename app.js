@@ -4267,15 +4267,9 @@ async function _flushStatePersistence(reason) {
     // P0 · contención v2 — las preferencias (idioma, divisa) sólo se suben si son de esta cuenta (huella) o esta
     // pestaña las cambió: login.html y una pestaña antigua las escriben sin dueño. Omitirlas no toca las remotas.
     try { if (typeof _aurixPrefsUploadable === 'function' && !_aurixPrefsUploadable()) { delete payload.preferences; delete payload.preferences_updated_at; } } catch (_) {}
-    // Y una serie cuya copia local no se ha podido leer (escrita sin huella, p. ej. por una pestaña antigua) no se
-    // sube: la memoria podría ser sólo un trozo y pisaría la serie de la fila. Se omite la columna (queda intacta).
-    try {
-      if (typeof _aurixGateUnreadable === 'function') {
-        if (_aurixGateUnreadable('portfolio_history')) delete payload.portfolio_history;
-        if (_aurixGateUnreadable('category_history')) delete payload.category_history;
-        if (_aurixGateUnreadable('aurix_watchlist')) { delete payload.watchlist; delete payload.watchlist_updated_at; }
-      }
-    } catch (_) {}
+    // v8 · las series se suben desde la MEMORIA, que las barreras de reconciliación (`_aurixPersistenceReady` y
+    // `_aurixHistoryColumnsSafe`: historia canónica ya cargada) garantizan unida a la serie del servidor: lo escrito sin huella por otra pestaña nunca entra en ella, y lo propio que no cupo
+    // en local llega igual al servidor. Por eso ya no se omite la columna cuando la copia local no es legible.
     // Only touch assets/holdings when safe (see _aurixAssetsForBackend). Omitting
     // them from the upsert leaves those remote columns untouched.
     if (!safe.omit) {
@@ -4875,9 +4869,11 @@ function _aurixParkedOwnerTag(ownerId) {
   for (let i = 0; i < raw.length; i++) { h ^= raw.charCodeAt(i); h = (h + ((h << 1) + (h << 4) + (h << 7) + (h << 8) + (h << 24))) >>> 0; }
   return ('00000000' + h.toString(16)).slice(-8);
 }
+// El cofre de cuarentena («sin dueño») NO entra en el presupuesto de aparcados ni se desaloja: tiene su propio tope
+// (por tamaño, en `_aurixQuarantineRaw`).
 function _aurixParkedCount() {
   let n = 0;
-  try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.indexOf(_AURIX_PARKED_SUFFIX) >= 0) n++; } } catch (_) {}
+  try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.indexOf(_AURIX_PARKED_SUFFIX) >= 0 && k.indexOf(_AURIX_PARKED_SUFFIX + _aurixParkedOwnerTag('\u0000sin-dueño')) < 0) n++; } } catch (_) {}
   return n;
 }
 // ── Aparcado con EVICCIÓN y con una invariante absoluta ────────────────────────────
@@ -4907,6 +4903,7 @@ function _aurixParkedEvictOne(protectTags) {
       // su clave puede ganar el orden por nombre y auto-desalojarse (`aurixCapitalFlows` empieza
       // por 'a'): el primer aparcado se perdía al aparcar el siguiente.
       if (protect.some(t => k.indexOf(_AURIX_PARKED_SUFFIX + t) === at)) continue;
+      if (k.indexOf(_AURIX_PARKED_SUFFIX + _aurixParkedOwnerTag('\u0000sin-dueño')) === at) continue;   // el cofre de cuarentena nunca se desaloja
       // Determinista: el primero por orden de nombre. No hay marca de tiempo en la clave y
       // añadir una obligaría a parsearla; lo que importa es que el tope sea REAL y estable.
       if (victim == null || k < victim) victim = k;
@@ -4939,14 +4936,16 @@ function _aurixParkKeyForOwner(key, ownerId, protectTag) {
       }
       if (_aurixParkedCount() < _AURIX_PARKED_MAX_TOTAL) {
         localStorage.setItem(slot, raw);
-        localStorage.removeItem(key);
+        // En crudo: el envoltorio de removeItem también retira la copia propia de la cuenta ACTIVA, y lo que se aparca
+        // es de OTRA (la que sale). La copia aurix_own__<etiqueta>__ sólo la toca su dueño o la purga explícita.
+        if (typeof _aurixRawRemove === 'function') { _aurixRawRemove(key); _aurixRawRemove('aurix_fp__' + key); } else localStorage.removeItem(key);
         return true;
       }
     }
   } catch (_) { /* cuota u otro fallo del contenedor: se cae al borrado de abajo */ }
   // No se pudo aparcar. La clave NO puede quedar viva para el entrante.
   try {
-    localStorage.removeItem(key);
+    if (typeof _aurixRawRemove === 'function') { _aurixRawRemove(key); _aurixRawRemove('aurix_fp__' + key); } else localStorage.removeItem(key);
     console.warn('[ISOLATION] no se pudo aparcar ' + key + '; se retira para no dejarla legible por la cuenta entrante');
   } catch (_) {}
   return false;
@@ -14196,10 +14195,9 @@ function _aurixLocalTrusted(key, raw) {
   const v2 = _aurixOwnerV2();
   if (v2) {
     if (v2 !== me) return false;
-    if (_aurixFpMatches(key, raw, me)) return true;
-    // v6 · PROCEDENCIA DEL DISPOSITIVO: si este navegador sólo ha visto esta cuenta, lo escrito sin huella (una pestaña
-    // de versión antigua de la misma cuenta) es suyo: se ADOPTA, como haría main. Con otra cuenta vista, no.
-    return _aurixDeviceSingle(me);
+    // v8 · con el sello v2 puesto, lo escrito SIN huella (una pestaña de versión antigua, de esta cuenta o de otra)
+    // nunca se adopta: se ve cuando el servidor lo trae. Lo propio de esta pestaña va a su copia aparte.
+    return _aurixFpMatches(key, raw, me);
   }
   return _aurixLegacyStoreClean(me);
 }
@@ -14223,7 +14221,6 @@ function _aurixFpMatches(key, raw, me) {
 // el fallo cerrado. Si el registro no se puede escribir (almacén lleno), lo visto se recuerda en memoria durante la
 // página (y los rastros —sello, huecos, diario— se vuelven a recorrer en cada página).
 var _aurixSeenMemo = null, _aurixSeenWriteFailed = false, _aurixSeenScanned = false, _aurixSeenExtra = [];
-var _AURIX_PER_ACCOUNT_PREFIXES = ['aurix_app_return_', 'aurix_d24_trace_v1_', 'aurix_funnel_v1_', 'aurix_upgrade_intent_v1_'];
 // El registro tal y como estaba al cargar la página (antes de que la sesión de esta pestaña lo alimente).
 var _aurixSeenAtLoad = (function () { try { const a = JSON.parse(localStorage.getItem('aurix_accounts_seen_v1') || '[]'); return Array.isArray(a) ? a.map(String) : ['?']; } catch (_) { return ['?']; } })();
 function _aurixSeenList() {
@@ -14280,12 +14277,6 @@ function _aurixSeenScan() {
       const at = k.indexOf(_AURIX_PARKED_SUFFIX);
       if (at > 0) { _aurixSeenAddTag(k.slice(at + _AURIX_PARKED_SUFFIX.length, at + _AURIX_PARKED_SUFFIX.length + 8)); continue; }
       if (k.indexOf('aurix_own__') === 0) { _aurixSeenAddTag(k.slice(11, 19)); continue; }
-      // Claves POR CUENTA que la versión anterior deja y ninguna purga borra (p. ej. la marca diaria de vuelta a la
-      // app): delatan a cualquier cuenta que haya arrancado aquí aunque no dejara cartera, sello ni hueco.
-      for (let j = 0; j < _AURIX_PER_ACCOUNT_PREFIXES.length; j++) {
-        const pf = _AURIX_PER_ACCOUNT_PREFIXES[j];
-        if (k.indexOf(pf) === 0 && k.length > pf.length) { _aurixSeenAdd(k.slice(pf.length)); break; }
-      }
       if (!anyData && _aurixTrackedKind(k)) anyData = true;
     }
     try { const ev = JSON.parse(_aurixRawGet('aurix_portfolio_events') || '[]'); if (Array.isArray(ev)) ev.forEach(e => { if (e && e.userId) _aurixSeenAdd(e.userId); }); } catch (_) {}
@@ -14313,7 +14304,7 @@ function _aurixLegacyStoreClean(me) {
 function _aurixUnownedReadable(me) {
   if (!me) return false;
   const v2 = _aurixOwnerV2();
-  if (v2) return v2 === me && _aurixDeviceSingle(me);     // v6: navegador de una sola cuenta ⇒ es suyo (adopción)
+  if (v2) return false;      // v8: lo sin dueño posterior al sello sólo se ve cuando el pull lo confirma
   return _aurixLegacyStoreClean(me);
 }
 // Caché por clave del análisis de la lista («todo es de esta cuenta»), para no volver a parsear un diario grande
@@ -14381,7 +14372,7 @@ function _aurixMergeOwnedWrite(key, family, value) {
     try { const s = JSON.parse(storedRaw || '[]'); if (Array.isArray(s)) stored = s; } catch (_) { stored = []; }
     const storedBy = new Map(stored.map(x => [_aurixItemKey(fam, x), x]));
     const canStamp = !!me && _aurixOwnerV2() === me && !_aurixNoStamp && fam.owner === 'uid';
-    const adopt = canStamp && _aurixDeviceSingle(me);
+    const adopt = false;      // v8: nunca se adopta lo ambiguo al reescribir
     let changed = false;
     const written = new Set();
     arr.forEach(x => {
@@ -14410,14 +14401,13 @@ function _aurixConfirmOwnedItems(key, remoteIds) {
     const family = _aurixTrackedKind(key); const fam = _AURIX_ITEM_FAMILY[family];
     if (!fam || fam.owner !== 'uid') return 0;
     const ids = new Set(Array.from(remoteIds || [], String));
-    const single = _aurixDeviceSingle(me);                   // v6: navegador de una sola cuenta ⇒ se adopta todo
     let arr; try { arr = JSON.parse(_aurixRawGet(key) || '[]'); } catch (_) { return 0; }
     if (!Array.isArray(arr)) return 0;
     let n = 0, q = 0;
     arr.forEach(x => {
       if (!x || typeof x !== 'object' || _aurixItemOwner(fam, x)) return;
       const id = fam.id(x);
-      if ((id != null && ids.has(String(id))) || single) { x.uid = me; n++; } else q++;
+      if (id != null && ids.has(String(id))) { x.uid = me; n++; } else q++;
     });
     // La confirmación se COMPRUEBA: si no se puede escribir (cuota), no se da por hecha (-1 ⇒ ledger incompleto).
     if (n && !_aurixRawSet(key, JSON.stringify(arr))) return -1;
@@ -14431,8 +14421,7 @@ function _aurixOwnedIdsInStore(key) {
   const fam = _AURIX_ITEM_FAMILY[_aurixTrackedKind(key)];
   const out = new Set();
   if (!me || !fam) return out;
-  const single = _aurixDeviceSingle(me);
-  try { const arr = JSON.parse(_aurixRawGet(key) || '[]'); if (Array.isArray(arr)) arr.forEach(x => { const o = _aurixItemOwner(fam, x); if (o === me || (!o && single)) { const id = fam.id(x); if (id != null) out.add(String(id)); } }); } catch (_) {}
+  try { const arr = JSON.parse(_aurixRawGet(key) || '[]'); if (Array.isArray(arr)) arr.forEach(x => { const o = _aurixItemOwner(fam, x); if (o === me) { const id = fam.id(x); if (id != null) out.add(String(id)); } }); } catch (_) {}
   return out;
 }
 // ¿Se pueden subir las preferencias? Sólo si son de esta cuenta (huella) o esta pestaña las cambió.
@@ -14480,6 +14469,20 @@ function _aurixNoteUnattributed(where) {
     if (typeof _aurixShowToast === 'function' && typeof document !== 'undefined' && document.body) _aurixShowToast(msg, { variant: 'info', sticky: true, tag: 'aurix-unattributed' });
   } catch (_) {}
 }
+// ¿Lo sin dueño de `key` ya estaba sin confirmar en una carga ANTERIOR (tras su pull completo)? Se anota lo de esta.
+var _aurixPageId = 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+function _aurixUnattributedPersisted(key) {
+  try {
+    const me = _aurixTabUserId(), fam = _AURIX_ITEM_FAMILY[_aurixTrackedKind(key)];
+    if (!me || !fam) return false;
+    const arr = JSON.parse(_aurixRawGet(key) || '[]');
+    const ids = (Array.isArray(arr) ? arr : []).filter(x => !_aurixItemOwner(fam, x)).map(x => String(fam.id(x)));
+    let prev = null; try { prev = JSON.parse(_aurixRawGet('aurix_unattrib_pending_v1') || 'null'); } catch (_) { prev = null; }
+    const persisted = !!(prev && prev.uid === me && prev.page !== _aurixPageId && Array.isArray(prev.ids) && ids.some(id => prev.ids.indexOf(id) >= 0));
+    if (!prev || prev.page !== _aurixPageId || prev.uid !== me) _aurixRawSet('aurix_unattrib_pending_v1', JSON.stringify({ uid: me, page: _aurixPageId, ids: ids }));
+    return persisted;
+  } catch (_) { return false; }
+}
 // ¿Cuántos elementos de `key` NO puede leer esta cuenta por no tener dueño (cuarentena)?
 function _aurixUnattributedCount(key) {
   try {
@@ -14499,10 +14502,13 @@ var _aurixSeriesDelta = Object.create(null);        // clave → Map(ts → punt
 // Copia propia POR CUENTA: cada cuenta tiene la suya (nadie pisa la de otra) y sólo la lee su dueño (nombre + huella).
 function _aurixOwnKey(key, uid) { return 'aurix_own__' + _aurixParkedOwnerTag(String(uid)) + '__' + key; }
 var _aurixLastSeenRaw = Object.create(null);
-var _aurixSeriesSideActive = Object.create(null);   // hubo otro escritor en esta página: se mantiene la copia propia
+// La copia propia de una serie es la serie ENTERA (cuando lo compartido no es legible) o sólo un DELTA
+// (`{"__aurixDelta":[…]}`: lo que esta página escribió y lo compartido no tenía). Un delta nunca pasa por serie entera.
+function _aurixIsSeriesDelta(raw) { return typeof raw === 'string' && raw.indexOf('{"__aurixDelta":') === 0; }
+function _aurixSeriesPoints(raw) { try { const o = JSON.parse(raw || '[]'); return Array.isArray(o) ? o : ((o && Array.isArray(o.__aurixDelta)) ? o.__aurixDelta : null); } catch (_) { return null; } }
 function _aurixSeriesUnion(baseRaw, ownRaw) {
   try {
-    const a = JSON.parse(baseRaw || '[]'), b = JSON.parse(ownRaw || '[]');
+    const a = _aurixSeriesPoints(baseRaw), b = _aurixSeriesPoints(ownRaw);
     if (!Array.isArray(a) || !Array.isArray(b)) return ownRaw;
     const m = new Map();
     a.forEach(p => { if (p && typeof p.ts === 'number') m.set(p.ts, p); });
@@ -14538,7 +14544,8 @@ function _aurixInstallStorageGuard() {
           if (kind !== 'gate' || !_aurixStorageGuardInstalled) return v;
           const me = _aurixIdentityUid(); if (!me) return v;
           const ok = _aurixOwnKey(String(k), me), sc = O.get.call(this, ok);
-          return (sc != null && _aurixFpMatches(ok, sc, me)) ? sc : v;
+          // un DELTA no es la serie: sin la compartida, la serie sólo se da por completa tras el pull
+          return (sc != null && !_aurixIsSeriesDelta(sc) && _aurixFpMatches(ok, sc, me)) ? sc : v;
         }
         if (!kind || kind === 'track') return v;
         _aurixNoteAlien();
@@ -14550,8 +14557,8 @@ function _aurixInstallStorageGuard() {
             _aurixLastSeenRaw[k] = v;
             return (own != null && _AURIX_SERIES_KEYS[k]) ? _aurixSeriesUnion(v, own) : v;
           }
-          // Navegador compartido y valor no atribuible: lo PROPIO de esta cuenta vive en su copia aparte.
-          return own;
+          // Valor no atribuible: lo PROPIO de esta cuenta vive en su copia aparte (si es un delta, no es la serie entera).
+          return (own != null && _aurixIsSeriesDelta(own)) ? null : own;
         }
         return _aurixFilterOwnedItems(String(k), kind, v);
       } catch (_) { return null; }
@@ -14582,13 +14589,14 @@ function _aurixInstallStorageGuard() {
           if (target === key && ownK && _AURIX_SERIES_KEYS[key]) {
             const cur = O.get.call(this, k);
             const other = cur != null && cur !== val && cur !== _aurixLastSeenRaw[key];
-            if (other || _aurixSeriesDelta[key]) {
+            if (!other && _aurixSeriesDelta[key]) delete _aurixSeriesDelta[key];   // ya no hay escritor ajeno: se sale de la vía delta
+            if (other) {
               // Otro escritor (p. ej. una pestaña antigua de la misma cuenta, que no fusiona). Nunca dos copias
               // completas: en lo compartido va la UNIÓN por ts; en la copia propia, sólo lo que esta página ha escrito
               // y lo compartido no tiene (pocos puntos). Si la unión no cabe, basta la copia propia; si tampoco, se
               // conserva lo anterior y lo propio sigue en memoria hasta el siguiente intento. No lanza.
               let d = _aurixSeriesDelta[key];
-              if (!d) { d = new Map(); try { const prevOwn = O.get.call(this, ownK); if (prevOwn != null && _aurixFpMatches(ownK, prevOwn, me)) JSON.parse(prevOwn).forEach(p => { if (p && typeof p.ts === 'number') d.set(p.ts, p); }); } catch (_) {} _aurixSeriesDelta[key] = d; }
+              if (!d) { d = new Map(); try { const prevOwn = O.get.call(this, ownK); if (prevOwn != null && _aurixFpMatches(ownK, prevOwn, me) && _aurixIsSeriesDelta(prevOwn)) (_aurixSeriesPoints(prevOwn) || []).forEach(p => { if (p && typeof p.ts === 'number') d.set(p.ts, p); }); } catch (_) {} _aurixSeriesDelta[key] = d; }
               try {
                 const have = new Set(); if (cur != null) JSON.parse(cur).forEach(p => { if (p && typeof p.ts === 'number') have.add(p.ts); });
                 JSON.parse(val).forEach(p => { if (p && typeof p.ts === 'number' && !have.has(p.ts)) d.set(p.ts, p); });
@@ -14596,13 +14604,24 @@ function _aurixInstallStorageGuard() {
               const merged = (cur != null) ? _aurixSeriesUnion(cur, val) : val;
               let unionOk = false, ownOk = false;
               try { _aurixFpFirstWrite(this, key, merged); _aurixLastSeenRaw[key] = merged; unionOk = true; } catch (_) {}
-              try { if (d.size) _aurixFpFirstWrite(this, ownK, JSON.stringify(Array.from(d.values()).sort((x, y) => x.ts - y.ts))); ownOk = true; } catch (_) {}
+              try { if (d.size) _aurixFpFirstWrite(this, ownK, JSON.stringify({ __aurixDelta: Array.from(d.values()).sort((x, y) => x.ts - y.ts) })); ownOk = true; } catch (_) {}
               if (!unionOk && !ownOk) { try { console.warn('[ISOLATION] ' + key + ': sin sitio ni para la unión ni para la copia propia; lo propio sigue en memoria y se reintenta'); } catch (_) {} }
               _aurixWroteThisSession[key] = true;
               return;
             }
           }
-          const r = _aurixFpFirstWrite(this, target, val);
+          let r;
+          if (target !== key && _AURIX_SERIES_KEYS[key]) {
+            // Copia propia ENTERA de una serie (lo compartido no es legible). Si no cabe, se libera sitio regenerable; si
+            // aun así no cabe, lo propio sigue en memoria (y el flush, que sólo publica memoria ya reconciliada con el
+            // servidor, lo sube): no se lanza y no se pierde.
+            try { r = _aurixFpFirstWrite(this, target, val); }
+            catch (e) {
+              let ok2 = false;
+              for (let i = 0; i < _AURIX_REGEN_CACHES.length && !ok2; i++) { const rk = _AURIX_REGEN_CACHES[i]; if (O.get.call(this, rk) == null) continue; O.remove.call(this, rk); O.remove.call(this, 'aurix_fp__' + rk); try { r = _aurixFpFirstWrite(this, target, val); ok2 = true; } catch (_) {} }
+              if (!ok2) { try { console.warn('[ISOLATION] ' + key + ': sin sitio para la copia propia; sigue en memoria y se sube con el flush'); } catch (_) {} }
+            }
+          } else r = _aurixFpFirstWrite(this, target, val);
           if (target === key) {
             _aurixLastSeenRaw[key] = val;
             if (ownK && O.get.call(this, ownK) != null) {   // lo compartido vuelve a ser suyo: la copia propia sobra
@@ -14709,6 +14728,7 @@ function _aurixPartitionItemsForPark(key, family, ownerId) {
   if (!_allParked) { _aurixParkSkip[key] = true; return; }   // nada se pierde: la clave se queda como estaba, sin atribuírsela al que sale
   if (keep.length) _aurixRawSet(key, JSON.stringify(keep)); else _aurixRawRemove(key);
 }
+var _AURIX_QUARANTINE_MAX_CHARS = 512 * 1024;
 // CUARENTENA sin pisar nada: lo no atribuible se AÑADE a un cofre por clave (`<clave>__parked_<«sin dueño»>`), que nadie
 // des-aparca. Si el hueco ya tenía algo (de otro formato o de un cambio anterior), se conserva dentro del cofre.
 function _aurixQuarantineRaw(key, raw) {
@@ -14718,7 +14738,9 @@ function _aurixQuarantineRaw(key, raw) {
     let list = [];
     if (cur != null) { let o = null; try { o = JSON.parse(cur); } catch (_) {} list = (o && Array.isArray(o.__aurixUnowned)) ? o.__aurixUnowned.slice() : [cur]; }
     if (list.indexOf(raw) < 0) list.push(raw);
-    return _aurixRawSet(slot, JSON.stringify({ __aurixUnowned: list }));
+    const out = JSON.stringify({ __aurixUnowned: list });
+    if (out.length > _AURIX_QUARANTINE_MAX_CHARS) return false;   // tope propio: si no cabe, la clave se queda donde está
+    return _aurixRawSet(slot, out);
   } catch (_) { return false; }
 }
 // Claves que el aparcado general NO debe tocar en este cambio de cuenta (su contenido no es del que sale y no se pudo
@@ -17301,10 +17323,13 @@ async function _aurixCapitalFlowsPull() {
     // leer (cuarentena), el ledger no está completo: un depósito sin atribuir se publicaría como rendimiento.
     try {
       if (typeof _aurixUnattributedCount === 'function' && _aurixUnattributedCount(_AURIX_CAPITAL_FLOWS_KEY) > 0) {
+        // v8 · «Calculando…» mientras siga sin confirmar (una pestaña antigua de esta misma cuenta lo sube ella y el
+        // siguiente pull lo trae). El aviso sólo si PERSISTE tras un pull completo en una carga POSTERIOR.
         _aurixCapitalFlowsIncomplete = true;
-        try { if (typeof _aurixNoteUnattributed === 'function') _aurixNoteUnattributed('aurixCapitalFlows'); } catch (_) {}
+        try { if (typeof _aurixUnattributedPersisted === 'function' && _aurixUnattributedPersisted(_AURIX_CAPITAL_FLOWS_KEY)) _aurixNoteUnattributed('aurixCapitalFlows'); } catch (_) {}
         return false;
       }
+      try { if (typeof _aurixRawRemove === 'function') _aurixRawRemove('aurix_unattrib_pending_v1'); } catch (_) {}
     } catch (_) {}
     return true;
   } catch (_) { _aurixCapitalFlowsIncomplete = true; return false; }
