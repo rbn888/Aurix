@@ -15,6 +15,7 @@ const q = async (s, p) => (await db.query(s, p)).rows;
 const T = (u, to, sub = 'sub_' + u) => q('select academy.founder_transition($1, $2, $3, now()) as r', [uid(u), to, sub]).then(r => r[0].r);
 const seat = async u => (await q('select status, seat_no, tanda, reason from academy.seats where user_id = $1', [uid(u)]))[0] || null;
 const orig = await q("select md5(pg_get_functiondef('academy.founder_transition'::regproc)) h");
+const origLive = await q("select md5(pg_get_functiondef('academy.seat_live'::regproc)) h");
 async function setup(cap = 20) {
   await db.exec('delete from academy.seats; delete from academy.offer_views;');
   await db.exec("delete from auth.users;");
@@ -37,7 +38,7 @@ await q("insert into academy.seats (user_id, tanda, status, seat_no) values ($1,
 ok('6 · ex fundador (lost) que vuelve a pagar ⇒ rechazado, sin plaza nueva', (await T('f', 'confirmed')) === 'refused_lost_to_confirmed' && (await seat('f')).status === 'lost');
 ok('7 · un segundo confirmed de quien ya es fundador ⇒ rechazado, mismo número', (await T('a', 'confirmed')) === 'refused_confirmed_to_confirmed' && (await seat('a')).seat_no === 1);
 await q("insert into academy.seats (user_id, tanda, status, hold_until, seat_no) values ($1, 1, 'hold', now() - interval '1 hour', 6)", [uid('g')]);
-ok('8 · retención caducada que paga ⇒ número libre más bajo (el 5 está ocupado por lost ⇒ 6)', (await T('g', 'confirmed')) === 'ok' && (await seat('g')).seat_no === 6, JSON.stringify(await seat('g')));
+ok('8 · retención caducada que paga ⇒ número libre más bajo (el 5 del ex fundador ya está libre ⇒ 5)', (await T('g', 'confirmed')) === 'ok' && (await seat('g')).seat_no === 5, JSON.stringify(await seat('g')));
 await q("insert into academy.seats (user_id, tanda, status) values ($1, 1, 'previo')", [uid('h')]);
 ok('9 · «previo» ⇒ rechazado como hoy', (await T('h', 'confirmed')) === 'refused_previo_to_confirmed');
 const nos = (await q("select seat_no from academy.seats where academy.seat_live(status, hold_until)")).map(r => r.seat_no);
@@ -55,9 +56,42 @@ for (const [role, should] of [['anon', false], ['authenticated', false]]) {
   let allowed; try { await db.transaction(async tx => { await tx.exec(`set local role ${role}`); await tx.query("select academy.founder_transition($1,'confirmed','s',now())", [uid('b')]); }); allowed = true; } catch (_) { allowed = false; }
   ok(`15 · ${role} no puede ejecutar academy.founder_transition`, allowed === should);
 }
+// ── Revisión independiente (02-01) ──────────────────────────────────────────────────────────────────────────────
+// R1 · el ORDEN REAL de Stripe con una retención caducada cuyo número ya tiene otro: subscription.created (reserved) y
+//      después invoice.paid (confirmed). Antes: X se quedaba el nº 1 de Y y se superaba la capacidad.
+await setup(2);
+await q("insert into academy.seats (user_id, tanda, status, hold_until, seat_no) values ($1, 1, 'hold', now() - interval '1 minute', 1)", [uid('a')]);
+await q("insert into academy.seats (user_id, tanda, status, hold_until, seat_no) values ($1, 1, 'invited', now() + interval '1 hour', 1)", [uid('b')]);
+await T('c', 'confirmed');
+const rX = await T('a', 'reserved'); const cX = await T('a', 'confirmed');
+const vivas = await q("select seat_no from academy.seats where academy.seat_live(status, hold_until)");
+ok('R1 · retención caducada: reserved rechazado, y al pagar no roba el nº 1 ni pasa de la capacidad',
+  rX === 'refused_hold_to_reserved' && cX === 'full' && vivas.length === 2 && new Set(vivas.map(r => r.seat_no)).size === 2,
+  JSON.stringify({ rX, cX, vivas }));
+// R2 · cuentas internas y cortesías: nunca ocupan plaza
+await setup();
+for (const [u, r] of [['a', 'founder'], ['b', 'qa'], ['c', 'comp']])
+  await q("insert into public.entitlement_overrides (user_id, feature_key, allowed, reason, granted_by) values ($1,'*',true,$2,'fx')", [uid(u), r]);
+const ex = [await T('a', 'confirmed'), await T('b', 'confirmed'), await T('c', 'confirmed'), await T('c', 'reserved')];
+ok('R2 · founder, qa y comp ⇒ «excluded», sin plaza', ex.every(x => x === 'excluded') && (await q('select count(*)::int n from academy.seats'))[0].n === 0, JSON.stringify(ex));
+ok('R2 · y el primero que paga de verdad es el nº 1', (await T('d', 'confirmed')) === 'ok' && (await seat('d')).seat_no === 1);
+// R3 · «si dejas de pagar, la plaza la pierdes»: el número vuelve a estar libre
+await setup(1); await T('a', 'confirmed'); await T('a', 'lost', 'sub_a');
+ok('R3 · tras una baja, la plaza queda libre (ocupación 0) y la siguiente que paga la recibe',
+  (await q('select academy.occupancy() n'))[0].n === 0 && (await T('b', 'confirmed')) === 'ok' && (await seat('b')).seat_no === 1);
+ok('R3 · el ex fundador no vuelve a entrar', (await T('a', 'confirmed')) === 'refused_lost_to_confirmed');
+// R4 · el mismo invoice.paid dos veces: la segunda no mueve el número
+await setup(); await T('a', 'confirmed');
+ok('R4 · segunda entrega ⇒ rechazada, mismo nº', (await T('a', 'confirmed')) === 'refused_confirmed_to_confirmed' && (await seat('a')).seat_no === 1);
+// R5 · reserved con OTRA suscripción y luego confirmed de otra ⇒ no confirma la plaza ajena
+await setup(); await q("insert into academy.seats (user_id, tanda, status, hold_until, seat_no) values ($1, 1, 'hold', now() + interval '1 hour', 1)", [uid('a')]);
+await T('a', 'reserved', 'sub_1');
+ok('R5 · confirmed de otra suscripción sobre reserved ⇒ rechazado', (await T('a', 'confirmed', 'sub_2')) === 'refused_reserved_to_confirmed');
+ok('R5 · la misma suscripción sí confirma su nº 1', (await T('a', 'confirmed', 'sub_1')) === 'ok' && (await seat('a')).seat_no === 1);
 await db.exec(fs.readFileSync(new URL('../../../db/academy_founders_plaza_pago_1_rollback.sql', import.meta.url), 'utf8'));
 const back = await q("select md5(pg_get_functiondef('academy.founder_transition'::regproc)) h");
-ok('16 · reversión: la función vuelve a ser byte a byte la original', back[0].h === orig[0].h);
+const backLive = await q("select md5(pg_get_functiondef('academy.seat_live'::regproc)) h");
+ok('16 · reversión: founder_transition y seat_live vuelven a ser byte a byte las originales', back[0].h === orig[0].h && backLive[0].h === origLive[0].h);
 await setup();
 ok('17 · tras revertir, pagar sin plaza vuelve a ser «no_seat»', (await T('a', 'confirmed')) === 'no_seat');
 console.log(res.join('\n')); console.log(`\n${res.filter(x => x.startsWith('PASS')).length}/${res.length} ${res.some(x => x.startsWith('FAIL')) ? 'FAIL' : 'PASS'}`);

@@ -1,9 +1,17 @@
 -- ============================================================================
--- FOUNDERS · PLAZA AL PRIMER PAGO · REVERSIÓN: academy.founder_transition vuelve a la de academy_founders_1.sql
+-- FOUNDERS · PLAZA AL PRIMER PAGO · REVERSIÓN: founder_transition vuelve a la de academy_founders_1.sql y seat_live a la de
+-- academy_founders_seat_exclusive_1.sql
 -- (la de producción antes de aplicar). Las plazas ya asignadas por el primer pago NO se tocan: se quedan como
 -- están (confirmed, con su número). No toca ningún otro objeto.
 -- ============================================================================
 begin;
+
+create or replace function academy.seat_live(p_status text, p_hold_until timestamptz) returns boolean
+language sql stable as $$
+  select p_status in ('confirmed','lost','reserved') or (p_status in ('invited','hold') and p_hold_until > now());
+$$;
+revoke all on function academy.seat_live(text, timestamptz) from public, anon, authenticated;
+
 
 create or replace function academy.founder_transition(p_user uuid, p_to text, p_subscription text,
                                                       p_at timestamptz, p_reason text default null)
