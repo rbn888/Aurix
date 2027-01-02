@@ -13,7 +13,9 @@
 --   2. La tanda se bloquea ANTES de leer la plaza en reserved y confirmed: dos eventos a la vez se ordenan.
 --   3. Una retención CADUCADA ya no pasa a reserved (antes se quedaba su número aunque ya lo tuviera otro y se podía
 --      superar la capacidad; el fallo existía en producción). Al pagar recibe el número libre más bajo.
---   4. Cuentas internas (founder, qa) y de cortesía (comp) ⇒ 'excluded': «las cortesías no cuentan».
+--   4. Cuentas internas (founder, qa) y cortesías de Premium VIGENTES (comp) ⇒ 'excluded' (y su plaza viva, si la tenía,
+--      se libera); la oferta usa el mismo criterio (offer_ineligible), para no ofrecer lo que luego no se da.
+--      Una invitación nunca aceptada no se confirma con la promoción en pausa.
 --   5. «Si dejas de pagar, la plaza la pierdes» (Rubén, 02-01): 'lost' deja de ocupar número (academy.seat_live).
 --   Igual que antes: la prueba (reserved) sin plaza no da plaza; lost y previo no vuelven a entrar; tanda llena ⇒ 'full';
 --   promoción cerrada o sin tanda abierta ⇒ 'closed'; released y lost, idénticos.
@@ -32,6 +34,29 @@ language sql stable as $$
 $$;
 revoke all on function academy.seat_live(text, timestamptz) from public, anon, authenticated;
 
+-- Quién NO puede ser fundador por pago ni recibir la oferta: las cuentas internas (founder, qa) siempre, y una cortesía
+-- de Premium completo (comp, feature '*', permitida) solo MIENTRAS está vigente. Quien fue cortesía y hoy paga, cuenta.
+create or replace function academy.founder_excluded(p_user uuid) returns boolean
+language sql stable security definer set search_path = public, academy, pg_temp as $$
+  select exists (select 1 from public.entitlement_overrides o where o.user_id = p_user
+                  and (o.reason in ('founder', 'qa')
+                       or (o.reason = 'comp' and o.allowed and o.feature_key = '*'
+                           and (o.starts_at is null or o.starts_at <= now())
+                           and (o.expires_at is null or o.expires_at > now()))));
+$$;
+revoke all on function academy.founder_excluded(uuid) from public, anon, authenticated;
+
+-- La OFERTA usa el mismo criterio: no se aparta número ni se enseña «Plaza n de 20» a quien luego no la recibiría.
+-- Igual que en aurix_promotions_1.sql más la exclusión.
+create or replace function academy.offer_ineligible(p_user uuid) returns boolean
+language sql stable security definer set search_path = public, academy, pg_temp as $$
+  select exists (select 1 from public.subscriptions s where s.user_id = p_user
+                  and (s.trial_start is not null or (s.plan = 'premium' and s.status in ('active','trialing','past_due'))))
+      or exists (select 1 from public.billing_payments b where b.user_id = p_user and b.amount_paid_cents > 0)
+      or academy.founder_excluded(p_user);
+$$;
+revoke all on function academy.offer_ineligible(uuid) from public, anon, authenticated;
+
 create or replace function academy.founder_transition(p_user uuid, p_to text, p_subscription text,
                                                       p_at timestamptz, p_reason text default null)
 returns text
@@ -48,9 +73,12 @@ begin
   select * into v_seat from academy.seats where user_id = p_user for update;
   v_found := found;
 
-  -- 2. Cuentas internas (founder, qa) y de cortesía (comp) nunca ocupan plaza de fundador: «las cortesías no cuentan».
-  if p_to in ('reserved', 'confirmed') and exists (select 1 from public.entitlement_overrides o
-       where o.user_id = p_user and o.reason in ('founder', 'qa', 'comp')) then
+  -- 2. Cuentas internas y cortesías vigentes nunca ocupan plaza de fundador: «las cortesías no cuentan».
+  --    Si tenía una plaza viva (p. ej. le llegó la cortesía durante la prueba), se libera: no se queda ocupando número.
+  if p_to in ('reserved', 'confirmed') and academy.founder_excluded(p_user) then
+    if v_found and v_seat.status in ('invited', 'hold', 'reserved') then
+      update academy.seats set status = 'released', reason = 'support', updated_at = now() where user_id = p_user;
+    end if;
     return 'excluded';
   end if;
 
@@ -75,8 +103,10 @@ begin
     if v_found and v_seat.status = 'reserved' and v_seat.subscription_id is distinct from p_subscription then
       return 'refused_reserved_to_confirmed';
     end if;
-    -- Conserva SU número solo si su plaza está viva (reserved, o invited/hold sin caducar) y nadie más lo tiene.
+    -- Conserva SU número solo si su plaza está viva (reserved, o invited/hold sin caducar) y nadie más lo tiene. Una
+    -- invitación que nunca aceptó (invited) solo vale con la promoción activa; quien la aceptó (hold, reserved) conserva lo suyo.
     if v_found and v_seat.seat_no is not null and academy.seat_live(v_seat.status, v_seat.hold_until)
+       and (v_seat.status <> 'invited' or coalesce((select state from academy.promotions where id = 'aurix-founders'), '') = 'active')
        and not exists (select 1 from academy.seats s where s.seat_no = v_seat.seat_no and s.user_id <> p_user
                          and academy.seat_live(s.status, s.hold_until)) then
       update academy.seats set status = 'confirmed', subscription_id = p_subscription, first_payment_at = p_at,

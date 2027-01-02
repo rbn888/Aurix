@@ -1,10 +1,30 @@
 -- ============================================================================
 -- FOUNDERS · PLAZA AL PRIMER PAGO · REVERSIÓN: founder_transition vuelve a la de academy_founders_1.sql y seat_live a la de
 -- academy_founders_seat_exclusive_1.sql
--- (la de producción antes de aplicar). Las plazas ya asignadas por el primer pago NO se tocan: se quedan como
--- están (confirmed, con su número). No toca ningún otro objeto.
+-- (la de producción antes de aplicar), offer_ineligible a la de aurix_promotions_1.sql y borra founder_excluded. Las plazas
+-- asignadas por el primer pago se quedan como están (confirmed, con su número); solo las PERDIDAS cuyo número se reasignó
+-- pierden el número (ver abajo).
 -- ============================================================================
 begin;
+
+-- Antes de devolver seat_live (donde 'lost' vuelve a ocupar número): una plaza perdida cuyo número ya se ha dado a otro
+-- pierde el número, para que no queden dos plazas vivas con el mismo. OJO: con el seat_live antiguo esa plaza perdida
+-- vuelve a CONTAR en la ocupación, así que la ocupación puede superar la capacidad en tantas plazas perdidas como se
+-- hayan reasignado. No se emite ninguna plaza de más (lowest_free_seat no encuentra número libre); no se cambia su estado,
+-- porque un ex fundador no debe volver a ser elegible.
+update academy.seats l set seat_no = null, updated_at = now()
+ where l.status = 'lost' and l.seat_no is not null
+   and exists (select 1 from academy.seats o where o.user_id <> l.user_id and o.seat_no = l.seat_no
+                 and o.status in ('confirmed','reserved','invited','hold'));
+
+create or replace function academy.offer_ineligible(p_user uuid) returns boolean
+language sql stable security definer set search_path = public, academy, pg_temp as $$
+  select exists (select 1 from public.subscriptions s where s.user_id = p_user
+                  and (s.trial_start is not null or (s.plan = 'premium' and s.status in ('active','trialing','past_due'))))
+      or exists (select 1 from public.billing_payments b where b.user_id = p_user and b.amount_paid_cents > 0);
+$$;
+revoke all on function academy.offer_ineligible(uuid) from public, anon, authenticated;
+drop function if exists academy.founder_excluded(uuid);
 
 create or replace function academy.seat_live(p_status text, p_hold_until timestamptz) returns boolean
 language sql stable as $$
