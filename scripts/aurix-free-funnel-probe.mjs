@@ -124,11 +124,15 @@ async function run(ENG, browser, w, lang) {
   if (process.env.SHOTS && (w === 390 || w === 1440)) await P.p.screenshot({ path: join(OUT, `dash-${ENG}-${w}-${lang}.png`) });
 
   // ── EMBUDO: tarjeta entera → portada → CTA → paywall → cerrar → Atrás
+  // HALLAZGO (A100-02): si esta comprobación falla con maxY < maxY0, no es la vuelta: la cabecera del Resumen
+  // (hero-card) cambia de altura durante el PRIMER recorrido (esqueleto → contenido, 394 → 376 px a 1440) y la página
+  // vuelve más corta, así que la altura guardada ya no existe. Lo arregla quien pinta la cabecera, no esta sonda.
   const covers = {};
   for (const [kind, sel, dest] of [['int', '.pgw-card.is-int', 'intelligence'], ['ws', '.pgw-card.is-ws', 'workspace']]) {
     await P.ev(`switchTab('home')`); await P.p.waitForTimeout(500);
     await P.ev(`document.querySelector('${sel}').scrollIntoView({ block: 'center' })`); await P.p.waitForTimeout(300);
     const y0 = await P.ev('Math.round(scrollY)');
+    const h0 = await P.ev('Math.round(document.scrollingElement.scrollHeight - innerHeight)');
     // Clic en la zona visual (no en el botón): la tarjeta entera es interactiva.
     const vz = JSON.parse(await P.ev(`(function(){ var r=document.querySelector('${sel} .pgw-viz').getBoundingClientRect(); return JSON.stringify({ x: r.left + 30, y: r.top + 20 }); })()`));
     await P.p.mouse.click(vz.x, vz.y); await P.p.waitForTimeout(700);
@@ -142,8 +146,10 @@ async function run(ENG, browser, w, lang) {
     await P.ev(`window.closeAurixPremiumModal()`); await P.p.waitForTimeout(350);
     ok(`${T} ${kind}: cerrar el paywall deja la portada`, !(await pwOpen(P)) && (await P.ev('currentTab')) === dest);
     await P.p.goBack(); await P.p.waitForTimeout(800);
-    const back = JSON.parse(await P.ev(`JSON.stringify({ tab: currentTab, y: Math.round(scrollY) })`));
-    ok(`${T} ${kind}: Atrás vuelve al Resumen y a la misma altura`, back.tab === 'home' && Math.abs(back.y - y0) <= 2, JSON.stringify({ y0, back }));
+    // maxY = lo máximo que se puede desplazar: si la página vuelve MÁS CORTA, la altura no se puede recuperar y la
+    // evidencia lo dice (antes sólo se veía la diferencia de y).
+    const back = JSON.parse(await P.ev(`JSON.stringify({ tab: currentTab, y: Math.round(scrollY), maxY: Math.round(document.scrollingElement.scrollHeight - innerHeight) })`));
+    ok(`${T} ${kind}: Atrás vuelve al Resumen y a la misma altura`, back.tab === 'home' && Math.abs(back.y - y0) <= 2, JSON.stringify({ y0, maxY0: h0, back }));
   }
   // ── PLANTILLA COMPARTIDA: mismas medidas, mismas posiciones, CTA en la misma zona
   const a = covers.int, b = covers.ws;
