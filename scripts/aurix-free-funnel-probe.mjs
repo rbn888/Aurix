@@ -71,7 +71,13 @@ async function run(ENG, browser, w, lang) {
   const T = `${ENG}.${w}.${lang}`, en = lang === 'en';
   const P = await page(browser, P_URL, { w, h: H(w), lang });
   // CLS a lo largo de todo el recorrido (sólo Chromium expone layout-shift).
-  await P.ev(`(function(){ window.__cls=0; try{ new PerformanceObserver(function(l){ l.getEntries().forEach(function(e){ if(!e.hadRecentInput) window.__cls+=e.value; }); }).observe({type:'layout-shift', buffered:false}); }catch(_){ window.__cls=-1; } })()`);
+  // Además del total, QUÉ se movió (los 3 desplazamientos mayores con su nodo, altura y posición), para que un fallo
+  // de CLS diga a quién pertenece sin tener que volver a reproducirlo.
+  await P.ev(`(function(){ window.__cls=0; window.__clsSrc=[]; try{ new PerformanceObserver(function(l){ l.getEntries().forEach(function(e){ if(e.hadRecentInput) return; window.__cls+=e.value;
+    var ic=document.querySelector('.pgw-card.is-int'), wc=document.querySelector('.pgw-card.is-ws');
+    window.__clsSrc.push({ t: Math.round(e.startTime), v: +e.value.toFixed(4), tab: (typeof currentTab!=='undefined'?currentTab:''),
+      ctx: ic ? { int: [Math.round(ic.getBoundingClientRect().x), Math.round(ic.getBoundingClientRect().width)], ws: wc ? [Math.round(wc.getBoundingClientRect().x), Math.round(wc.getBoundingClientRect().width)] : null, txt: [].map.call(ic.querySelectorAll('.pgw-row-t,.pgw-label'), function(x){ return x.textContent.trim().slice(0,45); }) } : null,
+      src: (e.sources||[]).slice(0,3).map(function(x){ var n=x.node; return (n&&n.nodeType===1?((n.id?'#'+n.id:'')+'.'+String(n.className||'').split(' ').slice(0,2).join('.')):String(n&&n.nodeName))+' h'+Math.round(x.previousRect.height)+'→'+Math.round(x.currentRect.height)+' y'+Math.round(x.previousRect.y)+'→'+Math.round(x.currentRect.y); }) }); }); }).observe({type:'layout-shift', buffered:false}); }catch(_){ window.__cls=-1; } })()`);
   await toCards(P); await P.p.waitForTimeout(400);
   const d = JSON.parse(await P.ev(DASH));
   const [ci, cw] = d.cards;
@@ -174,7 +180,8 @@ async function run(ENG, browser, w, lang) {
   ok(`${T} Intelligence: la capa bloqueada tiene candado y rótulo, sin barras de skeleton`, !a.redact && a.locked.length >= 1 && a.lockIcon === a.locked.length && a.locked.every(x => x.replace(/\s+/g, '') === (en ? 'Locked analysisIncluded in Premium' : 'Análisis bloqueadoIncluido en Premium').replace(/\s+/g, '')), JSON.stringify(a.locked));
   ok(`${T} Workspace: conserva sus capacidades reales`, b.caps === d.pub.length, String(b.caps));
   const cls = await P.ev('window.__cls');
-  if (cls !== -1) ok(`${T} sin desplazamiento de maquetación en todo el recorrido (CLS ≤ 0,01)`, cls <= 0.01, String(cls));
+  const clsTop = cls > 0.01 ? JSON.parse(await P.ev(`JSON.stringify((window.__clsSrc||[]).slice().sort(function(a,b){return b.v-a.v;}).slice(0,3))`)) : [];
+  if (cls !== -1) ok(`${T} sin desplazamiento de maquetación en todo el recorrido (CLS ≤ 0,01)`, cls <= 0.01, String(cls) + (clsTop.length ? ' · ' + JSON.stringify(clsTop) : ''));
   ok(`${T} sin errores de página ni de consola`, !P.errs.length, P.errs.join(' | '));
   await P.ctx.close();
 }
