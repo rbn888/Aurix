@@ -931,6 +931,113 @@ function parkedUnder(tb, uid) {
   const f62 = tab('fb6-p2', 'neu', 'fisica-1').boot(A, 'ok-row'); await f62.run('_aurixCapitalFlowsPull()'); await f62.flush();
   ok('FB6.1 dos cargas en la misma pestaña: un solo aviso, y el ledger sigue incompleto en las dos', !HAS_V2 || (TOASTS === 1 && f62.run('_aurixCapitalFlowsIncomplete') === true), 'toasts=' + TOASTS);
 
+  // ═══ v7 · revisión de 6e9b31bf ═══
+  console.log('\nFB7 · b2: el hueco «sin dueño» que ya existía no se pisa al cambiar de cuenta');
+  resetWorld(); setSession(A);
+  const K7 = 'aurix_ws_tool_state_v1';
+  const b7 = tab('fb7-A').boot(A, 'ok-row'); await b7.flush();
+  const slot7 = K7 + '__parked_' + b7.run('_aurixParkedOwnerTag("\\u0000sin-dueño")');
+  MAP.set(slot7, JSON.stringify({ diario: { ops: [{ id: 'OLD-unattributed' }] } }));
+  markShared(b7, 'user-C');
+  tab('fb7-oldA', 'old').boot(A).run('localStorage.setItem("' + K7 + '", JSON.stringify({ diario: { ops: [{ id: "MAIN-X" }] } }));');
+  b7.run('localStorage.setItem("' + K7 + '", JSON.stringify({ diario: { ops: [{ id: "V6-OWN" }] } }));');
+  await signOutHere(b7); setSession(B); tab('fb7-B').boot(B, 'ok-row');
+  const all7 = Array.from(MAP.values()).join('|');
+  ok('FB7.1 lo que había en el hueco sin dueño, lo de la antigua y lo propio siguen en algún sitio', all7.indexOf('OLD-unattributed') >= 0 && all7.indexOf('MAIN-X') >= 0 && all7.indexOf('V6-OWN') >= 0);
+  ok('FB7.2 y lo de la antigua (sin huella, navegador compartido) no queda aparcado bajo A', !hasAny(parkedUnder(b7, A), ['MAIN-X']));
+  setSession(A); const b7a = tab('fb7-A-vuelve').boot(A, 'ok-row');
+  ok('FB7.3 A, al volver, lee lo suyo', (b7a.run('localStorage.getItem("' + K7 + '")') || '').indexOf('V6-OWN') >= 0, b7a.run('localStorage.getItem("' + K7 + '")'));
+
+  console.log('\nFB8 · la cuarentena no cabe: lo no atribuible se queda donde está y NO se aparca bajo el que sale');
+  resetWorld(); setSession(A);
+  const b8 = tab('fb8-A').boot(A, 'ok-row'); await b8.flush(); markShared(b8, 'user-C');
+  tab('fb8-oldA', 'old').boot(A).run('localStorage.setItem("' + K7 + '", JSON.stringify({ big: "' + 'x'.repeat(2000) + '" }));');
+  b8.run('localStorage.setItem("' + K7 + '", JSON.stringify({ mine: 1 }));');
+  await signOutHere(b8); setSession(B);
+  unq = quota(500);
+  tab('fb8-B').boot(B, 'ok-row'); unq();
+  ok('FB8.1 sin sitio para la cuarentena: la clave ajena sigue viva y nada de ella queda aparcado bajo A', (MAP.get(K7) || '').indexOf('xxxx') >= 0 && !hasAny(parkedUnder(b8, A), ['xxxx']));
+  setSession(A); const b8a = tab('fb8-A-vuelve').boot(A, 'ok-row');
+  ok('FB8.2 y la copia propia de A sigue intacta', b8a.run('localStorage.getItem("' + K7 + '")') === '{"mine":1}', b8a.run('localStorage.getItem("' + K7 + '")'));
+
+  console.log('\nFB9 · a2: el registro no pierde una cuenta vista aunque el almacén esté lleno en el primer arranque');
+  for (const H of [0, 20]) {
+    resetWorld(); setSession(A);
+    const a9 = tab('fb9-oldA-' + H, 'old').boot(A); a9.run('assets = ' + JSON.stringify(A_ASSETS) + '; save("add-asset"); portfolioHistory = ' + JSON.stringify(AHIST) + '; saveHistory();'); await a9.flush();
+    mapSet('main-A', 'aurix_chart_cache', 'x'.repeat(300));   // caché regenerable que se puede sacrificar por el registro
+    setSession(B);
+    unq = quota(H);
+    tab('fb9-B-' + H).boot(B, 'ok-row'); unq();
+    a9.run('portfolioHistory.push({ ts: 1761000000000, value: 195555 }); saveHistory(); _aurixSaveCapitalFlows(_aurixLoadCapitalFlowsRaw().concat([' + JSON.stringify(AFLOW2) + ']));');
+    const r9 = tab('fb9-B-r-' + H).boot(B, 'ok-row'); REQ.length = 0;
+    r9.run('_aurixSaveCapitalFlows(_aurixLoadCapitalFlowsRaw().concat([' + JSON.stringify(BFLOW) + '])); _aurixCapitalFlowsPush(_aurixLoadCapitalFlowsRaw());'); await r9.flush();
+    ok('FB9.' + H + ' H=' + H + ': tras recargar el navegador sigue siendo compartido y B no adopta nada de A', !HAS_V2 || (r9.run('typeof _aurixDeviceSingle === "function" ? _aurixDeviceSingle(' + JSON.stringify(B) + ') : false') === false &&
+      !hasAny(r9.run('JSON.stringify(portfolioHistory) + JSON.stringify(_aurixLoadCapitalFlowsRaw())'), ['195555', 'flow-a2']) && leakToB().length === 0));
+  }
+
+  console.log('\nFB10 · d3: historial grande con la cuota real y una pestaña antigua de la misma cuenta');
+  for (const N of [40000, 70000]) {
+    resetWorld(); setSession(A);
+    const o10 = tab('fb10-old-' + N, 'old').boot(A); seedA(o10);
+    o10.run('portfolioHistory = Array.from({length:' + N + '}, (_, i) => ({ ts: 1730000000000 + i * 300000, value: 190000 + (i % 997) + 0.123456 })); saveHistory();'); await o10.flush();
+    const total10 = () => { let n = 0; MAP.forEach((v, k) => { n += k.length + v.length; }); return n; };
+    const oset = Map.prototype.set; MAP.set = function (k, v) { const prev = this.has(k) ? (k.length + this.get(k).length) : 0; if (total10() - prev + k.length + String(v).length > 5242880) { const e = new Error('quota'); e.name = 'QuotaExceededError'; throw e; } return oset.call(this, k, v); };
+    const n10 = tab('fb10-new-' + N).boot(A, 'ok-row');
+    o10.run('portfolioHistory.push({ ts: 1730000000000 + ' + N + ' * 300000, value: 200001 }); saveHistory();');
+    let thrown = 0; for (let j = 1; j <= 3; j++) { try { n10.run('portfolioHistory.push({ ts: 1730000000000 + (' + N + ' + ' + j + ') * 300000, value: 210000 + ' + j + ' }); saveHistory();'); } catch (_) { thrown++; } }
+    const ownBig = Array.from(MAP.keys()).filter(k => k.indexOf('aurix_own__') === 0).some(k => MAP.get(k).length > 100000);
+    MAP.set = oset;
+    const last10 = tab('fb10-r-' + N).boot(A, 'ok-row').run('portfolioHistory.slice(-4).map(p => p.value).join(",")');
+    ok('FB10.' + N + ' cero snapshots perdidos, nunca dos copias completas y saveHistory no lanza', last10 === '200001,210001,210002,210003' && !ownBig && thrown === 0, last10 + ' · copia grande=' + ownBig + ' · lanzó=' + thrown);
+  }
+
+  console.log('\nFB11 · A→B→A con la pestaña antigua de A viva: lo que escribe en la sesión de B no se aparca como de B');
+  resetWorld(); setSession(A);
+  const e11 = tab('fb11-A').boot(A, 'ok-row'); e11.run('localStorage.setItem("aurix_ws_pinned_v1", JSON.stringify(["de-A"]));');
+  const o11 = tab('fb11-oldA', 'old').boot(A);
+  await signOutHere(e11); setSession(B);
+  const b11 = tab('fb11-B').boot(B, 'ok-row'); b11.run('localStorage.setItem("aurix_ws_pinned_v1", JSON.stringify(["de-B"]));');
+  o11.run('localStorage.setItem("aurix_ws_pinned_v1", JSON.stringify(["antigua-de-A"]));');   // la antigua escribe en la sesión de B
+  await signOutHere(b11); setSession(A); const a11 = tab('fb11-A-vuelve').boot(A, 'ok-row');
+  ok('FB11.1 lo escrito por la antigua de A no queda aparcado bajo B', !hasAny(parkedUnder(a11, B), ['antigua-de-A']) && Array.from(MAP.values()).some(v => v.indexOf('antigua-de-A') >= 0));
+
+  console.log('\nFB12 · almacén lleno sin otra pestaña: saveHistory no lanza y la serie sigue en memoria');
+  resetWorld(); setSession(A);
+  const q12 = tab('fb12-A').boot(A, 'ok-row'); seedA(q12); await q12.flush();
+  unq = quota(0); let thr12 = false;
+  try { q12.run('portfolioHistory.push({ ts: 1769999990000, value: 1234 }); saveHistory();'); } catch (_) { thr12 = true; }
+  unq();
+  ok('FB12.1 no lanza y la memoria conserva el punto', !thr12 && q12.run('portfolioHistory.some(p => p.value === 1234)'));
+
+  console.log('\nFB13 · un hueco aparcado con otro formato no se pisa al aparcar elementos de su dueño');
+  resetWorld(); setSession(A);
+  const c13 = tab('fb13-A').boot(A, 'ok-row'); markShared(c13, 'user-C');
+  const tagC = c13.run('_aurixParkedOwnerTag("user-C")');
+  MAP.set('aurixCapitalFlows__parked_' + tagC, '{"corrupto":1}');
+  mapSet('otra', 'aurixCapitalFlows', JSON.stringify([Object.assign({}, AFLOW, { uid: A }), Object.assign({}, flow('flow-c', 9), { uid: 'user-C' })]));
+  await signOutHere(c13); setSession(B); tab('fb13-B').boot(B, 'ok-row');
+  ok('FB13.1 el contenido previo del hueco sigue ahí y el flujo de C no se pierde', Array.from(MAP.values()).some(v => v.indexOf('corrupto') >= 0) && Array.from(MAP.values()).some(v => v.indexOf('flow-c') >= 0));
+
+  console.log('\nRESIDUAL a4 · B entra con la versión ANTERIOR mientras A (antigua) sigue viva, y después llega la nueva');
+  // Residual aceptado y documentado (no es un caso verde): en esa ventana la pestaña antigua de A ya sube con la sesión
+  // compartida (auth.uid() = B) y eso no se arregla en el cliente; la versión nueva no abre una ventana nueva: dura lo
+  // que dure abierta esa pestaña anterior a la publicación. Si A dejó su marca diaria de vuelta a la app
+  // (`aurix_app_return_<id>`, que la versión anterior escribe y ninguna purga borra), el registro la ve y no adopta.
+  for (const withTrace of [false, true]) {
+    resetWorld(); setSession(A);
+    const r4o = tab('a4-oldA-' + withTrace, 'old').boot(A); r4o.run('assets = ' + JSON.stringify(A_ASSETS) + '; save("add-asset"); portfolioHistory = ' + JSON.stringify(AHIST) + '; saveHistory();'); await r4o.flush();
+    if (withTrace) mapSet('main-A', 'aurix_app_return_' + A, '2027-01-02');
+    setSession(B);
+    const r4m = tab('a4-mainB-' + withTrace, 'old').boot(B); r4m.run('assets.push(' + CASH_B + '); save();'); await r4m.flush();
+    tab('a4-newB-' + withTrace).boot(B, 'ok-row');
+    r4o.run('portfolioHistory.push({ ts: 1761000000000, value: 195555 }); saveHistory(); _aurixSaveCapitalFlows(_aurixLoadCapitalFlowsRaw().concat([' + JSON.stringify(AFLOW2) + ']));');
+    const r4r = tab('a4-newB-r-' + withTrace).boot(B, 'ok-row'); REQ.length = 0;
+    r4r.run('_aurixCapitalFlowsPush(_aurixLoadCapitalFlowsRaw());'); await r4r.flush();
+    const adopted = hasAny(r4r.run('JSON.stringify(portfolioHistory) + JSON.stringify(_aurixLoadCapitalFlowsRaw())'), ['195555', 'flow-a2']);
+    if (withTrace) ok('A4.1 con la marca diaria de A en el navegador, B no adopta nada de A', !HAS_V2 || (!adopted && leakToB().length === 0));
+    else console.log('  · RESIDUAL a4 (sin ningún rastro de A): B adopta lo de A = ' + adopted + ' (documentado, no verde)');
+  }
+
   // ═══ S12 · preferencias y pago ═══
   console.log('\nS12 · preferencias sin dueño y llamadas con el token compartido');
   resetWorld(); setSession(A);
@@ -968,6 +1075,8 @@ function parkedUnder(tb, uid) {
   //    tres con la misma cuenta (se cubren entre sí: W4+W8+W9 muere); «sin sello propio ⇒ no heredable» lo
   //    cubre también la marca '?' de datos sin sello (M07+W7 muere); la adopción en la confirmación del pull y en la
   //    subida se cubren entre sí (W15+W16 muere); sin sello v2, la subida ya admite lo legible (V1d).
+  //  · (v7) el registro se persiste antes y después de la purga, liberando cachés regenerables si hace falta: cada
+  //    paso cubre al otro (X1+X3 y X2+X3 mueren; por separado, la purga ya deja sitio).
   //  · la comprobación del sid y la de la sesión compartida en onAuthStateChange se cubren la una a la otra
   //    (S6.1 y S6.3 matan la combinación; cada una sola la cubre la otra).
 
