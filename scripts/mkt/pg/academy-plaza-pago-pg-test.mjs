@@ -73,7 +73,7 @@ ok('R1 · retención caducada: reserved rechazado, y al pagar no roba el nº 1 n
 await setup();
 for (const [u, r] of [['a', 'founder'], ['b', 'qa'], ['c', 'comp']])
   await q("insert into public.entitlement_overrides (user_id, feature_key, allowed, reason, granted_by) values ($1,'*',true,$2,'fx')", [uid(u), r]);
-const ex = [await T('a', 'confirmed'), await T('b', 'confirmed'), await T('c', 'confirmed'), await T('c', 'reserved')];
+const ex = [await T('a', 'confirmed'), await T('b', 'confirmed'), await T('c', 'confirmed')];
 ok('R2 · founder, qa y comp ⇒ «excluded», sin plaza', ex.every(x => x === 'excluded') && (await q('select count(*)::int n from academy.seats'))[0].n === 0, JSON.stringify(ex));
 ok('R2 · y el primero que paga de verdad es el nº 1', (await T('d', 'confirmed')) === 'ok' && (await seat('d')).seat_no === 1);
 // R3 · «si dejas de pagar, la plaza la pierdes»: el número vuelve a estar libre
@@ -104,25 +104,39 @@ ok('B1 · cortesía de Premium vigente: ni oferta ni plaza (coherentes)', (await
 await setup(); await q("insert into academy.seats (user_id, tanda, status, hold_until, seat_no) values ($1, 1, 'hold', now() + interval '1 hour', 1)", [uid('a')]);
 await T('a', 'reserved', 'sub_a'); await ov('a', 'comp');
 const b2 = await T('a', 'confirmed', 'sub_a');
-ok('B2 · cortesía vigente que llega durante la prueba: «excluded» y la plaza se LIBERA (no se queda ocupando el nº 1)',
-  b2 === 'excluded' && (await seat('a')).status === 'released' && (await q('select academy.occupancy() n'))[0].n === 0 && (await T('b', 'confirmed')) === 'ok' && (await seat('b')).seat_no === 1);
+ok('B2 · cortesía que llega durante la prueba de quien YA aceptó: se comporta como hoy (confirma su nº 1, no se le quita nada)',
+  b2 === 'ok' && (await seat('a')).status === 'confirmed' && (await seat('a')).seat_no === 1);
+await setup(1); await q("insert into academy.seats (user_id, tanda, status, hold_until, seat_no) values ($1, 1, 'hold', now() + interval '1 hour', 1)", [uid('a')]);
+await T('a', 'reserved', 'sub_a'); await ov('a', 'comp'); await T('a', 'reserved', 'sub_a');
+ok('B2b · un subscription.updated durante la cortesía NO libera la plaza (antes: released y la perdía al pagar)', (await seat('a')).status === 'reserved' && (await T('a', 'confirmed', 'sub_a')) === 'ok');
+// L1 · pago hecho DENTRO de la retención y procesado tarde (reintento de Stripe): conserva su número
+await setup(1); await q("insert into academy.seats (user_id, tanda, status, hold_until, seat_no) values ($1, 1, 'hold', now() - interval '5 minutes', 1)", [uid('a')]);
+const l1 = (await q("select academy.founder_transition($1, 'confirmed', 'sub_a', now() - interval '10 minutes') r", [uid('a')]))[0].r;
+ok('L1 · cobro dentro de la retención procesado tarde ⇒ conserva su nº 1', l1 === 'ok' && (await seat('a')).seat_no === 1, l1);
+await setup(1); await q("insert into academy.seats (user_id, tanda, status, hold_until, seat_no) values ($1, 1, 'hold', now() - interval '5 minutes', 1)", [uid('a')]);
+await q("insert into academy.seats (user_id, tanda, status, hold_until, seat_no) values ($1, 1, 'invited', now() + interval '1 hour', 1)", [uid('b')]);
+const l1b = (await q("select academy.founder_transition($1, 'confirmed', 'sub_a', now() - interval '10 minutes') r", [uid('a')]))[0].r;
+ok('L1b · …pero si su número ya lo tiene otro, no se lo quita (full con capacidad 1)', l1b === 'full' && (await seat('b')).status === 'invited', l1b);
 await setup(); await q("insert into academy.seats (user_id, tanda, status, hold_until, seat_no) values ($1, 1, 'invited', now() + interval '1 hour', 1)", [uid('a')]);
 await db.exec("update academy.promotions set state = 'paused' where id = 'aurix-founders'");
 ok('B4 · invitación nunca aceptada + promoción en pausa ⇒ «closed», sin confirmar', (await T('a', 'confirmed')) === 'closed' && (await seat('a')).status === 'invited');
 await setup(); await q("insert into academy.seats (user_id, tanda, status, hold_until, seat_no) values ($1, 1, 'hold', now() + interval '1 hour', 1)", [uid('b')]);
 await db.exec("update academy.promotions set state = 'paused' where id = 'aurix-founders'");
 ok('B4 · quien SÍ aceptó (hold) conserva su nº con la promoción en pausa', (await T('b', 'confirmed')) === 'ok' && (await seat('b')).seat_no === 1);
+await setup(); await q("insert into academy.seats (user_id, tanda, status, hold_until, seat_no) values ($1, 1, 'invited', now() + interval '1 hour', 1)", [uid('a')]); await ov('a', 'qa');
+ok('R2c · cuenta interna con invitación NO aceptada que paga ⇒ «excluded» (en producción hoy también se rechaza)', (await T('a', 'confirmed')) === 'excluded' && (await seat('a')).status === 'invited');
 ok('R2b · qa con allowed=false sigue siendo cuenta interna: excluida', await (async () => { await setup(); await ov('h', 'qa', { allowed: false }); return (await T('h', 'confirmed')) === 'excluded'; })());
 // B5 · revertir con números de plazas perdidas ya reasignados: sin duplicados ni capacidad superada
 await setup(3); await T('f', 'confirmed'); await T('g', 'confirmed'); await T('h', 'confirmed'); await T('g', 'lost', 'sub_g'); await T('e', 'confirmed');
-ok('B5 · antes de revertir: el nº de g (perdido) ya es de e', (await seat('e')).seat_no === 2 && (await seat('g')).status === 'lost');
+await T('e', 'lost', 'sub_e'); await T('d', 'confirmed');   // el nº 2 se reasigna DOS veces (g y e perdidas)
+ok('B5 · antes de revertir: el nº 2 fue de g, luego de e (los dos perdidos) y ahora de d', (await seat('d')).seat_no === 2 && (await seat('g')).status === 'lost' && (await seat('e')).status === 'lost');
 await db.exec(fs.readFileSync(new URL('../../../db/academy_founders_plaza_pago_1_rollback.sql', import.meta.url), 'utf8'));
 const back = await q("select md5(pg_get_functiondef('academy.founder_transition'::regproc)) h");
 const backLive = await q("select md5(pg_get_functiondef('academy.seat_live'::regproc)) h");
 const b5 = await q("select seat_no from academy.seats where academy.seat_live(status, hold_until)");
 const b5n = b5.filter(r => r.seat_no != null).map(r => r.seat_no);
 ok('B5 · tras revertir: ningún número vivo repetido, el perdido reasignado se queda sin número y no se emite ninguna plaza de más',
-  new Set(b5n).size === b5n.length && (await seat('g')).seat_no === null && (await q('select academy.lowest_free_seat(3) n'))[0].n === null, JSON.stringify(b5));
+  new Set(b5n).size === b5n.length && (await seat('g')).seat_no === null && (await seat('e')).seat_no === null && (await q('select academy.lowest_free_seat(3) n'))[0].n === null, JSON.stringify(b5));
 const backInel = await q("select md5(pg_get_functiondef('academy.offer_ineligible'::regproc)) h");
 ok('16b · reversión: offer_ineligible vuelve byte a byte y founder_excluded desaparece',
   backInel[0].h === origInel[0].h && (await q("select count(*)::int n from pg_proc where proname = 'founder_excluded'"))[0].n === 0);

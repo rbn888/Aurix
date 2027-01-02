@@ -8,14 +8,16 @@
 begin;
 
 -- Antes de devolver seat_live (donde 'lost' vuelve a ocupar número): una plaza perdida cuyo número ya se ha dado a otro
--- pierde el número, para que no queden dos plazas vivas con el mismo. OJO: con el seat_live antiguo esa plaza perdida
+-- pierde el número (y, si varias perdidas comparten número, solo lo conserva la más reciente), para que no queden dos
+-- plazas vivas con el mismo. OJO: con el seat_live antiguo esa plaza perdida
 -- vuelve a CONTAR en la ocupación, así que la ocupación puede superar la capacidad en tantas plazas perdidas como se
 -- hayan reasignado. No se emite ninguna plaza de más (lowest_free_seat no encuentra número libre); no se cambia su estado,
 -- porque un ex fundador no debe volver a ser elegible.
 update academy.seats l set seat_no = null, updated_at = now()
  where l.status = 'lost' and l.seat_no is not null
    and exists (select 1 from academy.seats o where o.user_id <> l.user_id and o.seat_no = l.seat_no
-                 and o.status in ('confirmed','reserved','invited','hold'));
+                 and (o.status in ('confirmed','reserved','invited','hold')
+                      or (o.status = 'lost' and (o.updated_at, o.user_id) > (l.updated_at, l.user_id))));
 
 create or replace function academy.offer_ineligible(p_user uuid) returns boolean
 language sql stable security definer set search_path = public, academy, pg_temp as $$
