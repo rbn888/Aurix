@@ -77,8 +77,9 @@ const FNS = [
   // historial
   'loadHistory', 'saveHistory', 'loadCategoryHistory', 'saveCategoryHistory',
   // flujos
-  '_aurixLoadCapitalFlowsRaw', '_aurixLoadCapitalFlowsLive', '_aurixSaveCapitalFlows', '_aurixCapitalFlowsPush', '_aurixFlowRowFromLocal',
+  '_aurixLoadCapitalFlowsRaw', '_aurixLoadCapitalFlowsLive', '_aurixSaveCapitalFlows', '_aurixCapitalFlowsPush', '_aurixFlowRowFromLocal', '_aurixCapitalFlowsPull',
   // workspace
+  '_aurixBillingAccessToken',
   '_wshReadStore', '_wshWriteStore', '_wsDocsQueue', '_wsDocsPush', '_wsDocRows', '_wsDocSyncSet', '_wsDocErrPermanent', '_wsDocsSession', '_wsCanPersist',
 ];
 const DECLS = ['PORTFOLIO_KEYS', 'AUTH_LOCAL_KEYS', 'USER_SCOPED_LOCAL_KEYS', 'USER_SCOPED_LOCAL_PREFIXES', 'USER_SCOPED_WORK_KEYS',
@@ -86,7 +87,7 @@ const DECLS = ['PORTFOLIO_KEYS', 'AUTH_LOCAL_KEYS', 'USER_SCOPED_LOCAL_KEYS', 'U
   '_aurixGuardTelemetry', '_AURIX_PARKED_SUFFIX', '_AURIX_PARKED_MAX_SLOTS', '_AURIX_PARKED_MAX_TOTAL', '_AURIX_CACHE_OWNER_KEY',
   '_AURIX_PORTFOLIO_META_KEY', '_AURIX_DEVICE_ID_KEY', '_AURIX_JOURNAL_KEY', 'STORAGE_KEY', 'RESET_AT_KEY', '_AURIX_BLOCK_DESTRUCTIVE_SAVES',
   '_AURIX_LIVE_PRICE_PERSIST_MS', '_AURIX_LIVE_PUSH_DEFER_MS', 'HISTORY_KEY', 'CATEGORY_HISTORY_KEY', '_AURIX_CAPITAL_FLOWS_KEY',
-  '_WS_DOC_TABLE', '_WS_DOC_KEYS', '_WS_PREF_KEYS', '_WS_DOC_PUSH_DEBOUNCE_MS'];
+  '_WS_DOC_TABLE', '_WS_DOC_KEYS', '_WS_PREF_KEYS', '_WS_DOC_PUSH_DEBOUNCE_MS', '_AURIX_FLOW_INTENT'];
 function compile(app) {
   return {
     block: blockSrc(app),
@@ -139,7 +140,7 @@ function sbStub(label) {
   };
   return {
     auth: {
-      getSession: async () => ({ data: { session: sessionUid() ? { user: { id: sessionUid() } } : null } }),
+      getSession: async () => ({ data: { session: sessionUid() ? { user: { id: sessionUid() }, access_token: 'jwt-' + sessionUid() } : null } }),
       signOut: async () => { clearSession(label); },
     },
     from(table) {
@@ -151,7 +152,14 @@ function sbStub(label) {
             select() { rec(table, 'update', p, { user_id: chain._uid }); return Promise.resolve({ data: [], error: null }); } };
           return chain;
         },
-        select() { const ch = { eq: () => ch, maybeSingle: () => Promise.resolve({ data: null, error: null }), then: (a, b) => Promise.resolve({ data: [], error: null }).then(a, b) }; return ch; },
+        // lectura con RLS: sólo las filas de auth.uid() (el token compartido en el momento de la llamada)
+        select() {
+          const rows = () => Object.values((DB[table] || {})[jwt()] || {});
+          const res = () => ({ data: rows(), error: null, count: rows().length });
+          const ch = { eq: () => ch, lte: () => ch, in: () => ch, order: () => ch, limit: () => ch,
+            maybeSingle: () => Promise.resolve({ data: null, error: null }), then: (a, b) => Promise.resolve(table === 'user_portfolios' ? { data: [], error: null } : res()).then(a, b) };
+          return ch;
+        },
       };
     },
     rpc: () => Promise.resolve({ data: null, error: null }),
@@ -189,6 +197,7 @@ function tab(label, version) {
     'let _bootLoadComplete = false; let _aurixRemoteLoadOutcome = null; var _aurixDeletedColumnSeen = false;',
     'let _aurixResetInProgress = false; let _aurixLastSyncedStructFp = null; let _aurixLastBackendSaveOkAt = 0;',
     'let _aurixLastSyncedStructUser = null; let _aurixLivePushDeferUntil = 0;',
+    'let _aurixCapitalFlowsIncomplete = true;',
     "let _aurixFlowIntentColumn = 'no', _aurixFlowRecordedColumn = 'no', _aurixFlowProvColumn = 'no';",
     "let _wsDocTableState = 'unknown'; const _wsDocSync = Object.create(null); let _wsDocSyncState = 'idle'; let _wsDocSyncAt = 0; const _wsDocTimers = Object.create(null);",
   ];
@@ -337,6 +346,9 @@ function parkedUnder(tb, uid) {
   b3.run('save("price-refresh");'); await b3.flush();
   // un flujo de B que aún no ha subido (sin red) y, después, otro tic de la pestaña antigua: el sello vuelve a ser A
   b3.run('_aurixSaveCapitalFlows(_aurixLoadCapitalFlowsRaw().concat([' + JSON.stringify(flow('flow-b-local', 42)) + ']));');
+  b3.run('_wshWriteStore("aurix_ws_projects_v1", _wshReadStore("aurix_ws_projects_v1"));');
+  ok('S3.11 las reescrituras de B no BORRAN lo que no puede leer (lo escrito por la pestaña antigua de A sigue en el almacén)',
+    hasAny(lsJson('aurixCapitalFlows'), ['flow-a2']) && hasAny(lsJson('aurix_ws_projects_v1'), ['proj-a']), String(MAP.get('aurixCapitalFlows')).slice(0, 160));
   await oldTick();
   const b3r2 = tab('s3-B-r2').boot(B, 'ok-row');
   ok('S3.9 al arrancar con el sello re-escrito por la pestaña antigua, B conserva en local su flujo sin subir (no se le aparca como de A)',
@@ -404,6 +416,13 @@ function parkedUnder(tb, uid) {
   ok('S6.2 y a partir de ahí no escribe (ni se recarga dos veces)', e1.reloads === 1 && MAP.get('aurix_cache_owner') === A &&
     (lsJson('aurix_fp__aurix_assets') == null || String(MAP.get('aurix_fp__aurix_assets')).indexOf(A) === 0) && MAP.get('aurix_assets') === MAP.get('aurix_assets'));
 
+  resetWorld();
+  setSession(A);
+  const e3 = tab('s6-A-out').boot(A); await e3.flush(); deliver(e3);
+  clearSession('otra-pestaña');     // A cierra sesión en OTRA pestaña; aquí llega SIGNED_OUT antes que el storage event
+  await e3.run('__authHandler("SIGNED_OUT", null)');
+  ok('S6.3 el SIGNED_OUT de otra pestaña (sin sesión en el evento) recarga por la sesión compartida real', e3.reloads === 1, 'recargas = ' + e3.reloads);
+
   // ═══ S7 · storage event de la sesión ═══
   console.log('\nS7 · storage event de la sesión compartida');
   resetWorld();
@@ -461,8 +480,18 @@ function parkedUnder(tb, uid) {
     hasAny(lg2.run('JSON.stringify(_wshReadStore("aurix_ws_projects_v1"))'), ['proj-a']));
   lg2.run('_aurixSaveCapitalFlows(_aurixLoadCapitalFlowsRaw().concat([' + JSON.stringify(AFLOW2) + ']));');
   const lg3 = tab('s9-legacy-A-recarga').boot(A, 'ok-row');
-  ok('S9.6 y sus flujos heredados quedan estampados como suyos', lg3.run('_aurixLoadCapitalFlowsRaw().length') === 2 &&
-    (lsJson('aurixCapitalFlows') || []).every(f => !HAS_V2 || f.uid === A));
+  const lgf = lsJson('aurixCapitalFlows') || [];
+  ok('S9.5b la caché heredada sigue siendo suya tras recargar ya con el sello v2 (historial)', lg3.run('portfolioHistory.length') === 2 && lg3.ids().length === 19);
+  ok('S9.6 lo heredado sin dueño NO se estampa a ciegas; lo nuevo sí', lg3.run('_aurixLoadCapitalFlowsRaw().length') === 2 &&
+    (!HAS_V2 || (lgf.find(f => f.id === 'flow-a') || {}).uid === undefined && (lgf.find(f => f.id === 'flow-a2') || {}).uid === A), JSON.stringify(lgf.map(f => f.id + ':' + f.uid)));
+  REQ.length = 0; lg3.run('_aurixCapitalFlowsPush(_aurixLoadCapitalFlowsRaw());'); await lg3.flush();
+  const lgPush = REQ.filter(r => r.table === 'capital_flows' && r.accepted).map(r => r.ids).flat();
+  ok('S9.7 lo heredado sin confirmar no se sube (cuarentena); lo propio sí', lgPush.indexOf('flow-a') < 0 && lgPush.indexOf('flow-a2') >= 0, JSON.stringify(lgPush));
+  // el servidor ya tenía flow-a en la cuenta de A (subido en su día por la pestaña antigua): el pull lo confirma
+  DB.capital_flows[A] = Object.assign(DB.capital_flows[A] || {}, { 'flow-a': { flow_id: 'flow-a', ts: new Date(AFLOW.ts).toISOString(), kind: 'deposit', amount: 5000, currency: 'USD', amount_usd: 5000, revision: 1 } });
+  await lg3.run('_aurixCapitalFlowsPull()'); await lg3.flush();
+  ok('S9.8 el pull confirma como propio lo heredado que el servidor ya tiene en la cuenta', (lsJson('aurixCapitalFlows') || []).every(f => f.uid === A) || !HAS_V2,
+    JSON.stringify((lsJson('aurixCapitalFlows') || []).map(f => f.id + ':' + f.uid)));
 
   // ═══ S10 · legacyLocalNoStamp ═══
   console.log('\nS10 · legacyLocalNoStamp: cartera local de A SIN sello y B entra por primera vez');
@@ -470,6 +499,7 @@ function parkedUnder(tb, uid) {
   setSession(A);
   const l1 = tab('s10-A-old', 'old').boot(A); seedA(l1); await l1.flush();
   mapDel('x', 'aurix_cache_owner'); mapDel('x', 'aurix_owner_v2');
+  mapDel('x', 'aurix_portfolio_events');   // datos de antes del diario: tampoco hay rastro de su dueño
   Array.from(MAP.keys()).filter(k => k.indexOf('aurix_fp__') === 0).forEach(k => mapDel('x', k));
   clearSession();
   setSession(B);
@@ -518,6 +548,141 @@ function parkedUnder(tb, uid) {
   const wsB2 = REQ.filter(r => r.table === 'workspace_documents' && r.user_id === B && r.accepted);
   ok('S11.3 con una pestaña ANTIGUA de A escribiendo Workspace, B no sube el proyecto de A', wsB2.length > 0 && wsB2.every(r => r.ids.indexOf('proj-a') < 0), JSON.stringify(wsB2.map(r => r.ids)));
   ok('S11.4 y B conserva sus proyectos', wsB2.some(r => r.ids.indexOf('proj-b') >= 0 && r.ids.indexOf('proj-b2') >= 0), JSON.stringify(wsB2.map(r => r.ids)));
+
+  // ═══ X1–X5 · casos de la revisión independiente de ad3c49ad ═══
+  console.log('\nX1 · el módulo se evaluó con la sesión de A y la pestaña arranca con la de B');
+  resetWorld(); setSession(A);
+  const xa = tab('x1-A').boot(A); seedA(xa); await xa.flush();
+  const xr = tab('x1-lenta');                         // módulo evaluado con A: memoria de A
+  const xo = tab('x1-sale').boot(A); await signOutHere(xo);
+  setSession(B); tab('x1-B').boot(B, 'no-row');
+  xr.boot(B, 'no-row');
+  ok('X1.1 la pestaña que arranca como B vacía la memoria de módulo de A y se recarga (una vez) sin escribir',
+    !hasAny(xr.run('JSON.stringify(portfolioHistory)+JSON.stringify(categoryHistory)'), ['190000', '191000']) && xr.reloads === 1, 'recargas=' + xr.reloads);
+  xr.run('portfolioHistory = ' + JSON.stringify(AHIST) + '; saveHistory();');
+  ok('X1.2 y B no adopta la serie de A al recargar', !hasAny(tab('x1-B-recarga').boot(B, 'ok-row').run('JSON.stringify(portfolioHistory)'), ['190000', '191000']));
+
+  console.log('\nX2 · primera v2 con sello clásico de A y un depósito de B escrito por una pestaña antigua de B');
+  resetWorld(); setSession(B);
+  const x2b = tab('x2-B-old', 'old').boot(B);
+  await signOutHere(tab('x2-B-out', 'old').boot(B));
+  setSession(A);
+  const x2a = tab('x2-A-old', 'old').boot(A, 'ok-row'); seedA(x2a); await x2a.flush();
+  x2b.run('_aurixSaveCapitalFlows(_aurixLoadCapitalFlowsRaw().concat([' + JSON.stringify(BFLOW) + ']));');
+  x2b.run('_wshWriteStore("aurix_ws_projects_v1", _wshReadStore("aurix_ws_projects_v1").concat([' + JSON.stringify(BPROJ) + ']));');
+  x2a.run('save("price-refresh");'); await x2a.flush();
+  const x2n = tab('x2-A-v2').boot(A, 'ok-row');
+  REQ.length = 0;
+  x2n.run('_aurixCapitalFlowsPush(_aurixLoadCapitalFlowsRaw()); _wsDocsPush("aurix_ws_projects_v1");'); await x2n.run('_aurixCapitalFlowsPull()'); await x2n.flush();
+  ok('X2.1 A (primera v2) no sube el depósito ni el proyecto de B (cuarentena: el servidor de A no los tiene)',
+    !REQ.some(r => r.accepted && r.user_id === A && (r.ids.indexOf('flow-b') >= 0 || r.ids.indexOf('proj-b') >= 0)), JSON.stringify(REQ.map(r => r.table + ':' + r.ids)));
+  ok('X2.2 y no los estampa como de A, ni los borra', (lsJson('aurixCapitalFlows') || []).some(f => f.id === 'flow-b' && !f.uid) &&
+    (lsJson('aurix_ws_projects_v1') || []).some(p => p.id === 'proj-b' && !p.uid), JSON.stringify((lsJson('aurixCapitalFlows') || []).map(f => f.id + ':' + f.uid)));
+  // el proyecto de A, que el servidor SÍ tiene en la cuenta de A, se confirma y ya se puede subir
+  x2n.run('typeof _aurixConfirmOwnedItems === "function" && _aurixConfirmOwnedItems("aurix_ws_projects_v1", ["proj-a"])');
+  REQ.length = 0; x2n.run('_wsDocsPush("aurix_ws_projects_v1");'); await x2n.flush();
+  const x2ws = REQ.filter(r => r.table === 'workspace_documents' && r.accepted).map(r => r.ids).flat();
+  ok('X2.3 lo confirmado por el servidor se sube; lo no confirmado, no', !HAS_V2 || (x2ws.indexOf('proj-a') >= 0 && x2ws.indexOf('proj-b') < 0), JSON.stringify(x2ws));
+
+  console.log('\nX2b · primera v2 con sello clásico de A, pero el diario delata que una pestaña antigua de B guardó aquí');
+  resetWorld(); setSession(B);
+  const y2b = tab('x2b-B-old', 'old').boot(B);
+  await signOutHere(tab('x2b-B-out', 'old').boot(B));
+  setSession(A);
+  const y2a = tab('x2b-A-old', 'old').boot(A, 'ok-row');                                                                      // A entra (antigua), aún sin cartera
+  y2b.run('portfolioHistory = [' + JSON.stringify(BHIST) + ']; saveHistory(); assets = [' + CASH_B + ']; save("add-asset");');   // la antigua de B guarda (diario con userId B)
+  y2a.run('assets = ' + JSON.stringify(A_ASSETS) + '; save("add-asset"); _aurixStampCacheOwner();'); await y2a.flush();        // A guarda y re-sella A (como su saveData); el historial sigue siendo el de B
+  // (Sin rastro en el diario —p. ej. si el guardado de B lo bloquea el candado— no hay evidencia: riesgo residual.)
+  const y2n = tab('x2b-A-v2').boot(A, 'ok-row');
+  ok('X2b.1 A no hereda la caché local (el historial de B) aunque el sello clásico sea suyo', !hasAny(y2n.run('JSON.stringify(portfolioHistory)'), ['1250.5']), y2n.run('JSON.stringify(portfolioHistory)').slice(0, 120));
+  ok('X2b.2 ni al recargar (no se le pone huella propia)', !hasAny(tab('x2b-A-recarga').boot(A, 'ok-row').run('JSON.stringify(portfolioHistory)'), ['1250.5']));
+
+  console.log('\nX3 · hueco aparcado de A creado por main que contiene un flujo de B');
+  resetWorld(); setSession(A);
+  const x3t = tab('x3-A').boot(A);
+  const tagA = x3t.run('_aurixParkedOwnerTag(' + JSON.stringify(A) + ')');
+  MAP.clear(); setSession(B);
+  MAP.set('aurix_cache_owner', B);
+  MAP.set('aurixCapitalFlows__parked_' + tagA, JSON.stringify([AFLOW, BFLOW]));
+  await signOutHere(tab('x3-B').boot(B, 'ok-row'));
+  setSession(A);
+  const x3a = tab('x3-A-v2').boot(A, 'ok-row');
+  REQ.length = 0; x3a.run('_aurixCapitalFlowsPush(_aurixLoadCapitalFlowsRaw());'); await x3a.flush();
+  ok('X3.1 A no sube el flujo de B que main le aparcó (lo des-aparcado sin dueño queda en cuarentena)', !REQ.some(r => r.accepted && r.user_id === A && r.ids.indexOf('flow-b') >= 0), JSON.stringify(REQ.map(r => r.user_id + ':' + r.ids)));
+  ok('X3.2 ni lo estampa como suyo', (lsJson('aurixCapitalFlows') || []).every(f => !f.uid), JSON.stringify(lsJson('aurixCapitalFlows')));
+
+  console.log('\nX4 · mismo usuario con una pestaña antigua y otra nueva (transición)');
+  resetWorld(); setSession(A);
+  const z0 = tab('x4-old', 'old').boot(A); seedA(z0); await z0.flush();
+  const z1 = tab('x4-new').boot(A, 'ok-row');
+  z1.run('_aurixSaveCapitalFlows(_aurixLoadCapitalFlowsRaw().concat([' + JSON.stringify(AFLOW2) + ']));');
+  z0.run('_aurixSaveCapitalFlows(_aurixLoadCapitalFlowsRaw().concat([' + JSON.stringify(flow('flow-old-offline', 333)) + ']));');
+  const z1seen = z1.run('JSON.stringify(_aurixLoadCapitalFlowsRaw().map(f=>f.id))');
+  z1.run('_aurixSaveCapitalFlows(_aurixLoadCapitalFlowsRaw().concat([' + JSON.stringify(flow('flow-new2', 9)) + ']));');
+  ok('X4.1 la pestaña nueva ve el depósito local de la antigua (mismo usuario)', z1seen.indexOf('flow-old-offline') >= 0, z1seen);
+  ok('X4.2 y no lo borra del almacén al escribir', hasAny(lsJson('aurixCapitalFlows'), ['flow-old-offline']));
+  REQ.length = 0; z1.run('_aurixCapitalFlowsPush(_aurixLoadCapitalFlowsRaw());'); await z1.flush();
+  ok('X4.3 ni lo sube ella (lo sube su propia pestaña o lo confirma el pull)', !REQ.some(r => r.ids.indexOf('flow-old-offline') >= 0));
+  z0.run('save("price-refresh");'); z0.run('assets.push({ id: "old-extra", name: "X", ticker: "X", type: "stock", qty: 1, price: 1, assetCurrency: "USD", costBasis: 1, transactions: [] }); save("add-asset");');
+  const j0 = (lsJson('aurix_portfolio_events') || []).length;
+  z1.run('assets = load(); assets.push(' + CASH_B.replace('cash-b', 'cash-a') + '); save("add-asset");');
+  const j1 = lsJson('aurix_portfolio_events') || [];
+  ok('X4.4 el diario no se trunca por lo que la pestaña nueva escribe', j1.length > j0, 'antes=' + j0 + ' después=' + j1.length);
+
+  console.log('\nX5 · huella y valor no se escriben a la vez (dos setItem)');
+  resetWorld(); setSession(A);
+  const x5a = tab('x5-1').boot(A); seedA(x5a); await x5a.flush();
+  const x5b = tab('x5-2').boot(A, 'ok-row');
+  // estado intermedio de una escritura de x5b: la huella nueva ya está, el valor aún es el anterior
+  const hist0 = MAP.get('portfolio_history');
+  x5b.run('portfolioHistory.push(' + JSON.stringify(BHIST) + '); saveHistory();');
+  const hist1 = MAP.get('portfolio_history');
+  MAP.set('portfolio_history', hist0);
+  ok('X5.1 con la huella nueva y el valor anterior, la otra pestaña del mismo usuario sigue leyendo su historial', x5a.run('loadHistory().length') === 2);
+  MAP.set('portfolio_history', hist1);
+  ok('X5.2 y con el valor nuevo, también', x5a.run('loadHistory().length') === 3);
+  // el diario tiene dueño por evento: un evento escrito sin huella no lo vacía
+  const ev = lsJson('aurix_portfolio_events'); ev.push({ eventId: 'x5', type: 'x', userId: A }); MAP.set('aurix_portfolio_events', JSON.stringify(ev));
+  ok('X5.3 el diario no se lee vacío por un valor sin huella', x5a.run('_aurixJournalRead().length') > 0);
+
+  console.log('\nX6 · la evidencia de «otra cuenta escribió» es de UNA sesión de cuenta');
+  resetWorld(); setSession(B);
+  const v6 = tab('x6-B').boot(B); v6.run('_aurixSaveCapitalFlows([' + JSON.stringify(BFLOW) + ']);');
+  mapSet('antigua-A', 'aurix_cache_owner', A); v6.run('_aurixLoadCapitalFlowsRaw();');   // una pestaña antigua de A re-sella: evidencia para B
+  await signOutHere(v6); setSession(A); await signOutHere(tab('x6-A').boot(A, 'ok-row'));
+  setSession(B);
+  const v6old = tab('x6-B-old', 'old').boot(B, 'ok-row');
+  const v6n = tab('x6-B-vuelve').boot(B, 'ok-row');
+  v6old.run('_aurixSaveCapitalFlows(_aurixLoadCapitalFlowsRaw().concat([' + JSON.stringify(flow('flow-b-offline', 77)) + ']));');
+  ok('X6.1 B vuelve: su pestaña antigua (misma cuenta) deja un depósito sin red y la nueva lo ve', hasAny(v6n.run('JSON.stringify(_aurixLoadCapitalFlowsRaw())'), ['flow-b-offline']));
+
+  // ═══ S12 · preferencias y pago ═══
+  console.log('\nS12 · preferencias sin dueño y llamadas con el token compartido');
+  resetWorld(); setSession(A);
+  const pr = tab('s12-A').boot(A);
+  mapSet('login.html', 'portfolio_base_currency', 'CHF');     // escrita sin envoltorio (otra página / pestaña antigua)
+  ok('S12.1 la subida de preferencias se omite si no son de esta cuenta ni las cambió esta pestaña', !HAS_V2 || pr.run('typeof _aurixPrefsUploadable === "function" ? _aurixPrefsUploadable() : true') === false);
+  pr.run('localStorage.setItem("portfolio_base_currency", "EUR"); localStorage.setItem("aurix_prefs_updated_at", String(Date.now()));');
+  ok('S12.2 y vuelve a subirse en cuanto esta pestaña las cambia', !HAS_V2 || pr.run('typeof _aurixPrefsUploadable === "function" ? _aurixPrefsUploadable() : true') === true);
+  ok('S12.3 el mapa y el linaje de clasificación tienen compuerta (escritos por otra cuenta se leen vacíos)', (() => {
+    mapSet('old', 'aurix_asset_lineage_v1', JSON.stringify([{ assetId: 'a01-founder' }]));
+    return pr.run('localStorage.getItem("aurix_asset_lineage_v1")') == null; })());
+  setSession(B, 'otra');
+  const tok = await pr.run('_aurixBillingAccessToken()');
+  ok('S12.4 una pestaña obsoleta no obtiene el token (de B) para pago, portal o prueba', tok == null, 'token=' + tok);
+
+  // Mutaciones que NO se pueden matar con ninguna secuencia (segundas barreras), y por qué:
+  //  · guarda de saveData: todo lo que saveData escribe pasa por setItem, que ya bloquea a la pestaña obsoleta; y
+  //    saveData no habla con el servidor. Sin la guarda, la misma secuencia no cambia ni un byte del almacén.
+  //  · _aurixJournalForeign: con el envoltorio instalado el diario ya se lee filtrado por userId (dueño por evento);
+  //    la guarda sólo actúa donde el envoltorio no se pudo instalar (Storage inaccesible).
+  //  · la comprobación del sid del evento en onAuthStateChange: Supabase guarda la sesión (setItem) antes de
+  //    notificar, así que `_aurixStaleBlocks('auth-session')`, que lee la sesión compartida, ya la detecta.
+  //  · autoSaveToBackend / _wsDocsPush / ledger local: detrás de la red de from()/rpc() y del envoltorio de setItem.
+  //  · filtro de uid AJENO en la subida de Workspace: un documento con uid de otra cuenta no se lee nunca
+  //    (`_aurixFilterOwnedItems`), así que no llega a `_wsDocRows`; el filtro sólo actúa sin envoltorio.
+  //  · la comprobación del sid y la de la sesión compartida en onAuthStateChange se cubren la una a la otra
+  //    (S6.1 y S6.3 matan la combinación; cada una sola la cubre la otra).
 
   console.log('\n' + pass + ' ok · ' + fail + ' fallos');
   process.exit(fail ? 1 : 0);
