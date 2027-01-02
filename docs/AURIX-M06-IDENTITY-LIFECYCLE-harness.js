@@ -312,7 +312,9 @@ console.log('\nA · AISLAMIENTO · memoria, divisa y lecturas por prefijo');
     /localStorage\.getItem\('aurix_ws2_' \+ id\)/.test(app) &&
     // v884 · sexto: el vaciado de Workspace del reset recorre las claves para BORRAR las de esta cuenta
     // (prefijos de trabajo, nunca lo aparcado de otra), no para leerlas.
-    (app.match(/localStorage\.key\(i\)/g) || []).length === 6);
+    // P0 · contención v2 (02-01-2027) · séptimo: la HERENCIA del sello v2 en `_aurixEnforceCacheOwner` recorre las
+    // claves de cuenta para ponerles huella (sólo si el sello clásico ya es de esta cuenta); no adopta ningún valor.
+    (app.match(/localStorage\.key\(i\)/g) || []).length === 7);
   ok('A8.12 la purga y el aparcado no escriben en el servidor ni sincronizan',
     !/supabaseClient|upsert|insert\(|\.update\(|_aurixQueueSync|fetch\(/.test(
       fnSrc('_clearLocalUserState') + fnSrc('_aurixParkKeyForOwner') + fnSrc('_aurixUnparkKeysForOwner')));

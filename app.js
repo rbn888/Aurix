@@ -1464,7 +1464,7 @@ function scheduleSave() {
 }
 
 async function autoSaveToBackend(attempt = 1) {
-  if (_aurixAccountContextStale()) { _aurixOnStaleAccountContext('backend-save'); return; }   // P0 · 02-01-2027
+  if (typeof _aurixStaleBlocks === 'function' && _aurixStaleBlocks('backend-save')) return;   // P0 · 02-01-2027 · pestaña con la memoria de otra cuenta
   if (_isSaving || !currentUser || !supabaseClient) {
     _persistDebug('[persist-save-backend] skip', { reason: _isSaving ? 'in-flight' : (!currentUser ? 'no-user' : 'no-client') });
     return;
@@ -4198,7 +4198,7 @@ function scheduleWatchlistFlush() {
 // Devuelve el resultado ('ok' | 'partial' | 'fail' | 'skipped' | 'blocked' | 'deferred') para
 // quien necesite saberlo —el orden del Dashboard informa de un fallo—; el resto lo ignora.
 async function _flushStatePersistence(reason) {
-  if (_aurixAccountContextStale()) { _aurixOnStaleAccountContext('state-flush'); return 'skipped'; }   // P0 · 02-01-2027
+  if (typeof _aurixStaleBlocks === 'function' && _aurixStaleBlocks('state-flush')) return 'skipped';   // P0 · 02-01-2027
   if (!supabaseClient || !currentUser) return 'skipped';
   if (typeof _aurixResetInProgress !== 'undefined' && _aurixResetInProgress) return 'skipped';
   // SPEC MULTI-DEVICE STATE HARDENING — reconciliation WRITE BARRIER. Never publish persistent state
@@ -4400,6 +4400,7 @@ let _aurixLastWrittenPerfPayloadHash = null;
 let _aurixLastWrittenPerfScope = null;   // userId|lifecycleId de lo último escrito: un reset o un cambio de cuenta nunca reutiliza el «sin cambios»   // FIX 4 — last payload hash actually persisted (idempotent write guard)
 let _aurixPerfWriteAudit = null;
 async function _aurixFlushPerformanceState(reason) {
+  if (typeof _aurixStaleBlocks === 'function' && _aurixStaleBlocks('performance-state')) return { ok: false, reason: 'stale_context' };   // P0 · contención v2
   const audit = { reason: reason || null, startedAt: Date.now(), table: 'user_portfolios', where: 'user_id = <uid>',
     uid: null, payloadHash: null, durationMs: null, rowsAffected: null, error: null, returnedHasPerformanceState: null,
     verifyRead: null, retried: false, ok: false, failureReason: null };
@@ -4669,6 +4670,9 @@ async function initPortfolioData(userId) {
 
 async function signOut() {
   try { sessionStorage.removeItem('aurix_intent'); sessionStorage.removeItem('aurix_intent_plan'); } catch (_) {}   // la intención Premium (y su modalidad) no pasa a otra cuenta
+  // P0 · contención v2 — quien cierra la sesión es ESTA pestaña: su purga de salida (y lo que guarde hasta irse) no
+  // es una pestaña obsoleta escribiendo, y no debe bloquearse por «sin sesión».
+  try { _aurixSelfSignOut = true; } catch (_) {}
   _explicitSignOut = true;   // SPEC POST-LOGIN-BOUNCE.03 — mark so the listener force-redirects (no guard)
   await supabaseClient.auth.signOut();
 }
@@ -4904,7 +4908,8 @@ function _aurixParkedEvictOne(protectTags) {
 function _aurixParkKeyForOwner(key, ownerId, protectTag) {
   const _protect = [protectTag, _aurixParkedOwnerTag(ownerId)];
   let raw = null;
-  try { raw = localStorage.getItem(key); } catch (_) { return false; }
+  // Lectura CRUDA: el valor es del propietario que sale, y con la contención v2 `getItem` ya lo vería como ajeno.
+  try { raw = (typeof _aurixRawGet === 'function') ? _aurixRawGet(key) : localStorage.getItem(key); } catch (_) { return false; }
   if (raw == null) return false;
   try {
     const base = key + _AURIX_PARKED_SUFFIX + _aurixParkedOwnerTag(ownerId);
@@ -5001,10 +5006,26 @@ function _clearLocalUserState(mode, previousOwnerId) {
   AUTH_LOCAL_KEYS.forEach(k => { try { localStorage.removeItem(k); } catch (_) {} });
   try { sessionStorage.removeItem('otp_sent'); } catch (_) {}
   if (!userSwitch) return;
-  USER_SCOPED_LOCAL_KEYS.forEach(k => { try { localStorage.removeItem(k); } catch (_) {} });
+  // P0 · contención v2 — el sello de la cuenta que ENTRA ya se escribió antes de purgar (sin ventana sin sello); no se
+  // borra. El del propietario anterior sí, como siempre.
+  const _incomingId = (typeof _aurixActiveUserId !== 'undefined' && _aurixActiveUserId) ? String(_aurixActiveUserId) : null;
+  USER_SCOPED_LOCAL_KEYS.forEach(k => {
+    try {
+      if (k === 'aurix_cache_owner' && _incomingId && localStorage.getItem(k) === _incomingId) return;
+      localStorage.removeItem(k);
+    } catch (_) {}
+  });
   // `incomingTag` protege del desalojo lo que el usuario que ENTRA tenga aparcado: sería absurdo
   // hacerle sitio al saliente borrando justo lo que estamos a punto de devolverle.
   const incomingTag = (typeof _aurixActiveUserId !== 'undefined' && _aurixActiveUserId) ? _aurixParkedOwnerTag(_aurixActiveUserId) : null;
+  // P0 · contención v2 — en las listas con dueño por elemento sólo se aparca lo del propietario que sale.
+  try {
+    if (typeof _aurixPartitionItemsForPark === 'function') {
+      _aurixPartitionItemsForPark('aurixCapitalFlows', 'flows', previousOwnerId);
+      ['aurix_ws_projects_v1', 'aurix_ws_goals_v1', 'aurix_ws_goal_funding_v1', 'aurix_ws_scenarios_v1']
+        .forEach(k => _aurixPartitionItemsForPark(k, 'ws', previousOwnerId));
+    }
+  } catch (_) {}
   USER_SCOPED_WORK_KEYS.forEach(k => { try { _aurixParkKeyForOwner(k, previousOwnerId, incomingTag); } catch (_) {} });
   try {
     const doomed = [], parked = [];
@@ -5133,9 +5154,11 @@ if (supabaseClient && !window.__AUTH_LISTENER__) {
     try { _aurixAuthTrace('index:auth-event', { event: event }); } catch (_) {}
     // P0 · 02-01-2027 · otra cuenta ha iniciado sesión en otra pestaña (la sesión se comparte por origen): esta pestaña
     // tiene la memoria de la cuenta anterior ⇒ no sigue viva con ella; se recarga y arranca limpia.
+    // v2: además de la cuenta del evento se consulta la sesión compartida real (cubre SIGNED_OUT de otra pestaña).
     try {
       const _sid = sess && sess.user && sess.user.id;
-      if (_sid && typeof _aurixActiveUserId !== 'undefined' && _aurixActiveUserId && _sid !== _aurixActiveUserId) { _aurixOnStaleAccountContext('auth:' + event); return; }
+      if (_sid && typeof _aurixActiveUserId !== 'undefined' && _aurixActiveUserId && String(_sid) !== String(_aurixActiveUserId)) { _aurixOnStaleAccountContext('auth:' + event); return; }
+      if (typeof _aurixStaleBlocks === 'function' && _aurixStaleBlocks('auth-session:' + event)) return;
     } catch (_) {}
     if (event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED') {
       // M.02 B3 — un token refrescado es el OTRO momento en que se revalida el
@@ -13849,7 +13872,7 @@ function _aurixJournalForeign(e) {
 }
 function _aurixJournalLatestSnapshot() {
   const evs = _aurixJournalRead();
-  for (let i = evs.length - 1; i >= 0; i--) { if (evs[i] && evs[i].snapshot && !_aurixJournalForeign(evs[i])) return { type: evs[i].type, snapshot: evs[i].snapshot, event: evs[i] }; }
+  for (let i = evs.length - 1; i >= 0; i--) { if (evs[i] && evs[i].snapshot && !(typeof _aurixJournalForeign === 'function' && _aurixJournalForeign(evs[i]))) return { type: evs[i].type, snapshot: evs[i].snapshot, event: evs[i] }; }
   return null;
 }
 function _aurixJournalLatestAssetCount() {
@@ -13899,7 +13922,7 @@ function rebuildPortfolioFromEvents(events) {
   try {
     const evs = Array.isArray(events) ? events : _aurixJournalRead();
     for (let i = evs.length - 1; i >= 0; i--) {
-      const e = evs[i]; if (!e || !e.snapshot || _aurixJournalForeign(e)) continue;
+      const e = evs[i]; if (!e || !e.snapshot || (typeof _aurixJournalForeign === 'function' && _aurixJournalForeign(e))) continue;
       if (e.type === 'reset_portfolio') return [];
       const snap = e.snapshot;
       return convertFromNewToFlat(snap.assets || [], snap.holdings || [], _aurixLegacyFallbackById());
@@ -13975,40 +13998,313 @@ function _aurixCacheIsForeign() {
 // Called the moment auth resolves: if the cache belongs to a DIFFERENT user, purge it (and the
 // in-memory set) so the next load can never surface the previous user's portfolio. Then stamp the
 // current owner. Returns true if it purged a foreign cache.
-// P0 · 02-01-2027 · CONTEXTO DE CUENTA OBSOLETO. El sello de propietario (`aurix_cache_owner`) lo COMPARTEN todas
-// las pestañas y ventanas del navegador, y solo puede haber una sesión Supabase por origen. Una pestaña que sigue viva
-// con la memoria del usuario ANTERIOR (p. ej. A sale en otra pestaña y B entra) reescribía la cartera de A en el
-// almacenamiento compartido y re-sellaba A; la pestaña de B la adoptaba (candado de integridad + diario) y la subía
-// con su user_id. Regla: si el sello o la sesión no son de la cuenta de ESTA pestaña, no se escribe nada (ni local
-// ni servidor) y la pestaña se recarga para arrancar limpia con la cuenta que toque.
+// ── P0-CONTENCION-V2 BEGIN ─────────────────────────────────────────────────────────────────────
+// P0 · 02-01-2027 · AISLAMIENTO ENTRE PESTAÑAS DE CUENTAS DISTINTAS (contención v2).
+// El localStorage y la sesión Supabase (`sb-*-auth-token`) los COMPARTEN todas las pestañas del origen. Una pestaña
+// que sigue viva con la memoria de A después de que B haya entrado en otra reescribía la cartera, el historial y el
+// Workspace de A en el almacén compartido, y la pestaña de B lo adoptaba y lo subía con su user_id.
+// La v1 usaba el SELLO (`aurix_cache_owner`) como verdad, y el sello lo puede re-escribir una pestaña de versión
+// antigua: bucle de recargas, aparcado atribuido a quien no era y escritores sin guarda (historial).
+// La v2 se apoya en tres piezas, todas en este bloque:
+//   1. VERDAD = la sesión compartida real, leída de forma SÍNCRONA en cada escritura (`_aurixSharedSessionUserId`).
+//      Una pestaña cuya cuenta ya no es la de la sesión (otra cuenta, o sin sesión después de haberla tenido y sin
+//      haber cerrado sesión ella misma) queda MUERTA hasta recargar, y se recarga una vez.
+//   2. UN ÚNICO PUNTO DE BLOQUEO: `Storage.prototype.{setItem,removeItem,clear}` de window.localStorage. Una pestaña
+//      muerta no escribe ni borra nada salvo las claves de Supabase (`sb-*`): el cliente de auth de esa pestaña
+//      puede refrescar la sesión COMPARTIDA (la de B) y, con la rotación de refresh tokens, bloquearle esa escritura
+//      dejaría a B con un token ya consumido ⇒ B expulsado. Ninguna otra clave es necesaria para recargar.
+//   3. DUEÑO DEMOSTRABLE DE LO LEÍDO. Un segundo sello que SÓLO escribe este código (`aurix_owner_v2`; una pestaña
+//      de versión antigua no lo conoce y no puede re-sellarlo) y una huella por clave (`aurix_fp__<clave>` =
+//      cuenta|hash del valor) que escribe el envoltorio. `getItem` de las claves de cuenta devuelve null si el valor
+//      no es demostrablemente de la cuenta de esta pestaña: lo que escriba cualquier contexto ajeno —incluida una
+//      pestaña de versión antigua, que no deja huella— se lee como VACÍO y la fuente pasa a ser el servidor.
+//      Las dos listas con elementos (flujos de capital y documentos de Workspace) se filtran POR ELEMENTO (`uid`):
+//      se estampa al escribir desde la pestaña legítima y, una vez estampada la cuenta, un elemento sin `uid` viene
+//      de código antiguo de otro contexto y no se lee (ni, por tanto, se valora ni se sube).
+// Todo lo nuevo se activa sólo donde el envoltorio está instalado (`_aurixStorageGuardInstalled`).
+var _aurixStorageGuardInstalled = false;
+var _aurixContextDead = false;
+var _aurixStaleReloadDone = false;
+var _aurixSelfSignOut = false;          // signOut() en ESTA pestaña: su propia purga de salida debe poder correr
+var _aurixSessionSeen = false;          // esta pestaña ya vio la sesión compartida de su cuenta
+var _aurixLsOrig = null;                // métodos originales de Storage.prototype
+var _aurixLsRef = null;                 // window.localStorage de este contexto
+var _aurixSbKeyCache = null, _aurixSbLastRaw = null, _aurixSbLastUid;
+var _aurixTrackedKeys = null;           // clave → 'gate' | 'flows' | 'ws'
+var _aurixFpVerdictCache = Object.create(null);
+function _aurixRawGet(k) {
+  try { return _aurixLsOrig ? _aurixLsOrig.get.call(_aurixLsRef, k) : localStorage.getItem(k); } catch (_) { return null; }
+}
+function _aurixRawSet(k, v) {
+  try { if (_aurixLsOrig) _aurixLsOrig.set.call(_aurixLsRef, k, v); else localStorage.setItem(k, v); return true; } catch (_) { return false; }
+}
+function _aurixRawRemove(k) {
+  try { if (_aurixLsOrig) _aurixLsOrig.remove.call(_aurixLsRef, k); else localStorage.removeItem(k); } catch (_) {}
+}
+// Usuario de la sesión Supabase COMPARTIDA, leído del almacén en este instante (sin red, sin promesas).
+// null = no hay sesión guardada · undefined = hay clave pero no se puede saber de quién es (no se declara obsoleta).
+function _aurixSharedSessionUserId() {
+  try {
+    let raw = null;
+    if (_aurixSbKeyCache) raw = _aurixRawGet(_aurixSbKeyCache);
+    if (raw == null) {
+      _aurixSbKeyCache = null;
+      const ls = _aurixLsRef || localStorage;
+      for (let i = 0; i < ls.length; i++) {
+        const k = ls.key(i);
+        if (k && /^sb-.*-auth-token$/.test(k)) { const v = _aurixRawGet(k); if (v != null) { _aurixSbKeyCache = k; raw = v; break; } }
+      }
+    }
+    if (raw == null) return null;
+    if (raw === _aurixSbLastRaw) return _aurixSbLastUid;
+    let uid;
+    try {
+      const o = JSON.parse(raw);
+      uid = (o && o.user && o.user.id) || (o && o.currentSession && o.currentSession.user && o.currentSession.user.id) || undefined;
+      if (uid != null) uid = String(uid);
+    } catch (_) { uid = undefined; }
+    _aurixSbLastRaw = raw; _aurixSbLastUid = uid;
+    return uid;
+  } catch (_) { return undefined; }
+}
+function _aurixTabUserId() { try { return (typeof _aurixActiveUserId !== 'undefined' && _aurixActiveUserId) ? String(_aurixActiveUserId) : null; } catch (_) { return null; } }
+// Cuenta con la que esta pestaña LEE: la suya cuando ya la conoce; antes del arranque autenticado, la de la sesión.
+function _aurixIdentityUid() {
+  const me = _aurixTabUserId();
+  if (me) return me;
+  const s = _aurixSharedSessionUserId();
+  return (typeof s === 'string' && s) ? s : null;
+}
+// ¿Esta pestaña tiene la memoria de una cuenta que ya no es la de la sesión compartida?
 function _aurixAccountContextStale() {
   try {
-    if (typeof _aurixActiveUserId === 'undefined' || !_aurixActiveUserId) return false;
-    const own = _aurixCacheOwner();
-    if (own && own !== _aurixActiveUserId) return true;
-    if (typeof currentUser !== 'undefined' && currentUser && currentUser.id && currentUser.id !== _aurixActiveUserId) return true;
-    return false;
+    if (_aurixContextDead) return true;
+    const me = _aurixTabUserId();
+    if (!me) return false;
+    const s = _aurixSharedSessionUserId();
+    if (s === me) {
+      _aurixSessionSeen = true;
+      try { if (typeof currentUser !== 'undefined' && currentUser && currentUser.id && String(currentUser.id) !== me) return true; } catch (_) {}
+      return false;
+    }
+    if (s === undefined) return false;                 // sesión ilegible: no se mata a una pestaña legítima
+    if (s === null) return !!(_aurixSessionSeen && !_aurixSelfSignOut);
+    return true;                                        // la sesión es de OTRA cuenta
   } catch (_) { return true; }
 }
-let _aurixStaleReloadDone = false;
 function _aurixOnStaleAccountContext(reason) {
-  try { console.error('[ISOLATION][STALE_CONTEXT] esta pestaña tiene la memoria de otra cuenta; se recarga sin escribir (' + reason + ')'); } catch (_) {}
+  _aurixContextDead = true;
+  try { console.error('[ISOLATION][STALE_CONTEXT] esta pestaña tiene la memoria de otra cuenta; no escribe y se recarga (' + reason + ')'); } catch (_) {}
   if (_aurixStaleReloadDone) return;
   _aurixStaleReloadDone = true;
   try { window.location.reload(); } catch (_) {}
 }
+// Guarda de una SUBIDA al servidor: true ⇒ no se sube (y la pestaña queda muerta y se recarga).
+function _aurixStaleBlocks(reason) {
+  if (!_aurixAccountContextStale()) return false;
+  _aurixOnStaleAccountContext(reason);
+  return true;
+}
+function _aurixFpHash(s) {
+  s = String(s);
+  let h = 0x811c9dc5 >>> 0;
+  for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
+  return s.length.toString(36) + '.' + ('00000000' + h.toString(16)).slice(-8);
+}
+function _aurixOwnerV2() { return _aurixStorageGuardInstalled ? (_aurixRawGet('aurix_owner_v2') || null) : null; }
+function _aurixTrackedKind(key) {
+  try {
+    const k = String(key);
+    if (k.indexOf('__parked_') >= 0 || k.indexOf('aurix_fp__') === 0) return null;
+    if (!_aurixTrackedKeys) {
+      const m = Object.create(null);
+      PORTFOLIO_KEYS.forEach(x => { m[x] = 'gate'; });
+      USER_SCOPED_WORK_KEYS.forEach(x => { m[x] = 'gate'; });
+      m.aurixFlowLedgerRevision = null;
+      m.aurixCapitalFlows = 'flows';
+      ['aurix_ws_projects_v1', 'aurix_ws_goals_v1', 'aurix_ws_goal_funding_v1', 'aurix_ws_scenarios_v1'].forEach(x => { m[x] = 'ws'; });
+      _aurixTrackedKeys = m;
+    }
+    if (_aurixTrackedKeys[k] !== undefined) return _aurixTrackedKeys[k];
+    if (k.indexOf('aurix_ws2_') === 0 || k.indexOf('aurix_ws_prefrev_') === 0) return 'gate';
+    return null;
+  } catch (_) { return null; }
+}
+// ¿El valor guardado en `key` es demostrablemente de la cuenta con la que lee esta pestaña?
+function _aurixLocalTrusted(key, raw) {
+  if (raw == null) return true;
+  const me = _aurixIdentityUid();
+  if (!me) return false;
+  const v2 = _aurixOwnerV2();
+  if (v2) {
+    if (v2 !== me) return false;
+    const fp = _aurixRawGet('aurix_fp__' + key);
+    if (!fp || fp.indexOf(me + '|') !== 0) return false;
+    const c = _aurixFpVerdictCache[key];
+    let h;
+    if (c && c.raw === raw) h = c.h; else { h = _aurixFpHash(raw); _aurixFpVerdictCache[key] = { raw: raw, h: h }; }
+    return fp === me + '|' + h;
+  }
+  // Estado anterior a la v2: el sello. Sin sello NO se demuestra nada (una cuenta nueva no tiene cartera local
+  // legítima, y una cuenta con fila remota la recupera del servidor): escenario legacyLocalNoStamp.
+  return _aurixRawGet('aurix_cache_owner') === me;
+}
+function _aurixUidMarkKey(family, uid) {
+  return 'aurix_uidmark_' + family + '_' + ((typeof _aurixParkedOwnerTag === 'function') ? _aurixParkedOwnerTag(uid) : String(uid));
+}
+// Lista con dueño por elemento: se devuelve sólo lo de esta cuenta.
+function _aurixFilterOwnedItems(key, family, raw) {
+  const me = _aurixIdentityUid();
+  if (!me) return null;
+  let arr; try { arr = JSON.parse(raw); } catch (_) { return _aurixLocalTrusted(key, raw) ? raw : null; }
+  if (!Array.isArray(arr)) return _aurixLocalTrusted(key, raw) ? raw : null;
+  // Sin uid sólo vale lo heredado de antes del estampado, y sólo si la clave entera es de esta cuenta.
+  const legacyOk = !_aurixRawGet(_aurixUidMarkKey(family, me)) && _aurixLocalTrusted(key, raw);
+  const out = arr.filter(x => (x && typeof x === 'object' && x.uid) ? String(x.uid) === me : legacyOk);
+  return (out.length === arr.length) ? raw : JSON.stringify(out);
+}
+// Estampa `uid` en lo que escribe la pestaña LEGÍTIMA cuyo sello v2 es suyo. Lo escrito se construyó a partir de
+// lecturas ya filtradas, así que un elemento sin uid es de esta cuenta (heredado o recién creado aquí).
+function _aurixStampOwnedItems(family, value) {
+  try {
+    const me = _aurixTabUserId();
+    if (!me || _aurixOwnerV2() !== me) return value;
+    const arr = JSON.parse(value);
+    if (!Array.isArray(arr)) return value;
+    let changed = false;
+    arr.forEach(x => { if (x && typeof x === 'object' && !x.uid) { x.uid = me; changed = true; } });
+    const mk = _aurixUidMarkKey(family, me);
+    if (!_aurixRawGet(mk)) _aurixRawSet(mk, '1');
+    return changed ? JSON.stringify(arr) : value;
+  } catch (_) { return value; }
+}
+function _aurixWriteFp(key, value) {
+  const me = _aurixIdentityUid() || '';
+  _aurixRawSet('aurix_fp__' + key, me + '|' + _aurixFpHash(value));
+}
+function _aurixInstallStorageGuard() {
+  try {
+    if (_aurixStorageGuardInstalled) return true;
+    if (typeof Storage === 'undefined' || typeof localStorage === 'undefined' || !localStorage) return false;
+    const P = Storage.prototype;
+    if (P.__aurixGuard) return false;
+    _aurixLsRef = localStorage;
+    _aurixLsOrig = { get: P.getItem, set: P.setItem, remove: P.removeItem, clear: P.clear };
+    const O = _aurixLsOrig;
+    P.getItem = function (k) {
+      const v = O.get.call(this, k);
+      if (this !== _aurixLsRef || v == null) return v;
+      try {
+        const kind = _aurixTrackedKind(k);
+        if (!kind) return v;
+        if (kind === 'gate') return _aurixLocalTrusted(String(k), v) ? v : null;
+        return _aurixFilterOwnedItems(String(k), kind, v);
+      } catch (_) { return null; }
+    };
+    P.setItem = function (k, v) {
+      if (this !== _aurixLsRef) return O.set.call(this, k, v);
+      const key = String(k);
+      if (key.indexOf('sb-') === 0) return O.set.call(this, k, v);
+      if (_aurixAccountContextStale()) { _aurixOnStaleAccountContext('storage:' + key); return; }
+      const kind = _aurixTrackedKind(key);
+      let val = String(v);
+      if (kind === 'flows' || kind === 'ws') val = _aurixStampOwnedItems(kind, val);
+      const r = O.set.call(this, k, val);
+      if (kind) { try { _aurixWriteFp(key, val); } catch (_) {} }
+      return r;
+    };
+    P.removeItem = function (k) {
+      if (this !== _aurixLsRef) return O.remove.call(this, k);
+      const key = String(k);
+      if (key.indexOf('sb-') === 0) return O.remove.call(this, k);
+      if (_aurixAccountContextStale()) { _aurixOnStaleAccountContext('storage-remove:' + key); return; }
+      const r = O.remove.call(this, k);
+      if (_aurixTrackedKind(key)) { try { O.remove.call(this, 'aurix_fp__' + key); } catch (_) {} }
+      return r;
+    };
+    P.clear = function () {
+      if (this === _aurixLsRef && _aurixAccountContextStale()) { _aurixOnStaleAccountContext('storage-clear'); return; }
+      return O.clear.call(this);
+    };
+    P.__aurixGuard = true;
+    _aurixStorageGuardInstalled = true;
+    return true;
+  } catch (_) { return false; }
+}
+// Subidas al servidor: cualquier `from()`/`rpc()` de una pestaña obsoleta devuelve un error sin tocar la red.
+// Es la red de seguridad de TODAS las subidas; las principales además llevan su guarda explícita.
+function _aurixInstallServerGuard(client) {
+  try {
+    if (!client || client.__aurixGuarded || typeof client.from !== 'function') return false;
+    const of = client.from.bind(client);
+    const orpc = (typeof client.rpc === 'function') ? client.rpc.bind(client) : null;
+    const blocked = (what) => {
+      const res = { data: null, error: { code: 'AURIX_STALE_CONTEXT', message: 'stale account context: ' + what }, count: null, status: 0 };
+      let px = null;
+      const h = { get(_t, prop) {
+        if (prop === 'then') return (a, b) => Promise.resolve(res).then(a, b);
+        if (prop === 'catch') return (b) => Promise.resolve(res).catch(b);
+        if (prop === 'finally') return (f) => Promise.resolve(res).finally(f);
+        return () => px;
+      } };
+      px = (typeof Proxy === 'function') ? new Proxy(function () {}, h) : Promise.resolve(res);
+      return px;
+    };
+    client.from = function (t) { if (_aurixStaleBlocks('server:' + t)) return blocked(String(t)); return of(t); };
+    if (orpc) client.rpc = function (fn) { if (_aurixStaleBlocks('rpc:' + fn)) return blocked(String(fn)); return orpc.apply(null, arguments); };
+    client.__aurixGuarded = true;
+    return true;
+  } catch (_) { return false; }
+}
+// Al aparcar la lista de un propietario que sale: sólo se aparca lo suyo. Un elemento con uid de otra cuenta o sin
+// uid cuando ese propietario ya estampaba viene de otro contexto (p. ej. una pestaña antigua) ⇒ no se le atribuye.
+function _aurixPartitionItemsForPark(key, family, ownerId) {
+  if (!_aurixStorageGuardInstalled || !ownerId) return;
+  const raw = _aurixRawGet(key);
+  if (raw == null) return;
+  let arr; try { arr = JSON.parse(raw); } catch (_) { return; }
+  if (!Array.isArray(arr)) return;
+  const own = String(ownerId);
+  const stamped = !!_aurixRawGet(_aurixUidMarkKey(family, own));
+  const keep = arr.filter(x => (x && typeof x === 'object' && x.uid) ? String(x.uid) === own : !stamped);
+  if (keep.length !== arr.length) { try { console.warn('[ISOLATION] ' + (arr.length - keep.length) + ' elemento(s) de ' + key + ' no son del propietario que sale; no se le aparcan'); } catch (_) {} }
+  if (keep.length) _aurixRawSet(key, JSON.stringify(keep)); else _aurixRawRemove(key);
+}
+try { _aurixInstallStorageGuard(); } catch (_) {}
+try { if (typeof supabaseClient !== 'undefined' && supabaseClient) _aurixInstallServerGuard(supabaseClient); } catch (_) {}
+// Cambio de la sesión COMPARTIDA en otra pestaña (entra otra cuenta, o se cierra): se recalcula y, si esta pestaña
+// ha quedado obsoleta, se recarga. El evento del SELLO ya NO recarga: una pestaña antigua lo re-escribe cada 30 s
+// y la v1 entraba en bucle; la pestaña legítima se limita a re-sellar el suyo al guardar.
 try {
   window.addEventListener('storage', (e) => {
-    try { if (e && e.key === 'aurix_cache_owner' && e.newValue && _aurixActiveUserId && e.newValue !== _aurixActiveUserId) _aurixOnStaleAccountContext('storage'); } catch (_) {}
+    try {
+      if (!e) return;
+      if (e.key == null || /^sb-.*-auth-token$/.test(String(e.key))) {
+        if (_aurixAccountContextStale()) _aurixOnStaleAccountContext('storage-session');
+      }
+    } catch (_) {}
   });
 } catch (_) {}
+// ── P0-CONTENCION-V2 END ───────────────────────────────────────────────────────────────────────
 function _aurixEnforceCacheOwner(userId) {
   try {
     _aurixActiveUserId = userId || _aurixActiveUserId;
-    const owner = _aurixCacheOwner();
+    // P0 · contención v2 — el propietario ANTERIOR lo dice el sello v2 (sólo lo escribe código con contención); el
+    // sello clásico sólo cuando aún no existe. Una pestaña de versión antigua de A re-sella `aurix_cache_owner = A`
+    // cada 30 s: con la v1, cada arranque de B lo tomaba por un cambio de cuenta y APARCABA bajo A los flujos y el
+    // Workspace vivos de B. Con la v2, si el sello v2 ya es de B, eso no es un cambio de cuenta: se re-sella y se sigue.
+    const _seal = _aurixCacheOwner();
+    const _v2 = (typeof _aurixOwnerV2 === 'function') ? _aurixOwnerV2() : null;
+    const owner = _v2 || _seal;
+    const _guard = (typeof _aurixStorageGuardInstalled !== 'undefined') && _aurixStorageGuardInstalled === true;
+    try { if (_guard) _aurixAccountContextStale(); } catch (_) {}   // anota que esta pestaña ya vio su sesión
     if (_aurixActiveUserId && owner && owner !== _aurixActiveUserId) {
       try { console.warn('[SYNC][USER_SWITCH] foreign cache purged', { was: owner, now: _aurixActiveUserId }); } catch (_) {}
       try { _aurixCanonicalHistoryLoaded = false; } catch (_) {}   // P0-HISTORY-SYNC-AUTHORITY — new user must re-download canonical history before showing return
+      // Sin ventana sin sello: el sello (y el v2) de la cuenta que entra se escriben ANTES de purgar, así que ningún
+      // lector —de esta pestaña o de otra— ve durante la purga un almacén «sin dueño» que pudiera dar por propio.
+      try { if (_guard) _aurixRawSet('aurix_owner_v2', String(_aurixActiveUserId)); } catch (_) {}
+      _aurixStampCacheOwner();
       try { _clearLocalUserState(_AURIX_PURGE.USER_SWITCH, owner); } catch (_) {}
       // Las copias EN MEMORIA, que se cargan a nivel de módulo ANTES de que exista sesión y
       // que esta ruta no limpiaba: con ellas vivas, `_mergeRemoteState` hacía union-by-ts de
@@ -14077,6 +14373,24 @@ function _aurixEnforceCacheOwner(userId) {
       try { if (_aurixActiveUserId) _aurixUnparkKeysForOwner(_aurixActiveUserId); } catch (_) {}
       return true;
     }
+    // P0 · contención v2 — primera vez con contención en este navegador (no hay sello v2). Si el sello clásico es de
+    // esta cuenta, lo local se HEREDA: se le pone huella a lo que hay. Si no hay sello (legacyLocalNoStamp: datos de
+    // antes del sello o una purga a medias), NO se hereda nada: esas claves se leen como vacías y manda el servidor.
+    if (_guard && _aurixActiveUserId && !_v2) {
+      try {
+        if (_seal === _aurixActiveUserId) {
+          const ks = [];
+          for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && _aurixTrackedKind(k)) ks.push(k); }
+          ks.forEach(k => { const v = _aurixRawGet(k); if (v != null) _aurixWriteFp(k, v); });
+        } else if (!_seal) {
+          try { console.warn('[ISOLATION] almacén local sin sello: no se adopta como de esta cuenta (manda el servidor)'); } catch (_) {}
+        }
+        _aurixRawSet('aurix_owner_v2', String(_aurixActiveUserId));
+      } catch (_) {}
+    }
+    // Sello clásico de OTRO con v2 propio = lo re-escribió una pestaña de versión antigua: se re-sella, sin purgar,
+    // sin aparcar y sin recargar (lo que esa pestaña haya escrito no tiene huella de esta cuenta y se lee vacío).
+    if (_seal && _seal !== _aurixActiveUserId) { try { console.warn('[ISOLATION] sello de otra cuenta re-escrito por un contexto antiguo; se re-sella'); } catch (_) {} }
     _aurixStampCacheOwner();
     // Rama PROPIA (mismo usuario, o primer login sin sello): si dejó estado aparcado en un
     // cambio de cuenta anterior, se le devuelve AHORA, antes de su primer pull.
@@ -14567,6 +14881,7 @@ function _aurixRemoteEmptyIsDeletion(remote) {
 }
 var _AURIX_UNION_DECIDES = ['remote-more', 'local-more', 'remote-newer', 'local-current', 'remote-economically-behind', 'remote-empty-stale'];
 async function _aurixUnionPush(reason, opts) {
+  if (typeof _aurixStaleBlocks === 'function' && _aurixStaleBlocks('union-push')) return { ok: false, reason: 'stale_context' };   // P0 · contención v2
   const force = !!(opts && opts.force);   // el guardado automático ya decidió subir (incl. el respaldo de precios de 15 min)
   if (typeof supabaseClient === 'undefined' || !supabaseClient || typeof currentUser === 'undefined' || !currentUser || !currentUser.id) return { ok: false, reason: 'no_session' };
   for (let attempt = 0; attempt < 3; attempt++) {
@@ -15558,7 +15873,7 @@ function save(context) {
     const { assets: catalogAssets, holdings } = convertToNewModel(assets);
     const _res = saveData({ assets: catalogAssets, holdings }, context);
     // P0 · 02-01-2027 · bloqueo por contexto de OTRA cuenta: no se recarga `assets = load()` (adoptaría la cartera ajena).
-    if (_res && _res.blocked && _res.foreign) { _aurixOnStaleAccountContext('save'); return; }
+    if (_res && _res.blocked && _res.foreign) { try { if (typeof _aurixOnStaleAccountContext === 'function') _aurixOnStaleAccountContext('save'); } catch (_) {} return; }
     if (_res && _res.blocked) {
       // P0-DATA-INTEGRITY-LOCK — destructive reduction without explicit context was blocked on
       // disk. Restore the in-memory set from the last valid persisted state so the debounced
@@ -16038,7 +16353,7 @@ function _aurixLoadCapitalFlowsRaw() {
 }
 
 function _aurixSaveCapitalFlows(arr) {
-  if (_aurixAccountContextStale()) { _aurixOnStaleAccountContext('flows-local'); return; }   // P0 · 02-01-2027
+  if (typeof _aurixStaleBlocks === 'function' && _aurixStaleBlocks('flows-local')) return;   // P0 · 02-01-2027
   try { localStorage.setItem(_AURIX_CAPITAL_FLOWS_KEY, JSON.stringify(arr)); } catch (_) {}
 }
 
@@ -16237,11 +16552,12 @@ function _aurixFlowRowFromLocal(f, withIntent, withRecorded, withProv) {
   return row;
 }
 async function _aurixCapitalFlowsPush(flows) {
-  if (_aurixAccountContextStale()) { _aurixOnStaleAccountContext('flows-push'); return false; }   // P0 · 02-01-2027
+  if (typeof _aurixStaleBlocks === 'function' && _aurixStaleBlocks('flows-push')) return false;   // P0 · 02-01-2027
   try {
     if (typeof supabaseClient === 'undefined' || !supabaseClient) return false;
     if (typeof currentUser === 'undefined' || !currentUser || !currentUser.id) return false;
-    const list = (Array.isArray(flows) ? flows : []).filter(Boolean);
+    // P0 · contención v2 — nunca se sube un flujo con dueño (`uid`) de otra cuenta.
+    const list = (Array.isArray(flows) ? flows : []).filter(f => f && !(f.uid && String(f.uid) !== String(currentUser.id)));
     if (!list.length) return false;
     const send = async (withIntent, withRecorded, withProv) => {
       const rows = list.map(f => Object.assign({ user_id: currentUser.id },
@@ -17569,7 +17885,7 @@ function convertToLegacyFormat(catalogAssets, holdings) {
 
 function saveData({ assets: catalogAssets, holdings }, context) {
   // P0 · 02-01-2027 · contexto de cuenta obsoleto: no escribe, no re-sella y no restaura (ver _aurixAccountContextStale).
-  if (_aurixAccountContextStale()) {
+  if (typeof _aurixAccountContextStale === 'function' && _aurixAccountContextStale()) {
     return { blocked: true, foreign: true, verdict: { allowed: false, reason: 'stale-account-context' } };
   }
   // P0-DATA-INTEGRITY-LOCK — block a destructive local write (fewer assets/holdings/tx) unless an
@@ -25545,6 +25861,7 @@ function _wsDocErrPermanent(error) {
   return /relation|does not exist|pgrst205|42p01|schema cache|42501|permission denied/.test(msg);
 }
 async function _wsDocsPush(key) {
+  if (typeof _aurixStaleBlocks === 'function' && _aurixStaleBlocks('ws-docs-push')) return false;   // P0 · contención v2
   const userId = _wsDocsSession();
   if (!userId) { _wsDocSyncSet(key, 'local_only'); return false; }
   // Sin plan no hay sincronización, y el estado lo DICE: «guardado en este
@@ -25565,7 +25882,9 @@ async function _wsDocsPush(key) {
       return (typeof TextEncoder === 'function') ? new TextEncoder().encode(json).length : json.length;
     } catch (_) { return Infinity; }
   };
-  const allRows = _wsDocRows(key, userId);
+  // P0 · contención v2 — un documento con dueño (`uid`) de otra cuenta no se sube nunca (la lectura ya lo filtra;
+  // esto es la segunda barrera en el punto de subida).
+  const allRows = _wsDocRows(key, userId).filter(r => !(r && r.body && typeof r.body === 'object' && r.body.uid && String(r.body.uid) !== String(userId)));
   if (!allRows.length) return false;
   const rows = allRows.filter(r => r && (r.deleted_at || bodyBytes(r.body) <= MAX_BODY_BYTES));
   if (!rows.length) { _wsDocSyncSet(key, 'local_only'); return false; }
@@ -47753,6 +48072,7 @@ async function _aurixIntelCtxPull() {
   } catch (_) { _aurixIntelCtxRemoteState = 'unavailable'; return null; }
 }
 function _aurixIntelCtxPush() {
+  if (typeof _aurixStaleBlocks === 'function' && _aurixStaleBlocks('intel-ctx-push')) return;   // P0 · contención v2
   try {
     if (typeof supabaseClient === 'undefined' || !supabaseClient || !supabaseClient.from) return;
     if (typeof _aurixActiveUserId === 'undefined' || !_aurixActiveUserId) return;
@@ -98707,6 +99027,7 @@ function _shouldDistrustRemote(remoteData) {
 }
 
 async function _pushEmptyPortfolioToBackend() {
+  if (typeof _aurixStaleBlocks === 'function' && _aurixStaleBlocks('reset-empty-push')) return false;   // P0 · contención v2
   // SPEC 65 — ATOMIC, AWAITED, CONFIRMED remote wipe. Returns TRUE only when the
   // remote user_portfolios row is confirmed empty (the reset's atomic gate). The
   // caller (performAtomicFreshStartReset) awaits this and NEVER declares success
@@ -98983,6 +99304,7 @@ function _aurixConfirm(opts) {
 // un borrado normal, así que ningún otro dispositivo lo resucita. Devuelve true sólo si el servidor
 // lo confirmó (o si la tabla no existe para esta cuenta: entonces no hay nada remoto que vaciar).
 async function _aurixResetWorkspaceRemote() {
+  if (typeof _aurixStaleBlocks === 'function' && _aurixStaleBlocks('reset-workspace-remote')) return false;   // P0 · contención v2
   try {
     if (typeof supabaseClient === 'undefined' || !supabaseClient || !currentUser || !currentUser.id) return false;
     const uid = currentUser.id;
