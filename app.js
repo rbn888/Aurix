@@ -5413,6 +5413,8 @@ const T = {
     imp_multi_lead:   n => `Trae posiciones de ${n} cuentas distintas. Si se importan juntas, el mismo activo de dos cuentas se suma en una sola posición. Importa una cuenta cada vez: después vuelve a subir el archivo y elige la siguiente.`,
     imp_multi_one:    (a, n) => `Importar solo «${a}» (${n} ${n === 1 ? 'fila' : 'filas'})`,
     imp_multi_blank:  'sin cuenta',
+    imp_multi_soft:   n => `Una columna del archivo trae ${n} valores distintos. Puede ser la gestora de cada fondo, y no tu cuenta: en ese caso, impórtalas juntas. Si de verdad son cuentas distintas, elige una.`,
+    imp_multi_all_soft: 'Importarlas juntas',
     imp_multi_all:    'Importarlas juntas (se suman)',
     imp_err_zero:     rows => rows.length === 1 ? `La fila del archivo tiene cantidad 0 (fila ${rows[0]}): no se importa nada y tu cartera no ha cambiado. Si ya no tienes ese activo, ciérralo a mano desde la posición.` : `Todas las filas del archivo tienen cantidad 0 (filas ${rows.slice(0, 12).join(', ')}${rows.length > 12 ? '…' : ''}): no se importa nada y tu cartera no ha cambiado. Si ya no tienes esos activos, ciérralos a mano desde cada posición.`,
     imp_review_title: 'Revisa antes de añadir',
@@ -9843,6 +9845,8 @@ const T = {
     imp_multi_lead:   n => `It holds positions from ${n} different accounts. Imported together, the same asset in two accounts is added up into a single position. Import one account at a time: then upload the file again and choose the next one.`,
     imp_multi_one:    (a, n) => `Import only “${a}” (${n} ${n === 1 ? 'row' : 'rows'})`,
     imp_multi_blank:  'no account',
+    imp_multi_soft:   n => `A column in the file has ${n} different values. It may be each fund’s manager rather than your account: if so, import them together. If they really are different accounts, choose one.`,
+    imp_multi_all_soft: 'Import them together',
     imp_multi_all:    'Import them together (added up)',
     imp_err_zero:     rows => rows.length === 1 ? `The file's row has quantity 0 (row ${rows[0]}): nothing is imported and your portfolio has not changed. If you no longer hold that asset, close it by hand from the position.` : `Every row in the file has quantity 0 (rows ${rows.slice(0, 12).join(', ')}${rows.length > 12 ? '…' : ''}): nothing is imported and your portfolio has not changed. If you no longer hold those assets, close them by hand from each position.`,
     imp_review_title: 'Review before adding',
@@ -103708,10 +103712,15 @@ function _impAcctNorm(s) {
   return String(s == null ? '' : s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
 }
 function _impAcctCanon(label) {
+  // El nombre EXACTO gana; si no, la ÚNICA cuenta que coincide al normalizar; con dos o más que coinciden («Degiro» y
+  // «DEGIRO» ya existen, p. ej. tecleadas en versiones anteriores), se deja la etiqueta tal cual: nunca se elige una al azar.
   const k = _aurixAcctKey(label), n = _impAcctNorm(k);
   if (!n) return k;
-  try { const hit = (typeof _aurixAcctKnown === 'function' ? _aurixAcctKnown() : []).find(a => _impAcctNorm(a) === n); if (hit) return hit; } catch (_) {}
-  return k;
+  let known = [];
+  try { known = (typeof _aurixAcctKnown === 'function') ? _aurixAcctKnown() : []; } catch (_) { known = []; }
+  if (known.indexOf(k) >= 0) return k;
+  const hits = known.filter(a => _impAcctNorm(a) === n);
+  return hits.length === 1 ? hits[0] : k;
 }
 // ── Lectura de archivos ──
 function _impDecodeText(buf) {
@@ -103838,7 +103847,10 @@ function _impFieldOf(h) {
   if (/^amount$/.test(n)) return 'amountQty';
   if (/^(moneda|currency|divisa|ccy|moneda local|local currency|currency code)$/.test(n)) return 'ccy';
   // A100-02 · la cuenta o entidad de cada fila: dos cuentas en un archivo no se suman en silencio.
-  if (/^(cuenta|account|broker|entidad|banco|bank|plataforma|platform|depositario|custodian|custodio|institucion|institution|cartera|portfolio|account name|account id|account number|nombre de cuenta|nombre de la cuenta|n cuenta|no cuenta|num cuenta|numero de cuenta|cuenta de valores|broker name|compte|konto|conto|depot|depotnummer)$/.test(n)) return 'acct';
+  if (/^(cuenta|account|broker|banco|bank|depositario|custodian|custodio|account name|account id|account number|nombre de cuenta|nombre de la cuenta|n cuenta|no cuenta|num cuenta|numero de cuenta|cuenta de valores|broker name|compte|konto|conto|depot|depotnummer)$/.test(n)) return 'acct';
+  // Ambiguos: pueden ser la cuenta… o la GESTORA del fondo (Vanguard, iShares). Avisan igual, pero la opción principal es
+  // importarlas juntas (separar por gestora crearía cuentas que no existen).
+  if (/^(entidad|plataforma|platform|institucion|institution|cartera|portfolio)$/.test(n)) return 'acctSoft';
   if (/^(tipo|type|operacion|transaction type|side|movimiento|tipo de operacion|tipo operacion|buy sell|compra venta|action|accion|direction|direccion)$/.test(n)) return 'side';
   if (/\b(fecha|date|dia|day)\b/.test(n) && !/valor|value/.test(n)) return 'date';
   if (/\b(precio|price|coste|cost)\b/.test(n) && !/\b(total|basis|costes|costs|comision|commission|fee|fees|transaccion)\b/.test(n)) {
@@ -103854,6 +103866,8 @@ function _impFindHeader(rows) {
     const map = {};
     r.forEach((h, j) => { const f = _impFieldOf(h); if (f && map[f] == null) map[f] = j; });
     if (map.qty == null && map.amountQty != null) map.qty = map.amountQty;
+    if (map.acct == null && map.acctSoft != null) { map.acct = map.acctSoft; map.acctIsSoft = true; }
+    delete map.acctSoft;
     const id = map.isin != null || map.ticker != null || map.name != null || map.isinOrTicker != null;
     const sc = Object.keys(map).length + (id ? 2 : 0) + (map.qty != null ? 2 : 0);
     if (id && map.qty != null && (!best || sc > best.sc)) best = { i, map, sc };
@@ -103985,7 +103999,7 @@ function _impBuildPositions(parsed) {
   if (parsed.onlyAcct == null && !parsed.allAccts && map.acct != null) {
     const accts = new Map();
     recs.forEach(r => { const k = _impAcctNorm(r.acct); const a = accts.get(k) || { key: k, label: r.acct, n: 0 }; a.n++; accts.set(k, a); });
-    if (accts.size > 1) return { error: 'multiacct', accounts: [...accts.values()] };
+    if (accts.size > 1) return { error: 'multiacct', accounts: [...accts.values()], soft: !!map.acctIsSoft };
   }
   // A22 · un archivo cuyas filas son TODAS cantidad 0 (p. ej. tras un traspaso) lo dice: no se importa ni se toca nada.
   if (!recs.length) return (skipped.zero.length && !skipped.bad.length && !skipped.other) ? { error: 'zero', rows: skipped.zero } : { error: 'empty' };
@@ -104270,12 +104284,19 @@ async function _impHandleFile(file) {
   return _impContinue(file.name, parsed);
 }
 // A100-02 · varias cuentas: una por vez, o juntas a sabiendas. La elegida queda como cuenta de la importación.
-function _impRenderMultiAcct(fileName, parsed, accounts) {
+function _impRenderMultiAcct(fileName, parsed, accounts, soft) {
   const b = _impBody(); if (!b) return;
-  b.innerHTML = `
+  const one = cls => accounts.map((a, i) => `<button type="button" class="${cls}" data-imp-acct-one="${i}">${escHtml(t('imp_multi_one')(a.label || t('imp_multi_blank'), a.n))}</button>`).join('');
+  // Con un encabezado ambiguo (Entidad, Plataforma, Cartera…) la opción principal es «juntas»: puede ser la gestora.
+  b.innerHTML = soft ? `
+    <h3 class="imp-title" id="impTitle" tabindex="-1">${escHtml(t('imp_multi_title'))}</h3>
+    <p class="imp-lead">${escHtml(t('imp_multi_soft')(accounts.length))}</p>
+    <div class="imp-actions"><button type="button" class="imp-cta" data-imp-acct-all>${escHtml(t('imp_multi_all_soft'))}</button></div>
+    <div class="imp-actions imp-multi">${one('imp-link')}</div>
+    <div class="imp-actions"><button type="button" class="imp-link" data-imp-again>${escHtml(t('imp_other'))}</button></div>` : `
     <h3 class="imp-title" id="impTitle" tabindex="-1">${escHtml(t('imp_multi_title'))}</h3>
     <p class="imp-lead">${escHtml(t('imp_multi_lead')(accounts.length))}</p>
-    <div class="imp-actions imp-multi">${accounts.map((a, i) => `<button type="button" class="imp-cta" data-imp-acct-one="${i}">${escHtml(t('imp_multi_one')(a.label || t('imp_multi_blank'), a.n))}</button>`).join('')}</div>
+    <div class="imp-actions imp-multi">${one('imp-cta')}</div>
     <div class="imp-actions">
       <button type="button" class="imp-link" data-imp-again>${escHtml(t('imp_other'))}</button>
       <button type="button" class="imp-link" data-imp-acct-all>${escHtml(t('imp_multi_all'))}</button>
@@ -104293,7 +104314,7 @@ async function _impContinue(fileName, parsed, acctLabel) {
   const built = _impBuildPositions(parsed);
   if (built.error === 'multiacct') {
     try { _aurixRecordFunnelStep('import_multiacct'); } catch (_) {}
-    return _impRenderMultiAcct(fileName, parsed, built.accounts);
+    return _impRenderMultiAcct(fileName, parsed, built.accounts, built.soft);
   }
   if (built.error) {
     try { _aurixRecordFunnelStep(built.error === 'columns' ? 'import_err_columns' : 'import_err_empty'); } catch (_) {}   // AUR-002

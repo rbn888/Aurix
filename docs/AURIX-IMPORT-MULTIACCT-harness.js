@@ -33,7 +33,7 @@ const b7 = csv('Broker;Ticker;Shares;Price\nIBKR;AAPL;3;190\n;MSFT;1;400\n');
 ok('7 · una fila sin cuenta junto a otra con cuenta: se avisa («sin cuenta» aparte)', b7.error === 'multiacct' && b7.accounts.some(a => a.key === ''), b7.accounts);
 const b8 = csv('Account;Ticker;Quantity;Price\nMain;AAPL;3;190\nMain;MSFT;1;400\n');
 ok('8 · en inglés, una sola cuenta: se importa sin preguntar', !b8.error && b8.items.length === 2, b8.error);
-['cuenta', 'Bróker', 'Entidad', 'Account', 'Broker', 'Banco', 'Plataforma', 'Custodian'].forEach(h =>
+['cuenta', 'Bróker', 'Account', 'Broker', 'Banco', 'Custodian'].forEach(h =>
   ok('9 · «' + h + '» es la columna de cuenta', cx._impFieldOf(h) === 'acct', cx._impFieldOf(h)));
 ['Tipo de cuenta', 'Account currency', 'Número de cuenta bancaria'].forEach(h =>
   ok('10 · «' + h + '» NO es la columna de cuenta', cx._impFieldOf(h) !== 'acct', cx._impFieldOf(h)));
@@ -70,5 +70,20 @@ const z = cx._impBuildPositions(Object.assign(cx._impParseCsv(MX), { onlyAcct: c
 ok('27 · la revisión de DEGIRO no anuncia la fila con cantidad 0 de IBKR', !z.error && z.skipped.zero.length === 0, z.skipped);
 ['Account ID', 'Nº cuenta', 'Cuenta de valores', 'Broker name', 'Compte', 'Konto', 'Conto', 'Depot'].forEach(h =>
   ok('28 · «' + h + '» es la columna de cuenta', cx._impFieldOf(h) === 'acct', cx._impFieldOf(h)));
+// Segunda revisión de Ingeniería (02-01)
+cx._aurixAcctKnown = () => ['DEGIRO', 'Degiro'];   // dos cuentas que ya colisionan (tecleadas en versiones anteriores)
+ok('29 · con «Degiro» y «DEGIRO» ya en la cartera, «Degiro» se queda en «Degiro» (el nombre exacto gana)', cx._impAcctCanon('Degiro') === 'Degiro', cx._impAcctCanon('Degiro'));
+ok('30 · … y «degiro» (sin exacto y con dos coincidencias) se deja tal cual: nunca se elige una al azar', cx._impAcctCanon('degiro') === 'degiro', cx._impAcctCanon('degiro'));
+cx._aurixAcctKnown = () => ['Degiro'];
+ok('31 · con una sola coincidencia, «DEGIRO» reutiliza «Degiro»', cx._impAcctCanon('DEGIRO') === 'Degiro');
+['Entidad', 'Plataforma', 'Cartera', 'Portfolio', 'Institution'].forEach(h =>
+  ok('32 · «' + h + '» es un encabezado AMBIGUO (puede ser la gestora)', cx._impFieldOf(h) === 'acctSoft', cx._impFieldOf(h)));
+const sf = csv('Entidad;ISIN;Cantidad\nVanguard;IE00B4L5Y983;10\niShares;US0378331005;5\n');
+ok('33 · columna «Entidad» con dos valores: se avisa con «juntas» como opción principal (soft)', sf.error === 'multiacct' && sf.soft === true, { e: sf.error, soft: sf.soft });
+const hd = csv('Cuenta;ISIN;Cantidad\nA;IE00B4L5Y983;10\nB;US0378331005;5\n');
+ok('34 · columna «Cuenta»: se avisa sin soft (separar es la opción principal)', hd.error === 'multiacct' && hd.soft === false);
+const both = csv('Cuenta;Entidad;ISIN;Cantidad\nA;Vanguard;IE00B4L5Y983;10\nA;iShares;US0378331005;5\n');
+ok('35 · «Cuenta» y «Entidad» a la vez: manda «Cuenta» (una sola cuenta ⇒ sin preguntar)', !both.error && both.items.length === 2, both.error);
+ok('36 · la pantalla con encabezado ambiguo pone «Importarlas juntas» como botón principal', /soft \? `[\s\S]{0,400}class="imp-cta" data-imp-acct-all/.test(app) && (app.match(/imp_multi_soft:/g) || []).length === 2);
 console.log('\n' + (fail ? 'FAIL' : 'PASS') + ' — ' + pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);
