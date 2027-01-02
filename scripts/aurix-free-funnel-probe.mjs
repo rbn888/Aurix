@@ -124,6 +124,12 @@ async function run(ENG, browser, w, lang) {
   if (process.env.SHOTS && (w === 390 || w === 1440)) await P.p.screenshot({ path: join(OUT, `dash-${ENG}-${w}-${lang}.png`) });
 
   // ── EMBUDO: tarjeta entera → portada → CTA → paywall → cerrar → Atrás
+  // La persona de prueba no tiene sesión, así que su arranque sólo termina por el tope de 9 s; hasta entonces la
+  // cabecera del Resumen sigue en esqueleto. Se termina el arranque a mano ANTES de medir (Gráfico, fila 6), como
+  // lo terminaría la sesión de un usuario real.
+  await P.ev(`(function(){ try { if (typeof _aurixMaybeFinishBoot === 'function') _aurixMaybeFinishBoot(true); } catch (_) {} })()`); await P.p.waitForTimeout(500);
+  // Terminarlo a mano no basta: la cabecera aún cambia una vez al llegar al tope de 9 s. Se mide pasado ese tope.
+  { const tNow = await P.ev('performance.now()'); if (tNow < 10000) await P.p.waitForTimeout(10000 - tNow); }
   // HALLAZGO (A100-02): si esta comprobación falla con maxY < maxY0, no es la vuelta: la cabecera del Resumen
   // (hero-card) cambia de altura durante el PRIMER recorrido (esqueleto → contenido, 394 → 376 px a 1440) y la página
   // vuelve más corta, así que la altura guardada ya no existe. Lo arregla quien pinta la cabecera, no esta sonda.
