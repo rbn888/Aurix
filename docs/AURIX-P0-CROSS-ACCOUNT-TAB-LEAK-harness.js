@@ -166,13 +166,15 @@ function sbStub(label) {
   };
 }
 
-function tab(label, version) {
+const SS = Object.create(null);   // sessionStorage por «pestaña física» (una recarga conserva la suya)
+let TOASTS = 0;
+function tab(label, version, ssName) {
   const S = SRC[version === 'old' ? 'old' : 'neu'];
   const timers = [], listeners = [];
   const st = makeStorage(label);
   const ctx = {
     console: { log() {}, warn() {}, error() {}, debug() {} },
-    Storage: st.Storage, localStorage: st.ls, sessionStorage: makeStorage(label + ':ss').ls,
+    Storage: st.Storage, localStorage: st.ls, sessionStorage: ssName ? (SS[ssName] = SS[ssName] || makeStorage(ssName + ':ss').ls) : makeStorage(label + ':ss').ls,
     Object, Array, String, JSON, Number, Math, Date, Map, Set, Promise, Error, RegExp, Proxy, isFinite, isNaN, parseInt, parseFloat,
     setTimeout: (fn) => { timers.push(fn); return timers.length; }, clearTimeout: () => {},
     CustomEvent: function (n, o) { this.type = n; this.detail = o && o.detail; },
@@ -188,6 +190,7 @@ function tab(label, version) {
     'function render() {}', 'function safeRedirect() { __redirect(); return true; }', 'function _aurixAuthTrace() {}',
     'function _aurixFilterAfterEpoch(a) { return a; }', 'function hasAurixPremiumAccess() { return true; }', 'function _wsSyncBadgeRefresh() {}',
     'function _aurixFlowIntentOf(f) { return (f && f.intent) || null; }', 'function _aurixBumpFlowLedgerRevision() {}',
+    'function _aurixShowToast(m) { __toast(m); }', 'var document = { body: {} };',
     'function _aurixMarkSessionConfirmed() {}', 'function _aurixCancelLoginRedirect() {}', 'function aurixScheduleLoginRedirect() { __redirect(); }',
     'var _aurixStaleReloadDone = false;',
     'let currentUser = null; let supabaseClient = null; let _aurixActiveUserId = null; let _explicitSignOut = false;',
@@ -202,6 +205,7 @@ function tab(label, version) {
     "let _wsDocTableState = 'unknown'; const _wsDocSync = Object.create(null); let _wsDocSyncState = 'idle'; let _wsDocSyncAt = 0; const _wsDocTimers = Object.create(null);",
   ];
   ctx.__redirect = () => { tb.redirects++; };
+  ctx.__toast = (m) => { if (/navegador hay datos|browser holds saved data/.test(String(m))) TOASTS++; };   // sólo el aviso de datos sin atribuir
   pre.concat(S.decls, S.fns).forEach(c => vm.runInContext(c, ctx, { filename: 'app.js#' + label }));
   if (S.block) vm.runInContext(S.block, ctx, { filename: 'app.js#' + label + ':p0' });
   vm.runInContext('const __authHandler = ' + S.auth + ';', ctx, { filename: 'app.js#' + label + ':auth' });
@@ -258,6 +262,8 @@ function bWorks(tb) {  // B: liquidez, un flujo, un proyecto; todo leyendo lo qu
   tb.run('_wshWriteStore("aurix_ws_projects_v1", _wshReadStore("aurix_ws_projects_v1").concat([' + JSON.stringify(BPROJ) + ']));');
   tb.run('portfolioHistory.push(' + JSON.stringify(BHIST) + '); saveHistory();');
 }
+// v6 · «este navegador ya vio otra cuenta» (registro de procedencia), para las variantes de navegador compartido.
+function markShared(tb, uid) { tb.run('typeof _aurixSeenAdd === "function" && _aurixSeenAdd(' + JSON.stringify(uid) + ')'); }
 function parkedUnder(tb, uid) {
   const tag = tb.run('_aurixParkedOwnerTag(' + JSON.stringify(uid) + ')');
   const out = {};
@@ -626,12 +632,11 @@ function parkedUnder(tb, uid) {
   z0.run('_aurixSaveCapitalFlows(_aurixLoadCapitalFlowsRaw().concat([' + JSON.stringify(flow('flow-old-offline', 333)) + ']));');
   const z1seen = z1.run('JSON.stringify(_aurixLoadCapitalFlowsRaw().map(f=>f.id))');
   z1.run('_aurixSaveCapitalFlows(_aurixLoadCapitalFlowsRaw().concat([' + JSON.stringify(flow('flow-new2', 9)) + ']));');
-  // v4: lo sin dueño que aparece DESPUÉS del sello v2 sólo puede venir de código antiguo (de esta cuenta o de otra):
-  // no se lee ni se borra hasta que el servidor lo confirma.
-  ok('X4.1 la pestaña nueva NO lee el depósito sin dueño que escribió la antigua después del sello v2', z1seen.indexOf('flow-old-offline') < 0, z1seen);
+  // v6: navegador que sólo ha visto esta cuenta ⇒ lo que escribe la pestaña antigua es suyo (como en main).
+  ok('X4.1 navegador de una sola cuenta: la pestaña nueva lee el depósito de la antigua', z1seen.indexOf('flow-old-offline') >= 0, z1seen);
   ok('X4.2 y no lo borra del almacén al escribir', hasAny(lsJson('aurixCapitalFlows'), ['flow-old-offline']));
   REQ.length = 0; z1.run('_aurixCapitalFlowsPush(_aurixLoadCapitalFlowsRaw());'); await z1.flush();
-  ok('X4.3 ni lo sube ella', !REQ.some(r => r.ids.indexOf('flow-old-offline') >= 0));
+  ok('X4.3 y lo sube (no queda fuera del servidor)', !HAS_V2 || REQ.some(r => r.accepted && r.user_id === A && r.ids.indexOf('flow-old-offline') >= 0));
   z0.run('_aurixCapitalFlowsPush([' + JSON.stringify(flow('flow-old-offline', 333)) + ']);'); await z0.flush();   // la antigua lo sube al recuperar la red
   await z1.run('_aurixCapitalFlowsPull()'); await z1.flush();
   ok('X4.3b y la ve en cuanto el servidor de su cuenta lo confirma (pull)', !HAS_V2 || hasAny(z1.run('JSON.stringify(_aurixLoadCapitalFlowsRaw())'), ['flow-old-offline']),
@@ -644,7 +649,7 @@ function parkedUnder(tb, uid) {
 
   console.log('\nX5 · huella y valor no se escriben a la vez (dos setItem)');
   resetWorld(); setSession(A);
-  const x5a = tab('x5-1').boot(A); seedA(x5a); await x5a.flush();
+  const x5a = tab('x5-1').boot(A); markShared(x5a, B); seedA(x5a); await x5a.flush();   // navegador compartido: la huella decide
   const x5b = tab('x5-2').boot(A, 'ok-row');
   // estado intermedio de una escritura de x5b: la huella nueva ya está, el valor aún es el anterior
   const hist0 = MAP.get('portfolio_history');
@@ -713,7 +718,7 @@ function parkedUnder(tb, uid) {
   ok('C1.2 y el depósito sin red llega al servidor (onlyLocal del pull)', REQ.some(r => r.table === 'capital_flows' && r.accepted && r.user_id === A && r.ids.indexOf('flow-a3') >= 0));
   console.log('\nQ · cuota llena al escribir el historial');
   resetWorld(); setSession(A);
-  const qa = tab('q-A').boot(A); seedA(qa); await qa.flush();
+  const qa = tab('q-A').boot(A); markShared(qa, B); seedA(qa); await qa.flush();   // navegador compartido: la huella decide
   qa.run('portfolioHistory = []; for (let i = 0; i < 3000; i++) portfolioHistory.push({ ts: 1760000000000 + i * 900000, value: 190000 + i }); saveHistory();');
   const v0len = MAP.get('portfolio_history').length, origSet = MAP.set.bind(MAP);
   MAP.set = function (k, v) { if (k === 'portfolio_history' && String(v).length > v0len) { const e = new Error('quota'); e.name = 'QuotaExceededError'; throw e; } return origSet(k, v); };
@@ -744,7 +749,10 @@ function parkedUnder(tb, uid) {
   const ja = tab('j-A').boot(A); seedA(ja); await ja.flush();
   const jn0 = ja.run('_aurixJournalRead().length');
   ja.run('const __cu = currentUser; currentUser = null; _aurixJournalAppend("x", null, null, null); currentUser = __cu;');
-  ok('J.1 un evento sin userId añadido después del sello v2 no se lee', ja.run('_aurixJournalRead().length') === jn0 && (lsJson('aurix_portfolio_events') || []).length === jn0 + 1,
+  ok('J.1 navegador de una sola cuenta: un evento sin userId se lee como propio', ja.run('_aurixJournalRead().length') === jn0 + 1);
+  markShared(ja, B);
+  ja.run('const __cu2 = currentUser; currentUser = null; _aurixJournalAppend("y", null, null, null); currentUser = __cu2;');
+  ok('J.2 navegador compartido: lo sin userId no se lee (y no se pierde)', !HAS_V2 || (ja.run('_aurixJournalRead().length') === 0 || ja.run('_aurixJournalRead().every(e => e.userId === ' + JSON.stringify(A) + ')')) && (lsJson('aurix_portfolio_events') || []).length === jn0 + 2,
     'leídos=' + ja.run('_aurixJournalRead().length') + ' guardados=' + (lsJson('aurix_portfolio_events') || []).length);
 
   // ═══ V5 · revisión de 7c172331: fallo cerrado VISIBLE ═══
@@ -763,6 +771,13 @@ function parkedUnder(tb, uid) {
   await qn.run('_aurixCapitalFlowsPull()'); await qn.flush();
   ok('V5.1b y mientras tanto los 60 flujos se leen y los 30 sin red llegan al servidor', qn.run('_aurixLoadCapitalFlowsLive().length') === 60 && Object.keys(DB.capital_flows[A]).length === 60,
     qn.run('_aurixLoadCapitalFlowsLive().length') + ' / ' + Object.keys(DB.capital_flows[A]).length);
+  unq();
+  resetWorld(); setSession(A);
+  const q0o = tab('v51d-old', 'old').boot(A); seedA(q0o); q0o.run('_aurixSaveCapitalFlows(_aurixLoadCapitalFlowsRaw().concat([' + JSON.stringify(AFLOW2) + ']));'); await q0o.flush();
+  unq = quota(0);
+  const q0n = tab('v51d-new').boot(A, 'ok-row'); await q0n.flush();
+  ok('V5.1d almacén lleno del todo (ni el registro cabe): una sola cuenta sigue leyendo lo suyo', q0n.run('_aurixLoadCapitalFlowsLive().length') === 2 && q0n.ids().length === 19 && q0n.run('portfolioHistory.length') === 2,
+    q0n.run('_aurixLoadCapitalFlowsLive().length') + ' flujos, ' + q0n.ids().length + ' activos');
   unq();
   // confirmación del pull que no se puede guardar ⇒ ledger incompleto
   resetWorld(); setSession(A);
@@ -784,22 +799,32 @@ function parkedUnder(tb, uid) {
   ok('V5.2b y el ledger queda INCOMPLETO (no se publica el rendimiento) con aviso visible', sn.run('_aurixCapitalFlowsIncomplete') === true && (!HAS_V2 || sn.run('typeof _aurixUnattributedShown !== "undefined" && _aurixUnattributedShown') === true));
   ok('V5.2c el Workspace sin dueño no se borra', hasAny(lsJson('aurix_ws_projects_v1'), ['proj-a']));
 
-  console.log('\nV5.3 · lo no leído no se sobrescribe (historial de una pestaña antigua del mismo usuario)');
+  console.log('\nV5.3 · historial de una pestaña antigua de la MISMA cuenta (una cuenta vista): se adopta y no se pierde nada');
   resetWorld(); setSession(A);
   const ho = tab('v53-old', 'old').boot(A); seedA(ho); await ho.flush();
   tab('v53-new').boot(A, 'ok-row');
   ho.run('for (let i = 0; i < 43; i++) portfolioHistory.push({ ts: 1761000000000 + i * 900000, value: 192000 + i }); saveHistory();');
   const hr = tab('v53-new-recarga').boot(A, 'ok-row');
   hr.run('portfolioHistory = [...portfolioHistory, { ts: 1769999999999, value: 1 }]; saveHistory();');
-  ok('V5.3a la pestaña nueva no sustituye los 45 puntos que no pudo leer por los suyos', JSON.parse(MAP.get('portfolio_history')).length === 45, JSON.parse(MAP.get('portfolio_history')).length + ' puntos');
-  ok('V5.3b y el flush no subirá esa serie (columna omitida mientras la copia local no sea legible)', !HAS_V2 || (hr.run('typeof _aurixGateUnreadable === "function" && _aurixGateUnreadable("portfolio_history")') === true &&
-    /if \(_aurixGateUnreadable\('portfolio_history'\)\) delete payload\.portfolio_history;/.test(APP_NEW)));
-  ok('V5.3c con aviso visible', !HAS_V2 || hr.run('typeof _aurixUnattributedShown !== "undefined" && _aurixUnattributedShown') === true);
+  ok('V5.3a la nueva lee los 45 puntos y guarda 46, sin aviso', JSON.parse(MAP.get('portfolio_history')).length === 46 && hr.run('portfolioHistory.length') === 46 &&
+    hr.run('typeof _aurixUnattributedShown === "undefined" || !_aurixUnattributedShown'), JSON.parse(MAP.get('portfolio_history')).length + ' puntos');
+  console.log('\nV5.3m · lo mismo en un navegador que YA vio otra cuenta: no se adopta, pero lo propio no se pierde');
+  resetWorld(); setSession(A);
+  const hmo = tab('v53m-old', 'old').boot(A); seedA(hmo); await hmo.flush();
+  const hm0 = tab('v53m-new').boot(A, 'ok-row'); markShared(hm0, B);
+  hmo.run('for (let i = 0; i < 43; i++) portfolioHistory.push({ ts: 1761000000000 + i * 900000, value: 192000 + i }); saveHistory();');
+  const hmr = tab('v53m-recarga').boot(A, 'ok-row');
+  hmr.run('portfolioHistory = [...portfolioHistory, { ts: 1769999999999, value: 1 }]; saveHistory();');
+  ok('V5.3b lo escrito sin huella no se pisa (45 puntos en la clave compartida)', JSON.parse(MAP.get('portfolio_history')).length === 45);
+  const hmr2 = tab('v53m-recarga2').boot(A, 'ok-row');
+  ok('V5.3c y lo propio se conserva al recargar (copia aparte), sin aviso', hasAny(hmr2.run('JSON.stringify(portfolioHistory)'), ['1769999999999']) &&
+    hmr2.run('typeof _aurixUnattributedShown === "undefined" || !_aurixUnattributedShown'));
+  ok('V5.3d el flush sube la memoria propia (no se omite: la copia local propia es legible)', !HAS_V2 || hmr2.run('typeof _aurixGateUnreadable === "function" ? _aurixGateUnreadable("portfolio_history") : true') === false);
 
   console.log('\nV5.4 · cuota sin margen: la huella no crece');
   resetWorld(); setSession(A);
   const zo = tab('v54-old', 'old').boot(A); seedA(zo); await zo.flush();
-  await tab('v54-new0').boot(A, 'ok-row').flush();
+  { const z0n = tab('v54-new0').boot(A, 'ok-row'); markShared(z0n, B); await z0n.flush(); }
   unq = quota(0);
   const zt = tab('v54-new').boot(A, 'ok-row'); let zerr = null;
   try { zt.run('portfolioHistory = portfolioHistory.map(p => Object.assign({}, p, { value: p.value + 1 })); saveHistory();'); } catch (e) { zerr = e && e.name; }
@@ -814,12 +839,102 @@ function parkedUnder(tb, uid) {
   pj.run('_aurixJournalRead(); _aurixJournalAppend("update", null, null, null); _aurixJournalAppend("update", null, null, null);');
   ok('V5.5 tras anexar, la caché sigue describiendo el almacén (vía rápida) y lo sin dueño no se lee ni se pierde', !HAS_V2 ||
     (pj.run('typeof _aurixItemMemo !== "undefined" && _aurixItemMemo["aurix_portfolio_events"] && _aurixItemMemo["aurix_portfolio_events"].raw') === MAP.get('aurix_portfolio_events') &&
-     pj.run('_aurixJournalRead().length') === 201 && (lsJson('aurix_portfolio_events') || []).length === 202));
+     pj.run('_aurixJournalRead().length') === 202 && (lsJson('aurix_portfolio_events') || []).length === 202));
+  markShared(pj, B);
+  pj.run('_aurixJournalAppend("update", null, null, null);');
+  ok('V5.5b en un navegador compartido lo sin dueño deja de leerse, sin perderse', !HAS_V2 || (pj.run('_aurixJournalRead().length') === 202 && (lsJson('aurix_portfolio_events') || []).length === 203),
+    pj.run('_aurixJournalRead().length') + '/' + (lsJson('aurix_portfolio_events') || []).length);
+
+  // ═══ Fiabilidad v5 · misma cuenta con una pestaña main y otra nueva ═══
+  async function sameUserOldTabHistory(shared) {
+    resetWorld(); setSession(A);
+    const o = tab('su-old', 'old').boot(A); seedA(o); await o.flush();
+    const n = tab('su-new').boot(A, 'ok-row'); if (shared) markShared(n, B);
+    const mine = [];
+    for (let r = 0; r < 3; r++) {
+      const base = 1762000000000 + r * 100000000;
+      o.run('for (let i = 0; i < 5; i++) portfolioHistory.push({ ts: ' + base + ' + i * 1000, value: 33333 }); saveHistory();');
+      n.run('for (let i = 0; i < 5; i++) portfolioHistory.push({ ts: ' + (base + 50000000) + ' + i * 1000, value: 44444 }); saveHistory();');
+      for (let i = 0; i < 5; i++) mine.push(base + 50000000 + i * 1000);
+    }
+    // la nueva escribe después de la antigua: la tanda de la antigua NO se pisa (unión por ts)
+    n.run('portfolioHistory.push({ ts: 1769800000000, value: 44444 }); saveHistory();'); mine.push(1769800000000);
+    const oldBatchKept = JSON.parse(MAP.get('portfolio_history') || '[]').filter(p => p.value === 33333).length;
+    o.run('portfolioHistory.push({ ts: 1769900000000, value: 33333 }); saveHistory();');   // la antigua escribe la última
+    const rl = tab('su-reload').boot(A, 'ok-row');
+    const got = rl.run('JSON.stringify(portfolioHistory.map(p => p.ts))');
+    return { lost: mine.filter(ts => got.indexOf(String(ts)) < 0).length, n: rl, oldKept: oldBatchKept };
+  }
+  console.log('\nFB1 · sameUserOldTabHistory (una cuenta vista)');
+  let fb = await sameUserOldTabHistory(false);
+  ok('FB1.1 cero puntos propios perdidos al recargar, y la escritura de la nueva no pisa los 15 de la antigua', fb.lost === 0 && fb.oldKept === 15, 'perdidos=' + fb.lost + ' antigua=' + fb.oldKept);
+  ok('FB1.2 sin aviso y el flush sube la serie (no se omite)', fb.n.run('typeof _aurixUnattributedShown === "undefined" || !_aurixUnattributedShown') &&
+    (!HAS_V2 || fb.n.run('typeof _aurixGateUnreadable === "function" ? _aurixGateUnreadable("portfolio_history") : true') === false));
+  console.log('\nFB1m · sameUserOldTabHistory en un navegador que ya vio otra cuenta');
+  fb = await sameUserOldTabHistory(true);
+  ok('FB1m.1 cero puntos propios perdidos al recargar (copia aparte), sin adoptar lo no atribuible', fb.lost === 0, 'perdidos=' + fb.lost);
+  ok('FB1m.2 y el flush sube la serie propia', !HAS_V2 || fb.n.run('typeof _aurixGateUnreadable === "function" ? _aurixGateUnreadable("portfolio_history") : true') === false);
+  console.log('\nFB2 · sameUserMixedEdit: vender, añadir y borrar en la nueva con la antigua viva');
+  resetWorld(); setSession(A);
+  const mo = tab('me-old', 'old').boot(A); seedA(mo); await mo.flush();
+  DB.capital_flows[A] = { 'flow-a': { flow_id: 'flow-a', ts: new Date(AFLOW.ts).toISOString(), kind: 'deposit', amount: 5000, currency: 'USD', amount_usd: 5000, revision: 1 } };
+  const mn = tab('me-new').boot(A, 'ok-row'); await mn.run('_aurixCapitalFlowsPull()'); await mn.flush();
+  mo.run('assets[0].price = 111; save("live-price"); _aurixSaveCapitalFlows(_aurixLoadCapitalFlowsRaw().concat([' + JSON.stringify(AFLOW2) + ']));'); await mo.flush();
+  mn.run('assets = load(); assets[4].qty = 1; assets[4].transactions.push({ type: "sell", qty: 13, price: 104, ts: Date.now() }); save("sell");');
+  mn.run('assets.push({ id: "me-add", name: "Alta", ticker: "ALT", type: "stock", qty: 2, price: 10, assetCurrency: "USD", costBasis: 20, transactions: [{ type: "buy", qty: 2, price: 10, ts: Date.now() }] }); save("add-asset");');
+  mn.run('assets = assets.filter(a => a.id !== "a02-founder"); save("delete-asset");'); await mn.flush();
+  const mr = tab('me-recarga').boot(A, 'ok-row'); await mr.run('_aurixCapitalFlowsPull()'); await mr.flush();
+  ok('FB2.1 la venta, el alta y el borrado persisten', mr.ids().indexOf('me-add') >= 0 && mr.ids().indexOf('a02-founder') < 0 && mr.run('(assets.find(a => a.id === "a05-founder") || {}).qty') === 1);
+  ok('FB2.2 sin aviso falso y, cerrada la antigua, el ledger está completo (el % se publica)', mr.run('typeof _aurixUnattributedShown === "undefined" || !_aurixUnattributedShown') && mr.run('_aurixCapitalFlowsIncomplete') === false,
+    'incompleto=' + mr.run('_aurixCapitalFlowsIncomplete'));
+  ok('FB2.3 y el depósito que hizo la antigua llega al servidor', !!(DB.capital_flows[A] || {})['flow-a2']);
+  console.log('\nFB3 · el incidente sigue cerrado: con A antigua viva y B nueva el registro ya tiene dos cuentas');
+  resetWorld(); setSession(A);
+  const io = tab('in-oldA', 'old').boot(A); seedA(io); await io.flush();
+  await signOutHere(tab('in-out', 'old').boot(A)); setSession(B);
+  const ib = tab('in-B').boot(B, 'no-row');
+  io.run('_aurixSaveCapitalFlows(_aurixLoadCapitalFlowsRaw().concat([' + JSON.stringify(AFLOW2) + '])); portfolioHistory.push({ ts: 1769999000000, value: 191500 }); saveHistory(); save("price-refresh");'); await io.flush();
+  const ibr = tab('in-B-recarga').boot(B, 'ok-row');
+  ok('FB3.0 la serie que escribió la antigua de A no es legible para B ni tiene copia propia: el flush la omite', !HAS_V2 || ibr.run('typeof _aurixGateUnreadable === "function" && _aurixGateUnreadable("portfolio_history")') === true &&
+    /if \(_aurixGateUnreadable\('portfolio_history'\)\) delete payload\.portfolio_history;/.test(APP_NEW));   // (el flush no se extrae: se comprueba su guarda en el fuente)
+  REQ.length = 0;
+  ibr.run('_aurixCapitalFlowsPush(_aurixLoadCapitalFlowsRaw()); save("price-refresh");'); await ibr.flush();
+  ok('FB3.1 B no es «navegador de una sola cuenta» y no adopta nada de A', !HAS_V2 || (ibr.run('typeof _aurixDeviceSingle === "function" ? _aurixDeviceSingle(' + JSON.stringify(B) + ') : false') === false &&
+    !hasAny(ibr.run('JSON.stringify(assets) + JSON.stringify(portfolioHistory) + JSON.stringify(_aurixLoadCapitalFlowsRaw())'), A_ALL.concat(['191500'])) && leakToB().length === 0));
+
+  console.log('\nFB4 · navegador compartido: la copia propia de A (Workspace local) viaja con A al cambiar de cuenta');
+  resetWorld(); setSession(A);
+  const w4o = tab('fb4-oldA', 'old').boot(A); seedA(w4o); await w4o.flush();
+  const w4n = tab('fb4-newA').boot(A, 'ok-row'); markShared(w4n, B);
+  w4o.run('localStorage.setItem("aurix_ws_pinned_v1", JSON.stringify(["de-la-antigua"]));');
+  w4n.run('localStorage.setItem("aurix_ws_pinned_v1", JSON.stringify(["mio-nuevo"]));');
+  ok('FB4.1 lo propio se guarda aparte y se lee', w4n.run('localStorage.getItem("aurix_ws_pinned_v1")') === '["mio-nuevo"]' && MAP.get('aurix_ws_pinned_v1') === '["de-la-antigua"]');
+  await signOutHere(w4n); setSession(B); const w4b = tab('fb4-B').boot(B, 'no-row');
+  ok('FB4.2 B no ve nada de A', w4b.run('localStorage.getItem("aurix_ws_pinned_v1")') == null);
+  await signOutHere(w4b); setSession(A); const w4a = tab('fb4-A-vuelve').boot(A, 'ok-row');
+  ok('FB4.3 y A, al volver, recupera lo suyo', w4a.run('localStorage.getItem("aurix_ws_pinned_v1")') === '["mio-nuevo"]', w4a.run('localStorage.getItem("aurix_ws_pinned_v1")'));
+  console.log('\nFB5 · f1: depósito sin red en la pestaña antigua (una cuenta); la nueva sólo recarga y hace pull');
+  resetWorld(); setSession(A);
+  TOASTS = 0;
+  const f5o = tab('fb5-old', 'old').boot(A); seedA(f5o); await f5o.flush();
+  DB.capital_flows[A] = { 'flow-a': { flow_id: 'flow-a', ts: new Date(AFLOW.ts).toISOString(), kind: 'deposit', amount: 5000, currency: 'USD', amount_usd: 5000, revision: 1 } };
+  const f5n = tab('fb5-new').boot(A, 'ok-row'); await f5n.run('_aurixCapitalFlowsPull()'); await f5n.flush();
+  f5o.run('_aurixSaveCapitalFlows(_aurixLoadCapitalFlowsRaw().concat([' + JSON.stringify(AFLOW2) + ']));');
+  const f5r = tab('fb5-recarga').boot(A, 'ok-row'); await f5r.run('_aurixCapitalFlowsPull()'); await f5r.flush();
+  ok('FB5.1 en la siguiente recarga el depósito llega al servidor y el ledger queda completo, sin aviso', !!(DB.capital_flows[A] || {})['flow-a2'] && f5r.run('_aurixCapitalFlowsIncomplete') === false && TOASTS === 0, 'toasts=' + TOASTS);
+  console.log('\nFB6 · el aviso (navegador compartido, ledger incompleto) sale una vez por sesión, no en cada carga');
+  resetWorld(); setSession(B); TOASTS = 0;
+  const f6b = tab('fb6-oldB', 'old').boot(B); f6b.run('_aurixSaveCapitalFlows(' + JSON.stringify([BFLOW]) + ');'); await f6b.flush();
+  setSession(A);
+  const f6a = tab('fb6-oldA', 'old').boot(A); seedA(f6a); f6a.run('_aurixSaveCapitalFlows(_aurixLoadCapitalFlowsRaw().concat([' + JSON.stringify(AFLOW2) + ']));'); await f6a.flush();
+  const f61 = tab('fb6-p1', 'neu', 'fisica-1').boot(A, 'ok-row'); await f61.run('_aurixCapitalFlowsPull()'); await f61.flush();
+  const f62 = tab('fb6-p2', 'neu', 'fisica-1').boot(A, 'ok-row'); await f62.run('_aurixCapitalFlowsPull()'); await f62.flush();
+  ok('FB6.1 dos cargas en la misma pestaña: un solo aviso, y el ledger sigue incompleto en las dos', !HAS_V2 || (TOASTS === 1 && f62.run('_aurixCapitalFlowsIncomplete') === true), 'toasts=' + TOASTS);
 
   // ═══ S12 · preferencias y pago ═══
   console.log('\nS12 · preferencias sin dueño y llamadas con el token compartido');
   resetWorld(); setSession(A);
-  const pr = tab('s12-A').boot(A);
+  const pr = tab('s12-A').boot(A); markShared(pr, B);
   mapSet('login.html', 'portfolio_base_currency', 'CHF');     // escrita sin envoltorio (otra página / pestaña antigua)
   ok('S12.1 la subida de preferencias se omite si no son de esta cuenta ni las cambió esta pestaña', !HAS_V2 || pr.run('typeof _aurixPrefsUploadable === "function" ? _aurixPrefsUploadable() : true') === false);
   pr.run('localStorage.setItem("portfolio_base_currency", "EUR"); localStorage.setItem("aurix_prefs_updated_at", String(Date.now()));');
@@ -849,6 +964,10 @@ function parkedUnder(tb, uid) {
   //    queda algo que en ambos casos sigue sin leerse hasta que el servidor lo confirme.
   //  · (v5) comprobar la escritura de la confirmación del pull: si falla, lo confirmado sigue sin dueño y la regla
   //    «lo sin dueño deja el ledger incompleto» ya lo marca (V5.1c muere si se quitan las dos).
+  //  · (v6) registro de procedencia: la identidad al arrancar, la sesión compartida y el sello propio lo alimentan las
+  //    tres con la misma cuenta (se cubren entre sí: W4+W8+W9 muere); «sin sello propio ⇒ no heredable» lo
+  //    cubre también la marca '?' de datos sin sello (M07+W7 muere); la adopción en la confirmación del pull y en la
+  //    subida se cubren entre sí (W15+W16 muere); sin sello v2, la subida ya admite lo legible (V1d).
   //  · la comprobación del sid y la de la sesión compartida en onAuthStateChange se cubren la una a la otra
   //    (S6.1 y S6.3 matan la combinación; cada una sola la cubre la otra).
 
