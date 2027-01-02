@@ -34,6 +34,13 @@ const worldC = (csv(dl('control-multibroker-broker-c.csv')).items || []).find(x 
 ok('2 · un CSV por cuenta: el mismo fondo queda 12,5 en Bróker A y 5,25 en Bróker C (fracción con coma, fecha ISO)',
   world && world.qty === 12.5 && world.price === 98.4 && world.date === '2026-03-02' && worldC && worldC.qty === 5.25, JSON.stringify([world, worldC]));
 ok('2b · no queda ningún CSV de ejemplo con varias cuentas', !fs.existsSync(path.join(root, 'landing', 'herramientas', 'descargas', 'control-multibroker-posiciones.csv')));
+// v970 · VARIAS CUENTAS EN UN ARCHIVO: se avisa (multiacct) y se importa UNA cada vez, sin fundir el mismo fondo.
+const both = pos.replace(/^\ufeff/, '').trimEnd() + '\r\n' + dl('control-multibroker-broker-c.csv').replace(/^\ufeff/, '').split(/\r?\n/).slice(1).join('\r\n');
+const multi = csv(both);
+ok('2c · un archivo con dos cuentas ⇒ aviso con las dos, sin importar nada aún', multi.error === 'multiacct' && multi.accounts.length === 2, JSON.stringify(multi));
+const onlyA = vm.runInContext(`(function(){ var p=_impParseCsv(${JSON.stringify(both)}); p.onlyAcct=_impAcctNorm('Bróker A'); return _impBuildPositions(p); })()`, cx);
+const wA = (onlyA.items || []).find(x => x.isin === 'IE00B4L5Y983');
+ok('2d · eligiendo «Bróker A» entra solo lo suyo (MSCI World 12,5, no 17,75)', wA && wA.qty === 12.5 && onlyA.items.length === 2, JSON.stringify(onlyA.items && onlyA.items.map(x => [x.isin, x.qty])));
 r = csv(dl('control-multibroker-broker-b.csv'));
 const aapl = r.items && r.items.find(x => x.isin === 'US0378331005');
 ok('3 · posiciones: una fila en USD conserva su moneda y su precio', aapl && aapl.ccy === 'USD' && aapl.price === 190.25 && aapl.qty === 4, JSON.stringify(aapl));
@@ -48,7 +55,8 @@ ok('6 · versión vacía: el importador dice «sin posiciones», no inventa nada
 const xl = fs.readFileSync(path.join(root, 'landing', 'herramientas', 'descargas', 'control-multibroker.xlsx'), 'latin1');
 ok('8 · tipo de cambio en blanco ⇒ "" (no 0 €) y el aviso lo dice', /IF\(VLOOKUP\(G2,Resumen!\$A\$17:\$B\$26,2,FALSE\)&gt;0,/.test(xl) && xl.includes('Falta el tipo de cambio de'));
 ok('9 · el total es la suma de las cuentas de la lista y las que faltan se cuentan', xl.includes('<f>SUM(B2:B9)</f>') && xl.includes('Cuentas sin incluir'));
-ok('10 · la hoja 1 avisa si tiene más de una cuenta y «Falta la moneda» existe', xl.includes('sube un archivo por cuenta') && xl.includes('Falta la moneda'));
+ok('10 · la hoja 1 explica cómo importa Aurix varias cuentas y «Falta la moneda» existe', xl.includes('Aurix te deja elegir una cada vez') && xl.includes('Falta la moneda'));
+ok('11 · la cabecera del Excel es exactamente «Cuenta» (la que reconoce el importador)', /<t xml:space="preserve">Cuenta<\/t>/.test(xl) && !xl.includes('Cuenta (bróker o banco)'));
 ok('7 · el Excel de ejemplo y el vacío existen', ['control-multibroker.xlsx', 'control-multibroker-vacia.xlsx']
   .every(f => fs.statSync(path.join(root, 'landing', 'herramientas', 'descargas', f)).size > 1000));
 
