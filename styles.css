@@ -34440,10 +34440,13 @@ dl.mkt-prv-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax
 .mob-tip-recon { display: block; margin-top: 2px; font-size: 11px; color: rgba(205,218,240,0.7); }
 
 /* v904 · recarga sin saltos: el patrimonio aparece con un fundido corto (sin contar desde 0) y la
-   cápsula de Salud guarda su sitio con una línea de carga hasta que llegan los precios. */
+   cápsula de Salud guarda su sitio con una línea de carga hasta que llegan los precios.
+   v971 · la línea mide lo que una palabra real («Dos inversiones») y es un trozo de TEXTO (inline), no una caja:
+   con 150 px en bloque, en escritorio «· Ver análisis» bajaba a una segunda línea y la cabecera del Resumen
+   encogía 18 px al llegar la Salud (CLS); como caja, además, medía 2 px más que la palabra. */
 .summary-total.value-fade-in, .detail-hero-value.value-fade-in { animation: fade-in 280ms var(--ease-out) both; }
 .aurix-signal.is-wait .aurix-signal-msg {
-  display: inline-block; width: 150px; max-width: 100%; color: transparent;
+  display: inline; padding-right: 84px; color: transparent;
   border-radius: 999px; background: rgba(255,255,255,0.08);
   animation: intccSkelPulse 1.4s ease-in-out infinite;
 }
