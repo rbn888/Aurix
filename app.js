@@ -14191,33 +14191,57 @@ function _aurixLocalTrusted(key, raw) {
   // propio, tampoco si el diario delata que otra cuenta escribió aquí (p. ej. una pestaña antigua de B).
   return _aurixLegacyStoreClean(me);
 }
-// Almacén anterior a la v2 que se puede heredar: sello clásico de `me` y ningún evento del diario de otra cuenta.
-function _aurixLegacyStoreClean(me) {
-  if (!me || _aurixRawGet('aurix_cache_owner') !== me) return false;
+// ¿Este DISPOSITIVO ha tenido alguna vez otra cuenta? Rastros: un hueco aparcado con la etiqueta de otro dueño (o el
+// hueco «sin dueño»), un evento del diario con otro userId, o evidencia de que otra cuenta escribió aquí. Ante la duda
+// (error al leer), sí: lo seguro es no heredar.
+function _aurixDeviceHadOtherAccount(me) {
   try {
+    const myTag = _aurixParkedOwnerTag(me);
+    const ls = _aurixLsRef || localStorage;
+    for (let i = 0; i < ls.length; i++) {
+      const k = ls.key(i); if (!k) continue;
+      const at = k.indexOf(_AURIX_PARKED_SUFFIX);
+      if (at > 0 && k.slice(at + _AURIX_PARKED_SUFFIX.length).indexOf(myTag) !== 0) return true;
+    }
+    if (_aurixRawGet('aurix_alien_seen_v1')) return true;
     const ev = JSON.parse(_aurixRawGet('aurix_portfolio_events') || '[]');
-    return !(Array.isArray(ev) && ev.some(e => e && e.userId && String(e.userId) !== String(me)));
+    return !!(Array.isArray(ev) && ev.some(e => e && e.userId && String(e.userId) !== String(me)));
   } catch (_) { return true; }
 }
-// ¿Lo SIN dueño de una lista se puede leer como de esta cuenta? Sólo si el almacén es suyo (sellos) y no hay
-// evidencia de que otra cuenta haya escrito en esta sesión.
+// Almacén anterior a la v2 que se puede HEREDAR: sello clásico de `me` y un dispositivo que nunca tuvo otra cuenta.
+var _aurixLegacyCleanMemo = null;
+function _aurixLegacyStoreClean(me) {
+  if (!me || _aurixRawGet('aurix_cache_owner') !== me) return false;
+  if (_aurixLegacyCleanMemo && _aurixLegacyCleanMemo.me === me) return _aurixLegacyCleanMemo.ok;
+  const ok = !_aurixDeviceHadOtherAccount(me);
+  _aurixLegacyCleanMemo = { me: me, ok: ok };
+  return ok;
+}
+// ¿Lo SIN dueño de una lista se puede leer como de esta cuenta? Con el sello v2 puesto, NUNCA: lo heredado de un
+// dispositivo limpio ya se estampó al poner el sello, así que lo sin dueño que aparezca después sólo puede venir de
+// código antiguo (otra cuenta o la misma) o estar en cuarentena; se lee cuando el servidor lo confirma. Antes del
+// sello v2 (la carga de módulo del primer arranque), sólo si el almacén se puede heredar.
 function _aurixUnownedReadable(me) {
   if (!me) return false;
-  const v2 = _aurixOwnerV2();
-  if (v2 && v2 !== me) return false;
-  if (!v2 && !_aurixLegacyStoreClean(me)) return false;
-  if (_aurixRawGet('aurix_cache_owner') !== me) return false;
-  return !_aurixAlienSeenFor(me);
+  if (_aurixOwnerV2()) return false;
+  return _aurixLegacyStoreClean(me);
 }
+// Caché por clave del análisis de la lista («todo es de esta cuenta»), para no volver a parsear un diario grande
+// en cada lectura y en cada anexo.
+var _aurixItemMemo = Object.create(null);
+function _aurixItemsAllMine(fam, arr, me) { return arr.every(x => _aurixItemOwner(fam, x) === me); }
 function _aurixItemOwner(fam, x) { return (x && typeof x === 'object' && x[fam.owner]) ? String(x[fam.owner]) : null; }
 function _aurixItemKey(fam, x) { const id = fam.id(x); return (id != null && id !== '') ? 'i:' + String(id) : 'j:' + JSON.stringify(x); }
 // Lista con dueño por elemento: se devuelve lo de esta cuenta y, si procede, lo sin dueño.
 function _aurixFilterOwnedItems(key, family, raw) {
   const me = _aurixIdentityUid();
   if (!me) return null;
+  const m = _aurixItemMemo[key];
+  if (m && m.raw === raw && m.me === me && m.clean) return raw;
   let arr; try { arr = JSON.parse(raw); } catch (_) { return null; }
   if (!Array.isArray(arr)) return null;
   const fam = _AURIX_ITEM_FAMILY[family];
+  _aurixItemMemo[key] = { raw: raw, me: me, clean: _aurixItemsAllMine(fam, arr, me) };
   const unownedOk = _aurixUnownedReadable(me);
   const out = arr.filter(x => { const o = _aurixItemOwner(fam, x); return o ? o === me : unownedOk; });
   return (out.length === arr.length) ? raw : JSON.stringify(out);
@@ -14231,10 +14255,23 @@ function _aurixMergeOwnedWrite(key, family, value) {
   try {
     const me = _aurixTabUserId();
     const fam = _AURIX_ITEM_FAMILY[family];
+    const storedRaw = _aurixRawGet(key);
+    const m = _aurixItemMemo[key];
+    // VÍA RÁPIDA (el caso normal): el almacén sólo tiene cosas de esta cuenta, así que no hay nada ajeno que
+    // conservar. En el diario (sin estampado) un ANEXO se reconoce por prefijo y sólo se parsea lo añadido.
+    if (me && m && m.me === me && m.clean && m.raw === storedRaw && storedRaw != null && fam.owner === 'userId') {
+      const head = storedRaw.slice(0, -1);
+      if (storedRaw.charAt(storedRaw.length - 1) === ']' && value.length > storedRaw.length && value.indexOf(head) === 0) {
+        let tail = value.slice(head.length); if (tail.charAt(0) === ',') tail = tail.slice(1);
+        let add = null; try { add = JSON.parse('[' + tail); } catch (_) { add = null; }
+        _aurixItemMemo[key] = { raw: value, me: me, clean: !!(Array.isArray(add) && _aurixItemsAllMine(fam, add, me)) };
+      } else delete _aurixItemMemo[key];
+      return value;
+    }
     const arr = JSON.parse(value);
     if (!Array.isArray(arr)) return value;
     let stored = [];
-    try { const s = JSON.parse(_aurixRawGet(key) || '[]'); if (Array.isArray(s)) stored = s; } catch (_) { stored = []; }
+    try { const s = JSON.parse(storedRaw || '[]'); if (Array.isArray(s)) stored = s; } catch (_) { stored = []; }
     const storedBy = new Map(stored.map(x => [_aurixItemKey(fam, x), x]));
     const canStamp = !!me && _aurixOwnerV2() === me && !_aurixNoStamp && fam.owner === 'uid';
     let changed = false;
@@ -14247,8 +14284,9 @@ function _aurixMergeOwnedWrite(key, family, value) {
       if (canStamp) { x[fam.owner] = me; changed = true; }
     });
     const keep = stored.filter(x => { const o = _aurixItemOwner(fam, x); return (o !== me) && !written.has(_aurixItemKey(fam, x)); });
-    if (!keep.length && !changed) return value;
-    return JSON.stringify(keep.concat(arr));
+    const out = (!keep.length && !changed) ? value : JSON.stringify(keep.concat(arr));
+    _aurixItemMemo[key] = { raw: out, me: me, clean: !keep.length && !!me && _aurixItemsAllMine(fam, arr, me) };
+    return out;
   } catch (_) { return value; }
 }
 // Confirmación por el SERVIDOR: lo sin dueño cuyo id ya existe en la cuenta (lectura con RLS de esta sesión) es de
@@ -14291,13 +14329,15 @@ function _aurixPrefsUploadable() {
     return v == null || !!_aurixWroteThisSession[k] || _aurixLocalTrusted(k, v);
   });
 }
-function _aurixWriteFp(key, value) {
+// Huella nueva de `value` conservando el hash anterior de esta cuenta (así, entre la huella y el valor, otra pestaña
+// de la misma cuenta sigue leyendo el valor anterior como propio).
+function _aurixFpValue(value, cur) {
   const me = _aurixIdentityUid() || '';
   const h = _aurixFpHash(value);
-  const cur = _aurixRawGet('aurix_fp__' + key);
   const prev = (cur && me && cur.indexOf(me + '|') === 0) ? cur.slice(me.length + 1).split('|')[0] : '';
-  _aurixRawSet('aurix_fp__' + key, me + '|' + h + (prev && prev !== h ? '|' + prev : ''));
+  return me + '|' + h + (prev && prev !== h ? '|' + prev : '');
 }
+function _aurixWriteFp(key, value) { _aurixRawSet('aurix_fp__' + key, _aurixFpValue(value, _aurixRawGet('aurix_fp__' + key))); }
 function _aurixInstallStorageGuard() {
   try {
     if (_aurixStorageGuardInstalled) return true;
@@ -14327,9 +14367,20 @@ function _aurixInstallStorageGuard() {
       let val = String(v);
       if (kind) {
         _aurixNoteAlien();
+        if (kind === 'gate' || kind === 'track') {
+          // Huella ANTES que el valor y, si el valor no se puede escribir (cuota), se RESTAURA la anterior: ni ventana
+          // intermedia ni rotación del hash en los fallos. Si ni la huella cabe, el valor no se escribe (lanza).
+          const fk = 'aurix_fp__' + key;
+          const prevFp = O.get.call(this, fk);
+          O.set.call(this, fk, _aurixFpValue(val, prevFp));
+          let r;
+          try { r = O.set.call(this, k, val); }
+          catch (e) { try { if (prevFp == null) O.remove.call(this, fk); else O.set.call(this, fk, prevFp); } catch (_) {} throw e; }
+          _aurixWroteThisSession[key] = true;
+          return r;
+        }
+        val = _aurixMergeOwnedWrite(key, kind, val);
         _aurixWroteThisSession[key] = true;
-        if (kind === 'gate' || kind === 'track') { try { _aurixWriteFp(key, val); } catch (_) {} }   // huella ANTES que el valor
-        else val = _aurixMergeOwnedWrite(key, kind, val);
       }
       return O.set.call(this, k, val);
     };
@@ -14537,14 +14588,31 @@ function _aurixEnforceCacheOwner(userId) {
       try {
         if (_aurixLegacyStoreClean(String(_aurixActiveUserId))) {
           const ks = [];
-          for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); const kd = k && _aurixTrackedKind(k); if (kd === 'gate' || kd === 'track') ks.push(k); }
-          ks.forEach(k => { const v = _aurixRawGet(k); if (v != null) _aurixWriteFp(k, v); });
+          for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); const kd = k && _aurixTrackedKind(k); if (kd) ks.push(k); }
+          // Dispositivo de una sola cuenta: las cachés se heredan (huella) y lo legado sin dueño de las listas se ADOPTA
+          // (se estampa y, por tanto, se sube): un depósito hecho sin red con la versión anterior no puede quedarse
+          // fuera del servidor para siempre, o el otro dispositivo lo contaría como rendimiento.
+          ks.forEach(k => {
+            const v = _aurixRawGet(k); if (v == null) return;
+            const kd = _aurixTrackedKind(k), fam = _AURIX_ITEM_FAMILY[kd];
+            if (!fam) { _aurixWriteFp(k, v); return; }
+            try {
+              const arr = JSON.parse(v); if (!Array.isArray(arr)) return;
+              let n = 0; arr.forEach(x => { if (x && typeof x === 'object' && !x[fam.owner]) { x[fam.owner] = String(_aurixActiveUserId); n++; } });
+              if (n) _aurixRawSet(k, JSON.stringify(arr));
+            } catch (_) {}
+          });
         } else {
           try { console.warn('[ISOLATION] almacén local sin sello propio o con rastro de otra cuenta: no se hereda (manda el servidor)'); } catch (_) {}
           // Y lo sin dueño de las listas tampoco: al sellar ahora se leería como propio. Se deja donde está, sin
           // leerlo (evidencia de origen desconocido) y sin subirlo; el pull confirma lo que el servidor ya tenga.
           _aurixRawSet('aurix_owner_v2', String(_aurixActiveUserId));
-          _aurixRawSet('aurix_alien_seen_v1', String(_aurixActiveUserId));
+          // Evidencia sólo si de verdad hay algo sin dueño (un navegador vacío no es «compartido»).
+          let _unowned = false;
+          ['aurixCapitalFlows', 'aurix_portfolio_events', 'aurix_ws_projects_v1', 'aurix_ws_goals_v1', 'aurix_ws_goal_funding_v1', 'aurix_ws_scenarios_v1'].forEach(k => {
+            try { const fam = _AURIX_ITEM_FAMILY[_aurixTrackedKind(k)]; const arr = JSON.parse(_aurixRawGet(k) || '[]'); if (Array.isArray(arr) && arr.some(x => !_aurixItemOwner(fam, x))) _unowned = true; } catch (_) {}
+          });
+          if (_unowned) _aurixRawSet('aurix_alien_seen_v1', String(_aurixActiveUserId));
         }
         _aurixRawSet('aurix_owner_v2', String(_aurixActiveUserId));
       } catch (_) {}
