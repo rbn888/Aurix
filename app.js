@@ -4039,6 +4039,8 @@ function _mergeRemoteState(remoteRow) {
       _aurixRemoteHistoryDiag = { capturedAt: (function () { try { return Date.now(); } catch (_) { return 0; } })(), rawCount: rawTs.length,
         oldestTs: rawTs.length ? rawTs[0].ts : null, newestTs: rawTs.length ? rawTs[rawTs.length - 1].ts : null, samples: rawTs };
     } catch (_) {}
+    // v9 · qué `ts` tiene el servidor (para no subir lo legado sólo local: ver _aurixSeriesForUpload).
+    try { if (typeof _aurixNoteRemoteSeries === 'function') _aurixNoteRemoteSeries(remoteHist, remoteCat); } catch (_) {}
     portfolioHistory = _mergeHistoryByTs(portfolioHistory, remoteHist);
     categoryHistory  = _mergeCategoryByTs(categoryHistory, remoteCat);   // local CACHE + push buffer (not the display source)
     try { saveHistory(); } catch (_) {}
@@ -4267,6 +4269,13 @@ async function _flushStatePersistence(reason) {
     // P0 · contención v2 — las preferencias (idioma, divisa) sólo se suben si son de esta cuenta (huella) o esta
     // pestaña las cambió: login.html y una pestaña antigua las escriben sin dueño. Omitirlas no toca las remotas.
     try { if (typeof _aurixPrefsUploadable === 'function' && !_aurixPrefsUploadable()) { delete payload.preferences; delete payload.preferences_updated_at; } } catch (_) {}
+    // v9 · lo legado SÓLO LOCAL (anterior al primer sello) se muestra pero no se sube desde aquí.
+    try {
+      if (typeof _aurixSeriesForUpload === 'function') {
+        if (Array.isArray(payload.portfolio_history)) payload.portfolio_history = _aurixSeriesForUpload('portfolio_history', payload.portfolio_history);
+        if (Array.isArray(payload.category_history)) payload.category_history = _aurixSeriesForUpload('category_history', payload.category_history);
+      }
+    } catch (_) {}
     // v8 · las series se suben desde la MEMORIA, que las barreras de reconciliación (`_aurixPersistenceReady` y
     // `_aurixHistoryColumnsSafe`: historia canónica ya cargada) garantizan unida a la serie del servidor: lo escrito sin huella por otra pestaña nunca entra en ella, y lo propio que no cupo
     // en local llega igual al servidor. Por eso ya no se omite la columna cuando la copia local no es legible.
@@ -14197,7 +14206,8 @@ function _aurixLocalTrusted(key, raw) {
     if (v2 !== me) return false;
     // v8 · con el sello v2 puesto, lo escrito SIN huella (una pestaña de versión antigua, de esta cuenta o de otra)
     // nunca se adopta: se ve cuando el servidor lo trae. Lo propio de esta pestaña va a su copia aparte.
-    return _aurixFpMatches(key, raw, me);
+    if (_aurixFpMatches(key, raw, me)) return true;
+    return _aurixLocalOnlyGate(key) && _aurixDeviceSingle(me);   // v9: sólo local + una sola cuenta vista ⇒ suyo
   }
   return _aurixLegacyStoreClean(me);
 }
@@ -14301,11 +14311,22 @@ function _aurixLegacyStoreClean(me) {
 // dispositivo limpio ya se estampó al poner el sello, así que lo sin dueño que aparezca después sólo puede venir de
 // código antiguo (otra cuenta o la misma) o estar en cuarentena; se lee cuando el servidor lo confirma. Antes del
 // sello v2 (la carga de módulo del primer arranque), sólo si el almacén se puede heredar.
-function _aurixUnownedReadable(me) {
+// v9 · POR FAMILIAS. Flujos de capital: lo sin dueño sólo se lee cuando el pull lo confirma (también lo legado).
+// Documentos de Workspace (sólo locales para un Free): se leen si el navegador sólo ha visto esta cuenta (como main),
+// pero no se estampan ni se suben desde aquí. Diario: lo legado, si el almacén se puede heredar.
+function _aurixUnownedReadable(me, family) {
   if (!me) return false;
+  if (family === 'flows') return false;
   const v2 = _aurixOwnerV2();
-  if (v2) return false;      // v8: lo sin dueño posterior al sello sólo se ve cuando el pull lo confirma
+  if (family === 'ws') return (v2 ? v2 === me : _aurixRawGet('aurix_cache_owner') === me) && _aurixDeviceSingle(me);
+  if (v2) return false;
   return _aurixLegacyStoreClean(me);
+}
+// Claves de caché SÓLO LOCALES (ningún pull las confirma): Workspace local, órdenes y parámetros. En un navegador de
+// una sola cuenta, lo que escribe una pestaña antigua es de esta cuenta (como en main).
+var _AURIX_LOCAL_ONLY_GATE = { portfolio_card_order: 1, portfolio_cat_order: 1, aurix_plan_order: 1, 'aurix.workspace.v1': 1 };
+function _aurixLocalOnlyGate(key) {
+  try { return !!_AURIX_LOCAL_ONLY_GATE[key] || (USER_SCOPED_WORK_KEYS.indexOf(key) >= 0 && _aurixTrackedKind(key) === 'gate') || key.indexOf('aurix_ws2_') === 0 || key.indexOf('aurix_ws_prefrev_') === 0; } catch (_) { return false; }
 }
 // Caché por clave del análisis de la lista («todo es de esta cuenta»), para no volver a parsear un diario grande
 // en cada lectura y en cada anexo.
@@ -14321,7 +14342,7 @@ function _aurixJoinArr(a, b) {
 function _aurixFilterOwnedItems(key, family, raw) {
   const me = _aurixIdentityUid();
   if (!me) return null;
-  const unownedOk = _aurixUnownedReadable(me);
+  const unownedOk = _aurixUnownedReadable(me, family);
   const m = _aurixItemMemo[key];
   if (m && m.raw === raw && m.me === me && m.ro === unownedOk) return m.out;
   let arr; try { arr = JSON.parse(raw); } catch (_) { return null; }
@@ -14348,7 +14369,7 @@ function _aurixMergeOwnedWrite(key, family, value) {
     // VÍA RÁPIDA del diario (sin estampado): si lo guardado es lo que esta pestaña analizó y lo escrito es un ANEXO
     // a lo que leyó, se une por texto a lo no legible recordado y sólo se parsea lo añadido. Un evento añadido sin
     // dueño (o ajeno) pasa a lo no legible; no deja la caché en el camino lento.
-    const ro = me ? _aurixUnownedReadable(me) : false;
+    const ro = me ? _aurixUnownedReadable(me, family) : false;
     const visible = x => { const o = _aurixItemOwner(fam, x); return o ? o === me : ro; };
     if (me && m && m.me === me && m.ro === ro && m.raw === storedRaw && storedRaw != null && fam.owner === 'userId') {
       const head = m.out.slice(0, -1);
@@ -14397,7 +14418,8 @@ function _aurixConfirmOwnedItems(key, remoteIds) {
   try {
     if (!_aurixStorageGuardInstalled || _aurixAccountContextStale()) return 0;
     const me = _aurixTabUserId();
-    if (!me || _aurixOwnerV2() !== me) return 0;
+    const _v2c = _aurixOwnerV2();
+    if (!me || (_v2c && _v2c !== me)) return 0;          // sin sello v2 (herencia pendiente) también confirma el servidor
     const family = _aurixTrackedKind(key); const fam = _AURIX_ITEM_FAMILY[family];
     if (!fam || fam.owner !== 'uid') return 0;
     const ids = new Set(Array.from(remoteIds || [], String));
@@ -14455,17 +14477,30 @@ function _aurixGateUnreadable(key) {
 // suben y no se sobrescriben; mientras existan en el ledger de flujos, la rentabilidad no se publica. El aviso se da
 // una vez por página.
 var _aurixUnattributedShown = false;
+// Etiqueta de la sesión de inicio (estable entre refrescos del token): `session_id` del JWT, o la hora de inicio de
+// sesión; en su defecto, la cuenta. Sólo se guarda su hash.
+function _aurixSessionTag() {
+  try {
+    const raw = _aurixSbKeyCache ? _aurixRawGet(_aurixSbKeyCache) : null;
+    const o = raw ? JSON.parse(raw) : null;
+    let sid = null;
+    try { const p = String(o && o.access_token || '').split('.')[1]; if (p) sid = JSON.parse(atob(p.replace(/-/g, '+').replace(/_/g, '/'))).session_id || null; } catch (_) {}
+    const u = (o && o.user) || {};
+    return _aurixFpHash(String(u.id || '') + '|' + String(sid || u.last_sign_in_at || ''));
+  } catch (_) { return 'x'; }
+}
 var _aurixBlockedKeys = Object.create(null);
 function _aurixNoteUnattributed(where) {
   try { console.warn('[ISOLATION] datos en este navegador sin dueño demostrable (' + where + '): no se leen, no se suben, no se sobrescriben'); } catch (_) {}
   if (_aurixUnattributedShown) return;
   _aurixUnattributedShown = true;
-  try { if (sessionStorage.getItem('aurix_unattributed_shown') === '1') return; sessionStorage.setItem('aurix_unattributed_shown', '1'); } catch (_) {}   // una vez por sesión
+  // Una vez por SESIÓN de inicio (no por pestaña): la marca va en localStorage con la etiqueta de la sesión.
+  try { const tag = _aurixSessionTag(); if (_aurixRawGet('aurix_unattrib_notice_v1') === tag) return; _aurixRawSet('aurix_unattrib_notice_v1', tag); } catch (_) {}
   try {
     const en = (typeof lang !== 'undefined' && lang === 'en');
     const msg = en
-      ? 'This browser holds saved data we can\'t confirm belongs to your account. We haven\'t deleted or uploaded it; until it\'s resolved, your return stays in "Calculating…".'
-      : 'En este navegador hay datos guardados que no podemos confirmar que sean de tu cuenta. No los hemos borrado ni subido; mientras sigan ahí, tu rentabilidad se queda en «Calculando…».';
+      ? 'This browser holds data from another Aurix session. For your security we don\'t use it; your return will show once it can be confirmed.'
+      : 'Hay datos en este navegador de otra sesión de Aurix. Por seguridad no los usamos; tu rentabilidad se mostrará en cuanto se puedan confirmar.';
     if (typeof _aurixShowToast === 'function' && typeof document !== 'undefined' && document.body) _aurixShowToast(msg, { variant: 'info', sticky: true, tag: 'aurix-unattributed' });
   } catch (_) {}
 }
@@ -14488,7 +14523,7 @@ function _aurixUnattributedCount(key) {
   try {
     const fam = _AURIX_ITEM_FAMILY[_aurixTrackedKind(key)];
     const me = _aurixTabUserId();
-    if (!fam || !me || !_aurixStorageGuardInstalled || _aurixUnownedReadable(me)) return 0;
+    if (!fam || !me || !_aurixStorageGuardInstalled || _aurixUnownedReadable(me, _aurixTrackedKind(key))) return 0;
     const arr = JSON.parse(_aurixRawGet(key) || '[]');
     return Array.isArray(arr) ? arr.filter(x => !_aurixItemOwner(fam, x)).length : 0;
   } catch (_) { return 0; }
@@ -14498,6 +14533,23 @@ function _aurixUnattributedCount(key) {
 // guardado cambió desde su última lectura/escritura, escribe la UNIÓN por `ts` (lo suyo gana) y guarda además su serie
 // en la copia aparte, que se une al leer. Cuando deja de haber otro escritor, la copia aparte se retira sola.
 var _AURIX_SERIES_KEYS = { portfolio_history: 1, category_history: 1 };
+var _aurixRemoteSeriesTs = null;
+// La unión escrita trae puntos de la otra pestaña que esta memoria no tenía: el dueño de la memoria (saveHistory /
+// saveCategoryHistory) los absorbe, para que al salir de la vía delta no se pierdan en la escritura siguiente.
+var _aurixSeriesAbsorb = Object.create(null);
+function _aurixSeriesAbsorbTake(key) { if (!_aurixSeriesAbsorb[key]) return false; delete _aurixSeriesAbsorb[key]; return true; }   // { clave: Set(ts) } de la última fila remota leída
+function _aurixNoteRemoteSeries(hist, cat) {
+  const ts = a => new Set((Array.isArray(a) ? a : []).map(p => p && p.ts).filter(t => typeof t === 'number'));
+  _aurixRemoteSeriesTs = { portfolio_history: ts(hist), category_history: ts(cat) };
+}
+// Lo legado sólo local de antes del primer sello no sale desde aquí; lo que el servidor ya tiene, sí (no se le quita).
+function _aurixSeriesForUpload(key, arr) {
+  let leg = null; try { leg = JSON.parse(_aurixRawGet('aurix_series_legacy_v1') || 'null'); } catch (_) { leg = null; }
+  const l = leg && Array.isArray(leg[key]) ? new Set(leg[key]) : null;
+  if (!l || !l.size) return arr;
+  const remote = _aurixRemoteSeriesTs && _aurixRemoteSeriesTs[key];
+  return arr.filter(p => !(p && l.has(p.ts)) || (remote && remote.has(p.ts)));
+}
 var _aurixSeriesDelta = Object.create(null);        // clave → Map(ts → punto) escrito por esta página con otro escritor
 // Copia propia POR CUENTA: cada cuenta tiene la suya (nadie pisa la de otra) y sólo la lee su dueño (nombre + huella).
 function _aurixOwnKey(key, uid) { return 'aurix_own__' + _aurixParkedOwnerTag(String(uid)) + '__' + key; }
@@ -14557,6 +14609,17 @@ function _aurixInstallStorageGuard() {
             _aurixLastSeenRaw[k] = v;
             return (own != null && _AURIX_SERIES_KEYS[k]) ? _aurixSeriesUnion(v, own) : v;
           }
+          // v9 · en un navegador que sólo ha visto esta cuenta, de una serie no atribuible se MUESTRAN sólo los puntos
+          // HEREDADOS (los `ts` anotados al poner el primer sello), unidos a lo propio, para no dejar el gráfico vacío; lo
+          // que la pestaña antigua añadió después no se muestra (llega por el servidor) y lo heredado no se sube.
+          if (_AURIX_SERIES_KEYS[k] && me && _aurixDeviceSingle(me)) {
+            let legTs = null; try { const lg = JSON.parse(_aurixRawGet('aurix_series_legacy_v1') || 'null'); legTs = lg && Array.isArray(lg[k]) ? new Set(lg[k]) : null; } catch (_) {}
+            if (legTs && legTs.size) {
+              const pts = (_aurixSeriesPoints(v) || []).filter(p => p && legTs.has(p.ts));
+              const base = JSON.stringify(pts);
+              return (own != null && !_aurixIsSeriesDelta(own)) ? _aurixSeriesUnion(base, own) : (pts.length ? base : own);
+            }
+          }
           // Valor no atribuible: lo PROPIO de esta cuenta vive en su copia aparte (si es un delta, no es la serie entera).
           return (own != null && _aurixIsSeriesDelta(own)) ? null : own;
         }
@@ -14603,7 +14666,7 @@ function _aurixInstallStorageGuard() {
               } catch (_) {}
               const merged = (cur != null) ? _aurixSeriesUnion(cur, val) : val;
               let unionOk = false, ownOk = false;
-              try { _aurixFpFirstWrite(this, key, merged); _aurixLastSeenRaw[key] = merged; unionOk = true; } catch (_) {}
+              try { _aurixFpFirstWrite(this, key, merged); _aurixLastSeenRaw[key] = merged; unionOk = true; if (merged !== val) _aurixSeriesAbsorb[key] = true; } catch (_) {}
               try { if (d.size) _aurixFpFirstWrite(this, ownK, JSON.stringify({ __aurixDelta: Array.from(d.values()).sort((x, y) => x.ts - y.ts) })); ownOk = true; } catch (_) {}
               if (!unionOk && !ownOk) { try { console.warn('[ISOLATION] ' + key + ': sin sitio ni para la unión ni para la copia propia; lo propio sigue en memoria y se reintenta'); } catch (_) {} }
               _aurixWroteThisSession[key] = true;
@@ -14921,12 +14984,20 @@ function _aurixEnforceCacheOwner(userId) {
             const v = _aurixRawGet(k); if (v == null) return;
             const kd = _aurixTrackedKind(k), fam = _AURIX_ITEM_FAMILY[kd];
             if (!fam) { if (!_aurixWriteFp(k, v)) _allOk = false; return; }
+            if (kd === 'flows') return;   // v9: lo legado del ledger sólo vale cuando el pull lo confirma (no se estampa)
             try {
               const arr = JSON.parse(v); if (!Array.isArray(arr)) return;
               let n = 0; arr.forEach(x => { if (x && typeof x === 'object' && !x[fam.owner]) { x[fam.owner] = String(_aurixActiveUserId); n++; } });
               if (n && !_aurixRawSet(k, JSON.stringify(arr))) _allOk = false;
             } catch (_) { _allOk = false; }
           });
+          // v9 · las SERIES heredadas se muestran (no un gráfico vacío) pero lo que sólo existe en local no se sube desde
+          // aquí: se anotan sus `ts`, y el flush las omite mientras el servidor no las tenga (hay capturas cada 15 min).
+          try {
+            const leg = {};
+            ['portfolio_history', 'category_history'].forEach(k => { const a = _aurixSeriesPoints(_aurixRawGet(k)); if (a && a.length) leg[k] = a.map(p => p && p.ts).filter(t => typeof t === 'number'); });
+            if (Object.keys(leg).length && !_aurixRawSet('aurix_series_legacy_v1', JSON.stringify(leg))) _allOk = false;
+          } catch (_) {}
           if (!_allOk) { _sealNow = false; try { console.warn('[ISOLATION] la herencia no se pudo completar (almacén lleno): se reintentará en el próximo arranque'); } catch (_) {} }
         } else {
           try { console.warn('[ISOLATION] almacén local sin sello propio o con rastro de otra cuenta: no se hereda (manda el servidor)'); } catch (_) {}
@@ -20654,6 +20725,8 @@ function saveHistory() {
   // v6 · sin lanzar: con el almacén lleno la serie sigue en memoria (y se sube); el siguiente guardado lo reintenta.
   try { localStorage.setItem(HISTORY_KEY, JSON.stringify(portfolioHistory)); }
   catch (e) { try { console.warn('[history] no se pudo guardar en local:', e && (e.name || e.message)); } catch (_) {} }
+  // v9 · si lo guardado es la unión con otra pestaña, la memoria la absorbe (no se pierde al escribir otra vez).
+  try { if (typeof _aurixSeriesAbsorbTake === 'function' && _aurixSeriesAbsorbTake(HISTORY_KEY)) { const h = loadHistory(); if (Array.isArray(h) && h.length >= portfolioHistory.length) portfolioHistory = h; } } catch (_) {}
 }
 
 // ── CHART-7C: category history storage ──────────────────────────────
@@ -20692,6 +20765,7 @@ function saveCategoryHistory() {
   try {
     localStorage.setItem(CATEGORY_HISTORY_KEY, JSON.stringify(categoryHistory));
   } catch (_) { /* quota / private-mode safe */ }
+  try { if (typeof _aurixSeriesAbsorbTake === 'function' && _aurixSeriesAbsorbTake(CATEGORY_HISTORY_KEY)) { const c = loadCategoryHistory(); if (Array.isArray(c) && c.length >= categoryHistory.length) categoryHistory = c; } } catch (_) {}
 }
 
 // v953 · STABLECOINS = LIQUIDEZ (founder 29-12, revisión financiera PRE: COMPUTABLE WITH CONDITIONS).

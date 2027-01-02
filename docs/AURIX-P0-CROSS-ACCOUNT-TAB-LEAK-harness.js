@@ -205,7 +205,7 @@ function tab(label, version, ssName) {
     "let _wsDocTableState = 'unknown'; const _wsDocSync = Object.create(null); let _wsDocSyncState = 'idle'; let _wsDocSyncAt = 0; const _wsDocTimers = Object.create(null);",
   ];
   ctx.__redirect = () => { tb.redirects++; };
-  ctx.__toast = (m) => { if (/navegador hay datos|browser holds saved data/.test(String(m))) TOASTS++; };   // sólo el aviso de datos sin atribuir
+  ctx.__toast = (m) => { if (/navegador hay datos|browser holds saved data|datos en este navegador de otra sesión|browser holds data from another/.test(String(m))) TOASTS++; };   // sólo el aviso de datos sin atribuir
   pre.concat(S.decls, S.fns).forEach(c => vm.runInContext(c, ctx, { filename: 'app.js#' + label }));
   if (S.block) vm.runInContext(S.block, ctx, { filename: 'app.js#' + label + ':p0' });
   vm.runInContext('const __authHandler = ' + S.auth + ';', ctx, { filename: 'app.js#' + label + ':auth' });
@@ -382,7 +382,10 @@ function parkedUnder(tb, uid) {
   const parkB = parkedUnder(a3, B);
   ok('S3.10 al aparcar lo de B (entra A), no se le atribuye nada de A escrito por la pestaña antigua', Object.keys(parkB).length > 0 && !hasAny(parkB, ['flow-a', 'proj-a']), JSON.stringify(parkB).slice(0, 200));
   ok('S3.6 A vuelve: no recibe nada de B', !hasAny(a3.run('JSON.stringify(_aurixLoadCapitalFlowsRaw()) + JSON.stringify(_wshReadStore("aurix_ws_projects_v1")) + JSON.stringify(assets)'), B_ALL));
-  ok('S3.7 A vuelve: recupera su flujo aparcado sin subir y su proyecto', hasAny(a3.run('JSON.stringify(_aurixLoadCapitalFlowsRaw())'), ['flow-a']) &&
+  // v9: lo legado sin dueño (escrito por main) en un navegador compartido no se lee hasta que el servidor lo confirma.
+  DB.capital_flows[A] = Object.assign(DB.capital_flows[A] || {}, { 'flow-a': { flow_id: 'flow-a', ts: new Date(AFLOW.ts).toISOString(), kind: 'deposit', amount: 5000, currency: 'USD', amount_usd: 5000, revision: 1 } });
+  await a3.run('_aurixCapitalFlowsPull()'); a3.run('typeof _aurixConfirmOwnedItems === "function" && _aurixConfirmOwnedItems("aurix_ws_projects_v1", ["proj-a"])'); await a3.flush();
+  ok('S3.7 A vuelve: recupera su flujo y su proyecto aparcados en cuanto el servidor los confirma', hasAny(a3.run('JSON.stringify(_aurixLoadCapitalFlowsRaw())'), ['flow-a']) &&
     hasAny(a3.run('JSON.stringify(_wshReadStore("aurix_ws_projects_v1"))'), ['proj-a']),
     a3.run('JSON.stringify(_aurixLoadCapitalFlowsRaw().map(f=>f.id))'));
   REQ.length = 0;
@@ -481,21 +484,19 @@ function parkedUnder(tb, uid) {
   setSession(A);
   const lg = tab('s9-legacy-A', 'old').boot(A); seedA(lg); await lg.flush();
   const lg2 = tab('s9-legacy-A-nuevo').boot(A, 'ok-row');
-  ok('S9.5 usuario de antes de la v2 (sello clásico propio): hereda su caché local completa',
-    lg2.ids().length === 19 && lg2.run('portfolioHistory.length') === 2 && lg2.run('_aurixLoadCapitalFlowsRaw().length') === 1 &&
+  ok('S9.5 usuario de antes de la v2 (sello clásico propio): hereda cartera, historial y Workspace; el ledger legado espera al servidor',
+    lg2.ids().length === 19 && lg2.run('portfolioHistory.length') === 2 && (!HAS_V2 || lg2.run('_aurixLoadCapitalFlowsRaw().length') === 0) &&
     hasAny(lg2.run('JSON.stringify(_wshReadStore("aurix_ws_projects_v1"))'), ['proj-a']));
   lg2.run('_aurixSaveCapitalFlows(_aurixLoadCapitalFlowsRaw().concat([' + JSON.stringify(AFLOW2) + ']));');
   const lg3 = tab('s9-legacy-A-recarga').boot(A, 'ok-row');
   const lgf = lsJson('aurixCapitalFlows') || [];
   ok('S9.5b la caché heredada sigue siendo suya tras recargar ya con el sello v2 (historial)', lg3.run('portfolioHistory.length') === 2 && lg3.ids().length === 19);
-  // v4 (revisión de be7e5231): en un dispositivo que NUNCA tuvo otra cuenta, lo legado sin dueño es de esta cuenta y
-  // se ADOPTA al poner el sello v2 (estampado y subido): un depósito hecho sin red con la versión anterior no puede
-  // quedarse fuera del servidor para siempre. En un dispositivo compartido queda en cuarentena (X2, X3, L3).
-  ok('S9.6 dispositivo de una sola cuenta: lo heredado sin dueño se adopta como suyo (y lo nuevo también)', lg3.run('_aurixLoadCapitalFlowsRaw().length') === 2 &&
-    (!HAS_V2 || lgf.every(f => f.uid === A)), JSON.stringify(lgf.map(f => f.id + ':' + f.uid)));
+  // v9: en el ledger, «sólo lo confirmado por el pull» también para lo LEGADO (cierra a1/a1x en el canal financiero):
+  // no se estampa a ciegas ni se sube; lo nuevo de esta pestaña, sí.
+  ok('S9.6 lo legado del ledger no se estampa; lo nuevo sí', !HAS_V2 || ((lgf.find(f => f.id === 'flow-a') || {}).uid === undefined && (lgf.find(f => f.id === 'flow-a2') || {}).uid === A), JSON.stringify(lgf.map(f => f.id + ':' + f.uid)));
   REQ.length = 0; lg3.run('_aurixCapitalFlowsPush(_aurixLoadCapitalFlowsRaw());'); await lg3.flush();
   const lgPush = REQ.filter(r => r.table === 'capital_flows' && r.accepted).map(r => r.ids).flat();
-  ok('S9.7 y se sube (el depósito legado llega al servidor)', lgPush.indexOf('flow-a') >= 0 && lgPush.indexOf('flow-a2') >= 0, JSON.stringify(lgPush));
+  ok('S9.7 lo legado no se sube (cuarentena); lo propio sí', lgPush.indexOf('flow-a') < 0 && lgPush.indexOf('flow-a2') >= 0, JSON.stringify(lgPush));
   // el servidor ya tenía flow-a en la cuenta de A (subido en su día por la pestaña antigua): el pull lo confirma
   DB.capital_flows[A] = Object.assign(DB.capital_flows[A] || {}, { 'flow-a': { flow_id: 'flow-a', ts: new Date(AFLOW.ts).toISOString(), kind: 'deposit', amount: 5000, currency: 'USD', amount_usd: 5000, revision: 1 } });
   await lg3.run('_aurixCapitalFlowsPull()'); await lg3.flush();
@@ -716,9 +717,11 @@ function parkedUnder(tb, uid) {
   c1m.run('_aurixSaveCapitalFlows(_aurixLoadCapitalFlowsRaw().concat([' + JSON.stringify(AF3) + ']));');
   const c1n = tab('c1-A-v4').boot(A, 'ok-row'); REQ.length = 0;
   await c1n.run('_aurixCapitalFlowsPull()'); await c1n.flush();
-  ok('C1.1 conserva cartera, historial y sus dos flujos', c1n.ids().length === 19 && c1n.run('portfolioHistory.length') === 2 &&
-    flowsOf(c1n).indexOf('flow-a3') >= 0 && flowsOf(c1n).indexOf('"flow-a"') >= 0);
-  ok('C1.2 y el depósito sin red llega al servidor (onlyLocal del pull)', REQ.some(r => r.table === 'capital_flows' && r.accepted && r.user_id === A && r.ids.indexOf('flow-a3') >= 0));
+  // RESIDUAL aceptado (v9): como f1. El depósito sin red hecho con main queda local, sin perderse ni subirse, y el
+  // ledger incompleto («Calculando…»), con el aviso diferido. No es un caso verde.
+  ok('C1.1 (residual) conserva cartera e historial; el depósito sin red no se pierde, no se sube y el ledger queda incompleto', c1n.ids().length === 19 && c1n.run('portfolioHistory.length') === 2 &&
+    hasAny(lsJson('aurixCapitalFlows'), ['flow-a3']) && (!HAS_V2 || (!REQ.some(r => r.accepted && r.ids.indexOf('flow-a3') >= 0) && c1n.run('_aurixCapitalFlowsIncomplete') === true)));
+  console.log('  · RESIDUAL C1 documentado: depósito sin red de main → local, sin subir, ledger incompleto');
   console.log('\nQ · cuota llena al escribir el historial');
   resetWorld(); setSession(A);
   const qa = tab('q-A').boot(A); markShared(qa, B); seedA(qa); await qa.flush();   // navegador compartido: la huella decide
@@ -772,14 +775,14 @@ function parkedUnder(tb, uid) {
   const qn = tab('v51-new').boot(A, 'ok-row'); await qn.flush();
   ok('V5.1a sin sitio para huellas/estampados el sello v2 NO se pone (se reintenta)', !HAS_V2 || !MAP.get('aurix_owner_v2'));
   await qn.run('_aurixCapitalFlowsPull()'); await qn.flush();
-  ok('V5.1b y mientras tanto los 60 flujos se leen y los 30 sin red llegan al servidor', qn.run('_aurixLoadCapitalFlowsLive().length') === 60 && Object.keys(DB.capital_flows[A]).length === 60,
+  ok('V5.1b con el almacén lleno nada legado se sube, nada se pierde y el ledger queda incompleto (sin cifra falsa)', !HAS_V2 || (Object.keys(DB.capital_flows[A]).length === 30 && qn.run('_aurixCapitalFlowsIncomplete') === true && (lsJson('aurixCapitalFlows') || []).length === 60),
     qn.run('_aurixLoadCapitalFlowsLive().length') + ' / ' + Object.keys(DB.capital_flows[A]).length);
   unq();
   resetWorld(); setSession(A);
   const q0o = tab('v51d-old', 'old').boot(A); seedA(q0o); q0o.run('_aurixSaveCapitalFlows(_aurixLoadCapitalFlowsRaw().concat([' + JSON.stringify(AFLOW2) + ']));'); await q0o.flush();
   unq = quota(0);
   const q0n = tab('v51d-new').boot(A, 'ok-row'); await q0n.flush();
-  ok('V5.1d almacén lleno del todo (ni el registro cabe): una sola cuenta sigue leyendo lo suyo', q0n.run('_aurixLoadCapitalFlowsLive().length') === 2 && q0n.ids().length === 19 && q0n.run('portfolioHistory.length') === 2,
+  ok('V5.1d almacén lleno del todo (ni el registro cabe): una sola cuenta sigue leyendo su cartera y su historial', q0n.ids().length === 19 && q0n.run('portfolioHistory.length') === 2,
     q0n.run('_aurixLoadCapitalFlowsLive().length') + ' flujos, ' + q0n.ids().length + ' activos');
   unq();
   // confirmación del pull que no se puede guardar ⇒ ledger incompleto
@@ -1093,17 +1096,78 @@ function parkedUnder(tb, uid) {
   t17.run('portfolioHistory.push({ ts: 1769001800000, value: 3 }); saveHistory();');
   ok('FB17.1 en la escritura siguiente sin escritor ajeno sale de la vía delta y retira la copia', !HAS_V2 || (t17.run('typeof _aurixSeriesDelta !== "undefined" && !_aurixSeriesDelta.portfolio_history') && !Array.from(MAP.keys()).some(k => k.indexOf('aurix_own__') === 0)));
 
-  console.log('\nA1 · (documentado) la antigua de A escribe ANTES del primer arranque con contención de B, sin dejar rastro');
+  console.log('\nFB19 · r1: claves sólo locales que edita una pestaña main de la MISMA cuenta después del sello');
+  for (const shared of [false, true]) {
+    resetWorld(); setSession(A);
+    const o19 = tab('fb19-old-' + shared, 'old').boot(A); seedA(o19); await o19.flush();
+    const n19 = tab('fb19-new-' + shared).boot(A, 'ok-row'); if (shared) markShared(n19, B);
+    o19.run('localStorage.setItem("aurix_ws_tool_state_v1", JSON.stringify({ compound_growth: { r: 9 } })); localStorage.setItem("aurix_ws_planning_v1", JSON.stringify({ plan: "jubilación" })); localStorage.setItem("portfolio_card_order", JSON.stringify(["a02-founder"])); localStorage.setItem("aurix_ws_scn_params_v1", JSON.stringify({ base: 1 }));');
+    const r19 = tab('fb19-r-' + shared).boot(A, 'ok-row');
+    const got19 = ['aurix_ws_tool_state_v1', 'aurix_ws_planning_v1', 'portfolio_card_order', 'aurix_ws_scn_params_v1'].map(k => r19.run('localStorage.getItem("' + k + '")') != null);
+    if (!shared) ok('FB19.1 una sola cuenta vista: se ven (como en main)', got19.every(Boolean), JSON.stringify(got19));
+    else ok('FB19.2 navegador compartido: no se ven (cuarentena) y siguen en su sitio', !HAS_V2 || (got19.every(x => !x) && (MAP.get('aurix_ws_planning_v1') || '').indexOf('jubilación') >= 0), JSON.stringify(got19));
+  }
+
+  console.log('\nFB20 · series heredadas sólo locales: se muestran pero no se suben desde la nueva');
+  resetWorld(); setSession(A);
+  const o20 = tab('fb20-old', 'old').boot(A); seedA(o20); await o20.flush();
+  const n20 = tab('fb20-new').boot(A, 'ok-row');
+  n20.run('typeof _aurixNoteRemoteSeries === "function" && _aurixNoteRemoteSeries([{ ts: ' + AHIST[0].ts + ', value: 1 }], [])');
+  const up20 = n20.run('typeof _aurixSeriesForUpload === "function" ? JSON.stringify(_aurixSeriesForUpload("portfolio_history", portfolioHistory.concat([{ ts: 1769999000000, value: 5 }])).map(p => p.ts)) : "n/a"');
+  ok('FB20.1 se muestran los 2 puntos heredados; se sube el que el servidor ya tiene y el nuevo, no el sólo local', n20.run('portfolioHistory.length') === 2 && (!HAS_V2 || up20 === JSON.stringify([AHIST[0].ts, 1769999000000])), up20);
+
+  o20.run('portfolioHistory.push({ ts: 1769100000000, value: 195555 }); saveHistory();');   // la antigua escribe después del sello
+  const r20 = tab('fb20-r').boot(A, 'ok-row');
+  ok('FB20.2 tras una escritura de la antigua, la nueva sigue mostrando lo heredado (no un gráfico vacío) y no lo añadido por ella', !HAS_V2 || (r20.run('portfolioHistory.length') === 2 && !r20.run('portfolioHistory.some(p => p.value === 195555)')),
+    r20.run('JSON.stringify(portfolioHistory.map(p => p.value))'));
+
+  console.log('\nFB21 · s1: la unión con otra pestaña nueva no se deshace en la escritura siguiente');
+  resetWorld(); setSession(A);
+  { const o21 = tab('fb21-old', 'old').boot(A); seedA(o21); await o21.flush(); }
+  const X21 = tab('fb21-X').boot(A, 'ok-row'), Y21 = tab('fb21-Y').boot(A, 'ok-row');
+  Y21.run('portfolioHistory.push({ ts: 1762000000000, value: 111 }); saveHistory();');
+  X21.run('portfolioHistory.push({ ts: 1762000300000, value: 222 }); saveHistory();');
+  X21.run('portfolioHistory.push({ ts: 1762000600000, value: 333 }); saveHistory();');
+  ok('FB21.1 el punto de la otra pestaña sigue en lo compartido, en la memoria y al recargar', hasAny(lsJson('portfolio_history'), ['"value":111'.slice(8)]) && (lsJson('portfolio_history') || []).some(p => p.value === 111) &&
+    X21.run('portfolioHistory.some(p => p.value === 111)') && tab('fb21-R').boot(A, 'ok-row').run('portfolioHistory.some(p => p.value === 111)'));
+
+  console.log('\nFB22 · r3: el aviso de datos sin atribuir, una vez por sesión de inicio (no por pestaña)');
+  resetWorld(); setSession(B); TOASTS = 0;
+  { const bb = tab('fb22-oldB', 'old').boot(B); bb.run('_aurixSaveCapitalFlows(' + JSON.stringify([BFLOW]) + ');'); await bb.flush(); }
+  setSession(A);
+  { const aa = tab('fb22-oldA', 'old').boot(A); seedA(aa); aa.run('_aurixSaveCapitalFlows(_aurixLoadCapitalFlowsRaw().concat([' + JSON.stringify(AFLOW2) + ']));'); await aa.flush(); }
+  for (let i = 1; i <= 4; i++) { const t22 = tab('fb22-' + i, 'neu', i <= 2 ? 'S1' : 'S2').boot(A, 'ok-row'); await t22.run('_aurixCapitalFlowsPull()'); await t22.flush(); }
+  ok('FB22.1 cuatro cargas en dos pestañas de la misma sesión: un solo aviso, con el texto que no promete nada', !HAS_V2 || TOASTS === 1, 'avisos=' + TOASTS);
+
+  console.log('\nFB23 · Workspace legado (Premium) de una sola cuenta: se hereda, se estampa y sube por la vía normal');
+  resetWorld(); setSession(A);
+  { const o23 = tab('fb23-old', 'old').boot(A); seedA(o23); await o23.flush(); }
+  const n23 = tab('fb23-new').boot(A, 'ok-row'); REQ.length = 0;
+  n23.run('_wsDocsPush("aurix_ws_projects_v1");'); await n23.flush();
+  ok('FB23.1 el proyecto heredado se lee y se sube', hasAny(n23.run('JSON.stringify(_wshReadStore("aurix_ws_projects_v1"))'), ['proj-a']) && REQ.some(r => r.table === 'workspace_documents' && r.accepted && r.ids.indexOf('proj-a') >= 0));
+
+  console.log('\nFB24 · el sello v2 no cabe (herencia pendiente): el ledger legado sigue esperando al servidor');
+  resetWorld(); setSession(A);
+  { const o24 = tab('fb24-old', 'old').boot(A); seedA(o24); o24.run('_aurixSaveCapitalFlows(_aurixLoadCapitalFlowsRaw().concat([' + JSON.stringify(AFLOW2) + ']));'); await o24.flush(); }
+  DB.capital_flows[A] = { 'flow-a': { flow_id: 'flow-a', ts: new Date(AFLOW.ts).toISOString(), kind: 'deposit', amount: 5000, currency: 'USD', amount_usd: 5000, revision: 1 } };
+  const os24 = Map.prototype.set; MAP.set = function (k, v) { if (k === 'aurix_owner_v2') { const e = new Error('quota'); e.name = 'QuotaExceededError'; throw e; } return os24.call(this, k, v); };
+  const n24 = tab('fb24-new').boot(A, 'ok-row'); REQ.length = 0; await n24.run('_aurixCapitalFlowsPull()'); await n24.flush();
+  MAP.set = os24;
+  ok('FB24.1 sin sello: lo que el servidor tiene se confirma y se lee; lo legado sin red no se sube', !HAS_V2 || (!MAP.get('aurix_owner_v2') && n24.run('_aurixLoadCapitalFlowsLive().some(f => f.id === "flow-a")') && !REQ.some(r => r.accepted && r.ids.indexOf('flow-a2') >= 0)),
+    n24.run('JSON.stringify(_aurixLoadCapitalFlowsLive().map(f => f.id))'));
+
+  console.log('\nA1 · la antigua de A escribe ANTES del primer arranque con contención de B, sin dejar rastro');
   // Lo escrito antes del primer sello v2 es LEGADO y se adopta por procedencia (C1). Sin ningún rastro de A (ni sello,
-  // ni hueco, ni diario), este estado es idéntico, clave a clave, al de C1 (un depósito propio hecho sin red). No es
-  // un caso verde: ver el informe.
+  // ni hueco, ni diario), este estado es idéntico, clave a clave, al de C1. v9: el ledger legado sólo vale con la
+  // confirmación del servidor, así que B no lo adopta ni lo sube (C1 pasa a residual).
   {
     resetWorld(); setSession(A);
     const p1o = tab('a1-oldA', 'old').boot(A); p1o.run('assets = ' + JSON.stringify(A_ASSETS) + '; save("add-asset");'); await p1o.flush();
     setSession(B); const p1m = tab('a1-mainB', 'old').boot(B); p1m.run('assets.push(' + CASH_B + '); save();'); await p1m.flush();
     p1o.run('_aurixSaveCapitalFlows(_aurixLoadCapitalFlowsRaw().concat([' + JSON.stringify(AFLOW2) + ']));');
     const p1n = tab('a1-newB').boot(B, 'ok-row');
-    console.log('  · RESIDUAL a1: B adopta el flujo de A escrito antes de su primer sello = ' + hasAny(p1n.run('JSON.stringify(_aurixLoadCapitalFlowsRaw())'), ['flow-a2']) + ' (documentado, no verde)');
+    REQ.length = 0; await p1n.run('_aurixCapitalFlowsPull()'); p1n.run('_aurixCapitalFlowsPush(_aurixLoadCapitalFlowsRaw());'); await p1n.flush();
+    ok('A1.1 B no adopta ni sube el flujo que la antigua de A escribió antes del primer sello', !HAS_V2 || (!hasAny(p1n.run('JSON.stringify(_aurixLoadCapitalFlowsRaw())'), ['flow-a2']) && !REQ.some(r => r.accepted && r.ids.indexOf('flow-a2') >= 0)));
   }
 
   console.log('\nA4 · B entra con la versión ANTERIOR mientras A (antigua) sigue viva, y después llega la nueva');
